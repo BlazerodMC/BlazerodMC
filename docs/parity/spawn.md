@@ -8,9 +8,9 @@
 | SPN-0004 | Chunk eligible if a non-spectator player is less than 128 blocks horizontally from the center | server/level/ChunkMap.java playerIsCloseEnoughForSpawning | #170 | done | | `the_middle_of_a_chunk_less_than_128_blocks_away_makes_it_close` |
 | SPN-0005 | Count of spawn chunks around players used for the caps | server/level/DistanceManager.java getNaturalSpawnChunkCount | #170 | done | | `a_spectator_counts_its_chunks_but_brings_none_to_spawn_in` |
 | SPN-0006 | Zombified piglins spawning from portals according to difficulty | world/level/block/NetherPortalBlock.java randomTick | #174 | todo | | |
-| SPN-0007 | Spawner: activation by proximity, delay, attempts and limit of nearby entities | world/level/BaseSpawner.java serverTick | #173 | todo | | |
-| SPN-0008 | Spawner: spawn rules and mob finalization according to the configuration | world/level/BaseSpawner.java serverTick | #173 | todo | | |
-| SPN-0009 | Spawner: weighted potentials and custom light rules | world/level/BaseSpawner.java setNextSpawnData | #173 | todo | | |
+| SPN-0007 | Spawner: activation by proximity, delay, attempts and limit of nearby entities | world/level/BaseSpawner.java serverTick | #173 | done | | `it_counts_down_only_with_a_living_player_within_its_range`, `it_makes_no_more_than_may_be_nearby` |
+| SPN-0008 | Spawner: spawn rules and mob finalization according to the configuration | world/level/BaseSpawner.java serverTick | #173 | wip | no equipment, no riders, mobs of our species only | `the_dungeon_of_a_zombie_makes_zombies_around_it_and_waits_again` |
+| SPN-0009 | Spawner: weighted potentials and custom light rules | world/level/BaseSpawner.java setNextSpawnData | #173 | done | | `a_wait_draws_the_delay_then_the_next_by_weight`, `its_own_light_limits_replace_the_dark_and_peaceful_keeps_monsters_away` |
 | SPN-0010 | Trial spawner: state machine and cooldown | world/level/block/entity/trialspawner/TrialSpawnerState.java tickAndGetNext | #174 | todo | | |
 | SPN-0011 | Trial spawner: detection of players in line of sight and total according to their number | world/level/block/entity/trialspawner/TrialSpawnerStateData.java tryDetectPlayers | #174 | todo | | |
 | SPN-0012 | Trial spawner: Bad Omen converted into Trial Omen | world/level/block/entity/trialspawner/TrialSpawnerStateData.java transformBadOmenIntoTrialOmen | #174 | todo | | |
@@ -18,7 +18,7 @@
 | SPN-0014 | Trial spawner: reward ejection | world/level/block/entity/trialspawner/TrialSpawner.java ejectReward | #174 | todo | | |
 | SPN-0015 | Ominous trial spawner: items falling on targets | world/level/block/entity/trialspawner/TrialSpawnerState.java spawnOminousOminousItemSpawner | #174 | todo | | |
 | SPN-0016 | Trial spawner: mobs too far away forgotten | world/level/block/entity/trialspawner/TrialSpawner.java shouldMobBeUntracked | #174 | todo | | |
-| SPN-0017 | Mob categories with a cap per category (70/10/15/5/5/5/20), friendly/persistent flags and despawn distance (128, 64 for water_ambient) | world/entity/MobCategory.java MobCategory | #171 | todo | | |
+| SPN-0017 | Mob categories with a cap per category (70/10/15/5/5/5/20), friendly/persistent flags and despawn distance (128, 64 for water_ambient) | world/entity/MobCategory.java MobCategory | #171 | wip | #906, #911 | game::spawning::tests, mob::despawn::tests::beyond_the_distance_of_its_kind_a_creature_is_gone_at_once (missing: only creatures and monsters are spawned) |
 | SPN-0018 | Mob count per category on each tick, excluding persistent or self-persisting mobs and the misc category | world/level/NaturalSpawner.java createState | #173 | done | | `the_kept_counts_are_those_of_a_count_made_anew` |
 | SPN-0019 | Global cap per category = max × spawn-eligible chunks / 289 | world/level/NaturalSpawner.java SpawnState.canSpawnForCategoryGlobal | #173 | done | | `at_the_cap_no_chunk_is_looked_at` |
 | SPN-0020 | Local cap per player: a chunk can spawn if at least one nearby player has not reached the category max | world/level/LocalMobCapCalculator.java canSpawn | #173 | done | | `a_player_at_the_cap_brings_no_chunk` |
@@ -29,7 +29,7 @@
 | SPN-0025 | Three groups per position, random drift ±5 in x/z, group size drawn from the biome | world/level/NaturalSpawner.java spawnCategoryForPosition | #173 | done | | `cows_appear_on_grass_far_from_the_player_and_the_spawn_up_to_the_cap` |
 | SPN-0026 | Maximum cluster size per call (getMaxSpawnClusterSize) and group interruption by isMaxGroupSizeReached | world/level/NaturalSpawner.java spawnCategoryForPosition | #173 | todo | | |
 | SPN-0027 | Spawning forbidden at 24 blocks or less from a player or the world respawn point, and outside chunks that allow entities | world/level/NaturalSpawner.java isRightDistanceToPlayerAndSpawnPoint | #173 | done | | `cows_appear_on_grass_far_from_the_player_and_the_spawn_up_to_the_cap`, `a_pack_may_wander_into_a_chunk_which_does_not_tick` |
-| SPN-0028 | Spawn refused beyond the despawn distance for types without canSpawnFarFromPlayer | world/level/NaturalSpawner.java isValidSpawnPostitionForType | #174 | todo | | |
+| SPN-0028 | Spawn refused beyond the despawn distance for types without canSpawnFarFromPlayer | world/level/NaturalSpawner.java isValidSpawnPostitionForType | #174 | done | #911, #975 | game::spawning::place::tests::a_monster_takes_no_glass_and_does_not_appear_far |
 | SPN-0029 | Final mob validation: removeWhenFarAway, checkSpawnRules and absence of obstruction | world/level/NaturalSpawner.java isValidPositionForMob | #174 | done |  | `a_monster_takes_no_glass_and_does_not_appear_far` |
 | SPN-0030 | Weighted choice of the mob in the biome or structure list; water_ambient rejected 98% of the time in biomes with reduced spawn (rivers) | world/level/NaturalSpawner.java getRandomSpawnMobAt | #174 | todo | | |
 | SPN-0031 | Nether fortress spawn list when a monster appears on Nether bricks in the structure | world/level/NaturalSpawner.java isInNetherFortressBounds | #174 | todo | | |
@@ -68,8 +68,8 @@
 | SPN-0064 | Slimes: slime chunks below y=40 according to the seed (1/10) and swamps between 50 and 70 according to attribute and light | world/entity/monster/cubemob/Slime.java checkSlimeSpawnRules | #172 | todo | | |
 | SPN-0065 | Random size of slimes/magma cubes according to difficulty, derived health/damage | world/entity/monster/cubemob/AbstractCubeMob.java setSpawnSize | #172 | todo | | |
 | SPN-0066 | Magma cube: dedicated spawn rules and longer jump | world/entity/monster/cubemob/MagmaCube.java checkMagmaCubeSpawnRules | #172 | todo | | |
-| SPN-0067 | Zombie: 5% baby, chicken jockey (5% existing, 5% new) | world/entity/monster/zombie/Zombie.java finalizeSpawn | #172 | wip | | |
-| SPN-0068 | Zombie: item pickup 55% and ability to break doors 10% × multiplier | world/entity/monster/zombie/Zombie.java finalizeSpawn | #172 | wip | | |
+| SPN-0067 | Zombie: 5% baby, chicken jockey (5% existing, 5% new) | world/entity/monster/zombie/Zombie.java finalizeSpawn | #172 | wip | #923 | game::mobs::habits::tests::a_new_zombie_takes_its_draws_in_vanillas_order (missing: no chickens, so no jockey) |
+| SPN-0068 | Zombie: item pickup 55% and ability to break doors 10% × multiplier | world/entity/monster/zombie/Zombie.java finalizeSpawn | #172 | wip | | (missing: nothing is picked up and no door is broken) |
 | SPN-0069 | Zombie: rare weapons on spawn (sword, spear, shovel) | world/entity/monster/zombie/Zombie.java populateDefaultEquipmentSlots | #173 | todo | | |
 | SPN-0070 | Zombie: random knockback/follow_range bonuses and zombie leader (reinforcements, health) | world/entity/monster/zombie/Zombie.java handleAttributes | #173 | todo | | |
 | SPN-0071 | Halloween pumpkins according to the real date | world/entity/monster/zombie/Zombie.java finalizeSpawn | #173 | todo | | |
@@ -103,7 +103,7 @@
 | SPN-0099 | Wither construction: invulnerable 220 ticks with health at one third, explosion 7 at the end, gradual healing | world/entity/boss/wither/WitherBoss.java makeInvulnerable/customServerAiStep | #172 | todo | | |
 | SPN-0100 | Spawn-eligible chunks: entity ticking by the loading level (view distance, not simulation distance) and a non-spectator player less than 128 horizontal blocks from the chunk center | server/level/ChunkMap.java collectSpawningChunks/playerIsCloseEnoughForSpawning | #170 | done | | `a_player_has_the_square_of_17_chunks_and_the_ticking_ones_near_them_are_tried`, `the_chunks_of_a_round_reach_beyond_the_simulation_distance` |
 | SPN-0101 | Spawn lists replaced by structures (piece or box: witch hut, monument, outpost, fortress) | world/level/chunk/ChunkGenerator.java getMobsAt | #174 | todo | | |
-| SPN-0102 | Local difficulty: base, total play time, chunk inhabited time, moon phase, special multiplier | world/DifficultyInstance.java calculateDifficulty | #170 | todo | | |
+| SPN-0102 | Local difficulty: base, total play time, chunk inhabited time, moon phase, special multiplier | world/DifficultyInstance.java calculateDifficulty | #170 | done | | `game::mobs::habits::tests::the_difficulty_multiplier_is_vanillas`, `game::mobs::habits::tests::the_multiplier_of_a_place_follows_the_world`, `game::mobs::habits::tests::the_time_lived_near_a_chunk_is_counted_and_kept` |
 | SPN-0103 | Thunderstorm: skeleton horse trap according to effective difficulty, except under a lightning rod | server/level/ServerLevel.java tickThunder | #170 | todo | | |
 | SPN-0104 | Assisted summoning (golem, warden, reinforcements): position attempts with support and collision strategy | util/SpawnUtil.java trySpawnMob | #170 | todo | | |
 | SPN-0105 | Non-persistent skeleton horse trap: disappears after 18000 ticks | world/entity/animal/equine/SkeletonHorse.java aiStep | #171 | todo | | |

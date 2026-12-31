@@ -304,3 +304,20 @@ fn a_smash_throws_the_creatures_around_the_target() {
         }
     }
 }
+
+/// Density adds its half a block and a level to the smash, which the critical hit multiplies.
+#[test]
+fn density_adds_to_a_smash_for_each_block_fallen() {
+    let (mut game, attacker, victim) = armed();
+    give(
+        &mut game,
+        attacker,
+        0,
+        &blade("mace", "\"minecraft:density\":4"),
+    );
+    ticks(&mut game, 40);
+    sturdy(&mut game, victim);
+    fall_on_it(&mut game, attacker, victim, 5.0);
+    // 33 without it, and 1.5 times 2 for each of the five blocks.
+    assert_eq!(100.0 - health(&game, victim), 48.0);
+}

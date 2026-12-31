@@ -2,9 +2,9 @@
 
 | ID | Description | Source | Issue | Status | PR | Test |
 |---|---|---|---|---|---|---|
-| DAT-0001 | `blasting` recipe | reports/registries.json (recipe_serializer) | #82 | wip | #546 | each_furnace_has_its_recipes, ticks_like_vanilla |
+| DAT-0001 | `blasting` recipe | reports/registries.json (recipe_serializer) | #82 | done | #546 | furnace::tests::each_furnace_has_its_recipes, furnace::tests::ticks_like_vanilla |
 | DAT-0002 | `brewing` recipe | reports/registries.json (recipe_serializer) | #82 | done | #813 | `brewing::tests::recipes_are_those_of_vanilla` |
-| DAT-0003 | `campfire_cooking` recipe | reports/registries.json (recipe_serializer) | #82 | todo | | |
+| DAT-0003 | `campfire_cooking` recipe | reports/registries.json (recipe_serializer) | #82 | done | #962 | furnace::tests::each_furnace_has_its_recipes, game::campfires::tests |
 | DAT-0004 | `crafting_decorated_pot` recipe | reports/registries.json (recipe_serializer) | #82 | todo | | |
 | DAT-0005 | `crafting_dye` recipe | reports/registries.json (recipe_serializer) | #82 | todo | | |
 | DAT-0006 | `crafting_imbue` recipe | reports/registries.json (recipe_serializer) | #82 | todo | | |
@@ -19,10 +19,10 @@
 | DAT-0015 | `crafting_special_repairitem` recipe | reports/registries.json (recipe_serializer) | #82 | todo | | |
 | DAT-0016 | `crafting_special_shielddecoration` recipe | reports/registries.json (recipe_serializer) | #82 | todo | | |
 | DAT-0017 | `crafting_transmute` recipe | reports/registries.json (recipe_serializer) | #82 | todo | | |
-| DAT-0018 | `smelting` recipe | reports/registries.json (recipe_serializer) | #82 | wip | #546 | each_furnace_has_its_recipes, ticks_like_vanilla |
+| DAT-0018 | `smelting` recipe | reports/registries.json (recipe_serializer) | #82 | done | #546 | furnace::tests::each_furnace_has_its_recipes, furnace::tests::ticks_like_vanilla |
 | DAT-0019 | `smithing_transform` recipe | reports/registries.json (recipe_serializer) | #83 | done | #760 | `inventory::menu::smithing::tests::every_result_is_what_vanilla_assembles` |
 | DAT-0020 | `smithing_trim` recipe | reports/registries.json (recipe_serializer) | #83 | done | #760 | `inventory::menu::smithing::tests::every_result_is_what_vanilla_assembles` |
-| DAT-0021 | `smoking` recipe | reports/registries.json (recipe_serializer) | #83 | todo | | |
+| DAT-0021 | `smoking` recipe | reports/registries.json (recipe_serializer) | #83 | done | #546 | furnace::tests::each_furnace_has_its_recipes |
 | DAT-0022 | `stonecutting` recipe | reports/registries.json (recipe_serializer) | #83 | done | #748 | `game::window::stonecutter_tests::the_recipes_sent_are_the_bytes_vanilla_sends` |
 | DAT-0023 | `apply_bonus` loot function | reports/registries.json (loot_function_type) | #85 | done | #427 | `loot::tests::rolls_match_vanilla` |
 | DAT-0024 | `copy_components` loot function | reports/registries.json (loot_function_type) | #85 | todo | | |
@@ -362,13 +362,13 @@
 | DAT-0358 | `weather` gametest environment | reports/registries.json (test_environment_definition_type) | #270 | todo | | |
 | DAT-0359 | `block_based` gametest | reports/registries.json (test_instance_type) | #270 | todo | | |
 | DAT-0360 | `function` gametest | reports/registries.json (test_instance_type) | #270 | todo | | |
-| DAT-0361 | `blasting` recipe type | reports/registries.json (recipe_type) | #83 | wip | #546 | each_furnace_has_its_recipes, ticks_like_vanilla |
+| DAT-0361 | `blasting` recipe type | reports/registries.json (recipe_type) | #83 | done | #546 | furnace::tests::each_furnace_has_its_recipes, furnace::tests::ticks_like_vanilla |
 | DAT-0362 | `brewing` recipe type | reports/registries.json (recipe_type) | #83 | done | #813 | `brewing::tests::recipes_are_those_of_vanilla` |
-| DAT-0363 | `campfire_cooking` recipe type | reports/registries.json (recipe_type) | #83 | todo | | |
+| DAT-0363 | `campfire_cooking` recipe type | reports/registries.json (recipe_type) | #83 | done | #962 | furnace::tests::each_furnace_has_its_recipes, game::campfires::tests |
 | DAT-0364 | `crafting` recipe type | reports/registries.json (recipe_type) | #83 | todo | | |
-| DAT-0365 | `smelting` recipe type | reports/registries.json (recipe_type) | #83 | wip | #546 | each_furnace_has_its_recipes, ticks_like_vanilla |
+| DAT-0365 | `smelting` recipe type | reports/registries.json (recipe_type) | #83 | done | #546 | furnace::tests::each_furnace_has_its_recipes, furnace::tests::ticks_like_vanilla |
 | DAT-0366 | `smithing` recipe type | reports/registries.json (recipe_type) | #83 | done | #760 | `inventory::menu::smithing::tests::every_result_is_what_vanilla_assembles` |
-| DAT-0367 | `smoking` recipe type | reports/registries.json (recipe_type) | #83 | todo | | |
+| DAT-0367 | `smoking` recipe type | reports/registries.json (recipe_type) | #83 | done | #546 | furnace::tests::each_furnace_has_its_recipes |
 | DAT-0368 | `stonecutting` recipe type | reports/registries.json (recipe_type) | #83 | done | #748 | `game::window::stonecutter_tests::the_recipes_sent_are_the_bytes_vanilla_sends` |
 | DAT-0369 | `minecart_improvements` built-in datapack | data/minecraft/datapacks/minecart_improvements | #238 | todo | | |
 | DAT-0370 | `redstone_experiments` built-in datapack | data/minecraft/datapacks/redstone_experiments | #238 | todo | | |
@@ -420,8 +420,8 @@
 | DAT-0416 | Visibility of name tags and death messages per team | world/scores/PlayerTeam.java setDeathMessageVisibility | #260 | todo | | |
 | DAT-0417 | Collision rule per team | world/scores/PlayerTeam.java setCollisionRule | #260 | todo | | |
 | DAT-0418 | Statistics persisted as JSON per player with DataFixer | stats/ServerStatsCounter.java parse | #236 | todo | | |
-| DAT-0419 | Recipe book: unlocking with notification and highlight, special recipes excluded | stats/ServerRecipeBook.java addRecipes | #236 | todo | | |
-| DAT-0420 | Unknown recipes ignored on load | stats/ServerRecipeBook.java loadUntrusted | #236 | todo | | |
+| DAT-0419 | Recipe book: unlocking with notification and highlight, special recipes excluded | stats/ServerRecipeBook.java addRecipes | #236 | done | #1029 | `game::recipes::tests::an_item_in_any_slot_carried_unlocks_what_names_it` |
+| DAT-0420 | Unknown recipes ignored on load | stats/ServerRecipeBook.java loadUntrusted | #236 | done | #1000 | `recipe_book::tests::the_file_of_vanilla_is_read_and_written` |
 | DAT-0421 | Advancement progress saved per player as JSON with timestamps | server/PlayerAdvancements.java save | #242 | todo | | |
 | DAT-0422 | Advancements without criteria granted automatically | server/PlayerAdvancements.java checkForAutomaticTriggers | #226 | todo | | |
 | DAT-0423 | Granting a criterion: rewards and chat announcement on completion | server/PlayerAdvancements.java award | #242 | todo | | |
@@ -524,7 +524,7 @@
 | DAT-0520 | RandomSequences: one Xoroshiro128 per identifier, derived from the world seed, the salt and the id | world/RandomSequences.java createSequence | #245 | done | #437 | `loot::block_tests::block_drops_match_vanilla_break_after_break` |
 | DAT-0521 | RandomSequences persisted and marked modified on each draw; reset globally or by id | world/RandomSequences.java get | #245 | done | #755 | `game::commands::tests::a_draw_has_the_random_sequences_saved`, `game::commands::tests::a_random_sequence_gives_its_draws_and_starts_again_when_reset` |
 | DAT-0522 | Required/optional context parameters checked per parameter set (36 sets) | world/level/storage/loot/parameters/LootContextParamSets.java register | #89 | todo | | |
-| DAT-0523 | A container's LootTable and LootTableSeed: generation deferred to the first opening, then cleared | world/RandomizableContainer.java unpackLootTable | #738 | wip | | `game::window::loot_tests::a_chest_is_filled_when_it_is_first_opened`: chests and barrels only |
+| DAT-0523 | A container's LootTable and LootTableSeed: generation deferred to the first opening, then cleared | world/RandomizableContainer.java unpackLootTable | #738 | done | #738 | game::window::loot_tests::a_chest_is_filled_when_it_is_first_opened, game::droppers::tests::a_dropper_draws_the_loot_of_both_halves_of_a_double_chest |
 | DAT-0524 | int/float providers: inline definitions or references into the context_int_provider/context_float_provider registries | world/level/storage/loot/providers/number/ints/ResolvableInt.java get | #89 | todo | | |
 | DAT-0525 | Arithmetic int providers: sum, product, exact quotient (arithmetic errors), modulo, power, min/max, average | world/level/storage/loot/providers/number/ints/ContextIntProviders.java bootstrap | #89 | todo | | |
 | DAT-0526 | Arithmetic float providers: operations, trigonometry, square root, rounding, length and NaN/infinity safety | world/level/storage/loot/providers/number/floats/ContextFloatProviders.java bootstrap | #89 | todo | | |
@@ -546,22 +546,22 @@
 | DAT-0542 | Ingredient: non-empty set of items or tag, air forbidden | world/item/crafting/Ingredient.java test | #84 | todo | | |
 | DAT-0543 | Crafting grid reduced to its bounding box before comparison | world/item/crafting/CraftingInput.java ofPositioned | #84 | done | #406 | `crafting::tests::a_shape_is_trimmed_mirrored_and_keeps_its_holes` |
 | DAT-0544 | Shaped recipe: 3x3 pattern max, empty rows/columns trimmed, mirror accepted, unused key refused | world/item/crafting/ShapedRecipePattern.java matches | #84 | todo | | |
-| DAT-0545 | Shapeless recipe: matching by multiset of ingredients | world/item/crafting/ShapelessRecipe.java matches | #84 | wip | #813 | `brewing::tests::recipes_are_those_of_vanilla` |
+| DAT-0545 | Shapeless recipe: matching by multiset of ingredients | world/item/crafting/ShapelessRecipe.java matches | #84 | done | #813 | crafting::tests::shapeless_gives_each_ingredient_its_own_stack, brewing::tests::recipes_are_those_of_vanilla |
 | DAT-0546 | Transmutation recipe: keeps the input's components, 1 to 8 materials, count optionally added | world/item/crafting/TransmuteRecipe.java matches | #84 | todo | | |
 | DAT-0547 | 3x3 imbuing recipe: central potion copied onto the result | world/item/crafting/ImbueRecipe.java assemble | #84 | done | | `crafting::tests::arrows_around_a_lingering_potion_take_its_potion` |
 | DAT-0548 | Grid repair: combined durabilities + 5%, curses kept | world/item/crafting/RepairItemRecipe.java assemble | #84 | todo | | |
 | DAT-0549 | Crafting remainders returned to the grid or the inventory | world/inventory/ResultSlot.java onTake | #75 | done | #476 | `inventory::menu::tests::crafting_clicks_match_vanilla`, `inventory::menu::tests::crafting_table_clicks_match_vanilla` |
 | DAT-0550 | Crafting table: empty result if the recipe or item is disabled by a feature flag | world/inventory/CraftingMenu.java slotChangedCraftingGrid | #83 | todo | | |
 | DAT-0551 | limited_crafting gamerule: only unlocked recipes work | world/inventory/RecipeCraftingHolder.java setRecipeUsed | #84 | todo | | |
-| DAT-0552 | Recipe book: unlocking persisted per player; special recipes excluded | stats/ServerRecipeBook.java addRecipes | #236 | todo | | |
+| DAT-0552 | Recipe book: unlocking persisted per player; special recipes excluded | stats/ServerRecipeBook.java addRecipes | #236 | done | #1000 | `recipe_book::tests::the_file_of_vanilla_is_read_and_written` |
 | DAT-0553 | Smithing table: transformation (components kept) | world/item/crafting/SmithingTransformRecipe.java assemble | #84 | done | #760 | `inventory::menu::smithing::tests::every_result_is_what_vanilla_assembles` |
 | DAT-0554 | Smithing: armor trim from the material; same trim = no result | world/item/crafting/SmithingTrimRecipe.java applyTrim | #84 | done | #760 | `inventory::menu::smithing::tests::every_result_is_what_vanilla_assembles`, `inventory::menu::smithing::tests::the_addition_says_its_own_material` |
 | DAT-0555 | Smithing menu: result computation and consumption of the three inputs | world/inventory/SmithingMenu.java createResult | #75 | done | #760 | `game::window::smithing_tests::shift_click_fills_the_inputs_and_takes_the_upgrade`, `game::window::smithing_tests::the_other_gestures_on_the_result_pay_for_it` |
 | DAT-0556 | Stonecutter: list of recipes according to the input, and selection | world/inventory/StonecutterMenu.java setupRecipeList | #84 | done | #748 | `game::window::stonecutter_tests::only_another_item_loses_the_choice`, `game::window::stonecutter_tests::the_recipes_sent_are_the_bytes_vanilla_sends` |
 | DAT-0557 | Furnace: smelting, fuel consumption and remainder (bucket) | world/level/block/entity/AbstractFurnaceBlockEntity.java serverTick | #245 | done | #551 | ticks_like_vanilla, a_furnace_smelts_where_it_stands, the_bucket_of_one_lava_bucket_of_two_drops |
-| DAT-0558 | Furnace: fuel defined by the cooking_fuel component (duration and speed multiplier resolved by context) | world/level/block/entity/AbstractFurnaceBlockEntity.java serverTick | #245 | wip | #551 | ticks_like_vanilla, every_fuel_burns_like_vanilla |
+| DAT-0558 | Furnace: fuel defined by the cooking_fuel component (duration and speed multiplier resolved by context) | world/level/block/entity/AbstractFurnaceBlockEntity.java serverTick | #245 | done | #551 | furnace::tests::ticks_like_vanilla, furnace::tests::every_fuel_burns_like_vanilla |
 | DAT-0559 | Furnace: duration = ceil(time/speed), ratio kept on speed change, progress -2/tick when unlit | world/level/block/entity/AbstractFurnaceBlockEntity.java serverTick | #245 | done | #551 | ticks_like_vanilla |
-| DAT-0560 | Furnace: XP accumulated per recipe, fraction drawn at random, persisted and given on extraction | world/level/block/entity/AbstractFurnaceBlockEntity.java createExperience | #84 | wip | #557 | a_fraction_of_experience_is_a_chance_of_a_point, taking_the_result_gives_its_experience_once |
+| DAT-0560 | Furnace: XP accumulated per recipe, fraction drawn at random, persisted and given on extraction | world/level/block/entity/AbstractFurnaceBlockEntity.java createExperience | #84 | done | #557 | furnace::tests::a_fraction_of_experience_is_a_chance_of_a_point, game::furnaces::menu_tests |
 | DAT-0561 | Campfire: 4 slots, progress that goes back down by 2 when unlit | world/level/block/entity/CampfireBlockEntity.java cookTick | #245 | todo | | |
 | DAT-0562 | Brewing defined by data recipes (input + potion reagent) and slot validity | world/item/crafting/BrewingRecipe.java matches | #84 | todo | | |
 | DAT-0563 | Brewing stand: fuel by brewing_fuel component, duration ceil(400/speed), cancellation if the reagent changes, remainders | world/level/block/entity/BrewingStandBlockEntity.java serverTick | #245 | done | #813 | `brewing::tests::a_brew_takes_400_ticks_and_one_use_of_blaze_powder`, `brewing::tests::a_brew_stops_when_its_ingredient_changes_or_nothing_is_left_to_brew`, `brewing::tests::what_an_ingredient_and_a_fuel_leave_takes_their_place_or_drops` |
@@ -646,7 +646,7 @@
 | DAT-0642 | Slot collections: filter, concatenation, limit; item replacement counting successes | world/item/slot/SlotCollection.java replaceSlotItems | #245 | todo | | |
 | DAT-0643 | Enchantment definition: weight 1-1024, max level 1-255, linear costs, anvil cost, slots, exclusive set | world/item/enchantment/Enchantment.java areCompatible | #147 | todo | | |
 | DAT-0644 | Level-based values: constant, linear, clamped, fraction (0 if denominator is zero), squared, exponent, lookup | world/item/enchantment/LevelBasedValue.java bootstrap | #148 | todo | | |
-| DAT-0645 | Tool transformations in registry: shovel (path), axe (stripping, scraping, wax removal), hoe, wax | world/item/component/BlockTransformers.java bootstrap | #245 | todo | | |
+| DAT-0645 | Tool transformations in registry: shovel (path), axe (stripping, scraping, wax removal), hoe, wax | world/item/component/BlockTransformers.java bootstrap | #245 | wip #1019 | | `game::transform::tests` |
 | DAT-0646 | Trigger evaluation: only the player's listening criteria, then the "player" condition | advancements/triggers/SimpleCriterionTrigger.java trigger | #222 | todo | | |
 | DAT-0647 | Impossible criterion: granted only by command | advancements/triggers/ImpossibleTrigger.java codec | #221 | todo | | |
 | DAT-0648 | Inventory changed: counts of occupied, full and empty slots; one predicate = modified item, several = whole inventory | advancements/triggers/InventoryChangeTrigger.java matches | #221 | todo | | |
@@ -732,7 +732,7 @@
 | DAT-0728 | Already existing team returned as is with a warning | world/scores/Scoreboard.java addPlayerTeam | #260 | todo | | |
 | DAT-0729 | Persistent score: its own value, lock, display name and format | world/scores/Score.java pack | #260 | todo | | |
 | DAT-0730 | Holders prefixed with # hidden from display | world/scores/PlayerScoreEntry.java isHidden | #260 | todo | | |
-| DAT-0731 | 19 display slots, including one sidebar per team color | world/scores/DisplaySlot.java DisplaySlot | #260 | todo | | |
+| DAT-0731 | 19 display slots, including one sidebar per team color | world/scores/DisplaySlot.java DisplaySlot | #260 | done | | |
 | DAT-0732 | Scoreboard save: objectives, scores, slots and teams | world/scores/ScoreboardSaveData.java CODEC | #260 | todo | | |
 | DAT-0733 | Feedback name of a holder: display name with the score name on hover | world/scores/ScoreHolder.java getFeedbackDisplayName | #260 | todo | | |
 | DAT-0734 | teamkill.<color> and killedByTeam.<color> criteria | world/scores/criteria/ObjectiveCriteria.java registerForEveryTeamColor | #260 | todo | | |

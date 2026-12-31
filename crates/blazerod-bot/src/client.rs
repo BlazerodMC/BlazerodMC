@@ -79,6 +79,11 @@ pub struct Bot {
     pub loaded: bool,
     /// Between `chunk_batch_start` and `chunk_batch_finished`.
     in_batch: bool,
+    /// The open window and its last state.
+    pub(crate) window: i32,
+    pub(crate) state_id: i32,
+    /// The entities added, with their kind.
+    pub(crate) entities: Vec<(i32, String)>,
 }
 
 /// What the status says, after checking the JSON.
@@ -153,6 +158,9 @@ impl Bot {
             rotation: (0.0, 0.0),
             loaded: false,
             in_batch: false,
+            window: 0,
+            state_id: 0,
+            entities: Vec::new(),
         };
         bot.send(&handshake::Serverbound::Intention(Intention {
             protocol_version: VarInt(PROTOCOL_VERSION),
@@ -448,6 +456,16 @@ impl Bot {
             Err(_) => return Ok(()),
         };
         match packet {
+            In::OpenScreen(p) => self.window = p.container_id.0,
+            In::ContainerSetContent(p) if p.container_id.0 == self.window => {
+                self.state_id = p.state_id.0;
+            }
+            In::ContainerSetSlot(p) if p.container_id.0 == self.window => {
+                self.state_id = p.state_id.0;
+            }
+            In::AddEntity(p) => {
+                self.entities.push((p.entity_id.0, format!("{:?}", p.kind)));
+            }
             In::Disconnect(p) => return Err(format!("kicked: {}", nbt_reason(p.reason.0))),
             In::Login(p) => self.entity_id = p.entity_id,
             In::KeepAlive(p) => {
@@ -638,9 +656,13 @@ fn describe<T: Debug>(
     match packet {
         Ok(packet) => format!("{state} {name} {}", compact(&format!("{packet:?}"))),
         Err(error) => format!(
-            "{state} {name} NOT DECODED ({error:?}), {} bytes, hash {:016x}",
+            "{state} {name} NOT DECODED ({error:?}), {} bytes, hash {:016x}, hex {}",
             body.len(),
-            hash(body)
+            hash(body),
+            body.iter()
+                .take(96)
+                .map(|b| format!("{b:02x}"))
+                .collect::<String>()
         ),
     }
 }

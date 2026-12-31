@@ -13,9 +13,11 @@ use super::chorus;
 use super::concrete::hardened;
 use super::context::{World, has_tag, is_snow};
 use super::copper;
+use super::dripleaf;
 use super::family::{stair_shape, with};
 use super::fire;
 use super::growing;
+use super::moss;
 use super::multiface;
 use super::note;
 use super::piston;
@@ -199,6 +201,8 @@ fn shape<V: BlockView>(
         }
         "FireBlock" | "SoulFireBlock" => fire::shape(world, pos, state),
         "CakeBlock" => unless_held(Direction::Down),
+        "BigDripleafBlock" => dripleaf::shape(world, pos, state, towards, next),
+        "MossyCarpetBlock" => moss::shape(world, pos, state),
         "MultifaceBlock" => multiface::shape(state, towards, next),
         "ShelfMushroomBlock" => shelf::shape(world, pos, state, towards),
         "SporeBlossomBlock" | "HangingRootsBlock" => unless_held(Direction::Up),

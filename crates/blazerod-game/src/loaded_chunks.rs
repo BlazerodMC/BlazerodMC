@@ -4,7 +4,7 @@
 use blazerod_worldgen::random::LegacyRandom;
 use std::collections::hash_map::Entry;
 use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicI64, Ordering};
 use std::sync::{Arc, OnceLock};
 use std::time::{Duration, Instant};
 
@@ -29,6 +29,7 @@ use crate::world_change::Chain;
 mod comparators;
 mod containers;
 mod pistons;
+pub(crate) mod spawners;
 pub(crate) use containers::News;
 pub(crate) use containers::chunk_of;
 pub(crate) use pistons::Moving;
@@ -64,6 +65,11 @@ pub struct LoadedChunk {
     unfinished: Option<Arc<Unfinished>>,
     /// What is in memory is not on disk (`ChunkAccess.isUnsaved`).
     unsaved: AtomicBool,
+    /// The ticks lived in here which `saved` does not count yet. Beside the chunk, so that
+    /// counting one does not copy a chunk which its writer holds.
+    lived: AtomicI64,
+    /// The last game time counted: two players near make no two ticks of one.
+    lived_at: AtomicI64,
 }
 
 impl LoadedChunk {
@@ -77,6 +83,8 @@ impl LoadedChunk {
             saved: None,
             unfinished: None,
             unsaved: AtomicBool::new(false),
+            lived: AtomicI64::new(0),
+            lived_at: AtomicI64::new(i64::MIN),
         }
     }
 
@@ -160,6 +168,21 @@ impl LoadedChunk {
         self.saved.as_deref()
     }
 
+    /// `incrementInhabitedTime`, once for the game time `now`. It has nothing written by
+    /// itself, as in vanilla.
+    pub(crate) fn live(&self, now: i64) {
+        if self.lived_at.swap(now, Ordering::Relaxed) != now {
+            self.lived.fetch_add(1, Ordering::Relaxed);
+        }
+    }
+
+    /// `getInhabitedTime`.
+    #[must_use]
+    pub fn inhabited_time(&self) -> i64 {
+        let saved = self.saved().map_or(0, |saved| saved.inhabited_time);
+        saved.saturating_add(self.lived.load(Ordering::Relaxed))
+    }
+
     #[must_use]
     pub fn is_unsaved(&self) -> bool {
         self.unsaved.load(Ordering::Acquire)
@@ -191,6 +214,8 @@ impl Clone for LoadedChunk {
             saved: self.saved.clone(),
             unfinished: self.unfinished.clone(),
             unsaved: AtomicBool::new(self.is_unsaved()),
+            lived: AtomicI64::new(self.lived.load(Ordering::Relaxed)),
+            lived_at: AtomicI64::new(self.lived_at.load(Ordering::Relaxed)),
         }
     }
 }
@@ -199,6 +224,17 @@ impl Clone for LoadedChunk {
 /// holds it marks its own version saved, and not what has changed since.
 fn touch(chunk: &mut Arc<LoadedChunk>) {
     *Arc::make_mut(chunk).unsaved.get_mut() = true;
+}
+
+/// Puts in what is to be written the ticks lived in the chunk since.
+fn count_lived(chunk: &mut Arc<LoadedChunk>) {
+    if chunk.saved.is_none() || chunk.lived.load(Ordering::Relaxed) == 0 {
+        return;
+    }
+    let chunk = Arc::make_mut(chunk);
+    let lived = std::mem::take(chunk.lived.get_mut());
+    let saved = chunk.saved_mut();
+    saved.inhabited_time = saved.inhabited_time.saturating_add(lived);
 }
 
 /// Gives what is to be written the light of the chunk if it is `whole`, or takes it away if the
@@ -338,6 +374,8 @@ pub struct LoadedChunks {
     containers: PosMap<containers::Held>,
     /// How many look into each ender chest looked into.
     ender_openers: HashMap<[i32; 3], i32>,
+    /// The spawners, in the order they came ([`spawners`]).
+    spawners: Vec<spawners::Placed>,
     /// The chunks which hold a furnace or a brewing stand, in the order they came to: those
     /// which are ticked.
     tickers: Vec<ChunkPos>,
@@ -368,6 +406,8 @@ pub struct LoadedChunks {
     pub(crate) asked_events: Vec<([i32; 3], Block, u8, u8)>,
     /// The bells which have been rung, to be heard.
     pub(crate) rings: Vec<[i32; 3]>,
+    /// The big dripleaves which were heard going down (`true`) or coming back.
+    pub(crate) tilts: Vec<([i32; 3], bool)>,
     /// The game time, set by the tick.
     pub(crate) time: i64,
     /// Whether the scheduled ticks, random ticks or block events of a tick are running
@@ -393,6 +433,8 @@ impl LoadedChunks {
     pub fn want(&mut self, pos: ChunkPos, wanted: bool) {
         if !wanted {
             self.sync_containers(pos);
+            self.sync_spawners(pos);
+            self.forget_spawners(pos);
             self.read_signals.remove(&pos);
             self.sync_movers(pos);
             self.movers.forget(pos);
@@ -421,6 +463,7 @@ impl LoadedChunks {
                     if chunk.saved.is_none() {
                         return;
                     }
+                    count_lived(&mut chunk);
                     settle(&mut chunk, whole, is_behind(&self.behind, pos));
                     self.unloaded.push(chunk);
                 }
@@ -484,10 +527,12 @@ impl LoadedChunks {
                 if let Some(held) = self.containers.get_mut(&pos) {
                     containers::store(held, chunk);
                 }
+                spawners::store(&mut self.spawners, pos, chunk);
                 if let Some(held) = self.comparators.get_mut(&pos) {
                     comparators::store(held, chunk);
                 }
                 pistons::store(&self.movers, pos, chunk);
+                count_lived(chunk);
                 self.delayed.insert(pos, now + SAVE_DELAY);
                 if behind {
                     // Its next wait is part of the delay: still ten seconds between two writes.
@@ -584,6 +629,9 @@ impl LoadedChunks {
         let mut removed = None;
         if replaced {
             self.forget_container(at);
+            if before.block() == Block::SPAWNER {
+                self.forget_spawner(at);
+            }
             self.forget_comparator(at);
             if before.block() == Block::MOVING_PISTON {
                 self.movers.take(at);
@@ -896,6 +944,7 @@ impl LoadedChunks {
             }
             *slot = Some((loading, self.arrivals));
             self.hold_tickers(pos);
+            self.hold_spawners(pos);
             self.hold_comparators(pos);
             self.hold_movers(pos);
             if unsaved {
@@ -992,6 +1041,7 @@ impl LoadedChunks {
             x: x >> 4,
             z: z >> 4,
         };
+        self.sync_spawners(at);
         let Some(Some((Ok(chunk), _))) = self.chunks.get_mut(&at) else {
             return false;
         };
@@ -1014,8 +1064,16 @@ impl LoadedChunks {
         edit(&mut entry);
         saved.set_block_entity(entry);
         self.mark_changed(at);
+        self.hold_spawner(pos);
         self.block_changes.push(pos);
         true
+    }
+
+    /// The spawner at `pos` shows something else: its entry says it, and those who see it
+    /// are told at the end of the tick.
+    pub(crate) fn show_spawner(&mut self, pos: [i32; 3]) {
+        self.sync_spawners(containers::chunk_of(pos));
+        self.block_changes.push(pos);
     }
 
     /// Writes `held` on the sign at `pos`: the chunk is to be saved, and those who see it
@@ -1052,6 +1110,15 @@ impl LoadedChunks {
             panic!("not loaded");
         };
         Arc::make_mut(chunk).saved_mut().set_block_entity(entity);
+    }
+
+    /// Has the file of the chunk at `pos` say that `ticks` were lived in it.
+    #[cfg(test)]
+    pub(crate) fn set_inhabited(&mut self, pos: ChunkPos, ticks: i64) {
+        let Some(Some((Ok(chunk), _))) = self.chunks.get_mut(&pos) else {
+            panic!("not loaded");
+        };
+        Arc::make_mut(chunk).saved_mut().inhabited_time = ticks;
     }
 
     /// Why `pos`, requested, cannot be loaded.

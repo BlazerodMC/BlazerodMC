@@ -1,0 +1,64 @@
+help execute (run|if|unless|as|at|positioned|rotated|facing|align|anchored|in)
+2 execute restricted
+2 execute run -> 
+2 execute if
+2 execute if block
+2 execute if block <pos> Plain(CommandArgumentType(1))
+2 execute if block <pos> <block> run -> execute Plain(CommandArgumentType(2))
+2 execute if biome
+2 execute if biome <pos> Plain(CommandArgumentType(1))
+2 execute if biome <pos> <biome> run -> execute ResourceOrTag(Identifier("minecraft:worldgen/biome"))
+2 execute if loaded
+2 execute if loaded <pos> run -> execute Plain(CommandArgumentType(1))
+2 execute if dimension
+2 execute if dimension <dimension> run -> execute Plain(CommandArgumentType(10))
+2 execute if blocks
+2 execute if blocks <start> Plain(CommandArgumentType(1))
+2 execute if blocks <start> <end> Plain(CommandArgumentType(1))
+2 execute if blocks <start> <end> <destination> Plain(CommandArgumentType(1))
+2 execute if blocks <start> <end> <destination> all run -> execute
+2 execute if blocks <start> <end> <destination> masked run -> execute
+2 execute if entity
+2 execute if entity <entities> run -> execute Entity(EntityFlags { single: false, players_only: false })
+2 execute unless
+2 execute unless block
+2 execute unless block <pos> Plain(CommandArgumentType(1))
+2 execute unless block <pos> <block> run -> execute Plain(CommandArgumentType(2))
+2 execute unless biome
+2 execute unless biome <pos> Plain(CommandArgumentType(1))
+2 execute unless biome <pos> <biome> run -> execute ResourceOrTag(Identifier("minecraft:worldgen/biome"))
+2 execute unless loaded
+2 execute unless loaded <pos> run -> execute Plain(CommandArgumentType(1))
+2 execute unless dimension
+2 execute unless dimension <dimension> run -> execute Plain(CommandArgumentType(10))
+2 execute unless blocks
+2 execute unless blocks <start> Plain(CommandArgumentType(1))
+2 execute unless blocks <start> <end> Plain(CommandArgumentType(1))
+2 execute unless blocks <start> <end> <destination> Plain(CommandArgumentType(1))
+2 execute unless blocks <start> <end> <destination> all run -> execute
+2 execute unless blocks <start> <end> <destination> masked run -> execute
+2 execute unless entity
+2 execute unless entity <entities> run -> execute Entity(EntityFlags { single: false, players_only: false })
+2 execute as
+2 execute as <targets> -> execute Entity(EntityFlags { single: false, players_only: false })
+2 execute at
+2 execute at <targets> -> execute Entity(EntityFlags { single: false, players_only: false })
+2 execute positioned
+2 execute positioned <pos> -> execute Vec3(true)
+2 execute positioned as
+2 execute positioned as <targets> -> execute Entity(EntityFlags { single: false, players_only: false })
+2 execute rotated
+2 execute rotated <rot> -> execute Plain(CommandArgumentType(47))
+2 execute rotated as
+2 execute rotated as <targets> -> execute Entity(EntityFlags { single: false, players_only: false })
+2 execute facing
+2 execute facing entity
+2 execute facing entity <targets> Entity(EntityFlags { single: false, players_only: false })
+2 execute facing entity <targets> <anchor> -> execute Plain(CommandArgumentType(13))
+2 execute facing <pos> -> execute Vec3(true)
+2 execute align
+2 execute align <axes> -> execute Plain(CommandArgumentType(53))
+2 execute anchored
+2 execute anchored <anchor> -> execute Plain(CommandArgumentType(13))
+2 execute in
+2 execute in <dimension> -> execute Plain(CommandArgumentType(10))

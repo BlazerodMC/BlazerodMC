@@ -90,7 +90,7 @@
 | GEN-0086 | `scattered_ore` feature | reports/registries.json (worldgen/feature_type) | #197 | done | #598 | `ores_match_vanilla` |
 | GEN-0087 | `sculk_patch` feature | reports/registries.json (worldgen/feature_type) | #197 | done | | `tree::sculk_patches_match_vanilla`, `tree::hostile_sculk_patches_are_refused`, `tree::a_sculk_patch_counts_every_step_of_every_charge` |
 | GEN-0088 | `sequence` feature | reports/registries.json (worldgen/feature_type) | #197 | done | #629 | `plants_match_vanilla` |
-| GEN-0089 | `simple_block` feature | reports/registries.json (worldgen/feature_type) | #197 | wip | #629 | |
+| GEN-0089 | `simple_block` feature | reports/registries.json (worldgen/feature_type) | #197 | wip | #629 | (missing: no test that every vanilla simple block loads) |
 | GEN-0090 | `simple_random_selector` feature | reports/registries.json (worldgen/feature_type) | #197 | done | #629 | `plants_match_vanilla` |
 | GEN-0091 | `single_block_pillar` feature | reports/registries.json (worldgen/feature_type) | #197 | todo | | |
 | GEN-0092 | `speleothem` feature | reports/registries.json (worldgen/feature_type) | #198 | done | | `speleothems_match_vanilla` |
@@ -99,15 +99,15 @@
 | GEN-0095 | `spring_feature` feature | reports/registries.json (worldgen/feature_type) | #198 | done | | `bamboo_vines_and_springs_match_vanilla` |
 | GEN-0096 | `stepped_column_cluster` feature | reports/registries.json (worldgen/feature_type) | #198 | todo | | |
 | GEN-0097 | `template` feature | reports/registries.json (worldgen/feature_type) | #198 | wip | | `templates_match_vanilla` (of the processors only the loot rule of the desert well; no data pack templates) |
-| GEN-0098 | `tree` feature | reports/registries.json (worldgen/feature_type) | #198 | wip | | `trees_match_vanilla` |
+| GEN-0098 | `tree` feature | reports/registries.json (worldgen/feature_type) | #198 | wip | | `trees_match_vanilla` (missing: no test that every vanilla tree loads) |
 | GEN-0099 | `underwater_magma` feature | reports/registries.json (worldgen/feature_type) | #198 | done | | `underwater_magma_matches_vanilla` |
 | GEN-0100 | `vegetation_patch` feature | reports/registries.json (worldgen/feature_type) | #198 | done | | `pale_gardens_match_vanilla` |
 | GEN-0101 | `vines` feature | reports/registries.json (worldgen/feature_type) | #198 | done | | `bamboo_vines_and_springs_match_vanilla` |
 | GEN-0102 | `void_start_platform` feature | reports/registries.json (worldgen/feature_type) | #198 | todo | | |
 | GEN-0103 | `waterlogged_vegetation_patch` feature | reports/registries.json (worldgen/feature_type) | #198 | done | | `lush_cave_patches_match_vanilla` |
 | GEN-0104 | `weighted_random_selector` feature | reports/registries.json (worldgen/feature_type) | #198 | done | #629 | `plants_match_vanilla` |
-| GEN-0105 | `buried_treasure` structure type | reports/registries.json (worldgen/structure_type) | #203 | wip | #711 | `treasures_are_sunk_as_vanilla_sinks_them`: starts, blocks and loot seeds; in the server `a_new_world_has_its_buried_treasure` |
-| GEN-0106 | `desert_pyramid` structure type | reports/registries.json (worldgen/structure_type) | #204 | wip | #703 | `a_new_world_has_its_structures`: in the server; suspicious blocks cannot be brushed |
+| GEN-0105 | `buried_treasure` structure type | reports/registries.json (worldgen/structure_type) | #203 | done | #711 | treasures_are_sunk_as_vanilla_sinks_them, a_new_world_has_its_buried_treasure |
+| GEN-0106 | `desert_pyramid` structure type | reports/registries.json (worldgen/structure_type) | #204 | done | #703 | a_new_world_has_its_structures |
 | GEN-0107 | `end_city` structure type | reports/registries.json (worldgen/structure_type) | #204 | todo | | |
 | GEN-0108 | `fortress` structure type | reports/registries.json (worldgen/structure_type) | #204 | todo | | |
 | GEN-0109 | `igloo` structure type | reports/registries.json (worldgen/structure_type) | #204 | done | | `igloos_are_built_as_vanilla_builds_them`, `a_new_world_has_its_igloos` |
@@ -255,14 +255,14 @@
 | GEN-0251 | `true` block predicate | reports/registries.json (block_predicate_type) | #201 | done | #584 | `placements_match_vanilla` |
 | GEN-0252 | `unobstructed` block predicate | reports/registries.json (block_predicate_type) | #201 | wip | #584 | always true, as a worldgen region holds no entity; not compared with vanilla, whose check needs a server level |
 | GEN-0253 | `volume_match` block predicate | reports/registries.json (block_predicate_type) | #201 | done | #584 | `placements_match_vanilla` |
-| GEN-0254 | `would_survive` block predicate | reports/registries.json (block_predicate_type) | #201 | wip | #629 | |
+| GEN-0254 | `would_survive` block predicate | reports/registries.json (block_predicate_type) | #201 | wip | #629 | plants_match_vanilla (missing: a block whose survival rule is not written is refused) |
 | GEN-0255 | `biased_to_bottom` height distribution | reports/registries.json (height_provider_type) | #202 | todo | | |
 | GEN-0256 | `constant` height distribution | reports/registries.json (height_provider_type) | #202 | todo | | |
 | GEN-0257 | `trapezoid` height distribution | reports/registries.json (height_provider_type) | #202 | todo | | |
 | GEN-0258 | `uniform` height distribution | reports/registries.json (height_provider_type) | #202 | todo | | |
 | GEN-0259 | `very_biased_to_bottom` height distribution | reports/registries.json (height_provider_type) | #202 | todo | | |
 | GEN-0260 | `weighted_list` height distribution | reports/registries.json (height_provider_type) | #202 | todo | | |
-| GEN-0261 | `btp` structure piece | reports/registries.json (worldgen/structure_piece) | #205 | wip | #711 | `treasures_are_sunk_as_vanilla_sinks_them`: read and written in chunk files; in the server `a_new_world_has_its_buried_treasure` |
+| GEN-0261 | `btp` structure piece | reports/registries.json (worldgen/structure_piece) | #205 | done | #711 | treasures_are_sunk_as_vanilla_sinks_them, a_new_world_has_its_buried_treasure |
 | GEN-0262 | `ecp` structure piece | reports/registries.json (worldgen/structure_piece) | #205 | todo | | |
 | GEN-0263 | `iglu` structure piece | reports/registries.json (worldgen/structure_piece) | #205 | wip |  | `igloos_are_built_as_vanilla_builds_them`: the villagers of the basement are not made |
 | GEN-0264 | `jigsaw` structure piece | reports/registries.json (worldgen/structure_piece) | #205 | todo | | |
@@ -298,12 +298,12 @@
 | GEN-0294 | `omsimple` structure piece | reports/registries.json (worldgen/structure_piece) | #207 | todo | | |
 | GEN-0295 | `omsimplet` structure piece | reports/registries.json (worldgen/structure_piece) | #207 | todo | | |
 | GEN-0296 | `omwr` structure piece | reports/registries.json (worldgen/structure_piece) | #207 | todo | | |
-| GEN-0297 | `orp` structure piece | reports/registries.json (worldgen/structure_piece) | #207 | wip |  | `ocean_ruins_are_built_as_vanilla_builds_them`: no drowned, the blocks to brush cannot be brushed, the chests stay shut |
+| GEN-0297 | `orp` structure piece | reports/registries.json (worldgen/structure_piece) | #207 | wip |  | `ocean_ruins_are_built_as_vanilla_builds_them`: no drowned |
 | GEN-0298 | `rupo` structure piece | reports/registries.json (worldgen/structure_piece) | #207 | todo | | |
 | GEN-0299 | `sh5c` structure piece | reports/registries.json (worldgen/structure_piece) | #207 | todo | | |
 | GEN-0300 | `shcc` structure piece | reports/registries.json (worldgen/structure_piece) | #207 | todo | | |
 | GEN-0301 | `shfc` structure piece | reports/registries.json (worldgen/structure_piece) | #207 | todo | | |
-| GEN-0302 | `shipwreck` structure piece | reports/registries.json (worldgen/structure_piece) | #207 | wip | #830 | `shipwrecks_are_built_as_vanilla_builds_them`, `a_new_world_has_its_shipwrecks`: the chest of the map stays shut |
+| GEN-0302 | `shipwreck` structure piece | reports/registries.json (worldgen/structure_piece) | #207 | done | #830, #932 | shipwrecks_are_built_as_vanilla_builds_them, a_new_world_has_its_shipwrecks |
 | GEN-0303 | `shli` structure piece | reports/registries.json (worldgen/structure_piece) | #207 | todo | | |
 | GEN-0304 | `shlt` structure piece | reports/registries.json (worldgen/structure_piece) | #207 | todo | | |
 | GEN-0305 | `shph` structure piece | reports/registries.json (worldgen/structure_piece) | #207 | todo | | |
@@ -314,7 +314,7 @@
 | GEN-0310 | `shsd` structure piece | reports/registries.json (worldgen/structure_piece) | #207 | todo | | |
 | GEN-0311 | `shssd` structure piece | reports/registries.json (worldgen/structure_piece) | #207 | todo | | |
 | GEN-0312 | `shstart` structure piece | reports/registries.json (worldgen/structure_piece) | #207 | todo | | |
-| GEN-0313 | `tedp` structure piece | reports/registries.json (worldgen/structure_piece) | #207 | wip | #703 | `a_new_world_has_its_structures`: in the server and its files |
+| GEN-0313 | `tedp` structure piece | reports/registries.json (worldgen/structure_piece) | #207 | done | #703 | a_new_world_has_its_structures |
 | GEN-0314 | `tejp` structure piece | reports/registries.json (worldgen/structure_piece) | #207 | todo | | |
 | GEN-0315 | `tesh` structure piece | reports/registries.json (worldgen/structure_piece) | #207 | wip | #699 | `a_new_world_has_its_structures`: in the server; no witch or cat |
 | GEN-0316 | `wmp` structure piece | reports/registries.json (worldgen/structure_piece) | #208 | todo | | |
@@ -452,7 +452,7 @@
 | GEN-0448 | Pillars of the eroded badlands before filling | world/level/levelgen/SurfaceExtensions.java extendErodedBadlands | #215 | todo | | |
 | GEN-0449 | Icebergs of frozen oceans after filling | world/level/levelgen/SurfaceExtensions.java extendFrozenOcean | #215 | todo | | |
 | GEN-0450 | Carvers: sweep of 17x17 source chunks, large seed per carver index, biome of the source at y=0, mask limited to the target chunk | world/level/levelgen/NoiseBasedChunkGenerator.java generateCarvingMask | #214 | done | #566 | `masks_match_vanilla` |
-| GEN-0451 | Carving mask: Y bounds (7 blocks protected at the top outside upgrade) and blending filter | world/level/levelgen/NoiseBasedChunkGenerator.java generateCarvingMask | #214 | wip | | |
+| GEN-0451 | Carving mask: Y bounds (7 blocks protected at the top outside upgrade) and blending filter | world/level/levelgen/NoiseBasedChunkGenerator.java generateCarvingMask | #214 | wip | | (missing: no blending of older chunks) |
 | GEN-0452 | Application of carving during filling: aquifer substance, uncarvable blocks preserved | world/level/levelgen/ChunkTerrainBuilder.java fillColumn | #214 | done | #570 | `carved_chunks_match_vanilla` |
 | GEN-0453 | Carving: the dirt under a removed surface block takes back the surface material (grass/mycelium) | world/level/levelgen/ChunkTerrainBuilder.java fillColumn | #214 | done | #570 | `carved_chunks_match_vanilla` |
 | GEN-0454 | Common carver shapes (tunnels, ellipsoids, reach in chunks) | world/level/levelgen/carver/WorldCarver.java carve | #216 | done | #566 | `masks_match_vanilla` |

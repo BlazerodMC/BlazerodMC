@@ -84,6 +84,7 @@ pub static PIG: Species = Species {
     spawn: None,
     food: Some("minecraft:pig_food"),
     lure: Some(Item::CARROT_ON_A_STICK),
+    wool: false,
     goals: &[
         (0, Goal::Float),
         (1, Goal::Panic(1.25)),

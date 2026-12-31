@@ -100,6 +100,10 @@ impl Mob {
             }
         }
         put("LeftHanded", Tag::Byte(self.left_handed.into()));
+        if self.species.wool {
+            put("Color", Tag::Byte(self.color() as i8));
+            put("Sheared", Tag::Byte(self.shorn().into()));
+        }
         if self.species.young_flag {
             put("IsBaby", Tag::Byte(self.baby().into()));
         }
@@ -185,6 +189,12 @@ impl Mob {
         }
         if species.young_flag && flag("IsBaby") {
             mob.set_age(-1);
+        }
+        if species.wool {
+            let color = data.get("Color").and_then(Tag::as_int).unwrap_or(0);
+            // Vanilla takes white for a number no colour has.
+            mob.set_color(u8::try_from(color).ok().filter(|&c| c < 16).unwrap_or(0));
+            mob.set_shorn(flag("Sheared"));
         }
         mob.refit();
         // An entry unknown to the registry leaves the default, and is written back as it is.

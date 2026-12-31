@@ -89,9 +89,8 @@ fn a_baby_is_half_as_large_and_grows_up() {
     assert_eq!(mob.bounds().max[1], f64::from(0.7_f32));
     ticks(&mut mob, &world(Block::AIR, 0), 1);
     assert!(mob.baby());
-    mob.dirty = false;
     ticks(&mut mob, &world(Block::AIR, 0), 1);
-    assert_eq!((mob.age, mob.dirty), (0, true));
+    assert_eq!((mob.age, mob.baby()), (0, false));
     assert_eq!(mob.bounds().max[1], f64::from(1.4_f32));
 }
 
@@ -133,7 +132,7 @@ fn a_hostile_entry_is_bounded_or_left_alone() {
     let short = entry(&[("Pos", Tag::List(vec![Tag::Double(1.0)]))]);
     assert!(Mob::load(1, &short, 2).is_none());
     let mut other = entry(&[]);
-    other.insert("id", Tag::String("minecraft:sheep".into()));
+    other.insert("id", Tag::String("minecraft:wolf".into()));
     assert!(Mob::load(1, &other, 2).is_none());
     let wild = entry(&[
         ("Pos", doubles([1.0e300, 0.0, 0.0])),

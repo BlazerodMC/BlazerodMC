@@ -107,6 +107,8 @@ const SAID: &[(&str, Option<i32>)] = &[
     ("list", Some(2)),
     ("list uuids", Some(2)),
     ("say hi", Some(1)),
+    ("scoreboard objectives add a dummy", Some(1)),
+    ("execute as @a run say hi", Some(1)),
     ("me waves", Some(1)),
     ("msg @a hi", Some(2)),
     ("tell @a hi", Some(2)),
@@ -123,6 +125,9 @@ const SAID: &[(&str, Option<i32>)] = &[
 ];
 
 const PLAYERS: &[(&str, Option<i32>)] = &[
+    ("recipe give @a stick", Some(2)),
+    ("recipe give @a stick", None),
+    ("recipe take @a stick", Some(2)),
     ("give @a stone 3", Some(2)),
     ("clear @a stone 0", Some(6)),
     ("clear @a stone", Some(6)),
@@ -215,6 +220,8 @@ const SET: &[(&str, Option<i32>)] = &[
 ];
 
 const LISTS: &[(&str, Option<i32>)] = &[
+    // Nothing to show is no failure.
+    ("banlist", Some(0)),
     ("whitelist add ab", Some(1)),
     ("whitelist add abc", Some(1)),
     ("whitelist list", Some(2)),
@@ -354,6 +361,10 @@ const VANILLA: &[(&str, &str)] = &[
     ),
     ("enchant", "EnchantCommand: how many were enchanted"),
     (
+        "execute",
+        "ExecuteCommand: what the command it runs returns",
+    ),
+    (
         "experience",
         "ExperienceCommand: how many players, or what was asked about",
     ),
@@ -383,11 +394,19 @@ const VANILLA: &[(&str, &str)] = &[
         "random",
         "RandomCommand: the value drawn, 1 or the count of sequences reset",
     ),
+    (
+        "recipe",
+        "RecipeCommand: how many displays were given or taken",
+    ),
     ("rotate", "RotateCommand: 1"),
     ("save-all", "SaveAllCommand: 1"),
     ("save-off", "SaveOffCommand: 1"),
     ("save-on", "SaveOnCommand: 1"),
     ("say", "SayCommand: 1"),
+    (
+        "scoreboard",
+        "ScoreboardCommand: how many objectives, or 0 for a slot",
+    ),
     ("seed", "SeedCommand: (int)seed"),
     ("setblock", "SetBlockCommand: 1"),
     ("setidletimeout", "SetPlayerIdleTimeoutCommand: the minutes"),

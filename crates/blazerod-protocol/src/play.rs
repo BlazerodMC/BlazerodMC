@@ -26,21 +26,22 @@ use crate::ping::{PingRequest, PongResponse};
 use clientbound::{
     BlockChangedAck, BlockDestruction, BlockEvent, BlockUpdate, ChangeDifficulty,
     ChunkBatchFinished, ChunkBatchStart, ClearTitles, CommandSuggestions, ContainerSetContent,
-    ContainerSetData, ContainerSetSlot, Cooldown, DamageEvent, DisguisedChat, EntityEvent,
+    ContainerSetData, ContainerSetSlot, Cooldown, DamageEvent, DisguisedChat, EntityEvent, Explode,
     ForgetLevelChunk, GameEvent, HurtAnimation, InitializeBorder, LevelEvent, LevelParticles,
     Login, LowDiskSpaceWarning, MapItemData, OpenScreen, OpenSignEditor, PlayerAbilities,
     PlayerChat, PlayerCombatKill, PlayerLookAt, PlayerPosition, PlayerRotation, RecipeBookAdd,
-    RecipeBookSettings, Respawn, SectionBlocksUpdate, ServerData, SetActionBarText,
-    SetBorderCenter, SetBorderLerpSize, SetBorderSize, SetBorderWarningDelay,
-    SetBorderWarningDistance, SetChunkCacheCenter, SetDefaultSpawnPosition, SetExperience,
-    SetHealth, SetHeldSlot, SetSubtitleText, SetTime, SetTitleText, SetTitlesAnimation, Sound,
-    StopSound, SystemChat, TickingState, TickingStep, UpdateRecipes,
+    RecipeBookRemove, RecipeBookSettings, Respawn, SectionBlocksUpdate, ServerData,
+    SetActionBarText, SetBorderCenter, SetBorderLerpSize, SetBorderSize, SetBorderWarningDelay,
+    SetBorderWarningDistance, SetChunkCacheCenter, SetDefaultSpawnPosition, SetDisplayObjective,
+    SetExperience, SetHealth, SetHeldSlot, SetObjective, SetSubtitleText, SetTime, SetTitleText,
+    SetTitlesAnimation, Sound, SoundEntity, StopSound, SystemChat, TickingState, TickingStep,
+    UpdateRecipes,
 };
 use entity::{
-    AddEntity, Animate, BundleDelimiter, EntityPositionSync, MoveEntityPos, MoveEntityPosRot,
-    MoveEntityRot, PlayerInfoRemove, PlayerInfoUpdate, RemoveEntities, RemoveMobEffect, RotateHead,
-    SetEntityData, SetEntityMotion, SetEquipment, SwingAnimation, TakeItemEntity, UpdateAttributes,
-    UpdateMobEffect, Waypoint,
+    AddEntity, AddEntityMotion, Animate, BundleDelimiter, EntityPositionSync, MoveEntityPos,
+    MoveEntityPosRot, MoveEntityRot, PlayerInfoRemove, PlayerInfoUpdate, RemoveEntities,
+    RemoveMobEffect, RotateHead, SetEntityData, SetEntityMotion, SetEquipment, SwingAnimation,
+    TakeItemEntity, UpdateAttributes, UpdateMobEffect, Waypoint,
 };
 
 use serverbound::{
@@ -48,7 +49,8 @@ use serverbound::{
     ChunkBatchReceived, ClientCommand, ClientTickEnd, CommandSuggestion, ContainerButtonClick,
     ContainerClick, ContainerClose, Interact, MovePlayerPos, MovePlayerPosRot, MovePlayerRot,
     MovePlayerStatusOnly, PlayerAction, PlayerCommand, PlayerInput, PlayerLoaded, Punch,
-    RenameItem, SetCarriedItem, SetCreativeModeSlot, SignUpdate, UseItem, UseItemOn,
+    RecipeBookChangeSettings, RecipeBookSeenRecipe, RenameItem, SetCarriedItem,
+    SetCreativeModeSlot, SignUpdate, UseItem, UseItemOn,
 };
 
 packet_set! {
@@ -87,6 +89,8 @@ packet_set! {
         PLAYER_LOADED => PlayerLoaded(PlayerLoaded),
         PONG => Pong(common_in::Pong),
         PUNCH => Punch(Punch),
+        RECIPE_BOOK_CHANGE_SETTINGS => RecipeBookChangeSettings(RecipeBookChangeSettings),
+        RECIPE_BOOK_SEEN_RECIPE => RecipeBookSeenRecipe(RecipeBookSeenRecipe),
         RENAME_ITEM => RenameItem(RenameItem<'a>),
         SIGN_UPDATE => SignUpdate(SignUpdate<'a>),
         SET_CARRIED_ITEM => SetCarriedItem(SetCarriedItem),
@@ -99,6 +103,7 @@ packet_set! {
     pub enum Clientbound<'a> in play::clientbound {
         BUNDLE_DELIMITER => BundleDelimiter(BundleDelimiter),
         ADD_ENTITY => AddEntity(AddEntity),
+        ADD_ENTITY_MOTION => AddEntityMotion(AddEntityMotion),
         ENTITY_POSITION_SYNC => EntityPositionSync(EntityPositionSync),
         MOVE_ENTITY_POS => MoveEntityPos(MoveEntityPos),
         MOVE_ENTITY_POS_ROT => MoveEntityPosRot(MoveEntityPosRot),
@@ -145,6 +150,7 @@ packet_set! {
         BLOCK_ENTITY_DATA => BlockEntityData(BlockEntityData),
         OPEN_SIGN_EDITOR => OpenSignEditor(OpenSignEditor),
         LEVEL_PARTICLES => LevelParticles(LevelParticles),
+        EXPLODE => Explode(Explode),
         GAME_EVENT => GameEvent(GameEvent),
         INITIALIZE_BORDER => InitializeBorder(InitializeBorder),
         SET_BORDER_CENTER => SetBorderCenter(SetBorderCenter),
@@ -164,6 +170,7 @@ packet_set! {
         PLAYER_POSITION => PlayerPosition(PlayerPosition),
         PLAYER_ROTATION => PlayerRotation(PlayerRotation),
         RECIPE_BOOK_ADD => RecipeBookAdd(RecipeBookAdd),
+        RECIPE_BOOK_REMOVE => RecipeBookRemove(RecipeBookRemove),
         RECIPE_BOOK_SETTINGS => RecipeBookSettings(RecipeBookSettings),
         RESOURCE_PACK_POP => ResourcePackPop(common_out::ResourcePackPop),
         RESOURCE_PACK_PUSH => ResourcePackPush(common_out::ResourcePackPush<'a>),
@@ -171,6 +178,8 @@ packet_set! {
         SERVER_DATA => ServerData(ServerData<'a>),
         SET_CHUNK_CACHE_CENTER => SetChunkCacheCenter(SetChunkCacheCenter),
         SET_DEFAULT_SPAWN_POSITION => SetDefaultSpawnPosition(SetDefaultSpawnPosition),
+        SET_DISPLAY_OBJECTIVE => SetDisplayObjective(SetDisplayObjective<'a>),
+        SET_OBJECTIVE => SetObjective(SetObjective<'a>),
         SET_EXPERIENCE => SetExperience(SetExperience),
         REMOVE_MOB_EFFECT => RemoveMobEffect(RemoveMobEffect),
         UPDATE_MOB_EFFECT => UpdateMobEffect(UpdateMobEffect),
@@ -187,6 +196,7 @@ packet_set! {
         STORE_COOKIE => StoreCookie(common_out::StoreCookie<'a>),
         SYSTEM_CHAT => SystemChat(SystemChat<'a>),
         SOUND => Sound(Sound),
+        SOUND_ENTITY => SoundEntity(SoundEntity),
         STOP_SOUND => StopSound(StopSound),
         TICKING_STATE => TickingState(TickingState),
         TICKING_STEP => TickingStep(TickingStep),

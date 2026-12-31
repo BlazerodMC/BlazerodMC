@@ -9,6 +9,8 @@ use crate::game::tests::{advance, game, join};
 use crate::game::{Input, Out};
 use crate::inventory::{Slot, Stack};
 
+mod bow;
+
 fn run(game: &mut Game, line: &str) {
     game.run_console(line, true);
 }
@@ -24,6 +26,8 @@ fn ready() -> (Game, i32) {
         game.tick();
     }
     run(&mut game, "time set midnight");
+    // Nothing else comes in the dark.
+    run(&mut game, "gamerule spawn_mobs false");
     run(&mut game, "gamemode survival @a");
     game.take_out(player);
     (game, player)
@@ -86,9 +90,12 @@ fn the_arm_swings_and_the_player_is_told_who_struck() {
         "{sent:?}"
     );
     let cause = format!("source_cause: VarInt({}),", id + 1);
+    let damage = sent
+        .iter()
+        .find(|one| one.starts_with("DamageEvent") && one.contains(&cause));
+    // A blow by hand has no place of its own.
     assert!(
-        sent.iter()
-            .any(|one| one.starts_with("DamageEvent") && one.contains(&cause)),
+        damage.is_some_and(|one| one.contains("source_position: None")),
         "{sent:?}"
     );
     // Once: the blow is not landed again.
@@ -122,9 +129,13 @@ fn a_zombie_comes_for_a_player_who_can_be_hurt() {
         let (mut game, player) = ready();
         run(&mut game, &format!("gamemode {mode} @a"));
         summon(&mut game, player, [6.0, 0.0, 0.0], "{}");
-        // Long enough to walk up and strike, too short to kill.
-        for _ in 0..120 {
+        // Until the first blow. It looks for a player one time in five, asks to attack once a
+        // second and may have strolled away meanwhile: the bound is far past all of that.
+        for _ in 0..600 {
             game.tick();
+            if game.players[&player].player.health < 20.0 {
+                break;
+            }
         }
         let hunted = game.mobs().iter().next().unwrap().hunt.target;
         (hunted, game.players[&player].player.health)

@@ -113,7 +113,7 @@ fn summon_takes_data_and_refuses_what_it_cannot_make() {
     let mob = only(&game);
     assert_eq!((mob.age, mob.health, mob.no_ai), (-100, 3.0, true));
     for (line, message) in [
-        ("summon sheep", "Unable to summon entity"),
+        ("summon wolf", "Unable to summon entity"),
         (
             "summon player",
             "Can't summon entity of type minecraft:player",
@@ -478,7 +478,7 @@ fn a_head_which_turns_each_tick_is_told_once_an_interval_after_the_data() {
     assert_eq!(turns(&received(&mut game, player)), 3);
 
     let mob = game.entities.store.get_mut::<Mob>(id).unwrap();
-    (mob.head_yaw, mob.health, mob.dirty) = (-90.0, 7.0, true);
+    (mob.head_yaw, mob.health) = (-90.0, 7.0);
     game.tick();
     let packets = received(&mut game, player);
     let at = |kind| packets.iter().position(|p| p.starts_with(kind));

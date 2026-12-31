@@ -8,7 +8,7 @@ use std::ops::RangeInclusive;
 use blazerod_data::{Block, BlockState, Fluid, SoundEvent, properties};
 use blazerod_nbt::{Compound, Tag};
 use blazerod_protocol::play::Clientbound;
-use blazerod_protocol::play::clientbound::{Sound, SoundHolder};
+use blazerod_protocol::play::clientbound::{Sound, SoundEntity, SoundHolder};
 use blazerod_protocol::play::serverbound::Direction as Face;
 use blazerod_protocol::{BlockPos, VarInt};
 use blazerod_text::{Arg, Color, Text};
@@ -21,6 +21,7 @@ use crate::block::{self, Direction, Use};
 use crate::block_entity;
 use crate::collision::{BlockView, Bounds};
 use crate::container;
+use crate::entities::Entity;
 use crate::inventory::{OFFHAND, Slot};
 use crate::world_change::{UPDATE_ALL, UPDATE_KNOWN_SHAPE};
 
@@ -81,7 +82,24 @@ fn lets_through(clicked: BlockState) -> bool {
             | "CandleBlock"
         // What a note block does not keep, and a bell hit on the wrong side.
             | "NoteBlock" | "BellBlock"
+        // Only its front answers, which is done before.
+            | "ShelfBlock"
     )
+}
+
+/// Whether a copper golem statue leaves the click to `item`: a waxed one to any axe, the others
+/// to honeycomb, and to an axe once they have weathered (the first stage gives its golem back,
+/// which is not done here).
+fn statue_passes(clicked: BlockState, item: blazerod_data::Item) -> bool {
+    let axe = crate::inventory::item_tagged(item, "minecraft:axes");
+    match clicked.block().interaction() {
+        "CopperGolemStatueBlock" => axe,
+        "WeatheringCopperGolemStatueBlock" => {
+            item == blazerod_data::Item::HONEYCOMB
+                || (axe && clicked.block() != Block::COPPER_GOLEM_STATUE)
+        }
+        _ => false,
+    }
 }
 
 /// Whether this block passes bone meal on to the item: a bush which is not ripe (`useItemOn`),
@@ -93,6 +111,10 @@ fn passes_bone_meal(clicked: BlockState) -> bool {
         _ => false,
     }
 }
+
+/// How far from the clicked block an entity which reaches the cell built in may be filed: the
+/// cell itself, and a body two blocks large.
+const AROUND: i32 = 4;
 
 impl Game {
     /// Answers a click: the block of the hand is placed if vanilla would and the rules are known,
@@ -170,6 +192,9 @@ impl Game {
             if super::window::anvil::is_anvil(state.block()) {
                 return self.open_anvil(id, click.pos);
             }
+            if state.block().class() == "ShelfBlock" && self.use_shelf(id, click, state) {
+                return;
+            }
             if state.block() == blazerod_data::Block::ENDER_CHEST {
                 return self.open_ender_chest(id, click.pos);
             }
@@ -195,7 +220,9 @@ impl Game {
             Slot::Stack(stack) => stack.kind.item.block_item().is_some(),
             _ => false,
         };
-        if self.try_place(id, click, slot, min..=max) || !block_item {
+        // Theirs is the use which aims at water: the click passes them by (`useOn`).
+        let floats = playing.floating_slot(click.offhand).is_some();
+        if floats || self.try_place(id, click, slot, min..=max) || !block_item {
             return;
         }
         // A block that was not placed, against the limit of the world.
@@ -208,6 +235,34 @@ impl Game {
             Face::Down if y <= min => self.build_limit(id, "build.tooLow", min),
             _ => {}
         }
+    }
+
+    /// The boxes which may stop a block being placed at or beside `clicked` (`isUnobstructed`,
+    /// `blocksBuilding`): the players but the spectators, the creatures, falling blocks and
+    /// lit TNT.
+    fn in_the_way(&self, clicked: [i32; 3]) -> Vec<Bounds> {
+        let mut boxes: Vec<Bounds> = self
+            .players
+            .values()
+            // A removed body is in nobody's way.
+            .filter(|other| other.player.game_mode != GameType::Spectator && !other.death.buried)
+            .map(|other| other.size().bounds(other.player.position))
+            .collect();
+        // Only the sections around are looked into, however many entities the world holds.
+        let section = |by: i32| clicked.map(|c| c.saturating_add(by) >> 4);
+        let stops = |_, entity: &Entity| {
+            let building = matches!(entity, Entity::Mob(_) | Entity::Falling(_) | Entity::Tnt(_));
+            building && !entity.removed()
+        };
+        let mut found = Vec::new();
+        let store = &self.entities.store;
+        store.find(section(-AROUND), section(AROUND), None, stops, &mut found);
+        boxes.extend(
+            found
+                .iter()
+                .map(|&at| store.entry(at).entity.body().bounds()),
+        );
+        boxes
     }
 
     /// The clicked block, if it gets to answer (`useItemOn`): any click of a spectator, else the
@@ -300,7 +355,7 @@ impl Game {
 
     /// `ServerPlayerGameMode.useItemOn`, as far as placing goes. False if nothing came of it;
     /// true also when the clicked block would have answered in vanilla, which is not implemented.
-    fn try_place(
+    pub(super) fn try_place(
         &mut self,
         id: i32,
         click: Click,
@@ -325,11 +380,14 @@ impl Game {
             if stack.kind.item == blazerod_data::Item::BONE_MEAL);
         let lighter = matches!(&inventory.slots[slot], Slot::Stack(stack)
             if super::ignite::lights(stack.kind.item));
+        let statue = matches!(&inventory.slots[slot], Slot::Stack(stack)
+            if statue_passes(clicked, stack.kind.item));
         if !sneaking
             && !lets_through(clicked)
             && !takes_nothing(clicked)
             && !(bone_meal && passes_bone_meal(clicked))
             && !(lighter && super::ignite::passes(clicked))
+            && !statue
         {
             return true;
         }
@@ -341,15 +399,21 @@ impl Game {
             // The client swings by itself.
             return self.egg_on_block(id, click, slot);
         }
-        if item == blazerod_data::Item::HONEYCOMB || super::copper::is_axe(item) {
-            return self.work_copper(id, click, slot, item);
+        if matches!(
+            item,
+            blazerod_data::Item::POTION
+                | blazerod_data::Item::SPLASH_POTION
+                | blazerod_data::Item::LINGERING_POTION
+        ) {
+            return self.pour_mud(id, click, slot);
         }
-        if super::hoe::is_hoe(item) {
-            let tilled = self.till(id, click, slot);
-            if tilled {
-                self.swing_arm(id, click.offhand);
-            }
-            return tilled;
+        if item == blazerod_data::Item::HONEYCOMB {
+            return self.wax(id, click, slot);
+        }
+        // `Item.useOn`, which the items that place a block replace with their own.
+        let places = Block::from_name(item.name()).is_some();
+        if !places && super::transform::transformer(stack).is_some() {
+            return self.transform(id, click, slot);
         }
         if lighter {
             let lit = self.ignite(id, click, slot, item);
@@ -377,14 +441,7 @@ impl Game {
             return false;
         }
 
-        // `isUnobstructed`: every player but the spectators.
-        let entities: Vec<Bounds> = self
-            .players
-            .values()
-            // A removed body is in nobody's way.
-            .filter(|other| other.player.game_mode != GameType::Spectator && !other.death.buried)
-            .map(|other| other.size().bounds(other.player.position))
-            .collect();
+        let entities = self.in_the_way([x, y, z]);
         let face = towards(click.face);
         let used = Use {
             item,
@@ -394,7 +451,7 @@ impl Game {
             sneaking,
             yaw: playing.player.yaw,
             pitch: playing.player.pitch,
-            heights,
+            heights: heights.clone(),
             entities: &entities,
         };
         // Refused or unknown, the client already receives the blocks it clicked.
@@ -467,6 +524,14 @@ impl Game {
         }
         // `setPlacedBy` of a repeater or a comparator.
         self.chunks.diode_placed(placed.pos);
+        if placed.state.block() == Block::PALE_MOSS_CARPET {
+            let random = &mut self.loot.level;
+            if let Some(grown) = block::topper(&self.chunks, heights, placed.pos, &mut || {
+                random.next_bool()
+            }) {
+                self.chunks.change_block(top, grown, UPDATE_ALL);
+            }
+        }
         if let Some((at, state)) = head {
             self.chunks.change_block(at, state, UPDATE_ALL);
         }
@@ -498,7 +563,7 @@ impl Game {
         true
     }
 
-    fn build_limit(&mut self, id: i32, key: &'static str, limit: i32) {
+    pub(super) fn build_limit(&mut self, id: i32, key: &'static str, limit: i32) {
         self.overlay(id, key, limit.into());
     }
 
@@ -546,13 +611,39 @@ impl Game {
         volume: f32,
         pitch: f32,
     ) {
-        // Picks the variant each client plays.
+        let seed = self.sound_seed(at);
+        let sound = SoundHolder::Registered(event);
+        self.play_held_sound(except, at, sound, source, volume, pitch, seed);
+    }
+
+    /// Picks the variant each client plays of a sound made at `at`.
+    fn sound_seed(&self, at: [f64; 3]) -> i64 {
         let [x, y, z] = at.map(|c| i64::from((c * 8.0) as i32));
         let seed = (self.time as u64)
             .wrapping_mul(0x9E37_79B9_7F4A_7C15)
             .wrapping_add((x * 3 + y * 5 + z * 7) as u64);
-        let sound = SoundHolder::Registered(event);
-        self.play_held_sound(except, at, sound, source, volume, pitch, seed as i64);
+        seed as i64
+    }
+
+    /// `level.playSound` of an entity: it goes where the entity `entity`, now at `at`, goes.
+    pub(super) fn play_entity_sound(
+        &mut self,
+        entity: i32,
+        at: [f64; 3],
+        event: i32,
+        source: i32,
+        volume: f32,
+        pitch: f32,
+    ) {
+        let packet = Clientbound::SoundEntity(SoundEntity {
+            sound: SoundHolder::Registered(event),
+            source: VarInt(source),
+            entity_id: VarInt(entity),
+            volume,
+            pitch,
+            seed: self.sound_seed(at),
+        });
+        self.send_in_earshot(None, at, volume, &packet);
     }
 
     /// [`Self::play_sound`], of a sound which may be given by its name, with its seed.
@@ -567,7 +658,6 @@ impl Game {
         pitch: f32,
         seed: i64,
     ) {
-        let range = f64::from(volume.max(1.0)) * 16.0;
         let eighths = at.map(|c| (c * 8.0) as i32);
         let packet = Clientbound::Sound(Sound {
             sound,
@@ -579,7 +669,19 @@ impl Game {
             pitch,
             seed,
         });
-        let Ok(out) = encoded(&packet) else {
+        self.send_in_earshot(except, at, volume, &packet);
+    }
+
+    /// Sends `packet` to the players who hear a sound of `volume` made at `at`, but `except`.
+    fn send_in_earshot(
+        &mut self,
+        except: Option<i32>,
+        at: [f64; 3],
+        volume: f32,
+        packet: &Clientbound,
+    ) {
+        let range = f64::from(volume.max(1.0)) * 16.0;
+        let Ok(out) = encoded(packet) else {
             return;
         };
         for (&id, playing) in &mut self.players {
@@ -604,3 +706,5 @@ mod plant_tests;
 mod small_tests;
 #[cfg(test)]
 pub(super) mod tests;
+#[cfg(test)]
+mod water_plant_tests;

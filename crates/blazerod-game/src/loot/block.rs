@@ -26,6 +26,8 @@ pub enum Cause<'a> {
         entity: bool,
         by_player: bool,
         creative: bool,
+        /// The block is on its way, carried by a moving piston.
+        carried: bool,
     },
     /// `Block.dropResources` with neither tool nor breaker: support removed, fluid...
     World,
@@ -114,12 +116,13 @@ impl LootTables {
                 entity,
                 by_player,
                 creative,
+                carried,
             } => {
                 if by_player && !creative {
                     awarded = heart(level_random);
                 }
-                // `TntBlock.dropFromExplosion`.
-                if block.class() == "TntBlock" {
+                // `TntBlock.dropFromExplosion`, which is not asked of one a piston carries.
+                if block.class() == "TntBlock" && !carried {
                     return Ok(BlockDrops::default());
                 }
                 (empty_hand(), radius, entity, by_player)
@@ -138,6 +141,7 @@ impl LootTables {
             luck: 0.0,
             this_entity: entity,
             on_fire: false,
+            wool: None,
             killed_by_player: false,
             baby: false,
             unfound_map: false,

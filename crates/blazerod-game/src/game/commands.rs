@@ -24,7 +24,7 @@ use blazerod_world::save::{Difficulty, hyphenated};
 
 use super::chat::{Bound, SignedChat, not_secure, readers};
 use super::{Clientbound, Error, Game, Out, Playing, decorated_name, encoded, system_chat};
-use crate::command::{ArgumentType, Offer, Selector, SyntaxError, Tree, Value};
+use crate::command::{ArgumentType, Offer, Selector, Stage, SyntaxError, Tree, Value};
 use admin::{Bans, Whitelist};
 
 mod admin;
@@ -34,6 +34,7 @@ mod clone;
 mod damage;
 mod effect;
 mod enchant;
+mod execute;
 mod experience;
 mod fill;
 mod game_mode;
@@ -43,7 +44,9 @@ pub(super) mod kill;
 mod locate;
 mod particle;
 mod random;
+mod recipe;
 mod rotate;
+mod scoreboard;
 mod selector;
 mod setblock;
 mod settings;
@@ -116,14 +119,23 @@ impl CommandRules {
 #[derive(Debug, Clone)]
 struct Source {
     level: u8,
-    /// `None` for the console.
+    /// The player who sent the command, who is told what comes of it: `None` for the console.
     player: Option<i32>,
+    /// `getEntity`: who it runs as, which `execute as` changes.
+    entity: Option<i32>,
     /// `getDisplayName`.
     name: Text,
     /// `shouldInformAdmins`.
     informs_admins: bool,
-    /// Where it runs from when that is not where the player is: the middle of a sign.
+    /// Where it runs from when that is not where the sender is: the middle of a sign, or
+    /// what `execute` made of it.
     at: Option<[f64; 3]>,
+    /// The pitch and yaw it runs with, when `at` is given.
+    looking: [f32; 2],
+    /// `execute anchored eyes`.
+    anchored: bool,
+    /// A step of `execute` forked: errors are told to nobody.
+    forked: bool,
     /// Told nothing of what comes of it (`CommandSource.NULL`).
     muted: bool,
     /// Came in `chat_command_signed`.
@@ -136,7 +148,9 @@ struct Source {
 enum Action {
     Clear,
     Effect(effect::Effect),
+    Execute(execute::Step),
     Experience(experience::Asked),
+    Scoreboard(scoreboard::Asked),
     Fill(fill::Mode),
     Clone(clone::Copying),
     Enchant,
@@ -162,6 +176,9 @@ enum Action {
     Locate,
     Msg,
     Random(random::Random),
+    Recipe {
+        give: bool,
+    },
     Rotate,
     Say,
     SetBlock(setblock::Mode),
@@ -195,6 +212,7 @@ static TREE: LazyLock<Tree<Action>> = LazyLock::new(|| {
     let mut tree = Tree::default();
     let root = Tree::<Action>::ROOT;
     attribute::register(&mut tree, root);
+    execute::register(&mut tree, root);
     clear::register(&mut tree, root);
     clone::register(&mut tree, root);
     damage::register(&mut tree, root);
@@ -282,11 +300,13 @@ static TREE: LazyLock<Tree<Action>> = LazyLock::new(|| {
     particle::register(&mut tree, root);
     sound::register_play(&mut tree, root);
     random::register(&mut tree, root);
+    recipe::register(&mut tree, root);
     rotate::register(&mut tree, root);
     let say = tree.literal(root, "say");
     tree.require(say, 2);
     let message = tree.argument(say, "message", ArgumentType::Message);
     tree.executes(message, Action::Say);
+    scoreboard::register(&mut tree, root);
     let seed = tree.literal(root, "seed");
     tree.require(seed, 2);
     tree.executes(seed, Action::Seed);
@@ -471,6 +491,10 @@ impl Game {
             chat: None,
             at: None,
             muted: false,
+            entity: None,
+            looking: [0.0; 2],
+            anchored: false,
+            forked: false,
         };
         let mut output = ConsoleOutput::default();
         self.run(&source, command, &mut output);
@@ -489,6 +513,10 @@ impl Game {
             chat: None,
             at: None,
             muted: false,
+            entity: None,
+            looking: [0.0; 2],
+            anchored: false,
+            forked: false,
         };
         let mut output = ConsoleOutput {
             reply: Some(String::new()),
@@ -513,6 +541,10 @@ impl Game {
             chat: None,
             at: Some(middle),
             muted: true,
+            entity: Some(id),
+            looking: [0.0; 2],
+            anchored: false,
+            forked: false,
         };
         let command = command.strip_prefix('/').unwrap_or(command);
         self.run(&source, command, &mut ConsoleOutput::default());
@@ -540,6 +572,10 @@ impl Game {
             chat: chat.cloned(),
             at: None,
             muted: false,
+            entity: Some(id),
+            looking: [0.0; 2],
+            anchored: false,
+            forked: false,
         };
         let mut output = ConsoleOutput::default();
         self.run(&source, command, &mut output);
@@ -640,6 +676,9 @@ impl Game {
 
     /// `CommandSourceStack.sendFailure`.
     fn fail(&mut self, source: &Source, message: Text, output: &mut ConsoleOutput) {
+        if source.forked {
+            return;
+        }
         let red = Text::literal("").append(message).color(Color::RED);
         self.reply(source, &red, output);
     }
@@ -663,10 +702,19 @@ impl Game {
             Ok(stages) => stages,
             Err(error) => return self.syntax_error(source, &error, command, output),
         };
-        // No redirect of this tree changes the source: the last stage does it all.
-        let Some(stage) = stages.last() else {
-            return;
-        };
+        self.run_chain(source, &stages, command, output);
+    }
+
+    /// The command of the last stage of a line, for one source of it.
+    fn run_stage(
+        &mut self,
+        source: &Source,
+        stage: &Stage<'_, Action>,
+        command: &str,
+        output: &mut ConsoleOutput,
+    ) {
+        // Each source of a line has its own result, and none until it succeeds.
+        output.result = None;
         let argument = || match stage.arguments.last() {
             Some((_, Value::String(text))) => text.as_str(),
             _ => "",
@@ -703,6 +751,9 @@ impl Game {
                 self.attribute_command(source, *asked, &stage.arguments, output);
             }
             Some(Action::Clear) => self.clear_command(source, &stage.arguments, output),
+            Some(Action::Recipe { give }) => {
+                self.recipe_command(source, *give, &stage.arguments, output);
+            }
             Some(Action::Experience(asked)) => {
                 self.experience_command(source, *asked, &stage.arguments, output);
             }
@@ -869,6 +920,12 @@ impl Game {
                 }
             }
             Some(Action::Whitelist(action)) => self.whitelist_command(source, *action, output),
+            Some(Action::Scoreboard(asked)) => {
+                self.scoreboard_command(source, *asked, &stage.arguments, output);
+            }
+            Some(Action::Execute(step)) => {
+                self.condition_command(source, *step, &stage.arguments, output);
+            }
             None => {}
         }
     }
@@ -964,7 +1021,8 @@ impl Game {
                 name: &source.name,
                 target: Some(&target),
             };
-            if let Some(sender) = source.player {
+            // `CommandSourceStack.sendChatMessage`: whom it runs as, if a player.
+            if let Some(sender) = source.entity.filter(|id| self.players.contains_key(id)) {
                 self.send_message(source, &outgoing, message, Some(sender));
             } else {
                 // `msg_command_outgoing`, decorated by who is no player.

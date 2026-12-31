@@ -217,7 +217,7 @@ impl Game {
     }
 
     /// `checkSpawnRules` of the species: what it wants of the ground and of the light.
-    pub(super) fn rule_holds(&mut self, species: &Species, [x, y, z]: [i32; 3]) -> bool {
+    pub(in crate::game) fn rule_holds(&mut self, species: &Species, [x, y, z]: [i32; 3]) -> bool {
         let below = self.chunks.block_state(x, y - 1, z);
         match species.spawn_rule {
             Some(SpawnRule::Animal) => {
@@ -235,7 +235,7 @@ impl Game {
     /// `Monster.isDarkEnoughToSpawn` in the overworld, whose dimension type lets no light of
     /// blocks in (`monster_spawn_block_light_limit`) and draws the most light allowed among
     /// 0 to 7 (`monster_spawn_light_level`).
-    pub(super) fn dark_enough(&mut self, [x, y, z]: [i32; 3]) -> bool {
+    pub(in crate::game) fn dark_enough(&mut self, [x, y, z]: [i32; 3]) -> bool {
         let random = &mut self.entities.random;
         if i32::from(self.chunks.sky_light(x, y, z)) > random.next_int_bounded(32) {
             return false;
@@ -255,7 +255,7 @@ impl Game {
 
     /// `Mob.checkSpawnObstruction`: no liquid in the box, and no player but the spectators
     /// nor creature (`Level.isUnobstructed`).
-    pub(super) fn unobstructed(&self, bounds: Bounds) -> bool {
+    pub(in crate::game) fn unobstructed(&self, bounds: Bounds) -> bool {
         let met = |other: Bounds| {
             (0..3).all(|a| other.min[a] < bounds.max[a] && other.max[a] > bounds.min[a])
         };
@@ -320,7 +320,7 @@ impl Game {
 }
 
 /// `getSpawnAABB` of an adult standing at `position`.
-pub(super) fn spawn_bounds(species: &Species, [cx, y, cz]: [f64; 3]) -> Bounds {
+pub(in crate::game) fn spawn_bounds(species: &Species, [cx, y, cz]: [f64; 3]) -> Bounds {
     let [width, height, _] = species.size[0];
     let half = f64::from(width / 2.0);
     Bounds {

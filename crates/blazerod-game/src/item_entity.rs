@@ -76,6 +76,15 @@ impl ItemEntity {
         self.saved.as_ref()?.get(name)
     }
 
+    /// `hurtServer` on its `Health`: whether nothing is left of it.
+    pub(crate) fn hurt(&mut self, damage: f32) -> bool {
+        let health = self.tag("Health").and_then(Tag::as_int).unwrap_or(5);
+        let health = (health as f32 - damage) as i32;
+        let saved = self.saved.get_or_insert_with(|| Box::new(nbt::fresh()));
+        saved.insert("Health", Tag::Short(health as i16));
+        health <= 0
+    }
+
     /// An item just created: no delay, and the velocity given.
     #[must_use]
     pub fn new(id: i32, uuid: u128, position: [f64; 3], velocity: [f64; 3], stack: Stack) -> Self {

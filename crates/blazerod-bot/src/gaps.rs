@@ -42,18 +42,15 @@ pub(crate) fn packets(name: &str, theirs: &[String], ours: &[String]) -> Option<
             (!none && theirs.len() == ours.len() && all(ours, "minecraft:smithing_template"))
                 .then_some(103)
         }
-        // Vanilla sends the entries of the recipes already unlocked, which the bot does not decode:
-        // after our empty packet for a new player, in its place for a returning one.
+        // Vanilla unlocks recipes, which we do not yet: it sends them after the empty packet of
+        // a new player, and in its place for a returning one.
         "recipe_book_add" => {
-            let decoded: Vec<&String> = (theirs.iter())
-                .filter(|line| !line.contains("NOT DECODED"))
-                .collect();
-            let returning = decoded.is_empty() && ours.len() == 1;
-            let new = !decoded.is_empty() && decoded.into_iter().eq(ours);
-            (theirs.iter().filter(|l| l.contains("NOT DECODED")).count() == 1
-                && all(ours, "entries: Nothing")
-                && (returning || new))
-                .then_some(103)
+            const EMPTY: &str = "count: 0,";
+            let empty: Vec<&String> = theirs.iter().filter(|l| l.contains(EMPTY)).collect();
+            let filled = theirs.len() - empty.len();
+            let returning = empty.is_empty() && ours.len() == 1;
+            let new = !empty.is_empty() && empty.into_iter().eq(ours);
+            (filled == 1 && all(ours, EMPTY) && (returning || new)).then_some(103)
         }
         // Peaceful difficulty restores saturation (`ServerPlayer.tickRegeneration`): a returning
         // player has more than the 5 of a new one (`FoodData`), which is what we send.
@@ -86,8 +83,10 @@ mod tests {
 
     const PUSH: &str = "A play set_entity_motion M { entity_id: VarInt(2), movement: LpVec3 { x: 0.1, y: -0.0783739241897089, z: 0.0 } }";
     const STEP: &str = "A play sound NOT DECODED (UnknownPacket(120)), 32 bytes, hash 1";
-    const BOOK: &str = "A play recipe_book_add R { entries: Nothing, replace: true }";
-    const ENTRIES: &str = "A play recipe_book_add NOT DECODED (TooLong), 171 bytes, hash 2";
+    const BOOK: &str =
+        "A play recipe_book_add R { entries: E { count: 0, bytes: [] }, replace: true }";
+    const ENTRIES: &str =
+        "A play recipe_book_add R { entries: E { count: 1, bytes: [7] }, replace: false }";
     const RECIPES: &str = "A play update_recipes NOT DECODED (TooLong), 900 bytes, hash 3";
     const NO_RECIPES: &str = "A play update_recipes U { item_sets: List([(\"minecraft:smithing_template\", List([]))]) }";
 

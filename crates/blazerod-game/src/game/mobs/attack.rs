@@ -1,17 +1,24 @@
 //! What the tick of the creatures noted of their fights: the blows on players
 //! (`Mob.doHurtTarget`) and the calls for help (`HurtByTargetGoal.alertOthers`).
 
+use blazerod_data::EntityType;
 use blazerod_data::synced::DAMAGE_TYPE;
-use blazerod_nbt::Tag;
+use blazerod_data::{Item, SoundEvent};
+use blazerod_nbt::{Compound, Tag};
 use blazerod_protocol::VarInt;
 use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::entity::{Hand, SwingAnimation, SwingKind};
+use blazerod_worldgen::mth::{cos, sin};
 use blazerod_worldgen::random::RandomSource;
 
 use super::super::Game;
+use super::super::combat::enchanted::{DAMAGE, KNOCKBACK, enchanted, fire_seconds};
 use super::super::damage::Placed;
 use super::super::entities::MIN_Y;
+use crate::arrow::Arrow;
+use crate::game::Difficulty;
 use crate::game::commands::kill::mob_name;
+use crate::inventory::{Slot, Stack, read_slot};
 use crate::mob::Mob;
 
 /// `getCurrentSwingDuration` of an empty hand.
@@ -24,7 +31,9 @@ impl Game {
         let found: Vec<i32> = self
             .mobs()
             .iter()
-            .filter(|mob| mob.hunt.blow.is_some() || mob.hunt.alarm.is_some())
+            .filter(|mob| {
+                mob.hunt.blow.is_some() || mob.hunt.alarm.is_some() || mob.bow.shot.is_some()
+            })
             .map(|mob| mob.id)
             .collect();
         for id in found {
@@ -32,6 +41,10 @@ impl Game {
                 continue;
             };
             let (blow, alarm) = (mob.hunt.blow.take(), mob.hunt.alarm.take());
+            let shot = mob.bow.shot.take();
+            if let Some(player) = shot {
+                self.shoot_arrow(id, player);
+            }
             if let Some(by) = alarm {
                 self.call_for_help(id, by);
             }
@@ -39,6 +52,48 @@ impl Game {
                 self.strike_player(id, player);
             }
         }
+    }
+
+    /// `performRangedAttack`, at full draw: an arrow from under the eyes, lobbed over the
+    /// distance, and less true the easier the game is.
+    fn shoot_arrow(&mut self, id: i32, player: i32) {
+        let hard = match self.rules.difficulty {
+            Difficulty::Peaceful => 0,
+            Difficulty::Easy => 1,
+            Difficulty::Normal => 2,
+            Difficulty::Hard => 3,
+        };
+        let Some(playing) = self.players.get(&player) else {
+            return;
+        };
+        let target = playing.player.position;
+        let third = f64::from(playing.size().height) / 3.0;
+        let uuid = self.random_uuid();
+        let Some(mob) = self.entities.store.get_mut::<Mob>(id) else {
+            return;
+        };
+        if self.rules.difficulty == Difficulty::Hard {
+            mob.hasten_bow();
+        }
+        let (at, owner, category) = (mob.position, mob.uuid, mob.species.category);
+        let from = [at[0], at[1] + mob.eye_height() - f64::from(0.1_f32), at[2]];
+        let [east, south] = [target[0] - from[0], target[2] - from[2]];
+        let lob = (east * east + south * south).sqrt() * 0.2;
+        let aim = [east, target[1] + third - from[1] + lob, south];
+        self.last_entity_id += 1;
+        let ammunition = Stack::new(Item::ARROW, 1, Compound::new());
+        let mut arrow = Arrow::new(self.last_entity_id, uuid, from, ammunition);
+        let random = &mut self.entities.random;
+        // `setBaseDamageFromMob`.
+        let spread = random.next_double() - random.next_double();
+        arrow.base_damage = 2.0 + f64::from(hard) * 0.11 + 0.57425 * spread;
+        arrow.shoot_along(aim, 1.6, (14 - hard * 4) as f32, random);
+        arrow.weapon = Some(Stack::new(Item::BOW, 1, Compound::new()));
+        (arrow.owner, arrow.owner_id) = (Some(owner), id);
+        let pitch = 1.0 / (random.next_float() * 0.4 + 0.8);
+        self.add_entity(arrow);
+        let sound = i32::from(SoundEvent::ENTITY_SKELETON_SHOOT.id());
+        self.creature_sound(id, at, sound, category.sound_source(), (1.0, pitch));
     }
 
     /// The others of its kind around who have no target take its attacker.
@@ -80,10 +135,21 @@ impl Game {
             return;
         };
         let (at, damage, burning) = (mob.position, mob.attack_damage(), mob.fire > 0);
-        let empty_handed = !matches!(
-            mob.tag("equipment"),
-            Some(Tag::Compound(worn)) if worn.get("mainhand").is_some()
-        );
+        let worn = match mob.tag("equipment") {
+            Some(Tag::Compound(worn)) => worn.get("mainhand"),
+            _ => None,
+        };
+        let empty_handed = worn.is_none();
+        let weapon = match worn.map(read_slot) {
+            Some(Slot::Stack(stack)) => Some(stack),
+            _ => None,
+        };
+        let by = mob.species.kind;
+        let struck = Some(EntityType::PLAYER);
+        let damage = enchanted(weapon.as_ref(), DAMAGE, struck, by, damage);
+        let knockback = mob.value("minecraft:attack_knockback", 0.0, [0.0, 5.0]) as f32;
+        let knockback = enchanted(weapon.as_ref(), KNOCKBACK, struck, by, knockback) / 2.0;
+        let yaw = mob.yaw * (std::f32::consts::PI / 180.0);
         let name = mob_name(mob);
         let swing = Clientbound::SwingAnimation(SwingAnimation {
             entity_id: VarInt(id),
@@ -97,11 +163,24 @@ impl Game {
         };
         let placed = Placed {
             at: Some(at),
+            untold: true,
             cause: Some((id, name)),
             creature: true,
             no_projectile: true,
         };
-        if !self.damaged_from(player, kind, damage, None, None, placed) || !burning {
+        let Some(before) = self.players.get(&player).map(|them| them.body.velocity) else {
+            return;
+        };
+        if !self.damaged_from(player, kind, damage, None, None, placed) {
+            return;
+        }
+        // `causeExtraKnockback`, then what the weapon does after a blow.
+        if knockback > 0.0 {
+            let toward = [f64::from(sin(yaw)), f64::from(-cos(yaw))];
+            self.extra_knockback(id, player, knockback, toward, before);
+        }
+        self.ignite_for(player, fire_seconds(weapon.as_ref()));
+        if !burning {
             return;
         }
         let hard = self.effective_difficulty([at[0], at[1].max(f64::from(MIN_Y)), at[2]]);

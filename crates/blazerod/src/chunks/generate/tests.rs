@@ -842,3 +842,98 @@ fn a_new_world_has_its_mineshafts() {
     assert_eq!(set.get("hps"), Some(&Tag::Byte(1)), "{set:?}");
     server.close();
 }
+
+/// What `wait` returns, failing instead of hanging if it never does.
+fn in_time<T: Send + 'static>(wait: impl FnOnce() -> T + Send + 'static) -> T {
+    let (done, waited) = std::sync::mpsc::channel();
+    thread::spawn(move || done.send(wait()));
+    let waited = waited.recv_timeout(Duration::from_secs(120));
+    waited.expect("still waiting after two minutes")
+}
+
+/// A server which stops makes nothing more: the jobs under way end, each worker's one,
+/// and whoever waits for another chunk is told at once.
+#[test]
+fn a_halted_generation_answers_everything_and_starts_nothing() {
+    let dir = test_dir("generate-halted");
+    let server = Server::start(&dir, 2);
+    let mut loader = super::super::Loader::start(&server.source).unwrap();
+    let asked = square(5);
+    let changes = asked.iter().map(|&pos| (pos, true)).collect();
+    loader.request(changes, vec![ChunkPos { x: 0, z: 0 }]);
+    let jobs = || server.source.jobs.load(Ordering::SeqCst);
+    while jobs() < 3 {
+        thread::sleep(Duration::from_millis(1));
+    }
+    // Somebody who already waits at the halt.
+    let source = server.source.clone();
+    let early = thread::spawn(move || {
+        source
+            .generation
+            .get()
+            .unwrap()
+            .ask(ChunkPos { x: 60, z: 60 })
+    });
+    thread::sleep(Duration::from_millis(100));
+    server.source.halt_generation();
+    let taken = jobs();
+    let mut got = HashMap::new();
+    let mut wait = |loader: &mut super::super::Loader, count| {
+        let patience = Instant::now() + Duration::from_secs(120);
+        while got.len() < count {
+            assert!(
+                Instant::now() < patience,
+                "{} of {count} answered",
+                got.len()
+            );
+            got.extend(loader.arrived());
+            thread::park_timeout(Duration::from_millis(10));
+        }
+        got.values().filter(|l| l.is_err()).count()
+    };
+    let halted = wait(&mut loader, asked.len());
+    assert!(halted > 0);
+    // Asked for after: the same.
+    let late = ChunkPos { x: 40, z: 40 };
+    loader.request(vec![(late, true)], vec![ChunkPos { x: 0, z: 0 }]);
+    assert_eq!(wait(&mut loader, asked.len() + 1), halted + 1);
+    let source = server.source.clone();
+    let asked_alone = in_time(move || {
+        let generation = source.generation.get().unwrap();
+        generation.ask(ChunkPos { x: 41, z: 40 })
+    });
+    assert!(matches!(asked_alone, Some(Err(why)) if *why == *super::super::HALTED));
+    // Time enough for more jobs, were any handed out: the waits here can only hide a
+    // fault, never fail a right run.
+    thread::sleep(Duration::from_secs(1));
+    let early = in_time(move || early.join().unwrap());
+    assert!(early.is_some_and(|answer| answer.is_err()));
+    let source = server.source.clone();
+    loader.close();
+    server.close();
+    let after = source.jobs.load(Ordering::SeqCst);
+    assert!(after - taken <= 2, "{taken} jobs, then {after}");
+}
+
+/// The light of a stopping server does not wait for what will not be made, and says
+/// nothing of it.
+#[test]
+fn the_light_does_not_wait_for_chunks_which_will_not_be_made() {
+    let dir = test_dir("generate-halted-light");
+    let server = Server::start(&dir, 2);
+    let mut light = crate::light::Light::start(&server.source).unwrap();
+    let asked = square(7);
+    let changes = asked.iter().map(|&pos| (pos, true)).collect();
+    light.request(changes, vec![ChunkPos { x: 0, z: 0 }]);
+    server.source.halt_generation();
+    // Until nothing is being read.
+    let mut light = in_time(move || {
+        light.settle();
+        light
+    });
+    let arrived = light.arrived_so_far();
+    assert!(arrived.iter().all(|lit| lit.1.is_ok()));
+    assert!(arrived.len() < asked.len(), "{}", arrived.len());
+    light.close();
+    server.close();
+}

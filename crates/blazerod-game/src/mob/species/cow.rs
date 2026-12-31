@@ -67,6 +67,7 @@ pub static COW: Species = Species {
     spawn: None,
     food: Some("minecraft:cow_food"),
     lure: None,
+    wool: false,
     goals: &[
         (0, Goal::Float),
         (1, Goal::Panic(2.0)),

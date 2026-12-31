@@ -6,7 +6,7 @@
 | ADM-0002 | Game rule `advance_weather` | reports/registries.json (game_rule) | #217 | done | #666 | `game::weather::tests::without_advance_weather_the_timers_stay_and_the_levels_still_move` |
 | ADM-0003 | Game rule `allow_entering_nether_using_portals` | reports/registries.json (game_rule) | #217 | todo | | |
 | ADM-0004 | Game rule `block_drops` | reports/registries.json (game_rule) | #217 | todo | | |
-| ADM-0005 | Game rule `block_explosion_drop_decay` | reports/registries.json (game_rule) | #217 | todo | | |
+| ADM-0005 | Game rule `block_explosion_drop_decay` | reports/registries.json (game_rule) | #217 | done | | each_kind_of_explosion_decays_by_its_own_rule |
 | ADM-0006 | Game rule `command_block_output` | reports/registries.json (game_rule) | #217 | todo | | |
 | ADM-0007 | Game rule `command_blocks_work` | reports/registries.json (game_rule) | #217 | todo | | |
 | ADM-0008 | Game rule `drowning_damage` | reports/registries.json (game_rule) | #217 | done | | `game::breathing::tests::effects_creative_and_the_game_rule_spare_from_drowning`, `game::rules::tests::each_rule_is_read_under_its_name` |
@@ -32,8 +32,8 @@
 | ADM-0028 | Game rule `max_minecart_speed` | reports/registries.json (game_rule) | #218 | todo | | |
 | ADM-0029 | Game rule `max_snow_accumulation_height` | reports/registries.json (game_rule) | #218 | todo | | |
 | ADM-0030 | Game rule `mob_drops` | reports/registries.json (game_rule) | #218 | todo | | |
-| ADM-0031 | Game rule `mob_explosion_drop_decay` | reports/registries.json (game_rule) | #218 | todo | | |
-| ADM-0032 | Game rule `mob_griefing` | reports/registries.json (game_rule) | #218 | todo | | |
+| ADM-0031 | Game rule `mob_explosion_drop_decay` | reports/registries.json (game_rule) | #218 | done | | each_kind_of_explosion_decays_by_its_own_rule |
+| ADM-0032 | Game rule `mob_griefing` | reports/registries.json (game_rule) | #218 | wip | | the_game_rules_say_what_each_kind_takes |
 | ADM-0033 | Game rule `natural_health_regeneration` | reports/registries.json (game_rule) | #218 | todo | | |
 | ADM-0034 | Game rule `player_movement_check` | reports/registries.json (game_rule) | #218 | todo | | |
 | ADM-0035 | Game rule `players_nether_portal_creative_delay` | reports/registries.json (game_rule) | #218 | todo | | |
@@ -54,11 +54,11 @@
 | ADM-0050 | Game rule `spawn_phantoms` | reports/registries.json (game_rule) | #219 | todo | | |
 | ADM-0051 | Game rule `spawn_wandering_traders` | reports/registries.json (game_rule) | #219 | todo | | |
 | ADM-0052 | Game rule `spawn_wardens` | reports/registries.json (game_rule) | #219 | todo | | |
-| ADM-0053 | Game rule `spawner_blocks_work` | reports/registries.json (game_rule) | #219 | todo | | |
+| ADM-0053 | Game rule `spawner_blocks_work` | reports/registries.json (game_rule) | #219 | done | | `it_counts_down_only_with_a_living_player_within_its_range` |
 | ADM-0054 | Game rule `spectators_generate_chunks` | reports/registries.json (game_rule) | #219 | todo | | |
 | ADM-0055 | Game rule `spread_vines` | reports/registries.json (game_rule) | #219 | done | #737 | `game::random_ticks::tests::vines_spread_only_with_their_rule`, `game::rules::tests::each_rule_is_read_under_its_name` |
 | ADM-0056 | Game rule `tnt_explodes` | reports/registries.json (game_rule) | #219 | done | | with_the_rule_off_nothing_lights_it |
-| ADM-0057 | Game rule `tnt_explosion_drop_decay` | reports/registries.json (game_rule) | #219 | todo | | |
+| ADM-0057 | Game rule `tnt_explosion_drop_decay` | reports/registries.json (game_rule) | #219 | done | | with_its_decay_on_part_of_the_drops_is_lost |
 | ADM-0058 | Game rule `universal_anger` | reports/registries.json (game_rule) | #219 | todo | | |
 | ADM-0059 | Game rule `water_source_conversion` | reports/registries.json (game_rule) | #219 | todo | | |
 | ADM-0060 | `angle` command argument | reports/registries.json (command_argument_type) | #229 | todo | | |
@@ -98,19 +98,19 @@
 | ADM-0094 | `nbt_compound_tag` command argument | reports/registries.json (command_argument_type) | #231 | todo | | |
 | ADM-0095 | `nbt_path` command argument | reports/registries.json (command_argument_type) | #231 | todo | | |
 | ADM-0096 | `nbt_tag` command argument | reports/registries.json (command_argument_type) | #231 | todo | | |
-| ADM-0097 | `objective` command argument | reports/registries.json (command_argument_type) | #231 | todo | | |
-| ADM-0098 | `objective_criteria` command argument | reports/registries.json (command_argument_type) | #231 | todo | | |
+| ADM-0097 | `objective` command argument | reports/registries.json (command_argument_type) | #231 | wip | | |
+| ADM-0098 | `objective_criteria` command argument | reports/registries.json (command_argument_type) | #231 | wip | | |
 | ADM-0099 | `operation` command argument | reports/registries.json (command_argument_type) | #231 | todo | | |
 | ADM-0100 | `particle` command argument | reports/registries.json (command_argument_type) | #231 | done | #872 | `game::commands::particle::tests::the_data_of_each_kind_is_written_and_read_back`, `game::commands::particle::tests::what_the_codec_refuses_is_refused` |
 | ADM-0101 | `pattern` command argument | reports/registries.json (command_argument_type) | #231 | todo | | |
 | ADM-0102 | `quoted_string` command argument | reports/registries.json (command_argument_type) | #231 | todo | | |
 | ADM-0103 | `resource` command argument | reports/registries.json (command_argument_type) | #231 | todo | | |
 | ADM-0104 | `resource_location` command argument | reports/registries.json (command_argument_type) | #231 | todo | | |
-| ADM-0105 | `resource_or_tag` command argument | reports/registries.json (command_argument_type) | #232 | wip | #645 | `game::commands::effect::tests::a_wrong_effect_or_number_is_refused_as_vanilla_says` |
+| ADM-0105 | `resource_or_tag` command argument | reports/registries.json (command_argument_type) | #232 | done | #645 | game::commands::effect::tests::a_wrong_effect_or_number_is_refused_as_vanilla_says, game::commands::tests |
 | ADM-0106 | `resource_selector` command argument | reports/registries.json (command_argument_type) | #232 | todo | | |
 | ADM-0107 | `rotation` command argument | reports/registries.json (command_argument_type) | #232 | todo | | |
 | ADM-0108 | `score_holder` command argument | reports/registries.json (command_argument_type) | #232 | todo | | |
-| ADM-0109 | `scoreboard_slot` command argument | reports/registries.json (command_argument_type) | #232 | todo | | |
+| ADM-0109 | `scoreboard_slot` command argument | reports/registries.json (command_argument_type) | #232 | done | | |
 | ADM-0110 | `slot_source` command argument | reports/registries.json (command_argument_type) | #232 | todo | | |
 | ADM-0111 | `style` command argument | reports/registries.json (command_argument_type) | #232 | todo | | |
 | ADM-0112 | `swing_animation` command argument | reports/registries.json (command_argument_type) | #232 | todo | | |
@@ -242,7 +242,7 @@
 | ADM-0238 | `/difficulty` command | reports/commands.json | #253 | done | #638 | `players::tests::admin::server_settings_apply_at_once_and_save_all_writes_them`, `game::commands::tests::the_packets_are_those_of_vanilla` |
 | ADM-0239 | `/effect` command | reports/commands.json | #253 | done | #645 | `game::commands::effect::tests::give_computes_the_duration_and_the_particles_of_each_form`, `game::commands::effect::tests::give_and_clear_count_the_targets_they_change`, `game::commands::tests::the_packets_are_those_of_vanilla` |
 | ADM-0240 | `/enchant` command | reports/commands.json | #253 | done | #850 | `game::commands::enchant::tests::an_enchantment_is_put_on_the_held_item` |
-| ADM-0241 | `/execute` command | reports/commands.json | #253 | todo | | |
+| ADM-0241 | `/execute` command | reports/commands.json | #253 | wip | | `game::commands::execute::tests::as_changes_who_runs_and_not_from_where`, `game::commands::execute::condition::tests::each_condition_passes_or_fails_and_keeps_or_drops_the_source` (lacks: `on`, `store`, `summon`, `positioned over`, `in` another dimension than the overworld; the conditions `score`, `predicate`, `function`, `stopwatch`, `data`, `items`, `slots`) |
 | ADM-0242 | `/experience` command | reports/commands.json | #253 | done | | `game::commands::experience::tests::points_are_given_and_taken_across_levels`, `game::commands::experience::tests::levels_are_added_and_below_zero_everything_goes`, `game::commands::experience::tests::several_players_are_counted_and_those_who_cannot_are_not` |
 | ADM-0243 | `/fetchprofile` command | reports/commands.json | #253 | todo | | |
 | ADM-0244 | `/fill` command | reports/commands.json | #253 | wip | | `game::commands::fill::tests::a_box_is_filled_whatever_the_order_of_its_corners`, `command::block::tests::filters_are_read_and_completed_as_vanilla_does` (lacks: the data of a block entity, in braces, is refused; a chunk which is not loaded between the two corners is left as it is) |
@@ -250,15 +250,15 @@
 | ADM-0246 | `/forceload` command | reports/commands.json | #254 | todo | | |
 | ADM-0247 | `/function` command | reports/commands.json | #254 | todo | | |
 | ADM-0248 | `/gamemode` command | reports/commands.json | #254 | wip | #638 | `game::commands::tests::gamemode_changes_the_mode_and_says_so`, `game::commands::tests::the_packets_are_those_of_vanilla` (lacks: the target is told whatever `send_command_feedback` says, ADM-0438) |
-| ADM-0249 | `/gamerule` command | reports/commands.json | #254 | wip | #698 | a_rule_is_queried_and_set_under_both_names |
+| ADM-0249 | `/gamerule` command | reports/commands.json | #254 | done | #698 | game::commands::gamerule::tests::a_rule_is_queried_and_set_under_both_names |
 | ADM-0250 | `/give` command | reports/commands.json | #254 | wip | #638 | `game::commands::tests::give_fills_the_inventory_and_shows_a_copy_for_one_tick`, `game::commands::tests::the_packets_are_those_of_vanilla` (some components of an item are not read, #300) |
 | ADM-0251 | `/help` command | reports/commands.json | #254 | done | #638 | `game::commands::tests::help_lists_the_commands_and_their_usage`, `game::commands::tests::the_packets_are_those_of_vanilla` |
 | ADM-0252 | `/item` command | reports/commands.json | #254 | todo | | |
 | ADM-0253 | `/jfr` command | reports/commands.json | #254 | todo | | |
 | ADM-0254 | `/kick` command | reports/commands.json | #254 | done | #633 | `players::tests::admin::kick_and_bans_put_players_out_and_keep_them_out`, `game::commands::tests::the_packets_are_those_of_vanilla` |
-| ADM-0255 | `/kill` command | reports/commands.json | #254 | wip | #638 | `game::commands::tests::kill_takes_players_and_items`, `game::commands::tests::the_packets_are_those_of_vanilla` (lacks: experience orbs are not selected, so neither killed nor counted) |
+| ADM-0255 | `/kill` command | reports/commands.json | #254 | done | #638, #959 | game::commands::tests::kill_takes_players_and_items, game::commands::selector::every_entity_tests::every_kind_is_teleported_turned_and_killed |
 | ADM-0256 | `/list` command | reports/commands.json | #254 | done | #638 | `game::commands::tests::list_names_the_players`, `game::commands::tests::the_packets_are_those_of_vanilla` |
-| ADM-0257 | `/locate` command | reports/commands.json | #254 | wip | #785, #807 | `game::commands::tests::locate_leaves_the_search_and_answers_once_it_is_over`, `game::commands::tests::locate_bounds_the_searches_which_wait_and_refuses_unknown_biomes`, `chunks::tests::a_located_biome_is_the_one_the_chunk_is_generated_with`, `game::commands::tests::locate_of_a_structure_answers_without_a_height`, `generation::structures::tests::a_located_structure_is_started_by_the_chunk_it_is_in` |
+| ADM-0257 | `/locate` command | reports/commands.json | #254 | wip | #785, #807 | `game::commands::tests::locate_leaves_the_search_and_answers_once_it_is_over`, `game::commands::tests::locate_bounds_the_searches_which_wait_and_refuses_unknown_biomes`, `chunks::tests::a_located_biome_is_the_one_the_chunk_is_generated_with`, `game::commands::tests::locate_of_a_structure_answers_without_a_height`, `generation::structures::tests::a_located_structure_is_started_by_the_chunk_it_is_in` (missing: no /locate poi) |
 | ADM-0258 | `/loot` command | reports/commands.json | #254 | todo | | |
 | ADM-0259 | `/me` command | reports/commands.json | #254 | wip | #638 | `game::commands::tests::me_and_msg_send_what_vanilla_sends`, `game::commands::tests::the_packets_are_those_of_vanilla` (lacks: selectors in the message are not replaced by names, ADM-0525) |
 | ADM-0260 | `/msg` command | reports/commands.json | #254 | wip | #638 | `game::commands::tests::me_and_msg_send_what_vanilla_sends`, `game::commands::tests::the_packets_are_those_of_vanilla` (lacks: selectors in the message are not replaced by names, ADM-0525) |
@@ -272,7 +272,7 @@
 | ADM-0268 | `/posteffect` command | reports/commands.json | #254 | todo | | |
 | ADM-0269 | `/publish` command | reports/commands.json | #255 | todo | | |
 | ADM-0270 | `/random` command | reports/commands.json | #255 | done | #755 | `game::commands::tests::a_random_sequence_gives_its_draws_and_starts_again_when_reset`, `game::commands::tests::a_draw_has_the_random_sequences_saved`, `game::commands::tests::a_random_range_is_checked`, `game::commands::tests::a_roll_is_told_to_everyone_and_sequences_are_for_operators` |
-| ADM-0271 | `/recipe` command | reports/commands.json | #255 | todo | | |
+| ADM-0271 | `/recipe` command | reports/commands.json | #255 | done | #1000 | `game::commands::recipe::tests::every_recipe_goes_to_every_player` |
 | ADM-0272 | `/reload` command | reports/commands.json | #255 | todo | | |
 | ADM-0273 | `/return` command | reports/commands.json | #255 | todo | | |
 | ADM-0274 | `/ride` command | reports/commands.json | #255 | todo | | |
@@ -282,7 +282,7 @@
 | ADM-0278 | `/save-on` command | reports/commands.json | #255 | done | #750 | `game::commands::tests::save_off_and_save_on_are_refused_when_already_so`, `players::tests::save::save_off::chunks_changed_while_saving_is_off_stay_in_memory`, `players::tests::save::save_off::save_all_writes_while_saving_is_off`, `players::tests::save::save_off::the_autosave_still_writes_the_players_and_the_server_data`, `players::tests::save::save_off::a_stop_with_saving_off_writes_everything` |
 | ADM-0279 | `/say` command | reports/commands.json | #255 | wip | #638 | `game::commands::tests::say_and_stop_reach_who_vanilla_sends_them_to`, `game::commands::tests::the_packets_are_those_of_vanilla` (lacks: selectors in the message are not replaced by names, ADM-0525) |
 | ADM-0280 | `/schedule` command | reports/commands.json | #255 | todo | | |
-| ADM-0281 | `/scoreboard` command | reports/commands.json | #255 | todo | | |
+| ADM-0281 | `/scoreboard` command | reports/commands.json | #255 | wip | | |
 | ADM-0282 | `/seed` command | reports/commands.json | #255 | done | #638 | `game::commands::tests::the_seed_can_be_copied_and_hardcore_stays_hard`, `game::commands::tests::the_packets_are_those_of_vanilla` |
 | ADM-0283 | `/setblock` command | reports/commands.json | #255 | wip | | `game::commands::setblock::tests::a_block_is_written_where_it_was_asked_for`, `game::commands::setblock::tests::a_block_takes_its_shape_from_those_around_and_keeps_what_was_given`, `command::block::tests::blocks_are_read_and_completed_as_vanilla_does` (lacks: the data of a block entity, in braces, is refused) |
 | ADM-0284 | `/setidletimeout` command | reports/commands.json | #255 | done | #638 | `players::tests::admin::server_settings_apply_at_once_and_save_all_writes_them`, `game::commands::tests::the_packets_are_those_of_vanilla` |
@@ -440,11 +440,11 @@
 | ADM-0436 | Function on a tag: sum of the returns; with return, the first return ends the caller | server/commands/FunctionCommand.java queueFunctions | #249 | todo | | |
 | ADM-0437 | Function: macro arguments from a compound or from data, instantiation failure reported | server/commands/FunctionCommand.java instantiateAndQueueFunctions | #249 | todo | | |
 | ADM-0438 | Gamemode on another player: message to the target according to send_command_feedback | server/commands/GameModeCommand.java logGamemodeChange | #249 | todo | | |
-| ADM-0439 | Gamerule: unchanged value = error, numeric return depending on the rule | server/commands/GameRuleCommand.java setRule | #249 | wip | #698 | an_unchanged_value_and_one_out_of_bounds_change_nothing |
+| ADM-0439 | Gamerule: unchanged value = error, numeric return depending on the rule | server/commands/GameRuleCommand.java setRule | #249 | done | #698, #981 | game::commands::gamerule::tests::an_unchanged_value_and_one_out_of_bounds_change_nothing, game::commands::result_tests |
 | ADM-0440 | Give: at most 100 stacks, dropped surplus reserved for the recipient, fake item for the animation | server/commands/GiveCommand.java giveItem | #249 | done | #531 | `give_fills_the_inventory_and_shows_a_copy_for_one_tick`, `what_does_not_fit_falls_for_its_receiver_alone`, `give_refuses_what_it_cannot_give` |
 | ADM-0441 | Help: only the commands accessible to the sender | server/commands/HelpCommand.java register | #250 | todo | | |
 | ADM-0442 | Kick: refused if the server is not published or against the world owner | server/commands/KickCommand.java kickPlayers | #250 | todo | | |
-| ADM-0443 | Locate: radii 100 (structure), 6400 (biome), 256 (POI), clickable coordinates and distance | server/commands/LocateCommand.java showLocateResult | #250 | wip | #785, #807 | `game::commands::tests::locate_leaves_the_search_and_answers_once_it_is_over`, `game::commands::tests::locate_bounds_the_searches_which_wait_and_refuses_unknown_biomes`, `chunks::tests::a_located_biome_is_the_one_the_chunk_is_generated_with`, `game::commands::tests::locate_of_a_structure_answers_without_a_height`, `generation::structures::tests::a_located_structure_is_started_by_the_chunk_it_is_in` |
+| ADM-0443 | Locate: radii 100 (structure), 6400 (biome), 256 (POI), clickable coordinates and distance | server/commands/LocateCommand.java showLocateResult | #250 | wip | #785, #807 | `game::commands::tests::locate_leaves_the_search_and_answers_once_it_is_over`, `game::commands::tests::locate_bounds_the_searches_which_wait_and_refuses_unknown_biomes`, `chunks::tests::a_located_biome_is_the_one_the_chunk_is_generated_with`, `game::commands::tests::locate_of_a_structure_answers_without_a_height`, `generation::structures::tests::a_located_structure_is_started_by_the_chunk_it_is_in` (missing: no /locate poi) |
 | ADM-0444 | Loot: chest loot, fishing, death, mining sources; give, insert, replace, spawn targets | server/commands/LootCommand.java drop | #250 | todo | | |
 | ADM-0445 | Place: loaded chunks required, template integrity and seed, strict mode | server/commands/PlaceCommand.java placeTemplate | #250 | todo | | |
 | ADM-0446 | Playsound: out-of-range player ignored unless minimum volume, sound brought close to them | server/commands/PlaySoundCommand.java playSound | #250 | todo | | |
@@ -456,17 +456,17 @@
 | ADM-0452 | Ride: players cannot be mounted, loops and different dimensions refused | server/commands/RideCommand.java mount | #250 | todo | | |
 | ADM-0453 | Save-all: optional flush; save-off and save-on refused if already in that state | server/commands/SaveAllCommand.java saveAll | #250 | done | #750 | `players::tests::admin::server_settings_apply_at_once_and_save_all_writes_them`, `game::commands::tests::save_off_and_save_on_are_refused_when_already_so` |
 | ADM-0454 | Schedule: zero time and macro function refused, replace or append, persisted | server/commands/ScheduleCommand.java schedule | #250 | todo | | |
-| ADM-0455 | Scoreboard: commands that change nothing refused (display slot, trigger already enabled) | server/commands/ScoreboardCommand.java setDisplaySlot | #250 | todo | | |
+| ADM-0455 | Scoreboard: commands that change nothing refused (display slot, trigger already enabled) | server/commands/ScoreboardCommand.java setDisplaySlot | #250 | wip | | |
 | ADM-0456 | Serverpack: push and pop of resource packs to all connections, id derived from the URL | server/commands/ServerPackCommand.java pushPack | #250 | todo | | |
 | ADM-0457 | Setblock: replace, keep, destroy, strict modes | server/commands/SetBlockCommand.java setBlock | #250 | done | | `game::commands::setblock::tests::keep_writes_only_into_air`, `game::commands::setblock::tests::replace_loses_what_a_container_held_and_destroy_lets_it_out`, `game::commands::setblock::tests::destroy_shows_the_block_breaking_and_leaves_its_fluid`, `game::commands::setblock::tests::a_strict_write_does_nothing_about_being_there`, `game::commands::setblock::tests::a_block_without_support_goes_with_its_drops_unless_the_write_is_strict`, `game::commands::setblock::tests::a_write_tells_the_neighbours_unless_it_is_strict` |
 | ADM-0458 | Spawnpoint: normalized angle, forced respawn point | server/commands/SetSpawnCommand.java setSpawn | #250 | done | #834 | `game::commands::spawn::tests::angles_are_brought_within_their_range`, `game::commands::spawn::tests::a_point_is_set_where_asked_and_holds_without_a_bed` |
 | ADM-0459 | Spreadplayers: iterative spreading (10000 max), max height, safe ground, teams grouped | server/commands/SpreadPlayersCommand.java spreadPositions | #250 | todo | | |
 | ADM-0460 | Summon: invalid position, hostile in peaceful and duplicate UUID refused | server/commands/SummonCommand.java createEntity | #251 | todo | | |
 | ADM-0461 | Team: a modification that changes nothing returns an error | server/commands/TeamCommand.java setFriendlyFire | #251 | todo | | |
-| ADM-0462 | Teleport: relative coordinates kept, vertical velocity cancelled, mob navigation stopped | server/commands/TeleportCommand.java performTeleport | #251 | wip | #772 | `game::commands::tests::teleport_moves_a_player_and_tells_them_what_is_relative`, `game::commands::tests::teleport_takes_players_and_items_to_one_another` |
+| ADM-0462 | Teleport: relative coordinates kept, vertical velocity cancelled, mob navigation stopped | server/commands/TeleportCommand.java performTeleport | #251 | wip | #772 | `game::commands::tests::teleport_moves_a_player_and_tells_them_what_is_relative`, `game::commands::tests::teleport_takes_players_and_items_to_one_another` (missing: nothing stops the path of a creature which is teleported) |
 | ADM-0463 | Tick query: mean and P50, P95, P99 percentiles of tick durations | server/commands/TickCommand.java tickQuery | #251 | todo | | |
 | ADM-0464 | Tick: freeze interrupts sprint and step; step only if frozen | server/commands/TickCommand.java setFreeze | #251 | todo | | |
-| ADM-0465 | Time: named world clocks, markers, pause, speed up to 1000, dimension without a clock refused | server/commands/TimeCommand.java setTimeToTimeMarker | #251 | wip | #662 | `game::commands::time::tests::everyone_is_told_of_a_change_and_the_clocks_run_at_their_rate`, `game::commands::time::tests::what_changes_nothing_or_names_nothing_is_an_error` |
+| ADM-0465 | Time: named world clocks, markers, pause, speed up to 1000, dimension without a clock refused | server/commands/TimeCommand.java setTimeToTimeMarker | #251 | wip | #662 | `game::commands::time::tests::everyone_is_told_of_a_change_and_the_clocks_run_at_their_rate`, `game::commands::time::tests::what_changes_nothing_or_names_nothing_is_an_error` (missing: no test of a dimension without a clock) |
 | ADM-0466 | Transfer: one or more players to a host and port, without cookies | server/commands/TransferCommand.java transfer | #251 | todo | | |
 | ADM-0467 | Version: identifier, protocol, data and pack versions | server/commands/VersionCommand.java dumpVersion | #251 | todo | | |
 | ADM-0468 | Waypoint: change of color or style with immediate re-tracking | server/commands/WaypointCommand.java mutateIcon | #251 | todo | | |
@@ -538,7 +538,7 @@
 | ADM-0534 | Axes argument (xyz without duplicates) for alignment | commands/arguments/coordinates/SwizzleArgument.java parse | #227 | todo | | |
 | ADM-0535 | Function argument: identifier or #tag with unknown function or tag errors | commands/arguments/item/FunctionArgument.java parse | #228 | todo | | |
 | ADM-0536 | Resource argument: refusal of non-summonable entities | commands/arguments/ResourceArgument.java getSummonableEntityType | #227 | done | | `summon_takes_data_and_refuses_what_it_cannot_make` |
-| ADM-0537 | Recipe argument: refusal of special recipes that cannot be learned | commands/arguments/ResourceArgument.java getLearnableRecipe | #227 | todo | | |
+| ADM-0537 | Recipe argument: refusal of special recipes that cannot be learned | commands/arguments/ResourceArgument.java getLearnableRecipe | #227 | done | #1000 | `game::commands::recipe::tests::a_recipe_which_does_not_exist_is_refused` |
 | ADM-0538 | Resource selector with * and ? wildcards, minecraft namespace by default, error if no result | commands/arguments/ResourceSelectorArgument.java selectFromRegistry | #227 | todo | | |
 | ADM-0539 | Durations with units d, s, t, min/max bounds and rounding to ticks | commands/arguments/TimeArgument.java parse | #227 | done | #662 | `game::commands::time::tests::a_time_is_read_as_ticks` |
 | ADM-0540 | Integer and decimal range arguments (a..b) | commands/arguments/RangeArgument.java fromReader | #227 | todo | | |
@@ -553,8 +553,8 @@
 | ADM-0549 | Command quota: each call, modifier and execution costs 1, stop logged at zero | commands/execution/ExecutionContext.java runCommandQueue | #229 | todo | | |
 | ADM-0550 | Reentrant execution with a distinct frame depth, abandonment limited to that frame | commands/execution/ExecutionContext.java createTopFrame | #229 | todo | | |
 | ADM-0551 | Command launched during an execution added to the current context with the same quota | commands/Commands.java executeCommandInContext | #246 | todo | | |
-| ADM-0552 | Modifiers applied stage by stage to all sources, fork limit with error | commands/execution/tasks/BuildContexts.java execute | #229 | todo | | |
-| ADM-0553 | In forked mode a source in error does not interrupt the others; otherwise stop | commands/execution/tasks/BuildContexts.java execute | #229 | todo | | |
+| ADM-0552 | Modifiers applied stage by stage to all sources, fork limit ending the line | commands/execution/tasks/BuildContexts.java execute | #229 | done | #989 | `game::commands::execute::tests::a_line_which_would_make_too_many_sources_stops_in_silence` |
+| ADM-0553 | In forked mode a source in error does not interrupt the others; otherwise stop | commands/execution/tasks/BuildContexts.java execute | #229 | done | #989 | `game::commands::execute::tests::nobody_stops_the_line_and_an_error_after_a_fork_is_told_to_nobody` |
 | ADM-0554 | return run: first source only, and failure of the frame if there is no source | commands/execution/tasks/BuildContexts.java execute | #229 | todo | | |
 | ADM-0555 | Function call: new frame, return abandoning the remaining commands of that frame | commands/execution/tasks/CallFunction.java execute | #229 | todo | | |
 | ADM-0556 | Fallthrough: failed return and abandonment of the frame | commands/execution/tasks/FallthroughTask.java execute | #229 | todo | | |

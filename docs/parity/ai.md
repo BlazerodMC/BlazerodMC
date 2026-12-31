@@ -60,7 +60,7 @@
 | IA-0056 | Animal that is sitting, ridden, leashed or whose owner is a spectator does not teleport/follow; panic with teleport | world/entity/TamableAnimal.java unableToMoveToOwner | #154 | todo | | |
 | IA-0057 | Persistent anger of neutral mobs: timer in game time, target remembered and saved | world/entity/NeutralMob.java updatePersistentAnger | #154 | todo | | |
 | IA-0058 | Gamerules universal_anger and forgive_dead_players; anger dropped in creative/spectator/peaceful | world/entity/NeutralMob.java isAngryAt/playerDied | #154 | todo | | |
-| IA-0059 | GoalSelector: numeric priority, exclusive MOVE/LOOK/JUMP/TARGET flags, preemption only by a higher priority over an interruptible goal | world/entity/ai/goal/GoalSelector.java tick | #158 | wip | | |
+| IA-0059 | GoalSelector: numeric priority, exclusive MOVE/LOOK/JUMP/TARGET flags, preemption only by a higher priority over an interruptible goal | world/entity/ai/goal/GoalSelector.java tick | #158 | wip | | (missing: no goal refuses to be interrupted) |
 | IA-0060 | GoalSelector: stopping of goals with a disabled flag or that cannot continue, insertion order preserved | world/entity/ai/goal/GoalSelector.java tick | #159 | todo | | |
 | IA-0061 | Goal delays halved for goals not ticked every tick (reducedTickDelay) | world/entity/ai/goal/Goal.java adjustedTickDelay | #158 | done | | `mob::goals::tests::a_cow_looks_at_a_player_it_sees_ten_degrees_a_tick` |
 | IA-0062 | Targeting conditions: visibility, line of sight, range reduced by invisibility/discretion (min 2), allies, peaceful | world/entity/ai/targeting/TargetingConditions.java test | #162 | wip | #963 | `mob::target::tests::visibility_shortens_the_range_down_to_two_blocks`, `mob::target::tests::a_wall_hides_a_player`, `game::mobs::attack::tests::a_zombie_comes_for_a_player_who_can_be_hurt` (lacks: allies, the worn head which hides from one kind) |
@@ -77,11 +77,11 @@
 | IA-0073 | Panic: flight within 5×4 after panic-inducing damage; when on fire, search for water within 5 blocks | world/entity/ai/goal/PanicGoal.java canUse | #159 | done | | `mob::panic::tests::a_cow_which_was_hit_runs`, `mob::panic::tests::a_cow_on_fire_runs_to_the_nearest_water` |
 | IA-0074 | Fleeing a feared entity (16×7), faster within less than 7 blocks | world/entity/ai/goal/AvoidEntityGoal.java tick | #158 | todo | | |
 | IA-0075 | Floating in water and lava (jump) | world/entity/ai/goal/FloatGoal.java canUse | #158 | done | | `mob::goals::tests::a_cow_swims_up_and_stays_at_the_surface` |
-| IA-0076 | Random strolling: interval, inhibited after 100 ticks without action | world/entity/ai/goal/RandomStrollGoal.java canUse | #159 | wip | | |
-| IA-0077 | Water-avoiding strolling (solid ground preferred) and flying variant toward trees | world/entity/ai/goal/WaterAvoidingRandomStrollGoal.java getPosition | #160 | wip | | |
+| IA-0076 | Random strolling: interval, inhibited after 100 ticks without action | world/entity/ai/goal/RandomStrollGoal.java canUse | #159 | done | #963 | mob::goals::tests::a_stroll_begins_one_time_in_sixty, mob::goals::tests::a_stroll_ends_with_its_way_and_takes_it_along |
+| IA-0077 | Water-avoiding strolling (solid ground preferred) and flying variant toward trees | world/entity/ai/goal/WaterAvoidingRandomStrollGoal.java getPosition | #160 | wip | | (missing: no flying creature) |
 | IA-0078 | Random swimming for fish/aquatic creatures | world/entity/ai/goal/RandomSwimmingGoal.java getPosition | #159 | todo | | |
-| IA-0079 | Looking at the nearby player (40-79 ticks) and random look (2%) | world/entity/ai/goal/LookAtPlayerGoal.java canUse | #159 | wip | | |
-| IA-0080 | Following food held by a player, with a 100-tick calm-down delay and getting spooked if the player moves | world/entity/ai/goal/TemptGoal.java canContinueToUse | #160 | wip | | `mob::goals::tests::tempt::a_cow_walks_to_the_food_and_stops_short_of_it`, `mob::goals::tests::tempt::after_the_food_is_gone_the_cow_waits_before_it_follows_again` |
+| IA-0079 | Looking at the nearby player (40-79 ticks) and random look (2%) | world/entity/ai/goal/LookAtPlayerGoal.java canUse | #159 | done |  | mob::goals::tests::a_cow_looks_at_a_player_it_sees_ten_degrees_a_tick, mob::goals::tests::a_cow_alone_looks_around |
+| IA-0080 | Following food held by a player, with a 100-tick calm-down delay and getting spooked if the player moves | world/entity/ai/goal/TemptGoal.java canContinueToUse | #160 | wip | | `mob::goals::tests::tempt::a_cow_walks_to_the_food_and_stops_short_of_it`, `mob::goals::tests::tempt::after_the_food_is_gone_the_cow_waits_before_it_follows_again` (missing: no creature is spooked when the player moves) |
 | IA-0081 | Breeding by goal: looks for a partner in love within 8 blocks, 60 ticks within 3 blocks, abandoned on panic | world/entity/ai/goal/BreedGoal.java tick | #158 | done | | `mob::family::tests::the_partner_is_the_nearest_in_love_within_eight_blocks_which_does_not_flee`, `mob::family::tests::a_birth_is_asked_after_thirty_askings_within_three_blocks` |
 | IA-0082 | Baby follows a parent between 3 and 16 blocks | world/entity/ai/goal/FollowParentGoal.java canContinueToUse | #158 | done | | `mob::family::tests::a_calf_goes_on_following_between_three_and_sixteen_blocks` |
 | IA-0083 | Following the owner (start/stop distances, teleport when far) | world/entity/ai/goal/FollowOwnerGoal.java tick | #158 | todo | | |
@@ -91,7 +91,7 @@
 | IA-0087 | Following another mob (parrot) | world/entity/ai/goal/FollowMobGoal.java canUse | #158 | todo | | |
 | IA-0088 | Following a riding player (boat/mount) for dolphins/nautiluses | world/entity/ai/goal/FollowPlayerRiddenEntityGoal.java tick | #158 | todo | | |
 | IA-0089 | Llama caravan: following in line from a leashed llama, length limit and abandonment beyond 26 blocks | world/entity/ai/goal/LlamaFollowCaravanGoal.java canUse | #159 | todo | | |
-| IA-0090 | Eating grass (1/1000, 1/50 for a baby): short grass destroyed or grass block turned into dirt, wool regrows, mob_griefing | world/entity/ai/goal/EatBlockGoal.java tick | #158 | todo | | |
+| IA-0090 | Eating grass (1/1000, 1/50 for a baby): short grass destroyed or grass block turned into dirt, wool regrows, mob_griefing | world/entity/ai/goal/EatBlockGoal.java tick | #158 | done | | `mob::wool::tests::a_sheep_on_grass_eats_now_and_then_a_lamb_far_more_often`, `game::mobs::wool::tests::a_bite_takes_the_plant_or_the_grass_and_brings_the_wool_back` |
 | IA-0091 | Breaking wooden doors (zombies/vindicators) depending on difficulty, mob_griefing and duration | world/entity/ai/goal/BreakDoorGoal.java tick | #158 | todo | | |
 | IA-0092 | Opening then closing the doors passed through | world/entity/ai/goal/OpenDoorGoal.java tick | #159 | todo | | |
 | IA-0093 | Fleeing the sun to a covered spot and restricting exposed paths | world/entity/ai/goal/FleeSunGoal.java getHidePos | #158 | todo | | |
@@ -101,7 +101,7 @@
 | IA-0097 | Leaping at the target between 2 and 4 blocks | world/entity/ai/goal/LeapAtTargetGoal.java canUse | #159 | todo | | |
 | IA-0098 | Ocelot/cat: stealthy approach and leap onto the prey | world/entity/ai/goal/OcelotAttackGoal.java tick | #159 | todo | | |
 | IA-0099 | Generic ranged attack with a cadence depending on distance | world/entity/ai/goal/RangedAttackGoal.java tick | #159 | todo | | |
-| IA-0100 | Bow: keeping distance, sideways movement (strafe), cadence depending on difficulty | world/entity/ai/goal/RangedBowAttackGoal.java tick | #159 | todo | | |
+| IA-0100 | Bow: keeping distance, sideways movement (strafe), cadence depending on difficulty | world/entity/ai/goal/RangedBowAttackGoal.java tick | #159 | wip | #1022 | `mob::bow::tests::it_keeps_its_distance`, `mob::bow::tests::it_shoots_every_three_seconds`, `mob::bow::tests::a_strafe_moves_sideways` (lacks: the pull by the time the bow was drawn, which is always full here; a creature it rides) |
 | IA-0101 | Crossbow: charge, wait, shoot, approach if out of range | world/entity/ai/goal/RangedCrossbowAttackGoal.java tick | #159 | todo | | |
 | IA-0102 | Spear used in a charge by mobs, approach then retreat | world/entity/ai/goal/SpearUseGoal.java tick | #160 | todo | | |
 | IA-0103 | Using an item (drinking a potion/milk) on a condition | world/entity/ai/goal/UseItemGoal.java canUse | #160 | todo | | |
@@ -123,7 +123,7 @@
 | IA-0119 | Raiders join the raid and recruit the others | world/entity/ai/goal/PathfindToRaidGoal.java tick | #159 | todo | | |
 | IA-0120 | MoveControl: max rotation 90°/tick, jump if step higher than step_height or low obstacle | world/entity/ai/control/MoveControl.java tick | #158 | done | | `mob::walk::tests::a_cow_jumps_up_a_step_on_its_way` |
 | IA-0121 | MoveControl: sideways movement (strafe) cancelled if the targeted cell is not walkable | world/entity/ai/control/MoveControl.java tick | #158 | todo | | |
-| IA-0122 | LookControl: max rotation speeds, pitch reset, clamping of the head to the body while navigating | world/entity/ai/control/StandardLookControl.java tick | #158 | wip | | |
+| IA-0122 | LookControl: max rotation speeds, pitch reset, clamping of the head to the body while navigating | world/entity/ai/control/StandardLookControl.java tick | #158 | wip | | (missing: no test of the head held to the body on a way) |
 | IA-0123 | Body rotation: follows the head beyond 75°, realigns after 10 ticks of stable head | world/entity/ai/control/BodyRotationControl.java clientTick | #157 | todo | | |
 | IA-0124 | JumpControl: jump impulse applied once per request | world/entity/ai/control/JumpControl.java tick | #157 | todo | | |
 | IA-0125 | Flight control (flying speed, gravity off, hovering) | world/entity/ai/control/FlyingMoveControl.java tick | #157 | todo | | |
@@ -132,29 +132,29 @@
 | IA-0128 | Random positions: 10 attempts weighted by walk target value, direction toward/away from a point | world/entity/ai/util/RandomPos.java generateRandomPos | #162 | todo | | |
 | IA-0129 | Ground positions: rejected if outside the home area, water, unstable or malus cell, moved out of solid blocks | world/entity/ai/util/LandRandomPos.java generateRandomPosTowardDirection | #162 | todo | | |
 | IA-0130 | Air/water and hover positions for flyers | world/entity/ai/util/HoverRandomPos.java getPos | #162 | todo | | |
-| IA-0131 | Search limit: max length = max(follow_range, 16), visited nodes = length × 16 | world/entity/ai/navigation/PathNavigation.java updatePathfinderMaxVisitedNodes | #161 | wip | | |
+| IA-0131 | Search limit: max length = max(follow_range, 16), visited nodes = length × 16 | world/entity/ai/navigation/PathNavigation.java updatePathfinderMaxVisitedNodes | #161 | wip | | (missing: the search takes the follow range of the kind, without the spawn bonus or what a command changed) |
 | IA-0132 | Path recomputation at most every 20 ticks after a block change near the route | world/entity/ai/navigation/PathNavigation.java recomputePath/shouldRecomputePath | #161 | todo | | |
 | IA-0133 | Path following: distance to the node depending on width, corner cutting except fire/door | world/entity/ai/navigation/PathNavigation.java followThePath | #161 | done | | `mob::walk::tests::a_calf_counts_a_node_as_reached_from_a_little_farther`, `mob::walk::tests::a_corner_beside_fire_is_not_cut` |
 | IA-0134 | Stuck detection (100 ticks) and per-node expiration (3× estimated time) | world/entity/ai/navigation/PathNavigation.java doStuckDetection | #161 | done | | `mob::walk::tests::a_cow_which_gets_nowhere_gives_its_way_up` |
 | IA-0135 | Cauldrons: nodes raised by one block | world/entity/ai/navigation/PathNavigation.java trimPath | #161 | todo | | |
-| IA-0136 | Path types with default malus (water 8, fire 16, dangerous neighbor 8, breach 4, sticky 8, blocked -1) | world/level/pathfinder/PathType.java | #167 | wip | | |
+| IA-0136 | Path types with default malus (water 8, fire 16, dangerous neighbor 8, breach 4, sticky 8, blocked -1) | world/level/pathfinder/PathType.java | #167 | wip | | (missing: no breach type) |
 | IA-0137 | Classification of a block into a path type by tags, fluid, fire, doors (wooden/iron/open), fences, walls, fence gates | world/level/pathfinder/WalkNodeEvaluator.java getPathTypeFromState | #167 | done | | `mob::path::tests::vectors::the_ways_are_those_vanilla_finds` |
 | IA-0138 | Open cell above the ground: type inherited from the block below and the neighbors (damage, fire/lava, water edge) | world/level/pathfinder/WalkNodeEvaluator.java getPathTypeStatic/checkNeighbourBlocks | #167 | done | | `mob::path::tests::each_block_is_of_its_kind`, `mob::path::tests::vectors::the_ways_are_those_vanilla_finds` |
 | IA-0139 | Path type over the mob's box: fence/rail priority, maximum malus, case of large mobs near danger (missing: large mobs near danger) | world/level/pathfinder/WalkNodeEvaluator.java getPathTypeOfMob | #167 | wip | | `mob::path::tests::vectors::the_ways_are_those_vanilla_finds` |
-| IA-0140 | Walkable neighbors: 4 cardinals + diagonals with corner rules (doors, large mobs, posts) | world/level/pathfinder/WalkNodeEvaluator.java getNeighbors/isDiagonalValid | #167 | wip | | `mob::path::tests::a_diagonal_does_not_cut_a_corner`, `mob::path::tests::vectors::the_ways_are_those_vanilla_finds` |
+| IA-0140 | Walkable neighbors: 4 cardinals + diagonals with corner rules (doors, large mobs, posts) | world/level/pathfinder/WalkNodeEvaluator.java getNeighbors/isDiagonalValid | #167 | wip | | `mob::path::tests::a_diagonal_does_not_cut_a_corner`, `mob::path::tests::vectors::the_ways_are_those_vanilla_finds` (missing: only walkers one block wide) |
 | IA-0141 | One-block jump (height max(1.125, step)) with a collision test for narrow mobs | world/level/pathfinder/WalkNodeEvaluator.java tryJumpOn | #167 | done | | `mob::path::tests::a_wall_is_gone_around_and_a_step_climbed`, `mob::path::tests::vectors::the_ways_are_those_vanilla_finds` |
-| IA-0142 | Fall limited to the mob's max fall height; going down underwater for mobs that do not float | world/level/pathfinder/WalkNodeEvaluator.java tryFindFirstGroundNodeBelow | #167 | wip | | |
+| IA-0142 | Fall limited to the mob's max fall height; going down underwater for mobs that do not float | world/level/pathfinder/WalkNodeEvaluator.java tryFindFirstGroundNodeBelow | #167 | wip | | (missing: three blocks for all, whatever the health and the target; no going down under water) |
 | IA-0143 | Partial passage: fences and closed doors tested by swept collision | world/level/pathfinder/WalkNodeEvaluator.java canReachWithoutCollision | #167 | todo | | |
 | IA-0144 | Doors: opening, passing, floating, walking over fences configurable per mob | world/level/pathfinder/NodeEvaluator.java | #167 | todo | | |
 | IA-0145 | Start node depending on position on the ground, in water or corners of the box | world/level/pathfinder/WalkNodeEvaluator.java getStart | #167 | done | | `mob::path::tests::vectors::the_ways_are_those_vanilla_finds` |
 | IA-0146 | A*: heuristic ×1.5, cost = distance + malus, stop at reachRange (Manhattan), limit on visited nodes and on length | world/level/pathfinder/PathFinder.java findPath | #167 | done | | `mob::path::tests::one_search_looks_at_256_nodes_at_most`, `mob::path::tests::vectors::the_ways_are_those_vanilla_finds` |
-| IA-0147 | Partial path toward the best target when none is reached (choice among several targets) | world/level/pathfinder/PathFinder.java findPath/reconstructPath | #167 | wip | | |
+| IA-0147 | Partial path toward the best target when none is reached (choice among several targets) | world/level/pathfinder/PathFinder.java findPath/reconstructPath | #167 | wip | | (missing: one target a search) |
 | IA-0148 | Binary heap extraction order (cost ties) reproducing the same paths | world/level/pathfinder/BinaryHeap.java | #167 | done | | `mob::path::tests::vectors::the_ways_are_those_vanilla_finds` |
 | IA-0149 | Flying evaluator: 26 3D neighbors with validation of the adjacent faces | world/level/pathfinder/FlyNodeEvaluator.java getNeighbors | #167 | todo | | |
 | IA-0150 | Swimming evaluator: 3D neighbors in water, jump out of water (dolphin) and extra cost out of water | world/level/pathfinder/SwimNodeEvaluator.java getNeighbors | #167 | todo | | |
 | IA-0151 | Amphibious evaluator: temporary malus land 6 and edge 4, deep water penalized depending on preference | world/level/pathfinder/AmphibiousNodeEvaluator.java prepare/getNeighbors | #167 | todo | | |
 | IA-0152 | Path type cache at world level, invalidated on block changes | world/level/pathfinder/PathTypeCache.java getOrCompute/invalidate | #167 | todo | | |
-| IA-0153 | Ground navigation: target adjusted to the surface, loaded chunk required, floating, sun avoidance | world/entity/ai/navigation/GroundPathNavigation.java createPath/trimPath | #160 | wip | | |
+| IA-0153 | Ground navigation: target adjusted to the surface, loaded chunk required, floating, sun avoidance | world/entity/ai/navigation/GroundPathNavigation.java createPath/trimPath | #160 | wip | | (missing: no sun avoidance) |
 | IA-0154 | Climbing navigation (spider): keeps going toward the target without a path, climbing walls | world/entity/ai/navigation/WallClimberNavigation.java tick | #161 | todo | | |
 | IA-0155 | Flying navigation with direct movement if the line is clear | world/entity/ai/navigation/FlyingPathNavigation.java tick | #160 | todo | | |
 | IA-0156 | Water and amphibious navigation, specific stable destinations | world/entity/ai/navigation/WaterBoundPathNavigation.java | #161 | todo | | |
@@ -266,7 +266,7 @@
 | IA-0262 | Drowned with a trident at range | world/entity/monster/zombie/Drowned.java performRangedAttack | #166 | todo | | |
 | IA-0263 | Frostbite: ranged attack and slowing/freezing | world/entity/monster/zombie/Frostbite.java performRangedAttack | #166 | todo | | |
 | IA-0264 | Zombified piglin: alerts fellow mobs, persistent anger, spawn in the Nether | world/entity/monster/zombie/ZombifiedPiglin.java alertOthers | #166 | todo | | |
-| IA-0265 | Skeleton: bow or melee depending on the weapon, fleeing the sun and wolves | world/entity/monster/skeleton/AbstractSkeleton.java reassessWeaponGoal | #166 | todo | | |
+| IA-0265 | Skeleton: bow or melee depending on the weapon, fleeing the sun and wolves | world/entity/monster/skeleton/AbstractSkeleton.java reassessWeaponGoal | #166 | wip | #1022 | `game::mobs::attack::tests::bow::a_skeleton_shoots_a_player`, `game::mobs::attack::tests::bow::it_shoots_only_with_a_bow_and_lowers_it` (lacks: melee without a bow, fleeing the sun and wolves, the drop of its bow) |
 | IA-0266 | Wither skeleton: stone sword, wither effect, targets piglins | world/entity/monster/skeleton/WitherSkeleton.java doHurtTarget | #166 | todo | | |
 | IA-0267 | Spider: neutral in full light, leap, climbing, unaffected by cobwebs | world/entity/monster/spider/Spider.java SpiderTargetGoal | #166 | todo | | |
 | IA-0268 | Cave spider: poison depending on difficulty | world/entity/monster/spider/CaveSpider.java doHurtTarget | #166 | todo | | |

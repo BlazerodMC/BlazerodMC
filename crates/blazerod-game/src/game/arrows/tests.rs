@@ -1790,8 +1790,10 @@ fn riptide_throws_the_wet_player_and_keeps_the_trident() {
             SoundEvent::ITEM_TRIDENT_RIPTIDE_3,
         ][level as usize - 1];
         let heard = packets(&mut game, id).into_iter().any(|packet| {
-            matches!(packet, Clientbound::Sound(heard)
-                if heard.sound.registered().unwrap() == i32::from(sound.id()))
+            // It goes with the thrower (`sound_entity`).
+            matches!(packet, Clientbound::SoundEntity(heard)
+                if heard.entity_id.0 == id
+                    && heard.sound.registered().unwrap() == i32::from(sound.id()))
         });
         assert!(heard);
         run(&mut game, 1);
@@ -1799,9 +1801,23 @@ fn riptide_throws_the_wet_player_and_keeps_the_trident() {
         assert_eq!(playing.body.pose, Pose::SpinAttack);
         run(&mut game, 17);
         assert_eq!(flags(&game, id) & 4, 4);
+        packets(&mut game, id);
         run(&mut game, 3);
         assert_eq!(flags(&game, id) & 4, 0);
         assert_eq!(game.players[&id].body.pose, Pose::Standing);
+        // The flag and the pose end the spin in one packet.
+        let told: Vec<_> = packets(&mut game, id)
+            .into_iter()
+            .filter_map(|packet| match packet {
+                Clientbound::SetEntityData(data) if data.entity_id == id => Some(data.values),
+                _ => None,
+            })
+            .collect();
+        let fields: Vec<Vec<u8>> = told
+            .iter()
+            .map(|values| values.iter().map(|field| field.0).collect())
+            .collect();
+        assert_eq!(fields, [[6, 8]]);
     }
 }
 

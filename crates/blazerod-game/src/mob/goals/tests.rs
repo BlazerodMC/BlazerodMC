@@ -33,6 +33,7 @@ fn world(block: Block, depth: i32) -> World {
 
 /// A cow which strolls nowhere, so that only its looks are seen.
 static STILL: Species = Species {
+    wool: false,
     goals: &[
         (0, Goal::Float),
         (6, Goal::LookAtPlayer(6.0)),
@@ -75,12 +76,12 @@ fn player(east: f64) -> Follower {
 }
 
 /// The bits of the cow's goals which look.
-const AT_PLAYER: u8 = 2;
-const AROUND: u8 = 4;
+const AT_PLAYER: u16 = 2;
+const AROUND: u16 = 4;
 
 /// The head of a cow and its goals in each of a minute of ticks, with a player `east` blocks to
 /// the east.
-fn looks(world: &World, east: f64) -> Vec<(f32, f32, u8)> {
+fn looks(world: &World, east: f64) -> Vec<(f32, f32, u16)> {
     let mut mob = cow(0.0);
     let mut collider = Collider::default();
     (0..1200)
@@ -92,7 +93,7 @@ fn looks(world: &World, east: f64) -> Vec<(f32, f32, u8)> {
 }
 
 /// How many ticks on end `goal` ran, each time it did and ended.
-fn runs(seen: &[(f32, f32, u8)], goal: u8) -> Vec<usize> {
+fn runs(seen: &[(f32, f32, u16)], goal: u16) -> Vec<usize> {
     let ran: Vec<bool> = seen
         .iter()
         .map(|&(.., running)| running & goal != 0)
@@ -128,7 +129,7 @@ fn a_cow_looks_at_a_player_it_sees_ten_degrees_a_tick() {
         near.iter()
             .all(|&(.., running)| running != AT_PLAYER | AROUND)
     );
-    let taken = |w: &[(f32, f32, u8)]| w[0].2 == AROUND && w[1].2 == AT_PLAYER;
+    let taken = |w: &[(f32, f32, u16)]| w[0].2 == AROUND && w[1].2 == AT_PLAYER;
     assert!(near.windows(2).any(taken));
     // Too far, then behind a wall.
     assert_eq!(runs(&looks(&open, 8.0), AT_PLAYER), Vec::<usize>::new());

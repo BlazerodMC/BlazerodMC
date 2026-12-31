@@ -150,7 +150,7 @@
 | WLD-0146 | Stepping a frozen game (/tick step) and stopping the step | server/ServerTickRateManager.java stepGameIfPaused | #34 | todo | | |
 | WLD-0147 | Tick sprinting (/tick sprint): run without waiting, final report and return to the previous state | server/ServerTickRateManager.java requestGameToSprint | #34 | todo | | |
 | WLD-0148 | Chunk tick order: ticket purge, level propagation, chunk ticking, entity tracking, unloading, cache clearing | server/level/ServerChunkCache.java tick | #34 | todo | | |
-| WLD-0149 | Chunk inhabited time incremented while a player is near; lightning only in entity ticking area | server/level/ServerChunkCache.java tickSpawningChunk | #34 | todo | | |
+| WLD-0149 | Chunk inhabited time incremented while a player is near; lightning only in entity ticking area | server/level/ServerChunkCache.java tickSpawningChunk | #34 | wip | #1003 | `the_time_lived_near_a_chunk_is_counted_and_kept` |
 | WLD-0150 | Broadcast of modified blocks at the end of the tick, per section (single block or grouped update) | server/level/ServerChunkCache.java broadcastChangedChunks | #34 | todo | | |
 | WLD-0151 | Sending of block entity and light updates with block changes | server/level/ChunkHolder.java broadcastChanges | #34 | todo | | |
 | WLD-0152 | Ticket levels: ≤31 ticked entities, 32 ticked blocks, 33 full chunk, beyond that inaccessible or partial generation | server/level/ChunkLevel.java fullStatus | #34 | done | #348 | `chunk_tickets::matches_vanilla` |
@@ -180,7 +180,7 @@
 | WLD-0176 | Sounds broadcast with seed, radius according to volume | server/level/ServerLevel.java playSeededSound | #35 | todo | | |
 | WLD-0177 | Change of collision shape causing mob paths to be recomputed | server/level/ServerLevel.java sendBlockUpdated | #35 | todo | | |
 | WLD-0178 | Locator bar: tracking of transmitting waypoints according to range, locator_bar gamerule | server/waypoints/ServerWaypointManager.java updatePlayer | #35 | todo | | |
-| WLD-0179 | Local difficulty according to difficulty, clock, chunk inhabited time and moon phase | server/level/ServerLevel.java getCurrentDifficultyAt | #35 | todo | | |
+| WLD-0179 | Local difficulty according to difficulty, clock, chunk inhabited time and moon phase | server/level/ServerLevel.java getCurrentDifficultyAt | #35 | done | #1003 | `the_difficulty_multiplier_is_vanillas`, `a_chunk_long_lived_in_is_harder` |
 | WLD-0180 | Vertical and horizontal world limits for every write | world/level/Level.java isInWorldBounds | #37 | todo | | |
 | WLD-0181 | Scheduled ticks: order by priority then insertion order, all chunks together | world/ticks/LevelTicks.java drainContainers | #38 | todo | | |
 | WLD-0182 | Cap of 65536 scheduled ticks per type and per tick; block ticks before fluid ticks | server/level/ServerLevel.java tick | #35 | todo | | |
@@ -190,11 +190,11 @@
 | WLD-0186 | Copy and clearing of the scheduled ticks of an area (/clone) | world/ticks/LevelTicks.java copyAreaFrom | #38 | todo | | |
 | WLD-0187 | Scheduled tick ignored if the block changed type | server/level/ServerLevel.java tickBlock | #35 | done | #513 | `game::tests::a_block_tick_runs_once_due_and_only_where_blocks_tick`, `game::column_tests::a_column_without_its_foot_breaks_one_block_a_tick_and_drops` |
 | WLD-0188 | Scheduled tick ignored if the fluid changed type | server/level/ServerLevel.java tickFluid | #35 | todo | | |
-| WLD-0189 | Random ticks: random_tick_speed draws per tickable section, block then fluid | server/level/ServerLevel.java tickChunk | #35 | wip | #548 | only_chunks_near_a_player_with_something_to_tick_are_ticked, warts_grow_at_the_speed_of_the_game_rule |
+| WLD-0189 | Random ticks: random_tick_speed draws per tickable section, block then fluid | server/level/ServerLevel.java tickChunk | #35 | done | #548 | only_chunks_near_a_player_with_something_to_tick_are_ticked, warts_grow_at_the_speed_of_the_game_rule, lava_lights_fires_as_vanilla_does, a_random_tick_of_lava_runs_its_fluid_twice |
 | WLD-0190 | Precipitation: one chance in 48 per unit of tick speed and per chunk | server/level/ServerLevel.java tickChunk | #35 | done | #672 | a_ticking_chunk_is_covered_by_the_snow |
 | WLD-0191 | Random tick positions from a linear generator of the level (x*3+1013904223), distinct from the RNG | world/level/Level.java getBlockRandomPos | #37 | done | #548 | positions_follow_the_generator_of_vanilla |
 | WLD-0192 | Freezing of exposed water in cold biomes | server/level/ServerLevel.java tickPrecipitation | #35 | done | #672 | water_freezes_where_it_is_cold_unless_water_is_all_around |
-| WLD-0193 | Snow accumulation in layers up to max_snow_accumulation_height, entities pushed back | server/level/ServerLevel.java tickPrecipitation | #35 | wip | #672 | snow_falls_and_piles_up_to_the_height_of_the_game_rule |
+| WLD-0193 | Snow accumulation in layers up to max_snow_accumulation_height, entities pushed back | server/level/ServerLevel.java tickPrecipitation | #35 | wip | #672 | snow_falls_and_piles_up_to_the_height_of_the_game_rule (missing: entities are not lifted out of a new layer) |
 | WLD-0194 | Block entities ticked in registration order; additions during the tick wait for the next one | world/level/Level.java tickBlockEntities | #37 | todo | | |
 | WLD-0195 | Block entity ticker tied to the block state, replaced without changing its place in the order | world/level/chunk/LevelChunk.java updateBlockEntityTicker | #38 | todo | | |
 | WLD-0196 | Weather cycle: random durations of rain, thunderstorm and clear weather, advance_weather gamerule | server/level/ServerLevel.java advanceWeatherCycle | #35 | done | #666 | `game::weather::tests::the_timers_draw_their_durations_and_flip_when_they_end` |
@@ -233,7 +233,7 @@
 | WLD-0229 | Border: center, size and absolute limits | world/level/border/WorldBorder.java setSize | #37 | done | | `game::border::tests::the_border_grows_hurts_and_holds_as_vanillas_does`, `game::commands::world_border::tests::what_changes_nothing_or_goes_too_far_is_refused` |
 | WLD-0230 | Gradual shrinking and growing of the border | world/level/border/WorldBorder.java lerpSizeBetween | #37 | done | | `game::border::tests::the_border_grows_hurts_and_holds_as_vanillas_does` |
 | WLD-0231 | Collision with the border | world/level/border/WorldBorder.java getCollisionShape | #37 | todo | | |
-| WLD-0232 | Distance to the border for damage, safe zone and warnings | world/level/border/WorldBorder.java getDistanceToBorder | #37 | wip | | `game::border::tests::the_border_grows_hurts_and_holds_as_vanillas_does` |
+| WLD-0232 | Distance to the border for damage, safe zone and warnings | world/level/border/WorldBorder.java getDistanceToBorder | #37 | done |  | `game::border::tests::the_border_grows_hurts_and_holds_as_vanillas_does`, `game::breathing::tests::past_the_safe_zone_of_the_border_the_damage_grows` |
 | WLD-0233 | Detection of a Nether portal frame and its valid dimensions | world/level/portal/PortalShape.java findEmptyPortalShape | #38 | todo | | |
 | WLD-0234 | Exit portal by POI (radius 16 Nether side, 128 Overworld side), the closest then the lowest | world/level/portal/PortalForcer.java findClosestPortalPosition | #38 | todo | | |
 | WLD-0235 | Creation of a portal by spiral search with a fallback platform | world/level/portal/PortalForcer.java createPortal | #38 | todo | | |

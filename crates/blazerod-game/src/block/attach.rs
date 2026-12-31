@@ -9,9 +9,11 @@ use super::chorus;
 use super::context::{
     CENTER, Context, FULL, RIGID, World, covers, face_of, has_fluid_tag, has_tag,
 };
+use super::dripleaf;
 use super::family::with;
 use super::fire;
 use super::growing;
+use super::moss;
 use super::multiface;
 use super::redstone;
 use super::shelf;
@@ -119,6 +121,8 @@ pub(super) fn survives<V: BlockView>(
         "ChorusPlantBlock" => chorus::plant_survives(world, pos)?,
         "FireBlock" | "SoulFireBlock" => fire::survives(world, pos, state)?,
         "GrowingPlantBlock" => growing::holds(world, pos, state)?,
+        "BigDripleafBlock" | "BigDripleafStemBlock" => dripleaf::survives(world, pos, state)?,
+        "MossyCarpetBlock" => moss::survives(world, pos, state)?,
         "MultifaceBlock" => multiface::survives(world, pos, state)?,
         "ShelfMushroomBlock" => shelf::survives(world, pos, state)?,
         "BambooStalkBlock" | "BambooSaplingBlock" => {
