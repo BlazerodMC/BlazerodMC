@@ -486,3 +486,28 @@ fn without_a_limit_nobody_is_idle() {
         assert_eq!(tick(&mut game), [""; 0]);
     }
 }
+
+#[test]
+fn one_who_boards_from_the_air_is_not_kicked_for_floating() {
+    let (mut game, id) = world(GameType::Survival, &[]);
+    status(&mut game, id, true);
+    assert_eq!(tick(&mut game), [""; 0]);
+    go(&mut game, id, [0.5, FLOOR + 10.0, 0.5], false);
+    assert_eq!(tick(&mut game), [""; 0]);
+    assert!(game.players[&id].watch.floating);
+    let line = format!("summon oak_boat 0.5 {} 2.5", FLOOR + 10.0);
+    game.run_console(&line, true);
+    game.tick();
+    let boat = game.boats().iter().next().unwrap().id;
+    let used = Input::Interact {
+        target: boat,
+        offhand: false,
+    };
+    game.input(id, used).unwrap();
+    assert_eq!(game.players[&id].riding(), Some(boat));
+    let kicked = (1..=200).any(|_| {
+        status(&mut game, id, false);
+        !tick(&mut game).is_empty()
+    });
+    assert!(!kicked);
+}

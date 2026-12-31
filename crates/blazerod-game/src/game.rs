@@ -939,10 +939,18 @@ impl Game {
     /// A copy of each player in the world (`PlayerList.saveAll`), with their UUID and name, to
     /// write it outside the tick ([`Player::save`]).
     pub fn save_players(&mut self) -> impl Iterator<Item = (u128, String, Box<Player>)> {
-        self.players.values_mut().map(|playing| {
+        let ashore: BTreeMap<i32, [f64; 3]> = self
+            .players
+            .keys()
+            .filter_map(|&id| Some((id, self.ashore(id)?)))
+            .collect();
+        self.players.iter_mut().map(move |(id, playing)| {
             // Saved `Motion`: the velocity the server keeps.
             playing.player.motion = playing.body.velocity;
-            let player = playing.player.clone();
+            let mut player = playing.player.clone();
+            if let Some(&at) = ashore.get(id) {
+                player.position = at;
+            }
             (playing.uuid, playing.name.clone(), player)
         })
     }
@@ -1707,7 +1715,12 @@ impl Game {
     pub fn leave(&mut self, id: i32) -> Option<(u128, Box<Player>)> {
         // `ServerPlayer.disconnect`.
         self.wake(id, true);
+        let ashore = self.ashore(id);
+        self.get_off(id);
         let mut playing = self.players.remove(&id)?;
+        if let Some(at) = ashore {
+            playing.player.position = at;
+        }
         self.listed.retain(|&other| other != id);
         playing.chunks.leave();
         if !playing.death.buried {
