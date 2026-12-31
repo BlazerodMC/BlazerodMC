@@ -483,7 +483,6 @@ impl Game {
         }
 
         self.bring_back_tridents();
-        self.mob_habits();
         let followers = self.followers();
         let targets = self.targets();
         let (game_time, darken) = (self.time, self.sky_darken());
@@ -526,6 +525,8 @@ impl Game {
         self.sound_mobs();
         self.graze_mobs();
         self.harm_mobs();
+        // After their tick and its harm: what the sun sets alight is first hurt in the next one.
+        self.mob_habits();
         self.mob_attacks();
         self.show_growth();
         self.bear_young();

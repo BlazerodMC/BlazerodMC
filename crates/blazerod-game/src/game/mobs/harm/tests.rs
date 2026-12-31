@@ -181,3 +181,34 @@ fn an_unlit_campfire_and_a_young_bush_spare_a_creature() {
         assert_eq!(health, left, "{state:?} {moves}");
     }
 }
+
+/// What a cow has left after a drop of ten blocks, with `data`.
+fn dropped(data: &str, command: Option<&str>) -> f32 {
+    let (mut game, player) = ready();
+    let [_, floor, _] = game.players[&player].player.position;
+    game.run_console(&format!("summon cow 4.5 {} 4.5 {data}", floor + 10.0), true);
+    if let Some(command) = command {
+        game.run_console(command, true);
+    }
+    for _ in 0..40 {
+        game.tick();
+    }
+    game.mobs().iter().next().unwrap().health
+}
+
+/// Three blocks are free and one point goes for each further one, unless its attributes or
+/// Jump Boost say otherwise.
+#[test]
+fn a_fall_is_reckoned_by_the_attributes_of_the_creature() {
+    assert_eq!(dropped("{}", None), 3.0);
+    let with = |name: &str, base: u8| {
+        let data = format!("{{attributes:[{{id:\"minecraft:{name}\",base:{base}d}}]}}");
+        dropped(&data, None)
+    };
+    assert_eq!(with("safe_fall_distance", 20), 10.0);
+    assert_eq!(with("safe_fall_distance", 8), 8.0);
+    assert_eq!(with("fall_damage_multiplier", 0), 10.0);
+    assert_eq!(with("fall_damage_multiplier", 2), 0.0);
+    let boost = "effect give @e[type=cow] minecraft:jump_boost 60 3";
+    assert_eq!(dropped("{}", Some(boost)), 7.0);
+}

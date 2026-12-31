@@ -64,7 +64,7 @@ impl Game {
         effective(self.rules.difficulty as u8, time, lived, moon)
     }
 
-    /// Before the creatures tick: who burns in the sun, and whom the light tires.
+    /// After the creatures tick, as `aiStep` follows `baseTick`: who burns in the sun, and whom the light tires.
     pub(in crate::game) fn mob_habits(&mut self) {
         let found: Vec<i32> = self
             .mobs()

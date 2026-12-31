@@ -88,13 +88,17 @@ impl Game {
         kind.is_some_and(|kind| self.hurt_mob(id, kind, damage, None))
     }
 
-    /// `causeFallDamage` with the safe distance and the multiplier of a creature which changes
-    /// neither.
+    /// `causeFallDamage`, by the attributes of the creature: what Jump Boost adds is in them.
     fn fall_of_mob(&mut self, id: i32, distance: f64, on: blazerod_data::BlockState) {
         let Some((kind, distance, modifier)) = fall_on(on, distance) else {
             return;
         };
-        let damage = fall_amount(distance, modifier, 3.0, 1.0);
+        let Some(mob) = self.mobs().get(id) else {
+            return;
+        };
+        let safe = mob.value("minecraft:safe_fall_distance", 3.0, [-1024.0, 1024.0]);
+        let multiplier = mob.value("minecraft:fall_damage_multiplier", 1.0, [0.0, 100.0]);
+        let damage = fall_amount(distance, modifier, safe, multiplier);
         let Some((at, category)) = self.heard_from(id) else {
             return;
         };
