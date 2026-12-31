@@ -57,6 +57,9 @@ impl Game {
                         self.harm_mob(id, "minecraft:in_fire", damage);
                     }
                     Harm::Lava => self.lava_on_mob(id),
+                    Harm::Block(kind, damage) => {
+                        self.harm_mob(id, kind, damage);
+                    }
                     Harm::Magic(damage) => {
                         self.harm_mob(id, "minecraft:magic", damage);
                     }
