@@ -34,7 +34,7 @@
 | ENT-0030 | `copper_golem` entity | reports/registries.json (entity_type) | #122 | todo | | |
 | ENT-0031 | `cow` entity | reports/registries.json (entity_type) | #122 | todo | | |
 | ENT-0032 | `creaking` entity | reports/registries.json (entity_type) | #122 | todo | | |
-| ENT-0033 | `creeper` entity | reports/registries.json (entity_type) | #122 | todo | | |
+| ENT-0033 | `creeper` entity | reports/registries.json (entity_type) | #122 | wip | #1048 | `game::mobs::attack::tests::creeper::a_creeper_comes_and_blows_up`, `game::mobs::attack::tests::creeper::a_lit_creeper_blows_up` (lacks: fleeing cats, the sound of its steps, falls which hasten it) |
 | ENT-0034 | `cushion` entity | reports/registries.json (entity_type) | #122 | todo | | |
 | ENT-0035 | `dark_oak_boat` entity | reports/registries.json (entity_type) | #122 | todo | | |
 | ENT-0036 | `dark_oak_chest_boat` entity | reports/registries.json (entity_type) | #122 | todo | | |
@@ -578,7 +578,7 @@
 | ENT-0574 | End of curing: villager restored (profession, offers, gossips), reputation, nausea | world/entity/monster/zombie/ZombieVillager.java finishConversion | #140 | todo | | |
 | ENT-0575 | Skeleton in powder snow converted into stray | world/entity/monster/skeleton/Skeleton.java startFreezeConversion | #140 | todo | | |
 | ENT-0576 | Shearable bogged (mushrooms) | world/entity/monster/skeleton/Bogged.java shear | #139 | todo | | |
-| ENT-0577 | Creeper: fuse, explosion (×2 when charged by lightning), flint and steel, cloud of its effects, mob heads | world/entity/monster/Creeper.java explodeCreeper | #139 | todo | | |
+| ENT-0577 | Creeper: fuse, explosion (×2 when charged by lightning), flint and steel, cloud of its effects, mob heads | world/entity/monster/Creeper.java explodeCreeper | #139 | wip | #1048 | `game::mobs::attack::tests::creeper::a_creeper_comes_and_blows_up`, `game::mobs::attack::tests::creeper::a_lit_creeper_blows_up`, `game::mobs::attack::tests::creeper::lightning_charges_it` (lacks: the cloud of its effects, mob heads) |
 | ENT-0578 | Zombification of hoglins and piglins outside the Nether (delay, gamerule/attribute) | world/entity/monster/piglin/AbstractPiglin.java finishConversion | #139 | todo | | |
 | ENT-0579 | Breeding: feeding puts in love (600 ticks), radiating hearts, cancelled if age is non-zero | world/entity/animal/Animal.java mobInteract/setInLove | #137 | done | | `game::mobs::interact::tests::wheat_from_either_hand_puts_a_cow_in_love`, `game::mobs::breed::tests::two_cows_in_love_come_together_and_have_one_calf` |
 | ENT-0580 | Birth: baby, 6000-tick cooldown, 1-7 XP (mob_drops), statistic and criterion | world/entity/animal/Animal.java finalizeSpawnChildFromBreeding | #137 | wip | | `game::mobs::breed::tests::two_cows_in_love_come_together_and_have_one_calf` (missing: no statistic or advancement) |

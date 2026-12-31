@@ -105,7 +105,7 @@
 | IA-0101 | Crossbow: charge, wait, shoot, approach if out of range | world/entity/ai/goal/RangedCrossbowAttackGoal.java tick | #159 | todo | | |
 | IA-0102 | Spear used in a charge by mobs, approach then retreat | world/entity/ai/goal/SpearUseGoal.java tick | #160 | todo | | |
 | IA-0103 | Using an item (drinking a potion/milk) on a condition | world/entity/ai/goal/UseItemGoal.java canUse | #160 | todo | | |
-| IA-0104 | Creeper: swelling within 3 blocks, cancelled beyond 7 or without sight | world/entity/ai/goal/SwellGoal.java tick | #160 | todo | | |
+| IA-0104 | Creeper: swelling within 3 blocks, cancelled beyond 7 or without sight | world/entity/ai/goal/SwellGoal.java tick | #160 | done | #1048 | `mob::creeper::tests::it_swells_near_its_target`, `mob::creeper::tests::it_goes_down_for_a_target_it_cannot_see_or_has_lost` |
 | IA-0105 | Breathing: going up for air when oxygen drops below 140 | world/entity/ai/goal/BreathAirGoal.java canUse | #158 | todo | | |
 | IA-0106 | Climbing through powder snow | world/entity/ai/goal/ClimbOnTopOfPowderSnowGoal.java canUse | #158 | todo | | |
 | IA-0107 | Dolphin jump out of the water | world/entity/ai/goal/DolphinJumpGoal.java tick | #158 | todo | | |

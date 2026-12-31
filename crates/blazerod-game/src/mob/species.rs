@@ -12,6 +12,7 @@ use crate::game::mobs::biome_tagged;
 
 mod chicken;
 mod cow;
+mod creeper;
 mod pig;
 mod sheep;
 mod skeleton;
@@ -20,6 +21,7 @@ mod zombie;
 
 pub use chicken::CHICKEN;
 pub use cow::COW;
+pub use creeper::CREEPER;
 pub use pig::PIG;
 pub use sheep::SHEEP;
 pub use skeleton::SKELETON;
@@ -130,9 +132,10 @@ impl Category {
 pub(crate) struct Voice {
     pub(crate) hurt: SoundEvent,
     pub(crate) death: SoundEvent,
-    /// Now and then, for no reason.
-    pub(crate) ambient: SoundEvent,
-    pub(crate) step: SoundEvent,
+    /// Now and then, for no reason; none where it is silent when idle.
+    pub(crate) ambient: Option<SoundEvent>,
+    /// None where nothing is heard yet.
+    pub(crate) step: Option<SoundEvent>,
     /// `playEatingSound`; none where it eats in silence.
     pub(crate) eat: Option<SoundEvent>,
 }
@@ -227,9 +230,10 @@ pub struct Species {
 }
 
 /// The species the server has.
-pub(crate) const SPECIES: [&Species; 8] = [
+pub(crate) const SPECIES: [&Species; 9] = [
     &CHICKEN,
     &COW,
+    &CREEPER,
     &PIG,
     &SHEEP,
     &SKELETON,
