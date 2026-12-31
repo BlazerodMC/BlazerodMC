@@ -193,7 +193,10 @@ fn the_dust_comes_back_over_what_is_left() {
     assert_eq!(dusted(&game), 2);
     run(&mut game, 2);
     assert_eq!(dusted(&game), 1);
-    run(&mut game, 8);
+    // Four ticks to the next step, not one.
+    run(&mut game, 2);
+    assert_eq!(dusted(&game), 1);
+    run(&mut game, 6);
     assert_eq!(dusted(&game), 0);
     assert!(entry(&game).get("hit_direction").is_none());
     assert!(entry(&game).get("item").is_some());
@@ -358,4 +361,14 @@ fn a_block_which_falls_forgets_its_strokes() {
         assert_eq!(game.chunks.brush_stroke(AT, face), Stroke::Counted);
         game.chunks.time += 10;
     }
+}
+
+#[test]
+fn the_face_first_brushed_is_kept() {
+    let (mut game, _) = site(Block::SUSPICIOUS_SAND, DIAMONDS);
+    game.chunks.brush_stroke(AT, crate::block::Direction::Up);
+    game.chunks.time += 10;
+    let north = crate::block::Direction::North;
+    assert_eq!(game.chunks.brush_stroke(AT, north), Stroke::Counted);
+    assert_eq!(entry(&game).get("hit_direction"), Some(&Tag::Byte(1)));
 }
