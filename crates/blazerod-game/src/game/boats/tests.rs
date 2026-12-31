@@ -3,7 +3,7 @@ use blazerod_nbt::Tag;
 
 use crate::boat::Boat;
 use crate::game::explosion::{Interaction, Source};
-use crate::game::mobs::tests::{ready, run};
+use crate::game::mobs::tests::{ready, received, run};
 use crate::game::{Game, Input};
 use crate::inventory::{Slot, Stack};
 use crate::world_change::UPDATE_ALL;
@@ -26,7 +26,7 @@ fn holding(water: bool) -> (Game, i32, i32) {
     let playing = game.players.get_mut(&player).unwrap();
     let slot = usize::from(playing.player.selected_slot);
     playing.player.inventory_mut().slots[slot] = Slot::Stack(Stack::plain(Item::OAK_BOAT, 1));
-    (playing.player.yaw, playing.player.pitch) = (0.0, 28.0);
+    (playing.player.yaw, playing.player.pitch) = (5.0, 28.0);
     (game, player, floor)
 }
 
@@ -50,7 +50,7 @@ fn a_boat_is_set_where_the_player_looks_and_leaves_their_hand() {
         let [boat] = boats(&game)[..] else {
             panic!("no boat, water {water}");
         };
-        assert_eq!(boat.kind, EntityType::OAK_BOAT);
+        assert_eq!((boat.kind, boat.yaw), (EntityType::OAK_BOAT, 5.0));
         // On the ground, or at the top of the water, a ninth below.
         let top = f64::from(floor) - if water { 1.0 / 9.0 } else { 0.0 };
         assert!(
@@ -181,4 +181,59 @@ fn an_invulnerable_boat_takes_no_blow_but_in_creative() {
     run(&mut game, "gamemode creative @a");
     game.attack_packet(player, id);
     assert!(boats(&game).is_empty());
+}
+
+/// What a client is told of the shake, its side and the knocks, and that a blow at once after
+/// another is a weak one.
+#[test]
+fn a_blow_is_told_to_those_who_see_it() {
+    let (mut game, player, _) = holding(false);
+    game.place_boat(player, false);
+    for _ in 0..30 {
+        game.tick();
+    }
+    let id = boats(&game)[0].id;
+    received(&mut game, player);
+    game.attack_packet(player, id);
+    let first = boats(&game)[0].damage;
+    let data = format!("{:?}", super::data(boats(&game)[0]));
+    assert_eq!(
+        data,
+        format!("[(8, Int(10)), (9, Int(-1)), (10, Float({first:?}))]")
+    );
+    game.tick();
+    let told = received(&mut game, player);
+    assert!(
+        told.iter()
+            .any(|packet| packet.starts_with("SetEntityData"))
+    );
+    game.attack_packet(player, id);
+    assert!(boats(&game)[0].damage < first * 1.5, "{first}");
+}
+
+#[test]
+fn a_boat_is_not_set_into_a_block() {
+    let (mut game, player, floor) = holding(false);
+    let [x, _, z] = game.players[&player].player.position;
+    // Beside where the player looks, not in the way of the look.
+    let at = [x.floor() as i32 - 1, floor, z.floor() as i32 + 3];
+    game.chunks
+        .change_block(at, Block::STONE.default_state(), UPDATE_ALL);
+    game.place_boat(player, false);
+    assert!(boats(&game).is_empty());
+}
+
+#[test]
+fn what_the_tnt_of_one_in_creative_breaks_leaves_nothing() {
+    let (mut game, player, _) = holding(false);
+    game.place_boat(player, false);
+    run(&mut game, "gamemode creative @a");
+    let at = boats(&game)[0].position;
+    let lit = Source {
+        owner: Some(player),
+        ..Source::default()
+    };
+    game.explode_from(at, 3.0, Interaction::None, &lit);
+    assert!(boats(&game).is_empty());
+    assert_eq!(items(&game), 0);
 }
