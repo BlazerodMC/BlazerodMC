@@ -36,6 +36,9 @@ pub struct Boat {
     /// What it shows has changed.
     pub(crate) dirty: bool,
     pub(crate) removed: bool,
+    /// Who sits in it, the first of them first, and whether that has changed. Not saved.
+    pub(crate) riders: Vec<i32>,
+    pub(crate) riders_changed: bool,
     /// The entry it was read from, for what is not held here.
     saved: Option<Box<Compound>>,
 }
@@ -69,6 +72,8 @@ impl Boat {
             needs_sync: false,
             dirty: false,
             removed: false,
+            riders: Vec::new(),
+            riders_changed: false,
             saved: None,
         }
     }

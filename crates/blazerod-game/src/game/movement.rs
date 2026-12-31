@@ -357,6 +357,15 @@ impl BlockView for View<'_> {
         self.chunk(pos).map(|loaded| loaded.chunk.block(x, y, z))
     }
 
+    fn sees_sky(&self, pos @ [x, _, z]: [i32; 3]) -> bool {
+        let chunk = ChunkPos {
+            x: x >> 4,
+            z: z >> 4,
+        };
+        self.chunk(chunk)
+            .is_none_or(|loaded| super::weather::sees_sky(loaded, pos))
+    }
+
     fn border(&self) -> Option<[f64; 4]> {
         self.border
     }
@@ -488,11 +497,26 @@ impl Playing {
                 self.teleport();
             }
             self.turn(rotation);
+        } else if self.riding().is_some() {
+            // `handleMovePlayer` of a passenger: only where they look.
+            self.turn(rotation);
         } else {
             let position = position.unwrap_or(self.player.position);
             self.travel_to(terrain, position, rotation, on_ground);
         }
         Ok(())
+    }
+
+    /// Whether the client has yet to accept a teleport: what it says of where it is counts not.
+    #[cfg(test)]
+    pub(super) fn awaits_teleport(&self) -> bool {
+        self.travel.teleport.awaiting.is_some()
+    }
+
+    /// The teleport a client is to accept, for tests.
+    #[cfg(test)]
+    pub(super) fn teleport_id(&self) -> i32 {
+        self.travel.teleport.id
     }
 
     /// Set elsewhere without having to go there, for tests.

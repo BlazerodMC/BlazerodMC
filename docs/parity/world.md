@@ -201,8 +201,8 @@
 | WLD-0197 | Transition of rain and thunder levels of 0.01 per tick with associated packets | server/level/ServerLevel.java advanceWeatherCycle | #35 | done | #666 | `game::weather::tests::rain_starts_once_its_level_passes_a_fifth` |
 | WLD-0198 | Dimensions without weather | world/level/Level.java canHaveWeather | #37 | todo | | |
 | WLD-0199 | Weather reset | server/level/ServerLevel.java resetWeatherCycle | #35 | done | #666 | `game::weather::tests::a_night_slept_through_ends_the_rain` |
-| WLD-0200 | Lightning: 1/100000 per chunk and per tick during a thunderstorm, at a spot exposed to rain | server/level/ServerLevel.java tickThunder | #35 | todo | | |
-| WLD-0201 | Lightning target: lightning rod within 128 blocks, otherwise living entity under the sky, otherwise surface | server/level/ServerLevel.java findLightningTargetAround | #35 | todo | | |
+| WLD-0200 | Lightning: 1/100000 per chunk and per tick during a thunderstorm, at a spot exposed to rain | server/level/ServerLevel.java tickThunder | #35 | done | #1175 | `game::storms::tests::each_chunk_of_a_storm_draws_once_in_its_tick`, `game::storms::tests::a_chunk_which_draws_its_chance_is_struck` |
+| WLD-0201 | Lightning target: lightning rod within 128 blocks, otherwise living entity under the sky, otherwise surface | server/level/ServerLevel.java findLightningTargetAround | #35 | done | #1175 | `game::storms::tests::a_rod_with_nothing_over_it_draws_the_bolt`, `game::storms::tests::a_creature_under_the_sky_draws_the_bolt` |
 | WLD-0202 | "Is it raining here" test: sky visible, heightmap, biome precipitation according to altitude | world/level/Level.java precipitationAt | #37 | done | #652 | `game::weather::tests::it_rains_where_the_sky_is_open_in_a_biome_warm_enough` |
 | WLD-0203 | Sky darkening derived from environment attributes (time, weather) | world/level/Level.java updateSkyBrightness | #37 | done | #652 | `game::weather::tests::a_storm_is_dark_enough_to_sleep_by_day_where_rain_is_not` |
 | WLD-0204 | Multiple world clocks with fractional ticks, rate and pause, advance_time gamerule | world/clock/ServerClockManager.java tick | #36 | todo | | |
@@ -249,7 +249,7 @@
 | WLD-0245 | Server boss bars and updates | server/level/ServerBossEvent.java addPlayer | #34 | todo | | |
 | WLD-0246 | Block traversal in a deterministic order for searches | world/level/blockscan/BlockScanUtils.java findBlocks | #37 | todo | | |
 | WLD-0247 | Lightning: multiple strikes, damage in the area, fire according to difficulty and spread rule | world/entity/LightningBolt.java tick | #36 | todo | | |
-| WLD-0248 | Lightning: activation of lightning rods | world/entity/LightningBolt.java powerLightningRod | #36 | todo | | |
+| WLD-0248 | Lightning: activation of lightning rods | world/entity/LightningBolt.java powerLightningRod | #36 | done | #1175 | `game::storms::tests::a_struck_rod_of_any_facing_powers_what_it_stands_on_for_eight_ticks` |
 | WLD-0249 | Lightning: cleaning of copper oxidation around the impact point | world/entity/LightningBolt.java clearCopperOnLightningStrike | #36 | todo | | |
 | WLD-0250 | Lightning: advancement criteria, visual-only mode | world/entity/LightningBolt.java tick | #36 | todo | | |
 | WLD-0251 | Search for a free position in an area (anti-stuck) | world/level/CollisionGetter.java findFreePosition | #36 | todo | | |

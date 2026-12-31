@@ -1,4 +1,5 @@
-//! `LocateCommand`, of biomes and structures. The search, which vanilla makes on its tick thread, is the
+//! `LocateCommand`, of biomes, structures and points of interest. The search, which vanilla makes on
+//! its tick thread, is the
 //! server's to make elsewhere: the command leaves a [`LocateJob`] and answers once it is done.
 
 use std::collections::BTreeMap;
@@ -23,6 +24,8 @@ pub struct LocateJob {
     /// To give back to [`Game::located`].
     pub request: u64,
     pub origin: [i32; 3],
+    /// What is looked for, by name: for the log.
+    pub asked: String,
     pub wanted: Wanted,
 }
 
@@ -142,6 +145,7 @@ impl Game {
         self.locating.jobs.push(LocateJob {
             request,
             origin,
+            asked: asked.clone(),
             wanted,
         });
         if source.player.is_none() {

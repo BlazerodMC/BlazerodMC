@@ -34,6 +34,8 @@ pub(crate) enum Harm {
     /// Poison, instant damage and wither which act on this tick.
     Magic(f32),
     Wither,
+    /// It turns into what its species' conversion of this index says.
+    Convert(usize),
     /// What its effects make of its attributes changed: the players are to be told.
     Attributes,
 }

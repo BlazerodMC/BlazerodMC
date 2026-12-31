@@ -121,6 +121,7 @@ impl Game {
         let strict = mode == Mode::Strict;
         let mut count = 0;
         let mut written = Vec::new();
+        let mut read = None;
         // `BlockPos.betweenClosed`: along x first, then y.
         for z in low[2]..=high[2] {
             for y in low[1]..=high[1] {
@@ -153,7 +154,9 @@ impl Game {
                         _ => Some(block),
                     };
                     let flags = write_flags(strict);
-                    if wanted.is_some_and(|block| self.chunks.place_input(pos, block, flags)) {
+                    if wanted
+                        .is_some_and(|block| self.chunks.place_input(pos, block, flags, &mut read))
+                    {
                         count += 1;
                         if !strict {
                             written.push((pos, state));

@@ -39,7 +39,7 @@
 | ADM-0035 | Game rule `players_nether_portal_creative_delay` | reports/registries.json (game_rule) | #218 | todo | | |
 | ADM-0036 | Game rule `players_nether_portal_default_delay` | reports/registries.json (game_rule) | #218 | todo | | |
 | ADM-0037 | Game rule `players_sleeping_percentage` | reports/registries.json (game_rule) | #218 | done | #615 | `game::night::tests::the_share_of_sleepers_needed_leaves_spectators_out`, `players::tests::the_game_starts_with_the_game_rules_of_its_world` |
-| ADM-0038 | Game rule `projectiles_can_break_blocks` | reports/registries.json (game_rule) | #218 | todo | | |
+| ADM-0038 | Game rule `projectiles_can_break_blocks` | reports/registries.json (game_rule) | #218 | done | #1185 | `game::pots::tests::a_projectile_breaks_it_unless_the_rule_or_its_shooter_says_no` |
 | ADM-0039 | Game rule `pvp` | reports/registries.json (game_rule) | #218 | todo | | |
 | ADM-0040 | Game rule `raids` | reports/registries.json (game_rule) | #219 | todo | | |
 | ADM-0041 | Game rule `random_tick_speed` | reports/registries.json (game_rule) | #219 | todo | | |

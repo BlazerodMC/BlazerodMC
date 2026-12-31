@@ -66,6 +66,7 @@ impl Game {
 
     pub fn set_loot(&mut self, world_seed: i64, level_seed: i64, sequences: RandomSequences) {
         LazyLock::force(&TABLES);
+        crate::loot::read_trades();
         self.loot.world_seed = world_seed;
         // Any value will do: vanilla draws one for the positions of random ticks.
         self.random_ticks = super::random_ticks::RandomTicks::new(level_seed as i32)

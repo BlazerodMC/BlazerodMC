@@ -12,6 +12,7 @@ use blazerod_protocol::{Encode, Error};
 use super::menu::{GRIDS, MENU_SLOTS, index};
 use super::stack::Kind;
 use super::{Inventory, MAX_CONTENT, Slot, Stack, wire_stack};
+use crate::MAX_KEPT_DEPTH;
 use crate::player::{codec_int, identifier};
 
 /// What a creative client asks a slot to hold.
@@ -184,13 +185,8 @@ impl Stack {
     }
 }
 
-/// The levels which the entry of a stack a client brings may nest. A stack lies deeper in a file
-/// than in the player's own (in a chest, in a box in that chest, in bundles in that box): the
-/// rest of the [`MAX_DEPTH`] levels which are read is for what holds it.
-const MAX_STACK_DEPTH: usize = 256;
-
 fn too_deep(stack: &Stack) -> bool {
-    stack.kind.raw.nests_more_than(MAX_STACK_DEPTH)
+    stack.kind.raw.nests_more_than(MAX_KEPT_DEPTH)
 }
 
 /// The stacks a creative client has taken from their slot while it only had a partial copy of
@@ -989,22 +985,22 @@ mod tests {
 
     #[test]
     fn a_client_brings_no_stack_deeper_than_a_box_can_hold() {
-        assert!(!too_deep(&nested(MAX_STACK_DEPTH)));
-        assert!(too_deep(&nested(MAX_STACK_DEPTH + 1)));
-        for (levels, taken) in [(MAX_STACK_DEPTH, true), (MAX_STACK_DEPTH + 1, false)] {
+        assert!(!too_deep(&nested(MAX_KEPT_DEPTH)));
+        assert!(too_deep(&nested(MAX_KEPT_DEPTH + 1)));
+        for (levels, taken) in [(MAX_KEPT_DEPTH, true), (MAX_KEPT_DEPTH + 1, false)] {
             let (mut inventory, mut originals) = (holding(&[]), Originals::default());
             let stack = Some(nested(levels));
             assert_eq!(inventory.creative_set(36, stack, 0, &mut originals), taken);
             assert_eq!(inventory.slots[0] != Slot::Empty, taken);
             let thrown = inventory.creative_drop(nested(levels + 1), &mut originals);
-            assert_eq!(thrown.is_some(), levels < MAX_STACK_DEPTH);
+            assert_eq!(thrown.is_some(), levels < MAX_KEPT_DEPTH);
         }
     }
 
     /// One from an older file: the client moves it, throws it or copies it, it stays.
     #[test]
     fn a_deep_stack_already_held_does_not_vanish() {
-        let deep = nested(MAX_STACK_DEPTH + 1);
+        let deep = nested(MAX_KEPT_DEPTH + 1);
         let held = |inventory: &Inventory, slot: usize| match &inventory.slots[slot] {
             Slot::Stack(stack) => stack.kind == deep.kind,
             _ => false,
@@ -1014,7 +1010,7 @@ mod tests {
             inventory.slots[0] = Slot::Stack(deep.clone());
             (inventory, originals)
         };
-        let copy = || Some(nested(MAX_STACK_DEPTH + 1));
+        let copy = || Some(nested(MAX_KEPT_DEPTH + 1));
         // Picked up, then put down.
         let (mut inventory, mut originals) = holding();
         assert!(inventory.creative_set(36, None, 0, &mut originals));
