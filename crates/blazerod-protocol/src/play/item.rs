@@ -684,4 +684,46 @@ mod tests {
         map.added = vec![Component::MapPostProcessing(VarInt(1))];
         assert_eq!(map.write_components(), Some(Compound::new()));
     }
+
+    /// A rocket and its star, as a file holds them and as they are sent.
+    #[test]
+    fn the_fireworks_are_sent_with_the_flight_as_an_unsigned_byte() {
+        use DataComponentType as Kind;
+        let mut explosion = Compound::new();
+        explosion.insert("shape", Tag::String("star".into()));
+        explosion.insert("colors", Tag::List(vec![Tag::Int(1), Tag::Int(2)]));
+        explosion.insert("has_twinkle", Tag::Byte(1));
+        let fireworks = |flight: i8| {
+            compound([
+                ("flight_duration", Tag::Byte(flight)),
+                (
+                    "explosions",
+                    Tag::List(vec![Tag::Compound(explosion.clone())]),
+                ),
+            ])
+        };
+        let read = Component::from_nbt(Kind::FIREWORKS, &fireworks(-56)).unwrap();
+        let mut bytes = Vec::new();
+        read.encode(&mut bytes).unwrap();
+        // The type, 200 ticks of flight, one blast: a star, two colours, none to fade to, no
+        // trail, a twinkle.
+        let kind = u8::try_from(Kind::FIREWORKS.id()).unwrap();
+        let blast = [1, 2, 2, 0, 0, 0, 1, 0, 0, 0, 2, 0, 0, 1];
+        let expected: Vec<u8> = [kind, 0xc8, 0x01].into_iter().chain(blast).collect();
+        assert_eq!(bytes, expected);
+        assert_eq!(read.to_nbt(), Some(fireworks(-56)));
+        let back = Component::decode_within(&mut Reader::new(&bytes), &mut Budget::new());
+        assert_eq!(back.unwrap(), read);
+
+        // 257 blasts: the file keeps 256, and a client may not send them.
+        let many = Tag::List(vec![Tag::Compound(explosion.clone()); 257]);
+        let read = Component::from_nbt(Kind::FIREWORKS, &compound([("explosions", many)]));
+        let Some(Tag::Compound(kept)) = read.unwrap().to_nbt() else {
+            panic!("a compound");
+        };
+        assert!(matches!(kept.get("explosions"), Some(Tag::List(list)) if list.len() == 256));
+        let mut bytes = vec![kind, 0, 0x81, 0x02];
+        bytes.extend(blast[1..].iter().cycle().take(13 * 257));
+        assert!(Component::decode_within(&mut Reader::new(&bytes), &mut Budget::new()).is_err());
+    }
 }

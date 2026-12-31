@@ -253,7 +253,7 @@ fn a_fish_bites_and_is_landed() {
     let caught = held_items(&game);
     assert_eq!(caught.len(), 1, "{caught:?}");
     // Back towards the angler, and upwards.
-    assert!(caught[0].1[1] > 0.0 && caught[0].1[2] < 0.0, "{caught:?}");
+    assert!(caught[0].1[1] > 0.15 && caught[0].1[2] < 0.0, "{caught:?}");
     // The experience appears at the angler, who takes it.
     run(&mut game, 20);
     let points = game.players[&id].player.xp_total;
@@ -335,6 +335,13 @@ fn open_water_is_five_by_five_of_water_under_air() {
     game.run_console(&format!("setblock 2 {top} 7 stone"), true);
     assert!(!open(&game));
     game.run_console(&format!("setblock 2 {top} 7 water"), true);
-    game.run_console(&format!("setblock 2 {} 7 water", top + 2), true);
+    // A whole layer of water over a whole layer of air.
+    let high = top + 2;
+    game.run_console(&format!("fill -2 {high} 3 2 {high} 7 water"), true);
     assert!(!open(&game), "water over air");
+    game.run_console(&format!("fill -2 {high} 3 2 {high} 7 air"), true);
+    assert!(open(&game));
+    // Falling water is water, but no source.
+    game.run_console(&format!("setblock 2 {top} 7 water[level=8]"), true);
+    assert!(!open(&game), "a waterfall");
 }

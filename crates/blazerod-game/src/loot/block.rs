@@ -136,21 +136,11 @@ impl LootTables {
         let context = Context {
             block_state: Some(broken.state),
             tool: Some(tool),
-            through_projectile: false,
             explosion_radius: radius,
-            luck: 0.0,
             this_entity: entity,
-            on_fire: false,
-            wool: None,
-            chicken: None,
-            killed_by_player: false,
-            by_skeleton: false,
-            baby: false,
-            unfound_map: false,
             above: broken.above,
             below: broken.below,
-            open_water: false,
-            biome: None,
+            ..Context::default()
         };
         // `onExplosionHit` calls `spawnAfterBreak` before the loot, the others after it.
         let explosion = matches!(broken.cause, Cause::Explosion { .. });

@@ -1,11 +1,12 @@
 //! What bites (`FishingHook.catchingFish`, `calculateOpenWater`): a wait for a fish, its way
 //! to the bobber, and the moment it can be reeled in.
 
-use blazerod_data::{Block, Fluid};
+use blazerod_data::Block;
 use blazerod_worldgen::mth::{cos, sin};
 use blazerod_worldgen::random::{LegacyRandom, RandomSource};
 
 use super::Bobber;
+use crate::block::is_water_source;
 use crate::body::state_at;
 use crate::collision::BlockView;
 
@@ -139,10 +140,7 @@ impl Bobber {
             let state = state_at(world, cell);
             if state.air() || state.block() == Block::LILY_PAD {
                 Kind::Air
-            } else if state.fluid() == Fluid::WATER
-                && state.fluid_amount() == 8
-                && state.collision_shape().is_empty()
-            {
+            } else if is_water_source(state) && state.collision_shape().is_empty() {
                 Kind::Water
             } else {
                 Kind::Neither

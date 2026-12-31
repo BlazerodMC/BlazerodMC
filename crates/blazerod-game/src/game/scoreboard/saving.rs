@@ -79,6 +79,7 @@ fn read(data: &Compound) -> Option<Scoreboard> {
         }
         read.objectives.push(objective);
     }
+    read.recount_watched();
     for saved in compounds(data, "PlayerScores")? {
         let holder = string(saved, "Name")?;
         let objective = string(saved, "Objective")?;
