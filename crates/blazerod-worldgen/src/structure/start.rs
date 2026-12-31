@@ -5,8 +5,8 @@ use super::{
     Attempt, Chosen, Piece, StructureState, StructureType, TerrainAdjustment, jigsaw, layout,
     mineshaft,
     piece::{
-        Placing, desert_pyramid, igloo::Igloo, ocean_ruin::Ruin, ruined_portal::Portal,
-        shipwreck::Wreck,
+        PYRAMID_SIZE, Placing, TEMPLE_SIZE, desert_pyramid, igloo::Igloo, ocean_ruin::Ruin,
+        ruined_portal::Portal, shipwreck::Wreck,
     },
     pool::Pools,
     template::Connect,
@@ -247,10 +247,14 @@ impl Terrain {
             return Attempt::Cannot;
         }
         let [x, z] = chunk.map(|c| c.wrapping_mul(16));
-        let pyramid = structure.kind == StructureType::DesertPyramid;
-        // `SinglePieceStructure`: no corner of its 21 x 21 is under the sea.
-        if pyramid {
-            let corners = [[0, 0], [0, 21], [21, 0], [21, 21]];
+        // `SinglePieceStructure`: no corner of the two temples is under the sea.
+        let temple = match structure.kind {
+            StructureType::DesertPyramid => Some(PYRAMID_SIZE),
+            StructureType::JungleTemple => Some(TEMPLE_SIZE),
+            _ => None,
+        };
+        if let Some([width, _, depth]) = temple {
+            let corners = [[0, 0], [0, depth], [width, 0], [width, depth]];
             let under =
                 |[dx, dz]: [i32; 2]| self.base_height(x + dx, z + dz) - 1 < self.sea_level();
             if corners.into_iter().any(under) {
@@ -288,10 +292,10 @@ impl Terrain {
             let piece = Wreck::start(chunk, structure.beached, &mut random);
             return piece.map_or(Attempt::Cannot, |piece| Attempt::Start(vec![piece]));
         }
-        Attempt::Start(vec![if pyramid {
-            Piece::desert_pyramid(chunk, &mut random)
-        } else {
-            Piece::swamp_hut(chunk, &mut random)
+        Attempt::Start(vec![match structure.kind {
+            StructureType::DesertPyramid => Piece::desert_pyramid(chunk, &mut random),
+            StructureType::JungleTemple => Piece::jungle_temple(chunk, &mut random),
+            _ => Piece::swamp_hut(chunk, &mut random),
         }])
     }
 }

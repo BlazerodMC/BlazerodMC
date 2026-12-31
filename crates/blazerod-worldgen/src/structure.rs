@@ -116,6 +116,7 @@ impl StructureType {
             Self::SwampHut
                 | Self::RuinedPortal
                 | Self::DesertPyramid
+                | Self::JungleTemple
                 | Self::BuriedTreasure
                 | Self::Mineshaft
                 | Self::Shipwreck
@@ -144,9 +145,13 @@ pub enum TerrainAdjustment {
     Encapsulate,
 }
 
-/// The jigsaw structures whose pieces are read, and which start nowhere until a comparison
-/// with vanilla has been made.
-const NOT_COMPARED: [&str; 2] = ["minecraft:trail_ruins", "minecraft:trial_chambers"];
+/// The structures whose pieces are read, and which start nowhere until a comparison with
+/// vanilla has been made.
+const NOT_COMPARED: [&str; 3] = [
+    "minecraft:jungle_pyramid",
+    "minecraft:trail_ruins",
+    "minecraft:trial_chambers",
+];
 
 /// A `worldgen/structure`.
 #[derive(Debug)]
@@ -232,8 +237,8 @@ impl Structures {
             };
             structure.jigsaw = structure.jigsaw.take().filter(readable);
             // What is read starts, but for those not yet compared with vanilla.
-            structure.written |=
-                structure.jigsaw.is_some() && !NOT_COMPARED.contains(&structure.name.as_str());
+            structure.written |= structure.jigsaw.is_some();
+            structure.written &= !NOT_COMPARED.contains(&structure.name.as_str());
         }
         let starts: Vec<&str> = structures
             .iter()
