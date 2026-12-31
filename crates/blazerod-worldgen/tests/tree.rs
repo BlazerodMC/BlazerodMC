@@ -1379,3 +1379,70 @@ fn a_sculk_patch_counts_every_step_of_every_charge() {
     assert!(many(31).is_ok());
     assert!(many(32).is_err());
 }
+
+#[test]
+fn crevasses_match_vanilla() {
+    features::places_as_vanilla("crevasse");
+}
+
+/// A crevasse with every number at the given end.
+fn crevasse(end: [f64; 10]) -> Value {
+    let [
+        width,
+        length,
+        footprint,
+        cursor,
+        column,
+        twist,
+        taper,
+        turn,
+        carve,
+        fill,
+    ] = end;
+    let tag = |name: &str| json!({"type": "matching_block_tag", "tag": name});
+    json!({"type": "crevasse", "max_width": width as i32, "max_length": length as i32,
+        "min_footprint": footprint as i32, "cursor_surface_search_range": cursor as i32,
+        "column_surface_search_range": column as i32, "twistiness": twist, "tapering": taper,
+        "turn_factor": turn, "carve_depth": carve as i32, "fill_depth": fill as i32,
+        "surface_block": {"id": "minecraft:ice"}, "fill_block": {"id": "minecraft:water"},
+        "carvable_blocks": tag("minecraft:ice_crevasse_replaceables"),
+        "acceptable_barrier": tag("minecraft:blocks_fluid_flow")})
+}
+
+const LEAST_CREVASSE: [f64; 10] = [2.0, 4.0, 1.0, 1.0, 1.0, 0.0, 0.0, 0.0, 1.0, 1.0];
+const MOST_CREVASSE: [f64; 10] = [8.0, 16.0, 32.0, 64.0, 64.0, 16.0, 1.0, 1.0, 64.0, 64.0];
+
+#[test]
+fn hostile_crevasses_are_refused() {
+    for ends in [LEAST_CREVASSE, MOST_CREVASSE] {
+        assert!(with(&[], crevasse(ends)).is_ok(), "{ends:?}");
+    }
+    let below = [1.0, 3.0, 0.0, 0.0, 0.0, -0.5, -0.5, -0.5, 0.0, 0.0];
+    let above = [9.0, 17.0, 33.0, 65.0, 65.0, 16.5, 1.5, 1.5, 65.0, 65.0];
+    for past in [below, above] {
+        for (part, value) in past.into_iter().enumerate() {
+            let mut ends = LEAST_CREVASSE;
+            ends[part] = value;
+            let why = if part < 8 {
+                "crevasse: invalid"
+            } else {
+                "invalid"
+            };
+            refused(&[], crevasse(ends), why);
+        }
+    }
+}
+
+#[test]
+fn a_crevasse_counts_the_work_of_its_widest_cracks() {
+    let many = |[first, second]: [u32; 2]| {
+        let count = |count| json!({"type": "count", "count": count});
+        with(
+            &[],
+            json!({"type": "sequence", "features": [{"feature": crevasse(MOST_CREVASSE),
+                "placement": [count(first), count(second)]}]}),
+        )
+    };
+    assert!(many([17, 17]).is_ok());
+    assert!(many([29, 10]).is_err());
+}

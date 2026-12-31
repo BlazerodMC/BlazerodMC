@@ -25,7 +25,6 @@ const REFUSED: &[(&str, &str)] = &[
         "their item is laid on water by its use, which this test does not make",
         "lily_pad frogspawn",
     ),
-    ("tripwire is not written", "string tripwire_hook"),
     ("scaffolding is not written", "scaffolding"),
     (
         "its behaviour is not written",
