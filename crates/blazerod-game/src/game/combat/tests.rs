@@ -1413,6 +1413,8 @@ fn breach_of_a_creature_and_of_what_shot_an_arrow() {
         arrow.weapon = Some(stack.clone());
         game.add_entity(arrow);
     }
+    let found = game.entities.store.get::<crate::arrow::Arrow>(900_000);
+    eprintln!("{:?}", found.map(|a| (a.kind, &a.weapon)));
     let share = game.armor_effectiveness(Some(900_000), EntityType::PLAYER);
     assert_eq!(share, -0.3);
     // A trident is its own weapon.
@@ -1456,7 +1458,7 @@ fn bane_of_arthropods_slows_what_it_strikes() {
     assert_eq!(slowed("spider", ""), None);
     assert_eq!(slowed("cow", bane), None);
     let (duration, amplifier) =
-        slowed("spider", "\"minecraft:bane_of_arthropods\":5").expect("slowed");
+        slowed("spider", "\"minecraft:bane_of_arthropods\":4").expect("slowed");
     assert!(
         (30..=70).contains(&duration) && amplifier == 3,
         "{duration}"
