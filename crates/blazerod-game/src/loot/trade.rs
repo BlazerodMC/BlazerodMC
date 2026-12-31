@@ -19,11 +19,11 @@ type Result<T> = std::result::Result<T, String>;
 
 /// One side of the price.
 #[derive(Debug, Clone, PartialEq)]
-struct Cost {
-    item: Item,
-    count: i32,
+pub(crate) struct Cost {
+    pub(crate) item: Item,
+    pub(crate) count: i32,
     /// What the item paid must have, as written.
-    components: Option<Tag>,
+    pub(crate) components: Option<Tag>,
 }
 
 impl Cost {
@@ -34,6 +34,39 @@ impl Cost {
         (count >= 1).then(|| Self {
             count,
             ..self.clone()
+        })
+    }
+
+    /// Whether `stack` is this item with these components (`ItemCost.test`).
+    pub(crate) fn takes(&self, stack: &Stack) -> bool {
+        let fits = |wanted: &Compound| {
+            wanted.iter().all(|(name, value)| {
+                let name = name.to_string_lossy();
+                let name = name.strip_prefix("minecraft:").unwrap_or(&name);
+                stack.component(name) == Some(value)
+            })
+        };
+        stack.kind.item == self.item
+            && match &self.components {
+                Some(Tag::Compound(wanted)) => fits(wanted),
+                _ => true,
+            }
+    }
+
+    /// The entry of a price, as written; `None` if it names no item.
+    fn load(tag: &Tag) -> Option<Self> {
+        let Tag::Compound(entry) = tag else {
+            return None;
+        };
+        let Some(Tag::String(id)) = entry.get("id") else {
+            return None;
+        };
+        let count = entry.get("count").and_then(Tag::as_int).unwrap_or(1);
+        Some(Self {
+            item: Item::from_name(&id.to_string_lossy())?,
+            // A price of nothing or less would give items away.
+            count: (count > 0).then_some(count)?,
+            components: entry.get("components").cloned(),
         })
     }
 
@@ -48,18 +81,84 @@ impl Cost {
     }
 }
 
-/// `MerchantOffer`, as it is new: not yet used, without demand nor special price.
-#[derive(Debug, Clone)]
+/// `MerchantOffer`. A new one is not used, and has no demand nor special price.
+#[derive(Debug, Clone, PartialEq)]
 pub(crate) struct Offer {
-    buy: Cost,
-    buy_b: Option<Cost>,
-    sell: Stack,
-    max_uses: i32,
-    xp: i32,
-    price_multiplier: f32,
+    pub(crate) buy: Cost,
+    pub(crate) buy_b: Option<Cost>,
+    pub(crate) sell: Stack,
+    pub(crate) uses: i32,
+    pub(crate) max_uses: i32,
+    pub(crate) xp: i32,
+    pub(crate) price_multiplier: f32,
+    pub(crate) demand: i32,
+    pub(crate) special_price: i32,
 }
 
 impl Offer {
+    /// An entry of `Recipes`; `None` for one which names no item.
+    pub(crate) fn load(tag: &Tag) -> Option<Self> {
+        let Tag::Compound(entry) = tag else {
+            return None;
+        };
+        let Some(Tag::Compound(sell)) = entry.get("sell") else {
+            return None;
+        };
+        let Some(Tag::String(id)) = sell.get("id") else {
+            return None;
+        };
+        let item = Item::from_name(&id.to_string_lossy())?;
+        let number = |key, default| entry.get(key).and_then(Tag::as_int).unwrap_or(default);
+        let count = sell.get("count").and_then(Tag::as_int).unwrap_or(1);
+        let max = i32::from(item.defaults().max_stack_size);
+        let mut raw = sell.clone();
+        raw.insert("count", Tag::Int(count));
+        let price_multiplier = match entry.get("priceMultiplier") {
+            Some(Tag::Float(value)) => *value,
+            _ => 0.0,
+        };
+        Some(Self {
+            buy: Cost::load(entry.get("buy")?)?,
+            buy_b: match entry.get("buyB") {
+                Some(cost) => Some(Cost::load(cost)?),
+                None => None,
+            },
+            sell: Stack::new(item, count.clamp(1, max), raw),
+            uses: number("uses", 0),
+            max_uses: number("maxUses", 4),
+            xp: number("xp", 1),
+            price_multiplier,
+            demand: number("demand", 0),
+            special_price: number("specialPrice", 0),
+        })
+    }
+
+    pub(crate) fn out_of_stock(&self) -> bool {
+        self.uses >= self.max_uses
+    }
+
+    /// `getModifiedCostCount`: the count of the first price with demand and special price.
+    pub(crate) fn cost(&self) -> i32 {
+        let base = self.buy.count;
+        let asked = (base.saturating_mul(self.demand) as f32 * self.price_multiplier).floor();
+        let max = i32::from(self.buy.item.defaults().max_stack_size);
+        base.saturating_add((asked as i32).max(0))
+            .saturating_add(self.special_price)
+            .clamp(1, max.max(1))
+    }
+
+    /// `satisfiedBy`: these two stacks pay for it.
+    pub(crate) fn paid_by(&self, first: Option<&Stack>, second: Option<&Stack>) -> bool {
+        let pays = |cost: &Cost, count, stack: Option<&Stack>| {
+            stack.is_some_and(|stack| cost.takes(stack) && stack.count >= count)
+        };
+        pays(&self.buy, self.cost(), first)
+            && match &self.buy_b {
+                Some(cost) => pays(cost, cost.count, second),
+                None => second.is_none(),
+            }
+    }
+
     /// As `MerchantOffer.CODEC` writes it: what has its default value is left out.
     pub(crate) fn save(&self) -> Tag {
         let mut saved = Compound::new();
@@ -175,6 +274,9 @@ impl Trade {
             buy,
             buy_b,
             sell,
+            uses: 0,
+            demand: 0,
+            special_price: 0,
             max_uses: self.max_uses.max(1),
             xp: self.xp.max(0),
             price_multiplier: self.discount.max(0.0),
@@ -195,13 +297,19 @@ impl TradeSet {
     /// `addOffersFromItemListingsWithoutDuplicates`: one of those left is drawn until there are
     /// enough, one which gives nothing being left out too. No set of vanilla allows duplicates.
     pub(crate) fn offers(&self, variant: &str, random: &mut dyn RandomSource) -> Vec<Offer> {
-        let mut left: Vec<&Trade> = self.trades.iter().collect();
+        let taken = self.taken(variant, random).into_iter();
+        taken.map(|(_, offer)| offer).collect()
+    }
+
+    /// The offers, each with the place of its trade in the set.
+    fn taken(&self, variant: &str, random: &mut dyn RandomSource) -> Vec<(usize, Offer)> {
+        let mut left: Vec<(usize, &Trade)> = self.trades.iter().enumerate().collect();
         let mut offers = Vec::new();
         while offers.len() < self.amount && !left.is_empty() {
             let bound = i32::try_from(left.len()).unwrap_or(i32::MAX);
             let drawn = usize::try_from(random.next_int_bounded(bound)).unwrap_or(0);
-            let trade = left.remove(drawn);
-            offers.extend(trade.offer(variant, random));
+            let (place, trade) = left.remove(drawn);
+            offers.extend(trade.offer(variant, random).map(|offer| (place, offer)));
         }
         offers
     }

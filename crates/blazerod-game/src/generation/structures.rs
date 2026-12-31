@@ -745,6 +745,28 @@ mod tests {
         assert_eq!(frames, 12);
     }
 
+    /// Held back, no jungle temple starts; switched on, `/locate` gives the chunk of one.
+    #[test]
+    fn a_jungle_temple_is_located_once_switched_on() {
+        const NAME: &str = "minecraft:jungle_pyramid";
+        let origin = [0, 64, 0];
+        assert_eq!(overworld().closest_structure(origin, &[NAME]), None);
+        let generator = overworld_with(|structures| {
+            for structure in &mut structures.structures {
+                structure.written |= structure.name == NAME;
+            }
+        });
+        let ([x, _, z], _) = generator.closest_structure(origin, &[NAME]).unwrap();
+        let chunk = [x >> 4, z >> 4];
+        let at = ChunkPos {
+            x: chunk[0],
+            z: chunk[1],
+        };
+        let held = generator.new_structures(at, &|_| None);
+        let start = nbt::read_start(&held, NAME, 0, StructureType::JungleTemple, chunk);
+        assert_eq!(start.unwrap().pieces.len(), 1);
+    }
+
     #[test]
     fn a_located_structure_is_started_by_the_chunk_it_is_in() {
         let generator = overworld();

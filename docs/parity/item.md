@@ -66,7 +66,7 @@
 | ITM-0062 | Item `StandingAndWallBlockItem`: torch, soul_torch, copper_torch, tube_coral_fan, brain_coral_fan, bubble_coral_fan (+27) | world/item/StandingAndWallBlockItem.java | #69 | wip | #894 | every_block_item_is_placed_as_vanilla_places_it (missing: a stack with block_state is not placed, can_place_on is not read) |
 | ITM-0063 | Item `TippedArrowItem`: tipped_arrow | world/item/TippedArrowItem.java | #69 | done | | `game::arrows::tests::a_tipped_arrow_gives_an_eighth_of_its_effects` |
 | ITM-0064 | Item `TridentItem`: trident | world/item/TridentItem.java | #69 | done | #941 | game::arrows::tests::a_trident_let_go_after_ten_ticks_is_thrown_worn_by_one, game::arrows::tests::a_trident_about_to_break_or_with_riptide_is_not_drawn |
-| ITM-0065 | Item `WindChargeItem`: wind_charge | world/item/WindChargeItem.java | #69 | todo | | |
+| ITM-0065 | Item `WindChargeItem`: wind_charge | world/item/WindChargeItem.java | #69 | done | #1200 | `game::wind::tests::a_charge_thrown_flies_straight_and_cools_the_hand_down` |
 | ITM-0066 | Item `WritableBookItem`: writable_book | world/item/WritableBookItem.java | #69 | todo | | |
 | ITM-0067 | Item `WrittenBookItem`: written_book | world/item/WrittenBookItem.java | #69 | todo | | |
 | ITM-0068 | `additional_trade_cost` component | reports/registries.json (data_component_type) | #76 | todo | | |
@@ -489,7 +489,7 @@
 | ITM-0485 | Snowball throw | world/item/SnowballItem.java use | #96 | done | | `game::thrown::tests::a_snowball_is_thrown_from_below_the_eyes_with_its_sound_and_one_is_spent` |
 | ITM-0486 | Egg throw | world/item/EggItem.java use | #93 | done | #849 | game::thrown::tests::every_egg_is_thrown_and_looks_as_itself |
 | ITM-0487 | Ice ball throw | world/item/IceBallItem.java use | #94 | todo | | |
-| ITM-0488 | Wind charge throw by player and dispenser | world/item/WindChargeItem.java use | #96 | todo | | |
+| ITM-0488 | Wind charge throw by player and dispenser | world/item/WindChargeItem.java use | #96 | wip | #1200 | `game::wind::tests::a_charge_thrown_flies_straight_and_cools_the_hand_down` (missing: the dispenser) |
 | ITM-0489 | Bottle o' enchanting throw (angle -20°, speed 0.7) | world/item/ExperienceBottleItem.java use | #94 | done | | `game::thrown::tests::a_bottle_of_experience_breaks_into_orbs` |
 | ITM-0490 | Splash potion throw | world/item/SplashPotionItem.java use | #96 | done | | `game::thrown::splash::tests::a_thrown_potion_is_raised_slow_and_heavy` |
 | ITM-0491 | Lingering potion throw (cloud) | world/item/LingeringPotionItem.java createPotion | #95 | done | | `game::cloud::tests::a_cloud_is_left_with_the_numbers_of_a_lingering_potion` |
@@ -582,9 +582,9 @@
 | ITM-0578 | Transmutation keeping components, variable material count | world/item/crafting/TransmuteRecipe.java matches | #99 | todo | | |
 | ITM-0579 | Armor trim at the smithing table, refused if identical | world/item/crafting/SmithingTrimRecipe.java applyTrim | #99 | done | #760 | `inventory::menu::smithing::tests::every_result_is_what_vanilla_assembles`, `game::window::smithing_tests::a_trim_is_made_once_and_the_same_one_is_an_error` |
 | ITM-0580 | Netherite upgrade keeping components | world/item/crafting/SmithingTransformRecipe.java assemble | #99 | done | #760 | `inventory::menu::smithing::tests::every_result_is_what_vanilla_assembles` |
-| ITM-0581 | Trade price: demand × multiplier plus special price, clamped to the stack | world/item/trading/MerchantOffer.java getModifiedCostCount | #99 | todo | | |
+| ITM-0581 | Trade price: demand × multiplier plus special price, clamped to the stack | world/item/trading/MerchantOffer.java getModifiedCostCount | #99 | done | #1197 | `loot::trade::tests::demand_and_special_price_change_what_is_asked` |
 | ITM-0582 | Demand update on restocking | world/item/trading/MerchantOffer.java updateDemand | #99 | todo | | |
-| ITM-0583 | Offer exhausted after max_uses, satisfied by two costs | world/item/trading/MerchantOffer.java satisfiedBy | #99 | todo | | |
+| ITM-0583 | Offer exhausted after max_uses, satisfied by two costs | world/item/trading/MerchantOffer.java satisfiedBy | #99 | done | #1197 | `loot::trade::tests::a_price_with_components_takes_the_item_which_has_them`, `game::window::trading_tests::a_click_opens_the_window_and_sends_the_offers` |
 | ITM-0584 | Equipping by right click with swap (refused by curse of binding) | world/item/equipment/Equippable.java swapWithEquipmentSlot | #99 | done | | `game::equipping::tests::a_right_click_puts_on_and_changes_places_with_what_is_worn`, `game::equipping::tests::one_item_of_a_stack_is_put_on_and_what_was_there_goes_to_the_bag`, `game::equipping::tests::the_curse_of_binding_and_the_same_item_refuse_the_swap` |
 | ITM-0585 | Equipping an entity by interaction (saddle, armor) | world/item/equipment/Equippable.java equipOnTarget | #99 | todo | | |
 | ITM-0586 | Potion color: amplifier-weighted average of visible effects | world/item/alchemy/PotionContents.java getColorOptional | #96 | todo | | |

@@ -153,6 +153,7 @@ mod vaults;
 mod visibility;
 pub(crate) mod wear;
 mod weather;
+mod wind;
 mod window;
 
 pub use chat::{ChatKey, SignedChat};
@@ -297,6 +298,8 @@ pub enum Input {
         most: bool,
     },
     /// `container_button_click`: a button of the window `container`.
+    /// `ServerboundSelectTradePacket`.
+    SelectTrade(i32),
     ContainerButton {
         container: i32,
         button: i32,
@@ -497,6 +500,11 @@ pub struct Game {
     pub rules: Rules,
     chunks: LoadedChunks,
     tickets: ChunkTickets,
+    /// The rank in [`LEVELS`] of the dimension whose things are in the fields of the game, and
+    /// the others which are open (see [`level`]).
+    dimension: usize,
+    others: Vec<level::Level>,
+    /// Those of the dimension.
     players: BTreeMap<i32, Playing>,
     /// Whether storms strike of their own: a test which does not ask for it has no bolt it
     /// did not make.
@@ -721,6 +729,9 @@ impl Playing {
                 self.container_button(terrain.chunks, container, button);
                 self.charge_builds(built, terrain.load);
             }
+            Input::SelectTrade(item) => {
+                self.select_trade(item);
+            }
             Input::RenameItem(name) => {
                 let built = self.built();
                 self.rename_item(terrain.chunks, &name);
@@ -889,6 +900,8 @@ impl Game {
             rules,
             chunks,
             tickets,
+            dimension: 0,
+            others: Vec::new(),
             players: BTreeMap::new(),
             natural_strikes: true,
             spawning: spawning::Spawning::default(),
@@ -1519,6 +1532,10 @@ impl Game {
         }
         // A recipe placed takes a result out of a furnace without paying for it.
         let taking = !matches!(input, Input::PlaceRecipe { .. });
+        let trade = click || matches!(input, Input::SelectTrade(_));
+        if trade {
+            self.close_if_trader_gone(id);
+        }
         if click {
             self.show_containers(id);
             self.seat_maps(id);
@@ -1536,6 +1553,9 @@ impl Game {
         if click {
             self.keep_containers(id, taking);
             self.sound_of_taking(id);
+        }
+        if trade {
+            self.after_trading(id);
         }
         self.settle_openers(id);
         self.land(id);
@@ -1616,9 +1636,6 @@ impl Game {
     /// One game tick, after packet processing: time, players, latency, then chunk batches
     /// (`MinecraftServer.tickChildren`).
     pub fn tick(&mut self) {
-        // The tickets of a chunk that has not arrived yet wait (`purgeStaleTickets`).
-        self.tickets
-            .purge_expired(|pos| !self.chunks.is_pending(pos));
         self.tick_count = self.tick_count.wrapping_add(1);
         // `tickChildren`: the clocks first, then the levels.
         self.tick_clocks();
@@ -1627,11 +1644,54 @@ impl Game {
         {
             self.broadcast(&time);
         }
-        // `ServerLevel.tick`: the border, the weather, then the night, before the game time moves.
+        // The dimensions one after the other, in vanilla's order: the overworld is in the fields
+        // between ticks.
+        self.tick_level();
+        for dimension in self.other_levels() {
+            self.in_level(dimension, Game::tick_level);
+        }
+        self.load = 0;
+        self.latency_ticks += 1;
+        if self.latency_ticks > LATENCY_INTERVAL {
+            self.latency_ticks = 0;
+            let update = encoded(&Clientbound::PlayerInfoUpdate(PlayerInfoUpdate {
+                actions: player_info::UPDATE_LATENCY,
+                players: self.listed().map(|(_, p)| p.info()).collect(),
+            }));
+            if let Ok(update) = update {
+                self.broadcast(&update);
+            }
+        }
+        self.judge_players();
+        for playing in self.players.values_mut() {
+            let batch = playing.chunks.next_batch(playing.chunk_pos(), &self.chunks);
+            if batch.is_empty() {
+                continue;
+            }
+            playing.send(&Clientbound::ChunkBatchStart(packets::ChunkBatchStart {}));
+            let size = VarInt(batch.len() as i32);
+            playing.out.extend(batch.into_iter().map(Out::Chunk));
+            playing.send(&Clientbound::ChunkBatchFinished(
+                packets::ChunkBatchFinished { batch_size: size },
+            ));
+        }
+    }
+
+    /// `ServerLevel.tick`, and what the players of the dimension do in a tick.
+    fn tick_level(&mut self) {
+        // The tickets of a chunk that has not arrived yet wait (`purgeStaleTickets`).
+        self.tickets
+            .purge_expired(|pos| !self.chunks.is_pending(pos));
+        // The border, the weather, then the night, before the game time moves. The weather and
+        // the time are the overworld's to move (`canHaveWeather`, `tickTime`).
         self.border.tick();
-        self.tick_weather();
+        if self.dimension == 0 {
+            self.tick_weather();
+        }
         self.tick_night();
-        self.time += 1;
+        if self.dimension == 0 {
+            self.time += 1;
+        }
         self.post_process_chunks();
         self.chunks.time = self.time;
         self.chunks.border = Some(self.border.edges());
@@ -1712,33 +1772,11 @@ impl Game {
         self.send_vitals();
         self.count_vitals();
         self.tick_maps();
-        self.next_turn();
+        // The queue of large movements is the server's.
+        if self.dimension == 0 {
+            self.next_turn();
+        }
         self.tick_deaths();
-        self.load = 0;
-        self.latency_ticks += 1;
-        if self.latency_ticks > LATENCY_INTERVAL {
-            self.latency_ticks = 0;
-            let update = encoded(&Clientbound::PlayerInfoUpdate(PlayerInfoUpdate {
-                actions: player_info::UPDATE_LATENCY,
-                players: self.listed().map(|(_, p)| p.info()).collect(),
-            }));
-            if let Ok(update) = update {
-                self.broadcast(&update);
-            }
-        }
-        self.judge_players();
-        for playing in self.players.values_mut() {
-            let batch = playing.chunks.next_batch(playing.chunk_pos(), &self.chunks);
-            if batch.is_empty() {
-                continue;
-            }
-            playing.send(&Clientbound::ChunkBatchStart(packets::ChunkBatchStart {}));
-            let size = VarInt(batch.len() as i32);
-            playing.out.extend(batch.into_iter().map(Out::Chunk));
-            playing.send(&Clientbound::ChunkBatchFinished(
-                packets::ChunkBatchFinished { batch_size: size },
-            ));
-        }
     }
 
     /// What the player `id` must receive since the last call.

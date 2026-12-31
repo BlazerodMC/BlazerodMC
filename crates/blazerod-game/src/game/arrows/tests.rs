@@ -1846,6 +1846,26 @@ fn riptide_asks_for_water_or_rain() {
     assert!(game.players[&id].spin.is_some());
 }
 
+#[test]
+fn a_spin_ends_what_a_burst_forgave() {
+    let (mut game, id) = in_the_rain(3);
+    let mut at = [0.5, FLOOR + 20.0, 0.5];
+    game.players.get_mut(&id).unwrap().place(at);
+    draw(&mut game, id);
+    for _ in 0..12 {
+        at[1] += 0.3;
+        go(&mut game, id, at, false);
+        run(&mut game, 1);
+    }
+    let_go(&mut game, id);
+    let playing = game.players.get_mut(&id).unwrap();
+    assert!(playing.spin.is_some());
+    (playing.damage.impulse, playing.damage.grace) = (Some(at), 0);
+    at[1] += 0.3;
+    go(&mut game, id, at, false);
+    assert_eq!(game.players[&id].damage.impulse, None);
+}
+
 /// The first one met is hit for eight, and the spin bounces off them.
 #[test]
 fn a_spin_attack_strikes_the_first_it_meets() {

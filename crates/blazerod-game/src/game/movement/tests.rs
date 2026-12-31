@@ -1239,13 +1239,17 @@ fn a_move_of_a_vehicle_counts_in_the_budget_of_a_tick() {
     let (game, id) = world(GameType::Survival, &[]);
     let playing = &game.players[&id];
     let [x, y, z] = playing.player.position;
-    let price = |dx: f64| {
-        playing.price_of(&Input::MoveVehicle {
+    let price = |dx: f64, boat: Option<f64>| {
+        let moved = Input::MoveVehicle {
             position: [x + dx, y, z],
             rotation: [0.0; 2],
             on_ground: true,
-        })
+        };
+        playing.price_of(&moved, boat.map(|at| [x + at, y, z]))
     };
-    assert!(price(0.5) > 0);
-    assert!(price(9.0) > price(0.5));
+    assert!(price(0.5, Some(0.0)) > 0);
+    assert!(price(9.0, Some(0.0)) > price(0.5, Some(0.0)));
+    // From the boat, wherever the seat still is; nothing for who steers none.
+    assert_eq!(price(9.0, Some(9.0)), price(0.0, Some(0.0)));
+    assert_eq!(price(9.0, None), 0);
 }

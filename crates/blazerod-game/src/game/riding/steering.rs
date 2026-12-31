@@ -20,7 +20,7 @@ const WRONG: f64 = 0.0625;
 
 impl Game {
     /// The boat which `id` steers: only the one in the first seat does.
-    fn steered(&self, id: i32) -> Option<&Boat> {
+    pub(in crate::game) fn steered(&self, id: i32) -> Option<&Boat> {
         let playing = self.players.get(&id)?;
         let boat = self.boats().get(playing.riding()?)?;
         (!boat.removed && boat.riders.first() == Some(&id)).then_some(boat)
@@ -47,14 +47,13 @@ impl Game {
         };
         let target: [f64; 3] =
             std::array::from_fn(|a| position[a].clamp(-FARTHEST[a], FARTHEST[a]));
-        let vehicle = boat.id;
+        let (vehicle, from) = (boat.id, boat.position);
         if let Some(playing) = self.players.get_mut(&id) {
-            playing.charge_vehicle(target, &mut self.load);
+            playing.charge_vehicle(from, target, &mut self.load);
         }
         let Some(boat) = self.boats().get(vehicle) else {
             return Ok(());
         };
-        let from = boat.position;
         let squared = |v: [f64; 3]| v.iter().map(|c| c * c).sum::<f64>();
         let gone: [f64; 3] = std::array::from_fn(|a| target[a] - boat.tick_start[a]);
         if squared(gone) - squared(boat.velocity) > TOO_FAST {

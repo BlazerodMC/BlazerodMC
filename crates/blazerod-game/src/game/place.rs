@@ -566,7 +566,9 @@ impl Game {
         }
         if matches!(
             item,
-            blazerod_data::Item::ITEM_FRAME | blazerod_data::Item::GLOW_ITEM_FRAME
+            blazerod_data::Item::ITEM_FRAME
+                | blazerod_data::Item::GLOW_ITEM_FRAME
+                | blazerod_data::Item::PAINTING
         ) {
             return self.hang_frame(id, click, slot, &heights);
         }
