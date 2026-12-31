@@ -1,6 +1,7 @@
-//! What a dispenser uses on the block in front: buckets, bottles, bone meal, flint and steel.
+//! What a dispenser uses on the block in front: buckets, bottles, bone meal, flint and steel,
+//! shears, glowstone and shulker boxes.
 
-use blazerod_data::{Block, Fluid, Item, ParticleType, SoundEvent};
+use blazerod_data::{Block, BlockState, Fluid, Item, ParticleType, SoundEvent, properties};
 use blazerod_protocol::BlockPos;
 use blazerod_worldgen::random::RandomSource;
 
@@ -12,6 +13,7 @@ use crate::block::{Direction, has_tag};
 use crate::collision::BlockView;
 use crate::fluid::bucket::{Emptied, User};
 use crate::inventory::{Slot, Stack};
+use crate::loot::{Context, Tool};
 use crate::world_change::UPDATE_ALL;
 
 /// `LevelEvent.PARTICLES_DESTROY_BLOCK`, and the click of a drop.
@@ -51,6 +53,15 @@ impl Game {
             }
             Some("minecraft:tnt") => {
                 self.dispense_tnt(drawn, facing, target, stack);
+                true
+            }
+            Some("minecraft:shears") => {
+                self.dispense_shears(drawn, facing, target, stack);
+                true
+            }
+            Some("minecraft:glowstone") => self.charge_anchor(drawn, facing, target, stack),
+            Some("minecraft:shulker_box") => {
+                self.dispense_box(drawn, facing, target, stack);
                 true
             }
             _ => false,
@@ -121,8 +132,8 @@ impl Game {
         true
     }
 
-    /// `FillBottleDispenseBehavior`, for water. A hive full of honey keeps the bottle inside:
-    /// its bees are not let out yet. False if there is nothing to fill it with.
+    /// `FillBottleDispenseBehavior`: honey from a full hive, or water. False if there is
+    /// nothing to fill it with.
     fn fill_bottle(
         &mut self,
         drawn: Drawn,
@@ -133,14 +144,14 @@ impl Game {
         let Some(state) = self.chunks.block_state(x, y, z) else {
             return false;
         };
-        let hive = matches!(state.block(), Block::BEEHIVE | Block::BEE_NEST);
-        if hive && state.get(blazerod_data::properties::HONEY_LEVEL) >= Some(5) {
-            self.failed(drawn.0, facing);
-            return true;
-        }
-        let water = state.fluid() == Fluid::WATER;
-        let Some(bottle) = water.then(water_bottle).flatten() else {
-            return false;
+        let bottle = if self.empty_hive([x, y, z], state) {
+            Stack::plain(Item::HONEY_BOTTLE, 1)
+        } else {
+            let water = state.fluid() == Fluid::WATER;
+            let Some(bottle) = water.then(water_bottle).flatten() else {
+                return false;
+            };
+            bottle
         };
         self.leave_behind(drawn, facing, stack, bottle);
         let pos = drawn.0;
@@ -242,17 +253,124 @@ impl Game {
             self.failed(pos, facing);
             return;
         }
+        self.wear_drawn((pos, slot), stack);
+        self.smoke(pos, facing);
+        let pitch = self.loot.level.next_float() * 0.4 + 0.8;
+        let sound = i32::from(SoundEvent::ITEM_FLINTANDSTEEL_USE.id());
+        self.play_sound(None, centre(target), sound, BLOCKS_SOURCE, 1.0, pitch);
+    }
+
+    /// `ShearDispenseBehavior`: the honeycombs of a full hive, else the fleece of a sheep.
+    fn dispense_shears(
+        &mut self,
+        (pos, slot): Drawn,
+        facing: Direction,
+        target @ [x, y, z]: [i32; 3],
+        stack: &Stack,
+    ) {
+        let state = self.chunks.block_state(x, y, z);
+        let hive = state.filter(|&state| self.empty_hive(target, state));
+        if let Some(state) = hive {
+            let sound = i32::from(SoundEvent::BLOCK_BEEHIVE_SHEAR.id());
+            self.play_sound(None, centre(target), sound, BLOCKS_SOURCE, 1.0, 1.0);
+            self.drop_honeycombs(BlockPos { x, y, z }, state, stack);
+        } else if !self.shear_in_cell(target, stack) {
+            self.failed(pos, facing);
+            return;
+        }
+        self.wear_drawn((pos, slot), stack);
+        self.clicked(pos, facing);
+    }
+
+    /// Takes the honey of the hive at `target` if it is full. Its bees, which are not made yet,
+    /// stay in its entry.
+    fn empty_hive(&mut self, target: [i32; 3], state: BlockState) -> bool {
+        let hive = matches!(state.block(), Block::BEEHIVE | Block::BEE_NEST);
+        if !hive || state.get(properties::HONEY_LEVEL) < Some(5) {
+            return false;
+        }
+        if let Some(empty) = state.set(properties::HONEY_LEVEL, 0) {
+            self.chunks.change_block(target, empty, UPDATE_ALL);
+        }
+        true
+    }
+
+    fn drop_honeycombs(&mut self, pos: BlockPos, state: BlockState, tool: &Stack) {
+        let context = Context {
+            block_state: Some(state),
+            tool: Some(Tool {
+                item: tool.kind.item,
+                enchantments: &[],
+            }),
+            ..Context::default()
+        };
+        for stack in self.roll_entity_loot("minecraft:harvest/beehive", None, &context) {
+            if self.block_drops() {
+                self.pop_resource(pos, stack);
+            }
+        }
+    }
+
+    /// `ChargeRespawnAnchorDispenseBehavior`. False if there is no anchor: the glowstone is
+    /// dropped.
+    fn charge_anchor(
+        &mut self,
+        (pos, slot): Drawn,
+        facing: Direction,
+        target @ [x, y, z]: [i32; 3],
+        stack: &Stack,
+    ) -> bool {
+        let state = self.chunks.block_state(x, y, z);
+        let Some(state) = state.filter(|state| state.block() == Block::RESPAWN_ANCHOR) else {
+            return false;
+        };
+        let more = state
+            .get(properties::CHARGES)
+            .map_or(0, |charges| charges + 1);
+        let Some(charged) = state.set(properties::CHARGES, more) else {
+            self.failed(pos, facing);
+            return true;
+        };
+        self.chunks.change_block(target, charged, UPDATE_ALL);
+        let sound = i32::from(SoundEvent::BLOCK_RESPAWN_ANCHOR_CHARGE.id());
+        self.play_sound(None, centre(target), sound, BLOCKS_SOURCE, 1.0, 1.0);
+        self.take_drawn(pos, slot, stack);
+        self.clicked(pos, facing);
+        true
+    }
+
+    /// `PlaceBlockDispenseBehavior`: the box is placed, with what it holds. It opens away from
+    /// the dispenser over nothing, and up over anything.
+    fn dispense_box(
+        &mut self,
+        (pos, slot): Drawn,
+        facing: Direction,
+        target @ [x, y, z]: [i32; 3],
+        stack: &Stack,
+    ) {
+        let under = self.chunks.block_state(x, y - 1, z);
+        let empty = |block| matches!(block, Block::AIR | Block::CAVE_AIR | Block::VOID_AIR);
+        let face = match under.is_some_and(|state| empty(state.block())) {
+            true => facing,
+            false => Direction::Up,
+        };
+        if !self.place_dispensed(target, face, stack) {
+            self.failed(pos, facing);
+            return;
+        }
+        self.take_drawn(pos, slot, stack);
+        self.clicked(pos, facing);
+    }
+
+    /// One point of wear for the tool drawn (`hurtAndBreak`, with nobody to hear it break).
+    fn wear_drawn(&mut self, drawn: Drawn, stack: &Stack) {
         if let Some(after) = super::super::wear::worn(stack, 1, &mut self.loot.level) {
             let left = match after.count {
                 0 => Slot::Empty,
                 _ => Slot::Stack(after),
             };
-            self.set_slot((pos, slot), left);
+            self.set_slot(drawn, left);
         }
-        self.smoke(pos, facing);
-        let pitch = self.loot.level.next_float() * 0.4 + 0.8;
-        let sound = i32::from(SoundEvent::ITEM_FLINTANDSTEEL_USE.id());
-        self.play_sound(None, centre(target), sound, BLOCKS_SOURCE, 1.0, pitch);
     }
 
     /// The TNT at `target`, lit and gone from its cell. False if there is none to light.
