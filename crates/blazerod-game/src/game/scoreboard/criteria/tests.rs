@@ -2,8 +2,8 @@
 
 use blazerod_world::save::GameType;
 
-use crate::game::Game;
-use crate::game::movement::tests::{arrive, world};
+use crate::game::movement::tests::{advance, arrive, world};
+use crate::game::{Game, Input};
 
 const NAMES: [&str; 9] = [
     "deathCount",
@@ -93,4 +93,24 @@ fn deaths_and_kills_are_counted() {
     game.hurt_mob(cow, kind.unwrap(), f32::MAX, Some(other));
     assert_eq!(score(&mut game, "p3", "totalKillCount"), Some(2));
     assert_eq!(score(&mut game, "p3", "playerKillCount"), Some(1));
+}
+
+/// A `health` objective is made with hearts, and a player born again is counted anew.
+#[test]
+fn health_is_hearts_and_is_counted_again_after_a_respawn() {
+    let (mut game, id) = scene();
+    let line = "scoreboard objectives modify health rendertype hearts";
+    assert!(game.run_console(line, false).lines.is_empty());
+    game.run_console("scoreboard players reset p2", false);
+    game.tick();
+    assert_eq!(score(&mut game, "p2", "food"), None);
+    game.players.get_mut(&id).unwrap().player.health = 0.0;
+    game.die(id);
+    game.tick();
+    game.input(id, Input::ClientCommand(0)).unwrap();
+    for _ in 0..3 {
+        advance(&mut game, &[]);
+    }
+    assert_eq!(game.players[&id].player.health, 20.0);
+    assert_eq!(score(&mut game, "p2", "food"), Some(20));
 }

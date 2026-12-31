@@ -155,8 +155,8 @@ fn who_joins_is_told_what_is_shown() {
 #[test]
 fn what_is_not_served_is_an_error_of_the_line() {
     let (mut game, _) = flat();
-    let unknown = run(&mut game, "scoreboard objectives add a health");
-    assert!(unknown.0[0].contains("health"), "{:?}", unknown.0);
+    let unknown = run(&mut game, "scoreboard objectives add a teamkill.red");
+    assert!(unknown.0[0].contains("teamkill.red"), "{:?}", unknown.0);
     assert_eq!(unknown.1, None);
     let unknown = run(&mut game, "scoreboard objectives setdisplay left");
     assert!(unknown.0[0].contains("left"), "{:?}", unknown.0);
