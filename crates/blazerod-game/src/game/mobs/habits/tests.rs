@@ -808,3 +808,17 @@ fn a_creature_with_a_target_drops_further_the_easier_the_fight_and_the_healthier
     assert_eq!(drop(Some(player), 1, 20.0), 8);
     assert_eq!(drop(Some(player), 3, 5.0), 3);
 }
+
+#[test]
+fn a_way_is_sought_with_the_creatures_own_follow_range_and_nature() {
+    let (mut game, player) = land("minecraft:plains", false);
+    let data = "{NoAI:1b,attributes:[{id:\"minecraft:follow_range\",base:40d}]}";
+    let id = summon(&mut game, player, data);
+    let gait = game.mobs().get(id).unwrap().gait();
+    // The nodes are counted for the range of its kind, as its path finder was made.
+    assert_eq!((gait.range, gait.sight, gait.floats), (40.0, 35.0, false));
+    let [x, y, z] = game.players[&player].player.position;
+    run(&mut game, &format!("summon cow {x} {y} {}", z + 3.0));
+    let cow = game.mobs().iter().last().unwrap().gait();
+    assert!(cow.floats && cow.drop == 3);
+}

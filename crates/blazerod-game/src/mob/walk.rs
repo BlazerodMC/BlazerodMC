@@ -214,7 +214,7 @@ impl Mob {
         goals.map(|(_, goal)| goal).any(|goal| *goal == Goal::Float)
     }
 
-    fn gait(&self) -> Gait {
+    pub(crate) fn gait(&self) -> Gait {
         Gait {
             range: self.follow_range(),
             sight: self.species.follow_range,
