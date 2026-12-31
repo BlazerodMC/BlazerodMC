@@ -54,6 +54,7 @@ fn tick(scenario: &mut Scenario, random: &mut LegacyRandom) {
         targets: &Default::default(),
         darken: 0,
         peaceful: false,
+        difficulty: 2,
         simulated: &|_| true,
     };
     let Scenario {
@@ -434,6 +435,7 @@ fn what_an_area_touches_is_what_a_walk_of_all_orbs_finds() {
             targets: &Default::default(),
             darken: 0,
             peaceful: false,
+            difficulty: 2,
             simulated: &|_| true,
         };
         let Scenario {

@@ -62,6 +62,7 @@ impl Surroundings<'_> {
             game_time: 0,
             darken: 0,
             peaceful: false,
+            difficulty: 2,
             simulated: &|_| true,
             targets: {
                 static NOBODY: crate::arrow::Targets = crate::arrow::Targets {
@@ -88,6 +89,8 @@ pub struct Surroundings<'a> {
     pub darken: u8,
     /// Whether the difficulty is peaceful.
     pub peaceful: bool,
+    /// The id of the difficulty.
+    pub difficulty: u8,
     /// `inEntityTickingRange`: whether the entities of the chunk at `[x, z]` are within the
     /// simulation distance. Those of the ticking list beyond it are only checked for leaving.
     pub simulated: &'a dyn Fn([i32; 2]) -> bool,
