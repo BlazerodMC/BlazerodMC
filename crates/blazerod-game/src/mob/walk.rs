@@ -227,6 +227,12 @@ impl Mob {
         }
     }
 
+    /// `Path.getEntityPosAtNode`: the middle of the cells the body takes from `node`.
+    fn stand_at(&self, [x, y, z]: [i32; 3]) -> [f64; 3] {
+        let middle = f64::from(path::cells_wide(f64::from(self.dimensions()[0]) / 2.0)) * 0.5;
+        [f64::from(x) + middle, f64::from(y), f64::from(z) + middle]
+    }
+
     /// `PathNavigation.tick`.
     pub(super) fn navigate<V: BlockView>(&mut self, seen: &Seen<V>) {
         self.walk.ticks = self.walk.ticks.wrapping_add(1);
@@ -248,9 +254,10 @@ impl Mob {
         }
         if let Some(&node) = self.walk.way.get(self.walk.next) {
             // `getGroundY`.
-            let [x, mut y, z] = centre(node);
-            if !state_at(seen.world, [node[0], node[1] - 1, node[2]]).air() {
-                y = path::ground(seen.world, node);
+            let [x, mut y, z] = self.stand_at(node);
+            let under = cell([x, y, z]);
+            if !state_at(seen.world, [under[0], under[1] - 1, under[2]]).air() {
+                y = path::ground(seen.world, under);
             }
             self.walk.wanted = Some([x, y, z]);
         }
@@ -280,7 +287,7 @@ impl Mob {
         // `canCutCorner`: never past a node beside what hurts.
         let cut = cut
             && !matches!(
-                path::kind_for_body(world, node, height.into()),
+                path::kind_for_body(world, node, [f64::from(width) / 2.0, height.into()]),
                 path::Kind::FireNear | path::Kind::DamagingNear
             );
         if reached || cut {

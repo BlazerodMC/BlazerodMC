@@ -27,7 +27,7 @@ const REACH: f64 = 0.828_285_694_122_314_5;
 pub(crate) struct Hunt {
     pub(crate) target: Option<i32>,
     /// The target is kept by `HurtByTargetGoal`, which others do not take from it.
-    avenging: bool,
+    pub(super) avenging: bool,
     /// The target was given by a call: no goal of its own holds it, so neither the distance
     /// nor the sight drops it.
     called: bool,

@@ -326,7 +326,12 @@ impl Mob {
             }
             Goal::Bite(_) => {
                 if self.in_light(seen) && self.ai.random.next_int_bounded(100) == 0 {
-                    self.forget();
+                    // `HurtByTargetGoal` gives back at once the one who hurt it: the blows
+                    // alone stop for a while.
+                    if !self.hunt.avenging {
+                        self.forget();
+                    }
+                    return false;
                 }
                 self.target_of(seen).is_some()
             }

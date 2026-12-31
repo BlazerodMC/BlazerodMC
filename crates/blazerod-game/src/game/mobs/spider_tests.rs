@@ -97,7 +97,7 @@ fn a_spider_leaves_a_player_alone_in_the_light() {
     let id = summon(&mut game, player, "spider", 8.0, "");
     watch(&mut game, player, id, 100);
     assert_eq!(mob(&game, id).hunt.target, None);
-    // Hit, it turns on the one who did it, then loses interest.
+    // Hit, it turns on the one who did it, and keeps at it in the light.
     game.entities
         .store
         .get_mut::<Mob>(id)
@@ -105,6 +105,17 @@ fn a_spider_leaves_a_player_alone_in_the_light() {
         .hurt_by(player);
     watch(&mut game, player, id, 2);
     assert_eq!(mob(&game, id).hunt.target, Some(player));
+    watch(&mut game, player, id, 1500);
+    assert_eq!(mob(&game, id).hunt.target, Some(player));
+}
+
+#[test]
+fn a_spider_which_found_a_player_in_the_dark_lets_go_in_the_light() {
+    let (mut game, player) = ready("midnight");
+    let id = summon(&mut game, player, "spider", 8.0, "");
+    watch(&mut game, player, id, 40);
+    assert_eq!(mob(&game, id).hunt.target, Some(player));
+    run(&mut game, "time set noon");
     watch(&mut game, player, id, 1500);
     assert_eq!(mob(&game, id).hunt.target, None);
 }
