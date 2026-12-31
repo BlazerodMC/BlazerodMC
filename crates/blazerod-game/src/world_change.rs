@@ -558,6 +558,10 @@ impl LoadedChunks {
             self.update_bubble_column(scheduled.pos);
             return None;
         }
+        if state.block() == Block::LECTERN {
+            self.lectern_tick(scheduled.pos, state);
+            return None;
+        }
         if state.block() == Block::BIG_DRIPLEAF {
             self.leaf_tick(scheduled.pos, state);
             return None;
