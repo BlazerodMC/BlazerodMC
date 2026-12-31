@@ -66,7 +66,7 @@ impl Game {
             return;
         }
         if self.light_creeper(id, target, &stack, slot) {
-            // The client leaves the swing to the server.
+            // Its client swings by itself; the others are told.
             self.swing_arm(id, offhand);
             return;
         }

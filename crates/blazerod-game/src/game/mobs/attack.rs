@@ -84,14 +84,14 @@ impl Game {
             return;
         };
         let (at, power, name) = (mob.position, mob.blast_power(), mob_name(mob));
-        // Gone before its blast, which is still named for it.
-        self.remove_entities(&[id]);
         let source = Source {
             direct: Some((id, name)),
             owner: None,
             creature: true,
         };
         self.explode_from(at, power, Interaction::Mob, &source);
+        // Only now: those who see it are told of a blast of one they still know.
+        self.remove_entities(&[id]);
     }
 
     /// `performRangedAttack`, at full draw: an arrow from under the eyes, lobbed over the

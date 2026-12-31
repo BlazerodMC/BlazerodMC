@@ -232,7 +232,9 @@ impl Mob {
         // `ZombieAttackGoal`: the arms go up half way to the next blow.
         self.hunt.raising += 1;
         let zombie = self.species.kind == EntityType::ZOMBIE;
-        self.hunt.aggressive = zombie && self.hunt.raising >= 5 && self.hunt.cooldown < 10;
+        if zombie {
+            self.hunt.aggressive = self.hunt.raising >= 5 && self.hunt.cooldown < 10;
+        }
     }
 }
 

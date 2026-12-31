@@ -268,3 +268,59 @@ fn a_creeper_killed_by_a_blast_does_not_blow() {
     let blasts = sent.iter().filter(|one| one.starts_with("Explode("));
     assert_eq!(blasts.count(), 1, "{sent:?}");
 }
+
+/// Those around hear it being lit.
+#[test]
+fn another_player_hears_it_lit() {
+    let (mut game, player) = ready();
+    let id = creeper(&mut game, player, [0.0, 2.0], "");
+    let other = crate::game::tests::join(&mut game, 2);
+    crate::game::tests::advance(&mut game);
+    crate::game::tests::advance(&mut game);
+    game.input(other, Input::Loaded).unwrap();
+    let slot = game.players[&player].hand_slot(false);
+    let playing = game.players.get_mut(&player).unwrap();
+    playing.player.inventory_mut().slots[slot] =
+        Slot::Stack(Stack::plain(Item::FLINT_AND_STEEL, 1));
+    game.take_out(other);
+    let click = Input::Interact {
+        target: id,
+        offhand: false,
+    };
+    game.input(player, click).unwrap();
+    game.tick();
+    let sent = packets(&mut game, other).join("\n");
+    let lit = sound(SoundEvent::ITEM_FLINTANDSTEEL_USE);
+    assert!(sent.contains(&lit), "{sent}");
+}
+
+/// Its arms count as raised to those who see it for as long as it hunts.
+#[test]
+fn a_hunting_creeper_is_aggressive() {
+    let (mut game, player) = ready();
+    let [x, y, z] = game.players[&player].player.position;
+    run(&mut game, &format!("summon creeper {x} {y} {}", z + 10.0));
+    let id = game.mobs().iter().next().unwrap().id;
+    for _ in 0..200 {
+        game.tick();
+        if mob(&game, id).hunt.aggressive {
+            break;
+        }
+    }
+    ticks(&mut game, 3);
+    assert!(mob(&game, id).hunt.aggressive);
+}
+
+/// The blast is told while its client still knows the creeper.
+#[test]
+fn the_blast_is_told_before_the_creeper_goes() {
+    let (mut game, player) = ready();
+    creeper(&mut game, player, [0.0, 4.0], "{ignited:1b}");
+    game.take_out(player);
+    ticks(&mut game, 32);
+    let sent = packets(&mut game, player);
+    let at = |name: &str| sent.iter().position(|one| one.starts_with(name));
+    let gone = at("RemoveEntities(").expect("removed");
+    assert!(at("Explode(").expect("blast") < gone, "{sent:?}");
+    assert!(at("DamageEvent(").expect("harm") < gone, "{sent:?}");
+}

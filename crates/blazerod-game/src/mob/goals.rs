@@ -308,6 +308,8 @@ impl Mob {
             }
             (self.hunt.recalc, self.hunt.cooldown, self.hunt.raising) = (0, 0, 0);
             self.hunt.pathed = None;
+            // A zombie's first tick takes it back until its arms have been up a while.
+            self.hunt.aggressive = true;
             return;
         }
         if goal == Goal::Swell {
