@@ -42,6 +42,7 @@ impl Game {
                     || mob.bow.shot.is_some()
                     || fuse
                     || !mob.witch.news.is_empty()
+                    || !mob.cube.news.is_empty()
                     || !mob.brain.doors.is_empty()
                     || mob.brain.rise.is_some()
             })
@@ -56,6 +57,7 @@ impl Game {
             let rise = mob.brain.rise.take();
             let shot = mob.bow.shot.take();
             let news = std::mem::take(&mut mob.witch.news);
+            let hops = std::mem::take(&mut mob.cube.news);
             let primed = std::mem::take(&mut mob.fuse.primed);
             // One which another's blast has just killed does not blow up.
             if std::mem::take(&mut mob.fuse.blown) && !mob.dead() {
@@ -74,6 +76,9 @@ impl Game {
             }
             for news in news {
                 self.witch_news(id, news);
+            }
+            for hop in hops {
+                self.cube_news(id, hop);
             }
             if let Some(player) = shot {
                 self.shoot_arrow(id, player);
@@ -291,7 +296,7 @@ impl Game {
     }
 
     /// The arm swings, the player is hurt, and may catch the fire of the one who struck.
-    fn strike_player(&mut self, id: i32, player: i32) {
+    pub(super) fn strike_player(&mut self, id: i32, player: i32) {
         let Some(mob) = self.mobs().get(id) else {
             return;
         };
@@ -306,9 +311,14 @@ impl Game {
         let knockback = enchanted(weapon.as_ref(), KNOCKBACK, struck, by, knockback) / 2.0;
         let yaw = mob.yaw * (std::f32::consts::PI / 180.0);
         let name = mob_name(mob);
-        self.swing_at(id);
+        let (cube, creeper) = (mob.cube_size().is_some(), mob.creeper());
+        let zombie = mob.species.is_zombie();
+        // A cube has no arm to swing.
+        if !cube {
+            self.swing_at(id);
+        }
         // A creeper's blow hurts nobody: it is there to get close.
-        if self.mobs().get(id).is_some_and(Mob::creeper) {
+        if creeper {
             return;
         }
         let Some(kind) = DAMAGE_TYPE.registry.id("minecraft:mob_attack") else {
@@ -328,6 +338,9 @@ impl Game {
         if !self.damaged_from(player, kind, damage, None, None, placed) {
             return;
         }
+        if cube {
+            self.squelch(id);
+        }
         // `causeExtraKnockback`, then what the weapon does after a blow.
         if knockback > 0.0 {
             let toward = [f64::from(sin(yaw)), f64::from(-cos(yaw))];
@@ -340,7 +353,8 @@ impl Game {
         if empty_handed && let Some(hunger) = self.hunger_of(by, at) {
             self.add_effect(player, MobEffect::HUNGER, hunger);
         }
-        if !burning {
+        // Only a zombie passes its fire on (`Zombie.doHurtTarget`, which a husk inherits).
+        if !burning || !zombie {
             return;
         }
         let hard = self.effective_difficulty([at[0], at[1].max(f64::from(MIN_Y)), at[2]]);

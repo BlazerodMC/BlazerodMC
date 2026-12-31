@@ -45,7 +45,13 @@ fn air(block: Block) -> bool {
 impl Mob {
     /// What it says and does in its own voice, at the age it has.
     pub(crate) fn voice(&self) -> Option<Voice> {
-        self.species.voice(self.sound, self.baby())
+        self.species.voice(self.sound, self.baby() || self.tiny())
+    }
+
+    /// `getSoundVolume`: a cube is as loud as it is large.
+    pub(crate) fn volume(&self) -> f32 {
+        let cubes = self.cube_size().map_or(1.0, f32::from);
+        self.species.volume * cubes
     }
 
     /// `getVoicePitch`: higher for a young one.
@@ -85,7 +91,7 @@ impl Mob {
         };
         let pitch = self.voice_pitch();
         if let Some(sound) = voice.ambient {
-            self.noise(sound, self.species.volume, pitch);
+            self.noise(sound, self.volume(), pitch);
         }
     }
 

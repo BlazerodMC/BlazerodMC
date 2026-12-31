@@ -9,6 +9,7 @@ use super::{
         shipwreck::Wreck,
     },
     pool::Pools,
+    stronghold,
     template::Connect,
 };
 use crate::{
@@ -227,6 +228,17 @@ impl Terrain {
             let y = pieces.first().map_or(0, |room| room.bounds.min[1]);
             return if valid(at(&column(), y >> 2)) {
                 Attempt::Start(pieces)
+            } else {
+                Attempt::Cannot
+            };
+        }
+        // A stronghold asks for the biome at the corner of its chunk, at height 0, and
+        // is laid afterwards.
+        if structure.kind == StructureType::Stronghold {
+            let corner = self.biome_column(source, chunk.map(|c| c.wrapping_mul(4)));
+            return if valid(at(&corner, 0)) {
+                let laid = stronghold(seed, chunk, self.sea_level(), min_y);
+                Attempt::Start(laid.into_iter().map(super::Laid::piece).collect())
             } else {
                 Attempt::Cannot
             };
