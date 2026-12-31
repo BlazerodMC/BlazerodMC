@@ -9,6 +9,8 @@ use crate::game::tests::{advance, game, join};
 use crate::game::{Input, Out};
 use crate::inventory::{Slot, Stack};
 
+mod bow;
+
 fn run(game: &mut Game, line: &str) {
     game.run_console(line, true);
 }
@@ -24,6 +26,8 @@ fn ready() -> (Game, i32) {
         game.tick();
     }
     run(&mut game, "time set midnight");
+    // Nothing else comes in the dark.
+    run(&mut game, "gamerule spawn_mobs false");
     run(&mut game, "gamemode survival @a");
     game.take_out(player);
     (game, player)
@@ -86,9 +90,12 @@ fn the_arm_swings_and_the_player_is_told_who_struck() {
         "{sent:?}"
     );
     let cause = format!("source_cause: VarInt({}),", id + 1);
+    let damage = sent
+        .iter()
+        .find(|one| one.starts_with("DamageEvent") && one.contains(&cause));
+    // A blow by hand has no place of its own.
     assert!(
-        sent.iter()
-            .any(|one| one.starts_with("DamageEvent") && one.contains(&cause)),
+        damage.is_some_and(|one| one.contains("source_position: None")),
         "{sent:?}"
     );
     // Once: the blow is not landed again.

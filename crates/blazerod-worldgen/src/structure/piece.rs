@@ -16,7 +16,7 @@ use self::mineshaft::Shaft;
 
 use super::{jigsaw, pool::Pools};
 use crate::{
-    feature::{Heightmap, Level},
+    feature::{Features, Heightmap, Level},
     random::{Random, RandomSource, WorldgenRandom},
     region::{Loot, Region},
     structure::template::Connect,
@@ -80,7 +80,7 @@ pub(super) struct Placing<'a, 'r> {
     /// How the blocks of a template join.
     pub connect: &'a Connect,
     /// The pools whose elements jigsaw pieces are made of.
-    pub pools: Option<&'a Pools>,
+    pub pools: Option<(&'a Pools, &'a Features)>,
 }
 
 impl Placing<'_, '_> {

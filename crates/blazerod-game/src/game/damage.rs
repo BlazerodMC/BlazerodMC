@@ -315,6 +315,9 @@ pub(super) struct Placed {
     pub(super) at: Option<[f64; 3]>,
     /// A causing entity which is not a player, and its name.
     pub(super) cause: Option<(i32, Text)>,
+    /// The place is that of the one who struck, for the knockback and a shield: the client is
+    /// told none, as the source of a blow by hand has none.
+    pub(super) untold: bool,
     /// It is a living one.
     pub(super) creature: bool,
     /// The direct entity is no projectile, for what its loot asks.
@@ -530,7 +533,10 @@ impl Game {
                         source_type: VarInt(kind.into()),
                         source_cause: VarInt(source),
                         source_direct: VarInt(struck),
-                        source_position: placed.at.map(|[x, y, z]| Vec3 { x, y, z }),
+                        source_position: placed
+                            .at
+                            .filter(|_| !placed.untold)
+                            .map(|[x, y, z]| Vec3 { x, y, z }),
                     }),
                 ),
             }
