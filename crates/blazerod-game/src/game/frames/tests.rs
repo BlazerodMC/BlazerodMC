@@ -482,3 +482,23 @@ fn a_piston_which_moves_a_block_into_a_frame_takes_it_down() {
     assert_eq!(game.frames().len(), 0);
     assert_eq!(lying(&game), [(Item::ITEM_FRAME, 1)]);
 }
+
+#[test]
+fn a_frame_is_not_hung_past_the_border_from_a_block_inside_it() {
+    let (mut game, id) = beside(GameType::Survival, "minecraft:item_frame");
+    set(&mut game, [1, Y + 1, 1], Block::STONE.default_state());
+    game.run_console("worldborder set 4", true);
+    click_face(&mut game, id, [1, Y + 1, 1], Face::East);
+    assert_eq!(game.frames().len(), 0);
+    assert_eq!(selected(&game, id), 3);
+}
+
+#[test]
+fn a_frame_is_not_hung_under_the_world() {
+    let (mut game, id) = builder(GameType::Survival, "minecraft:item_frame", &[]);
+    set(&mut game, [1, -64, 0], Block::STONE.default_state());
+    game.players.get_mut(&id).unwrap().player.position = [0.5, -65.0, 0.5];
+    click_face(&mut game, id, [1, -64, 0], Face::Down);
+    assert_eq!(game.frames().len(), 0);
+    assert_eq!(selected(&game, id), 3);
+}

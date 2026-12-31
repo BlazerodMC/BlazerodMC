@@ -102,7 +102,7 @@ impl Game {
     }
 
     /// `ItemFrame.survives`: nothing in its way, something solid behind it, and no other frame
-    /// looking the same way where it is.
+    /// where it is (two which look different ways never meet).
     fn holds_frame(&self, frame: &Frame) -> bool {
         if frame.fixed {
             return true;
@@ -135,7 +135,6 @@ impl Game {
                 Entity::Frame(other) => {
                     !other.removed
                         && other.id != frame.id
-                        && other.facing == frame.facing
                         && inside(&frame_box(other.block, other.facing), &bounds)
                 }
                 _ => false,
