@@ -108,6 +108,31 @@ impl ChunkPois {
         records.map(move |(&cell, &record)| (position(pos, section, cell), record))
     }
 
+    /// One claim of the record at `at` (`PoiRecord.acquireTicket`). False if there is none
+    /// left, or no record.
+    pub fn take(&mut self, at: [i32; 3]) -> bool {
+        let free = self.record_mut(at).filter(|record| record.free_tickets > 0);
+        free.map(|record| record.free_tickets -= 1).is_some()
+    }
+
+    /// Gives one claim back (`releaseTicket`). False if none was taken, or no record.
+    pub fn release(&mut self, at: [i32; 3]) -> bool {
+        let taken = self
+            .record_mut(at)
+            .filter(|record| record.free_tickets < record.kind.max_tickets);
+        taken.map(|record| record.free_tickets += 1).is_some()
+    }
+
+    fn record_mut(&mut self, at: [i32; 3]) -> Option<&mut PoiRecord> {
+        let (section, cell) = place(at);
+        self.sections.get_mut(&section)?.get_mut(&cell)
+    }
+
+    /// The sections which hold a record, from the bottom.
+    pub fn heights(&self) -> impl Iterator<Item = i32> {
+        self.sections.keys().copied()
+    }
+
     /// Follows a block which changed (`ServerLevel.updatePOIOnBlockStateChange`): an entry,
     /// and its tickets, stays while the kind is the same.
     pub fn block_changed(&mut self, at: [i32; 3], old: BlockState, new: BlockState) {

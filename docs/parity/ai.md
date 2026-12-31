@@ -340,9 +340,9 @@
 | IA-0336 | Raider: picks up the banner of the dead leader and becomes leader | world/entity/raid/Raider.java ObtainRaidLeaderBannerGoal | #167 | todo | | |
 | IA-0337 | Raider: roams the village, celebrates victory, holds its position outside a raid | world/entity/raid/Raider.java RaiderMoveThroughVillageGoal/HoldGroundAttackGoal | #167 | todo | | |
 | IA-0338 | POI: 13 job sites, bed, bell (32 tickets, range 6), hives, portal, lodestone, lightning rod and their block states | world/entity/ai/village/poi/PoiTypes.java register | #162 | todo | | |
-| IA-0339 | POI: tickets (take/release), search by radius, square, chunk, closest, random | world/entity/ai/village/poi/PoiManager.java take/findClosest | #162 | todo | | |
-| IA-0340 | POI: distance in sections to the village (propagation 0-6) defining isVillage/isCloseToVillage | world/entity/ai/village/poi/PoiManager.java sectionsToVillage | #162 | todo | | |
-| IA-0341 | POI: update on block placement/breaking and verification on chunk load | world/entity/ai/village/poi/PoiManager.java checkConsistencyWithBlocks | #162 | todo | | |
+| IA-0339 | POI: tickets (take/release), search by radius, square, chunk, closest, random | world/entity/ai/village/poi/PoiManager.java take/findClosest | #162 | wip | #1148 | `loaded_chunks::poi::tests::claims_are_taken_and_given_back_and_their_chunk_is_to_be_written`, `loaded_chunks::poi::tests::the_order_is_by_chunk_then_height_and_the_closest_comes_first` (missing: random) |
+| IA-0340 | POI: distance in sections to the village (propagation 0-6) defining isVillage/isCloseToVillage | world/entity/ai/village/poi/PoiManager.java sectionsToVillage | #162 | done | #1148 | `loaded_chunks::poi::tests::a_village_is_near_a_claimed_bed_bell_or_job_block` |
+| IA-0341 | POI: update on block placement/breaking and verification on chunk load | world/entity/ai/village/poi/PoiManager.java checkConsistencyWithBlocks | #162 | done | #1131 | `chunks::save::tests::a_point_of_interest_placed_is_saved_and_removed_with_its_block`, `chunks::save::tests::a_section_left_not_valid_is_read_again_and_written` |
 | IA-0342 | POI: saving per section (poi files) with validity and free tickets | world/entity/ai/village/poi/PoiSection.java pack | #162 | todo | | |
 | IA-0343 | Gossips: 5 types with weight, cap, daily decay and loss on transfer | world/entity/ai/gossip/GossipType.java | #160 | todo | | |
 | IA-0344 | Gossips: transfer of 10 entries max drawn by weight, threshold 2, once per 1200 ticks | world/entity/ai/gossip/GossipContainer.java transferFrom | #160 | todo | | |
