@@ -129,7 +129,7 @@
 | BLK-0125 | Block `LayeredCauldronBlock`: water_cauldron, powder_snow_cauldron | world/level/block/LayeredCauldronBlock.java | #60 | wip | #573 | `game::cauldrons::tests::cauldrons_take_and_give_as_vanillas_do` (missing: does not put out a burning creature) |
 | BLK-0126 | Block `LeafLitterBlock`: leaf_litter | world/level/block/LeafLitterBlock.java | #60 | done | #527 | plants_hold_and_break_as_vanilla_says |
 | BLK-0127 | Block `LeavesBlock`: spruce_leaves | world/level/block/LeavesBlock.java | #60 | done | #627 | distances_follow_the_log_as_it_goes_and_comes_back, leaves_too_far_decay_and_drop |
-| BLK-0128 | Block `LecternBlock`: lectern | world/level/block/LecternBlock.java | #60 | todo | | |
+| BLK-0128 | Block `LecternBlock`: lectern | world/level/block/LecternBlock.java | #60 | done | #PRNUM | game::lectern::tests |
 | BLK-0129 | Block `LeverBlock`: lever | world/level/block/LeverBlock.java | #60 | wip | #894 | neighbour_updates_match_vanilla, every_block_item_is_placed_as_vanilla_places_it (missing: a wind charge does not work it) |
 | BLK-0130 | Block `LightBlock`: light | world/level/block/LightBlock.java | #60 | todo | | |
 | BLK-0131 | Block `LightningRodBlock`: waxed_lightning_rod, waxed_exposed_lightning_rod, waxed_weathered_lightning_rod, waxed_oxidized_lightning_rod | world/level/block/LightningRodBlock.java | #60 | todo | | |
@@ -304,7 +304,7 @@
 | BLK-0300 | Block entity `hopper` | reports/registries.json (block_entity_type) | #183 | done | #907 | a_hopper_reads_its_wait_from_its_entry |
 | BLK-0301 | Block entity `jigsaw` | reports/registries.json (block_entity_type) | #183 | todo | | |
 | BLK-0302 | Block entity `jukebox` | reports/registries.json (block_entity_type) | #183 | todo | | |
-| BLK-0303 | Block entity `lectern` | reports/registries.json (block_entity_type) | #183 | todo | | |
+| BLK-0303 | Block entity `lectern` | reports/registries.json (block_entity_type) | #183 | done | #PRNUM | game::lectern::tests::a_book_is_put_down_from_the_hand_and_saved |
 | BLK-0304 | Block entity `mob_spawner` | reports/registries.json (block_entity_type) | #183 | wip | | `its_count_down_is_written_and_a_removed_block_takes_it_away` |
 | BLK-0305 | Block entity `piston` | reports/registries.json (block_entity_type) | #183 | done | #862 | block::redstone::tests::pistons::pistons_as_in_vanilla |
 | BLK-0306 | Block entity `potent_sulfur` | reports/registries.json (block_entity_type) | #183 | todo | | |
@@ -385,7 +385,7 @@
 | BLK-0381 | Bell: alert and highlighting of raiders | world/level/block/entity/BellBlockEntity.java updateEntities | #184 | todo | | |
 | BLK-0382 | Jukebox: playback and signal | world/level/block/entity/JukeboxBlockEntity.java tickWithRecord | #185 | todo | | |
 | BLK-0383 | Jukebox: playlist and looping | world/level/block/entity/JukeboxBlockEntity.java advancePlaylist | #185 | todo | | |
-| BLK-0384 | Lectern: page, pulse and comparator signal | world/level/block/entity/LecternBlockEntity.java setPage | #185 | todo | | |
+| BLK-0384 | Lectern: page, pulse and comparator signal | world/level/block/entity/LecternBlockEntity.java setPage | #185 | done | #PRNUM | game::lectern::tests::the_signal_follows_the_page, a_turned_page_gives_a_pulse |
 | BLK-0385 | Signs: editing, editor lock and filtering | world/level/block/entity/SignBlockEntity.java updateSignText | #185 | wip | #866 | game::signs::tests::what_is_typed_is_kept_and_shown_to_all, an_editor_closes_on_who_goes_and_on_a_block_which_changes (missing: no filtering) |
 | BLK-0386 | Signs: commands on click and wax | world/level/block/entity/SignBlockEntity.java executeClickCommandsIfPresent | #185 | wip | #866 | game::signs::tests::a_click_runs_the_commands_only_of_a_sign_which_may (missing: no dialog or custom click) |
 | BLK-0387 | Command blocks: impulse, chain, repeat, conditional modes | world/level/block/entity/CommandBlockEntity.java scheduleTick | #184 | todo | | |

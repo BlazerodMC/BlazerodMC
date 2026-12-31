@@ -223,6 +223,8 @@ The client predicts what it does; `game::prediction` gives it back the truth at 
 
 **Brushing** (`game/brushing.rs`, `loaded_chunks/brushables.rs`). A brush in use strikes the block looked at every ten ticks; on suspicious sand or gravel a stroke in ten ticks counts, whoever gives it. The first draws the block's loot table into its entry, the tenth throws it out by the face first brushed and leaves sand or gravel. The count of strokes lives with the loaded chunk, as vanilla saves none of it, and fades by a scheduled tick of the block. One difference: `hit_direction`, which vanilla only sends to clients, stays in the saved entry of a block left half brushed, and is written over by the next first stroke.
 
+**Lecterns** (`game/lectern.rs`, `loaded_chunks/lecterns.rs`). The book and its page are in the block entity. The screen is a window with the book as its only slot and no inventory: it takes no click, only its buttons. A turned page powers the block under for two ticks; a comparator reads how far the book is read.
+
 ## Eating and drinking
 
 `game/eating.rs`: `use_item` starts the use, the server's tick alone ends it (`Consumable`, `FoodProperties`); a use of no time is over with its packet. Cooldowns count down after the use, as in `Player.tick`. A remainder copied from the components of the stack weighs against `BUILD_BUDGET` like a crafted result.
