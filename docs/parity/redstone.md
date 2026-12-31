@@ -13,7 +13,7 @@
 | RED-0009 | `fill_bottle` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | done | #908 | game::dispensers::tool_tests::a_full_hive_fills_the_bottle_with_honey |
 | RED-0010 | `fill_bucket` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | done | #908 | game::dispensers::tool_tests::a_bucket_takes_a_source_from_every_side |
 | RED-0011 | `grow_plant` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | wip | #908 | game::dispensers::tool_tests::bone_meal_grows_what_takes_it (missing: no fungi, mushrooms, moss, nylium or flowers on grass) |
-| RED-0012 | `ignite` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | wip | #908 | game::dispensers::tool_tests::flint_and_steel_sets_fire_and_wears |
+| RED-0012 | `ignite` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | done | #1024 | `flint_and_steel_sets_fire_and_wears`, `flint_and_steel_lights_the_tnt_in_front_and_wears` |
 | RED-0013 | `insert_into_container` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | todo | | |
 | RED-0014 | `place_armor_stand` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | todo | | |
 | RED-0015 | `place_block` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | done | | game::dispensers::tool_tests::a_shulker_box_is_placed_with_what_it_holds |
@@ -22,7 +22,7 @@
 | RED-0018 | `shear` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | wip | | game::dispensers::tool_tests::shears_harvest_a_full_hive_and_wear, shears_take_the_wool_of_the_sheep_in_front (missing: leashes, other shearable creatures) |
 | RED-0019 | `shoot_projectile` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | wip | #908 | game::dispensers::tests::what_is_shot_leaves_each_face_as_vanillas_does (missing: no wind charge, fire charge or firework rocket) |
 | RED-0020 | `spawn_golem_from_carved_pumpkin` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | todo | | |
-| RED-0021 | `spawn_mob` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | wip | | `a_dispenser_keeps_an_egg_which_makes_nothing` |
+| RED-0021 | `spawn_mob` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | done | #973 | `a_dispenser_spawns_from_every_face_but_the_powered_one`, `a_dispenser_keeps_an_egg_which_makes_nothing` |
 | RED-0022 | `spawn_tnt` dispenser behavior | reports/registries.json (dispense_behavior_type) | #188 | done | | game::dispensers::tool_tests::tnt_comes_out_lit_in_front_of_every_face, neither_lights_tnt_where_the_rules_forbid_it |
 | RED-0023 | `spawn_wither_from_wither_skeleton_skull` dispenser behavior | reports/registries.json (dispense_behavior_type) | #188 | todo | | |
 | RED-0024 | `transform_block` dispenser behavior | reports/registries.json (dispense_behavior_type) | #188 | todo | | |
@@ -70,7 +70,7 @@
 | RED-0066 | Dispenser: delay, random slot and item behavior | world/level/block/DispenserBlock.java dispenseFrom | #188 | wip | #908 | game::dispensers::tests::a_signal_makes_a_dispenser_act_four_ticks_later (missing: several items have no behaviour yet, see the rows above) |
 | RED-0067 | Dispenser and dropper: quasi-connectivity | world/level/block/DispenserBlock.java neighborChanged | #188 | done | #908 | game::droppers::tests::a_signal_to_the_cell_above_counts_at_the_next_update |
 | RED-0068 | Dropper: transfer to a container or ejection | world/level/block/DropperBlock.java getDispenseMethods | #188 | done | #908 | game::droppers::tests::a_dropper_feeds_on_every_side_without_a_sound |
-| RED-0069 | Crafter: redstone trigger, ejection of the result and remainders | world/level/block/CrafterBlock.java dispenseFrom | #188 | todo | | |
+| RED-0069 | Crafter: redstone trigger, ejection of the result and remainders | world/level/block/CrafterBlock.java dispenseFrom | #188 | done | | game::crafters::tests::a_signal_crafts_four_ticks_later_once_and_shows_it_for_six, what_is_made_comes_out_of_the_front_whichever_way_it_is, what_a_recipe_leaves_behind_comes_out_too |
 | RED-0070 | Crafter: disabled slots and item distribution | world/level/block/entity/CrafterBlockEntity.java setSlotState | #189 | done | | game::window::crafter_tests::a_hopper_fills_the_slots_which_are_on_evenly, a_hopper_evens_out_what_holds_less |
 | RED-0071 | Crafter: comparator signal | world/level/block/entity/CrafterBlockEntity.java getRedstoneSignal | #189 | done | | game::window::crafter_tests::a_comparator_counts_the_slots_taken_and_turned_off |
 | RED-0072 | Redstone-controlled doors, with sounds and game events | world/level/block/DoorBlock.java neighborChanged | #188 | wip | | block::redstone::tests::power_on_either_half_opens_a_door_and_its_loss_closes_it (missing: no game event) |

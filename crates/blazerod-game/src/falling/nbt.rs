@@ -7,6 +7,9 @@ use super::FallingBlock;
 use crate::arrow::nbt::{state_of, state_tag};
 use crate::item_entity::nbt::{FARTHEST, motion, numbers, uuid, words};
 
+/// The most damage, where the entry does not say.
+const MOST: i32 = 40;
+
 impl FallingBlock {
     /// The entry of the entity list of its chunk.
     pub(crate) fn save(&self) -> Compound {
@@ -26,6 +29,12 @@ impl FallingBlock {
         put("BlockState", state_tag(self.state));
         put("Time", Tag::Int(self.time));
         put("DropItem", Tag::Byte(self.drop_item.into()));
+        put("fall_distance", Tag::Double(self.fall_distance));
+        put("HurtEntities", Tag::Byte(self.hurts.is_some().into()));
+        let (each, most) = self.hurts.unwrap_or((0.0, MOST));
+        put("FallHurtAmount", Tag::Float(each));
+        put("FallHurtMax", Tag::Int(most));
+        put("CancelDrop", Tag::Byte(self.cancel_drop.into()));
         data
     }
 
@@ -49,6 +58,19 @@ impl FallingBlock {
         block.velocity = motion(data.get("Motion"));
         block.time = data.get("Time").and_then(Tag::as_int).unwrap_or(0);
         block.drop_item = data.get("DropItem").and_then(Tag::as_int) != Some(0);
+        if let Some(Tag::Double(fallen)) = data.get("fall_distance")
+            && fallen.is_finite()
+        {
+            block.fall_distance = *fallen;
+        }
+        // An anvil hurts unless its entry says otherwise.
+        let hurts = data.get("HurtEntities").and_then(Tag::as_int);
+        if hurts.map_or(state.block().class() == "AnvilBlock", |v| v != 0) {
+            let each = data.get("FallHurtAmount").and_then(Tag::as_float);
+            let most = data.get("FallHurtMax").and_then(Tag::as_int);
+            block.hurts = Some((each.unwrap_or(0.0), most.unwrap_or(MOST)));
+        }
+        block.cancel_drop = data.get("CancelDrop").and_then(Tag::as_int).unwrap_or(0) != 0;
         // Vanilla does not save where it fell from.
         block.start = [0; 3];
         block.saved = Some(Box::new(data.clone()));

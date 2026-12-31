@@ -61,7 +61,7 @@ fn start(name: &str, settings: &str, mut command: Command) -> Server {
 impl Server {
     /// Waits for the exit and returns the status and the rest of the output.
     fn finish(mut self) -> (Option<i32>, String) {
-        let deadline = Instant::now() + Duration::from_secs(10);
+        let deadline = Instant::now() + common::STOP_PATIENCE;
         let status = loop {
             if let Some(status) = self.child.try_wait().unwrap() {
                 break status;

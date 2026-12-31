@@ -31,8 +31,8 @@ static MONSTER: Species = Species {
         Voice {
             hurt: SoundEvent::ENTITY_ZOMBIE_HURT,
             death: SoundEvent::ENTITY_ZOMBIE_DEATH,
-            ambient: SoundEvent::ENTITY_ZOMBIE_AMBIENT,
-            step: SoundEvent::ENTITY_ZOMBIE_STEP,
+            ambient: Some(SoundEvent::ENTITY_ZOMBIE_AMBIENT),
+            step: Some(SoundEvent::ENTITY_ZOMBIE_STEP),
             eat: None,
         },
     )],

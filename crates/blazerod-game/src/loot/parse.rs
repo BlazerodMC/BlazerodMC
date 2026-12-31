@@ -413,6 +413,7 @@ impl Reader<'_> {
             "minecraft:alternatives" => (composite, Some(EntryKind::Alternatives)),
             "minecraft:group" => (composite, Some(EntryKind::Group)),
             "minecraft:sequence" => (composite, Some(EntryKind::Sequence)),
+            "minecraft:tag" => return self.tag_entry(json),
             _ => return Err(format!("unsupported entry `{kind}`")),
         };
         let object = Object::new(json, keys)?;
@@ -454,6 +455,35 @@ impl Reader<'_> {
                 false => no_draws(functions)?,
             },
             kind,
+        })
+    }
+
+    /// A `tag` entry with `expand`: an entry for each of its items, each with the weight and
+    /// the quality said, which is a group of them.
+    fn tag_entry(&self, json: &Json) -> Result<Entry> {
+        let keys = ["type", "condition", "weight", "quality", "items", "expand"];
+        let object = Object::new(json, &keys)?;
+        if !matches!(object.get("expand"), Some(Json::Bool(true))) {
+            return Err("unsupported entry `minecraft:tag`".to_owned());
+        }
+        let items = object.need("items")?;
+        let by_name = |name: &str| Item::from_name(name);
+        let items = set(items, "minecraft:item", by_name, Item::from_id)?;
+        let weight = object.get("weight").map(int).transpose()?.unwrap_or(1);
+        let quality = object.get("quality").map(int).transpose()?.unwrap_or(0);
+        let one = |item| Entry {
+            condition: None,
+            functions: Vec::new(),
+            kind: EntryKind::Single {
+                item: Some(item),
+                weight,
+                quality,
+            },
+        };
+        Ok(Entry {
+            condition: self.optional_condition(object.get("condition"))?,
+            functions: Vec::new(),
+            kind: EntryKind::Group(items.into_iter().map(one).collect()),
         })
     }
 
@@ -723,6 +753,13 @@ fn entity_predicate(entity: &str, predicate: &Json) -> Result<Condition> {
         return match (flags.get("is_on_fire"), flags.get("is_baby")) {
             (Some(Json::Bool(true)), None) => Ok(Condition::OnFire),
             (None, Some(Json::Bool(true))) => Ok(Condition::Baby),
+            _ => Err(unsupported()),
+        };
+    }
+    if entity == "attacker" {
+        let known = Object::new(predicate, &["minecraft:entity_type"])?;
+        return match known.need("minecraft:entity_type")? {
+            Json::String(tag) if tag == "#minecraft:skeletons" => Ok(Condition::BySkeleton),
             _ => Err(unsupported()),
         };
     }

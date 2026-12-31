@@ -128,7 +128,7 @@ fn a_new_creature_is_heard_with_the_others_at_the_end_of_the_tick() {
         };
         // The creature's own two draws, higher for a young one.
         let base = if mob.baby() { 1.5 } else { 1.0 };
-        let voice = mob.voice().expect("voice").ambient;
+        let voice = mob.voice().and_then(|voice| voice.ambient).expect("voice");
         assert_eq!((said.sound, said.at), (voice, mob.position), "{kind}");
         assert_eq!(said.volume, mob.species.volume, "{kind}");
         assert!((said.pitch - base).abs() < 0.2, "{kind}: {}", said.pitch);
