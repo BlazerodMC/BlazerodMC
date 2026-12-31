@@ -5,6 +5,7 @@ use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::clientbound::{ResetScore, SetScore};
 use blazerod_protocol::{McString, VarInt};
 
+use super::{Score, Scoreboard};
 use crate::game::{Game, Out, encoded};
 use blazerod_world::save::hyphenated;
 
@@ -29,15 +30,42 @@ fn reset_packet(holder: &str, objective: Option<&str>) -> Option<Out> {
     .ok()
 }
 
+impl Scoreboard {
+    /// The score of `holder`, made locked at 0 if absent, and whether it was.
+    fn entry(&mut self, holder: &str, objective: &str) -> (&mut Score, bool) {
+        let scores = self.scores.entry(holder.to_owned()).or_default();
+        let new = !scores.contains_key(objective);
+        let score = scores.entry(objective.to_owned()).or_insert(Score {
+            value: 0,
+            locked: true,
+        });
+        (score, new)
+    }
+}
+
 impl Game {
     /// `ScoreAccess.set`: viewers hear of a new score and of a changed one.
     pub(in crate::game) fn set_score(&mut self, holder: &str, objective: &str, value: i32) {
-        let scores = self.scoreboard.scores.entry(holder.to_owned()).or_default();
-        let old = scores.insert(objective.to_owned(), value);
-        if old != Some(value) && self.scoreboard.is_shown(objective) {
+        let (score, new) = self.scoreboard.entry(holder, objective);
+        let changed = new || score.value != value;
+        score.value = value;
+        if changed && self.scoreboard.is_shown(objective) {
             let packet = score_packet(holder, objective, value);
             self.broadcast_scoreboard(packet.as_slice());
         }
+    }
+
+    /// `players enable` for one holder: whether the score was locked. A score which did not
+    /// exist is told as 0.
+    pub(in crate::game) fn enable_score(&mut self, holder: &str, objective: &str) -> bool {
+        let (score, new) = self.scoreboard.entry(holder, objective);
+        let value = score.value;
+        let was_locked = std::mem::replace(&mut score.locked, false);
+        if new && self.scoreboard.is_shown(objective) {
+            let packet = score_packet(holder, objective, value);
+            self.broadcast_scoreboard(packet.as_slice());
+        }
+        was_locked
     }
 
     /// `resetAllPlayerScores`: told as long as something is shown.

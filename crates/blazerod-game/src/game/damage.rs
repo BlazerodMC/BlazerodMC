@@ -322,6 +322,8 @@ pub(super) struct Placed {
     pub(super) creature: bool,
     /// The direct entity is no projectile, for what its loot asks.
     pub(super) no_projectile: bool,
+    /// What it came through is not its cause too, as a primed TNT which nobody lit.
+    pub(super) uncaused: bool,
 }
 
 /// What a hit came through, as an arrow: the direct entity of the damage source.
@@ -520,7 +522,7 @@ impl Game {
             let mut source = cause.map_or(0, |cause| cause + 1);
             // A projectile whose shooter is gone is its own cause.
             let struck = direct.as_ref().map_or(source, |through| through.id + 1);
-            if source == 0 {
+            if source == 0 && !placed.uncaused {
                 source = struck;
             }
             // The sound of the block stands for the damage event.
