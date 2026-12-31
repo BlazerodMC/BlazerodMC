@@ -46,7 +46,7 @@
 | CFG-0042 | `server.properties`: `network-compression-threshold` | server/dedicated/DedicatedServerProperties.java | #8 | done | #312 | `login::offline_login_and_compression` |
 | CFG-0043 | `server.properties`: `broadcast-rcon-to-ops` | server/dedicated/DedicatedServerProperties.java | #282 | done | #441 | `operators_do_not_hear_of_rcon_when_it_is_not_broadcast` |
 | CFG-0044 | `server.properties`: `broadcast-console-to-ops` | server/dedicated/DedicatedServerProperties.java | #282 | done | #472 | `admin::a_console_command_reaches_the_operators_unless_they_are_not_to_be_told` |
-| CFG-0045 | `server.properties`: `max-world-size` | server/dedicated/DedicatedServerProperties.java | #37 | wip |  | `game::tests::the_border_announces_max_world_size` (lacks: players cross the border unharmed) |
+| CFG-0045 | `server.properties`: `max-world-size` | server/dedicated/DedicatedServerProperties.java | #37 | done | | `game::tests::the_border_announces_max_world_size`, `game::breathing::tests::past_the_safe_zone_of_the_border_the_damage_grows` |
 | CFG-0046 | `server.properties`: `sync-chunk-writes` | server/dedicated/DedicatedServerProperties.java | #282 | done | #512 | `players::tests::chunk_writes_wait_for_the_disk_unless_the_setting_says_otherwise`, `region::storage::tests::only_a_synced_storage_waits_for_the_disk_after_its_writes` |
 | CFG-0047 | `server.properties`: `region-file-compression` | server/dedicated/DedicatedServerProperties.java | #282 | done | #472 | `players::tests::changed_chunks_are_written_when_unloaded_and_at_the_stop` |
 | CFG-0048 | `server.properties`: `enable-jmx-monitoring` | server/dedicated/DedicatedServerProperties.java | #530 | todo | | |
