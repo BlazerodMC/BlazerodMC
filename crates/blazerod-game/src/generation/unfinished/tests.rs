@@ -1,8 +1,9 @@
 use std::sync::Arc;
 
 use crate::chunk_packet::{block_entities, encode_level_chunk};
+use crate::{block_entity, container};
 use blazerod_data::synced::WORLDGEN_BIOME;
-use blazerod_data::{Block, BlockState, ChunkStatus, Fluid};
+use blazerod_data::{Block, BlockEntityType, BlockState, ChunkStatus, Fluid};
 use blazerod_nbt::{Compound, Tag, read_named};
 use blazerod_protocol::play::Clientbound;
 use blazerod_world::ChunkPos;
@@ -140,12 +141,12 @@ fn what_a_decoration_leaves_is_read_back_from_the_file() {
 }
 
 #[test]
-fn a_block_entity_still_to_make_is_vanillas_dummy() {
+fn a_block_entity_of_a_chunk_still_to_decorate_is_vanillas_dummy() {
     let mut saved = region();
     let mut chunks = saved.each_ref().map(proto);
     decorate(&mut chunks);
     let [.., chunk, _, _, _, _] = chunks;
-    keep(&mut saved[4], chunk, true);
+    keep(&mut saved[4], chunk, false);
     let root = saved[4].write(&DIMENSION);
     let mut entity = Compound::new();
     for (key, value) in [("x", -1), ("y", 40), ("z", 15)] {
@@ -302,13 +303,21 @@ fn a_block_entity_covered_leaves_the_others_alone() {
 #[test]
 fn a_block_entity_written_again_is_made_anew() {
     let spawner = entity(SPAWNER, "minecraft:mob_spawner");
-    let expected = Tag::List(vec![spawner, entity(CHEST, "DUMMY")]);
-    for writes in [
-        &[Block::SPAWNER][..],
-        &[Block::CHEST],
-        &[Block::AIR, Block::CHEST],
+    let new = |id: &str| {
+        let kind = BlockEntityType::from_name(id).unwrap();
+        let made = match id {
+            "minecraft:chest" => container::entity(kind, CHEST),
+            _ => block_entity::entity(kind, CHEST),
+        };
+        Tag::List(vec![spawner.clone(), Tag::Compound(made)])
+    };
+    // What the block which is there at the end makes, not what the file had.
+    for (writes, id) in [
+        (&[Block::SPAWNER][..], "minecraft:mob_spawner"),
+        (&[Block::CHEST], "minecraft:chest"),
+        (&[Block::AIR, Block::CHEST], "minecraft:chest"),
     ] {
-        assert_eq!(after(writes), expected, "{writes:?}");
+        assert_eq!(after(writes), new(id), "{writes:?}");
     }
 }
 
@@ -717,4 +726,53 @@ fn a_spawner_listed_many_times_is_copied_once() {
         Tag::Compound(Compound::new())
     });
     assert_eq!((sent.len(), copies), (1, 1));
+}
+
+/// The kinds of the file, by block: each what a new block of it has.
+#[test]
+fn a_decorated_chunk_holds_the_block_entities_of_its_blocks() {
+    let blocks = [
+        (Block::BARREL, "minecraft:barrel", true),
+        (Block::BELL, "minecraft:bell", false),
+        (Block::CAMPFIRE, "minecraft:campfire", true),
+        (Block::LECTERN, "minecraft:lectern", false),
+        (Block::SCULK_SENSOR, "minecraft:sculk_sensor", false),
+        (Block::POTENT_SULFUR, "minecraft:potent_sulfur", false),
+        (Block::OAK_SIGN, "minecraft:sign", false),
+    ];
+    let at = |i: usize| [-16 + i as i32, 40, 3];
+    let mut saved = region();
+    let mut chunks = saved.each_ref().map(proto);
+    let mut region = Region::new(&mut chunks);
+    for (i, (block, ..)) in blocks.into_iter().enumerate() {
+        assert!(region.set_block(at(i), state(block), 3));
+    }
+    let [.., chunk, _, _, _, _] = chunks;
+    keep(&mut saved[4], chunk, true);
+    for (i, (_, id, items)) in blocks.into_iter().enumerate() {
+        let [x, y, z] = at(i);
+        let entity = saved[4].block_entity(x, y, z).unwrap();
+        assert_eq!(entity.get("id"), Some(&Tag::String(id.into())));
+        assert_eq!(entity.get("Items").is_some(), items, "{id}");
+    }
+}
+
+/// A decoration writes into its neighbours too, and theirs may have run already.
+#[test]
+fn a_neighbour_decorated_before_takes_the_block_entity_of_what_is_written_into_it() {
+    let mut saved = region();
+    let mut chunks = saved.each_ref().map(proto);
+    let [.., chunk, _, _, _, _] = chunks;
+    keep(&mut saved[4], chunk, true);
+    chunks = saved.each_ref().map(proto);
+    let at = [-10, 40, 3];
+    let mut region = Region::new(&mut chunks);
+    assert!(region.set_block(at, state(Block::BELL), 3));
+    let [.., chunk, _, _, _, _] = chunks;
+    keep(&mut saved[4], chunk, false);
+    let entity = saved[4].block_entity(at[0], at[1], at[2]).unwrap();
+    assert_eq!(
+        entity.get("id"),
+        Some(&Tag::String("minecraft:bell".into()))
+    );
 }

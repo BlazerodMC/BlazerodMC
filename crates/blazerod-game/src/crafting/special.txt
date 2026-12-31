@@ -303,6 +303,75 @@ s {components:{"minecraft:dyed_color":16704893},count:1,id:"minecraft:leather_ho
 s {components:{"minecraft:map_id":1},count:4,id:"minecraft:filled_map"}
 s {components:{"minecraft:map_id":2},count:3,id:"minecraft:filled_map"}
 s {count:4,id:"minecraft:magenta_dye"}
+s {count:1,id:"minecraft:gunpowder"}
+s {components:{"minecraft:firework_explosion":{shape:"creeper"}},count:1,id:"minecraft:firework_star"}
+s {count:3,id:"minecraft:firework_rocket"}
+s {count:1,id:"minecraft:creeper_head"}
+s {count:1,id:"minecraft:skeleton_skull"}
+s {count:1,id:"minecraft:gold_nugget"}
+s {count:1,id:"minecraft:glowstone_dust"}
+s {components:{"minecraft:custom_name":"s","minecraft:firework_explosion":{colors:[1,2],fade_colors:[3],has_trail:1b,shape:"star"}},count:1,id:"minecraft:firework_star"}
+s {count:1,id:"minecraft:firework_rocket"}
+s {components:{"minecraft:dye":"lime"},count:1,id:"minecraft:white_dye"}
+s {count:1,id:"minecraft:feather"}
+s {count:1,id:"minecraft:fire_charge"}
+s {count:1,id:"minecraft:firework_star"}
+s {components:{"minecraft:fireworks":{flight_duration:2b}},count:3,id:"minecraft:firework_rocket"}
+s {components:{"minecraft:firework_explosion":{colors:[11743532],shape:"small_ball"}},count:1,id:"minecraft:firework_star"}
+s {count:1,id:"minecraft:diamond"}
+s {components:{"minecraft:firework_explosion":{colors:[11743532],has_trail:1b,has_twinkle:1b,shape:"small_ball"}},count:1,id:"minecraft:firework_star"}
+s {components:{"minecraft:firework_explosion":{fade_colors:[2437522],shape:"creeper"}},count:1,id:"minecraft:firework_star"}
+s {components:{"minecraft:fireworks":{explosions:[{shape:"creeper"}],flight_duration:1b}},count:3,id:"minecraft:firework_rocket"}
+s {components:{"minecraft:firework_explosion":{colors:[11743532],has_trail:1b,shape:"creeper"}},count:1,id:"minecraft:firework_star"}
+s {components:{"minecraft:firework_explosion":{colors:[11743532],shape:"star"}},count:1,id:"minecraft:firework_star"}
+s {components:{"minecraft:firework_explosion":{colors:[11743532,11743532],has_trail:1b,shape:"small_ball"}},count:1,id:"minecraft:firework_star"}
+s {components:{"minecraft:firework_explosion":{colors:[11743532],shape:"large_ball"}},count:1,id:"minecraft:firework_star"}
+s {components:{"minecraft:custom_name":"s","minecraft:firework_explosion":{colors:[1,2],fade_colors:[11743532],has_trail:1b,shape:"star"}},count:1,id:"minecraft:firework_star"}
+s {components:{"minecraft:firework_explosion":{fade_colors:[11743532,2437522],shape:"creeper"}},count:1,id:"minecraft:firework_star"}
+s {components:{"minecraft:firework_explosion":{colors:[11743532],shape:"creeper"}},count:1,id:"minecraft:firework_star"}
+s {components:{"minecraft:fireworks":{explosions:[{shape:"creeper"}],flight_duration:2b}},count:3,id:"minecraft:firework_rocket"}
+s {components:{"minecraft:fireworks":{explosions:[{colors:[1,2],fade_colors:[3],has_trail:1b,shape:"star"},{shape:"creeper"}],flight_duration:1b}},count:3,id:"minecraft:firework_rocket"}
+s {components:{"minecraft:firework_explosion":{colors:[11743532],shape:"burst"}},count:1,id:"minecraft:firework_star"}
+s {components:{"minecraft:firework_explosion":{colors:[11743532,4312372],shape:"creeper"}},count:1,id:"minecraft:firework_star"}
+s {components:{"minecraft:firework_explosion":{fade_colors:[2437522,11743532],shape:"creeper"}},count:1,id:"minecraft:firework_star"}
+s {components:{"minecraft:firework_explosion":{colors:[2437522],has_twinkle:1b,shape:"small_ball"}},count:1,id:"minecraft:firework_star"}
+s {components:{"minecraft:firework_explosion":{colors:[11743532],has_twinkle:1b,shape:"small_ball"}},count:1,id:"minecraft:firework_star"}
+s {components:{"minecraft:firework_explosion":{colors:[11743532,11743532],shape:"creeper"}},count:1,id:"minecraft:firework_star"}
+s {components:{"minecraft:firework_explosion":{colors:[2437522],shape:"small_ball"}},count:1,id:"minecraft:firework_star"}
+s {components:{"minecraft:firework_explosion":{colors:[2437522,11743532],shape:"large_ball"}},count:1,id:"minecraft:firework_star"}
+s {components:{"minecraft:firework_explosion":{fade_colors:[2437522,4312372],shape:"creeper"}},count:1,id:"minecraft:firework_star"}
+s {components:{"minecraft:custom_name":"s","minecraft:firework_explosion":{colors:[1,2],fade_colors:[2437522,11743532,2437522],has_trail:1b,shape:"star"}},count:1,id:"minecraft:firework_star"}
+s {components:{"minecraft:firework_explosion":{colors:[11743532,11743532],shape:"burst"}},count:1,id:"minecraft:firework_star"}
+s {components:{"minecraft:firework_explosion":{colors:[11743532,11743532,11743532],shape:"small_ball"}},count:1,id:"minecraft:firework_star"}
+s {components:{"minecraft:firework_explosion":{colors:[11743532],has_twinkle:1b,shape:"large_ball"}},count:1,id:"minecraft:firework_star"}
+s {components:{"minecraft:firework_explosion":{colors:[2437522],shape:"burst"}},count:1,id:"minecraft:firework_star"}
+s {components:{"minecraft:firework_explosion":{colors:[2437522,11743532],shape:"small_ball"}},count:1,id:"minecraft:firework_star"}
+s {components:{"minecraft:firework_explosion":{colors:[11743532],has_trail:1b,shape:"small_ball"}},count:1,id:"minecraft:firework_star"}
+s {components:{"minecraft:fireworks":{explosions:[{colors:[1,2],fade_colors:[3],has_trail:1b,shape:"star"}],flight_duration:1b}},count:3,id:"minecraft:firework_rocket"}
+s {components:{"minecraft:firework_explosion":{fade_colors:[2437522,2437522],shape:"creeper"}},count:1,id:"minecraft:firework_star"}
+s {components:{"minecraft:firework_explosion":{fade_colors:[4312372,2437522,2437522],shape:"creeper"}},count:1,id:"minecraft:firework_star"}
+s {components:{"minecraft:firework_explosion":{colors:[4312372,2437522,11743532],shape:"small_ball"}},count:1,id:"minecraft:firework_star"}
+s {components:{"minecraft:firework_explosion":{colors:[11743532,11743532],shape:"small_ball"}},count:1,id:"minecraft:firework_star"}
+s {components:{"minecraft:firework_explosion":{fade_colors:[11743532,2437522],shape:"small_ball"}},count:1,id:"minecraft:firework_star"}
+s {components:{"minecraft:firework_explosion":{fade_colors:[2437522,4312372,2437522],shape:"creeper"}},count:1,id:"minecraft:firework_star"}
+s {components:{"minecraft:firework_explosion":{colors:[11743532,4312372],has_twinkle:1b,shape:"small_ball"}},count:1,id:"minecraft:firework_star"}
+s {components:{"minecraft:firework_explosion":{colors:[4312372],shape:"burst"}},count:1,id:"minecraft:firework_star"}
+s {components:{"minecraft:firework_explosion":{fade_colors:[4312372,2437522],shape:"creeper"}},count:1,id:"minecraft:firework_star"}
+s {components:{"minecraft:firework_explosion":{colors:[11743532],has_trail:1b,shape:"burst"}},count:1,id:"minecraft:firework_star"}
+s {components:{"minecraft:firework_explosion":{colors:[2437522],shape:"star"}},count:1,id:"minecraft:firework_star"}
+s {components:{"minecraft:firework_explosion":{colors:[11743532,4312372],shape:"burst"}},count:1,id:"minecraft:firework_star"}
+s {components:{"minecraft:firework_explosion":{colors:[11743532,2437522],shape:"small_ball"}},count:1,id:"minecraft:firework_star"}
+s {components:{"minecraft:firework_explosion":{colors:[4312372,2437522],shape:"small_ball"}},count:1,id:"minecraft:firework_star"}
+s {components:{"minecraft:firework_explosion":{colors:[11743532],has_trail:1b,shape:"large_ball"}},count:1,id:"minecraft:firework_star"}
+s {components:{"minecraft:firework_explosion":{colors:[4312372],shape:"small_ball"}},count:1,id:"minecraft:firework_star"}
+s {components:{"minecraft:firework_explosion":{fade_colors:[2437522,11743532,2437522],shape:"creeper"}},count:1,id:"minecraft:firework_star"}
+s {components:{"minecraft:fireworks":{explosions:[{colors:[1,2],fade_colors:[3],has_trail:1b,shape:"star"},{colors:[1,2],fade_colors:[3],has_trail:1b,shape:"star"}],flight_duration:1b}},count:3,id:"minecraft:firework_rocket"}
+s {components:{"minecraft:firework_explosion":{fade_colors:[11743532,2437522,2437522],shape:"creeper"}},count:1,id:"minecraft:firework_star"}
+s {components:{"minecraft:fireworks":{explosions:[{colors:[1,2],fade_colors:[3],has_trail:1b,shape:"star"}],flight_duration:2b}},count:3,id:"minecraft:firework_rocket"}
+s {components:{"minecraft:firework_explosion":{fade_colors:[2437522],shape:"small_ball"}},count:1,id:"minecraft:firework_star"}
+s {count:1,id:"minecraft:creeper_banner_pattern"}
+s {components:{"minecraft:firework_explosion":{fade_colors:[11743532,11743532,2437522],shape:"creeper"}},count:1,id:"minecraft:firework_star"}
+s {count:1,id:"minecraft:name_tag"}
 g 2 0,-,-,1 - - -,-,-,-
 g 2 -,-,2,- - - -,-,-,-
 g 3 -,-,-,3,-,-,3,-,- - - -,-,-,-,-,-,-,-,-
@@ -2521,3 +2590,539 @@ g 3 -,-,-,-,28,-,34,-,- lime_dye 84 -,-,-,-,-,-,-,-,-
 g 3 28,-,-,-,-,-,-,91,- gray_dye 217 -,-,-,-,-,-,-,-,-
 g 3 -,-,-,67,-,-,-,-,28 light_blue_dye_from_blue_white_dye 211 -,-,-,-,-,-,-,-,-
 g 3 -,91,-,-,-,28,-,-,- gray_dye 217 -,-,-,-,-,-,-,-,-
+g 3 67,-,-,304,-,-,-,305,- - - -,-,-,-,-,-,-,-,-
+g 2 -,305,67,304 - - -,-,-,-
+g 3 -,-,304,-,-,-,-,17,- firework_rocket 306 -,-,-,-,-,-,-,-,-
+g 2 17,307,308,304 - - -,-,-,-
+g 2 309,17,-,310 - - -,-,-,-
+g 2 -,309,17,304 - - -,-,-,-
+g 2 304,67,17,- - - -,-,-,-
+g 2 304,304,99,99 - - -,-,-,-
+g 3 304,-,99,34,304,311,67,312,305 - - -,-,-,-,-,-,-,-,-
+g 3 67,313,304,313,305,99,304,314,311 - - -,-,-,-,-,-,-,-,-
+g 3 -,-,304,-,-,-,315,-,309 - - -,-,-,-,-,-,-,-,-
+g 2 308,304,17,- - - -,-,-,-
+g 3 17,-,316,-,-,304,-,304,- firework_rocket 317 -,-,-,-,-,-,-,-,-
+g 3 -,17,-,-,-,304,-,-,- firework_rocket 306 -,-,-,-,-,-,-,-,-
+g 2 17,-,99,304 - - -,-,-,-
+g 2 67,-,305,307 - - -,-,-,-
+g 3 309,304,-,-,304,304,-,305,- - - -,-,-,-,-,-,-,-,-
+g 2 99,304,-,- firework_star 318 -,-,-,-
+g 2 304,310,99,319 firework_star 320 -,-,-,-
+g 3 17,304,313,-,-,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,17,-,-,304,-,-,-,- firework_rocket 306 -,-,-,-,-,-,-,-,-
+g 3 34,-,-,-,-,-,-,99,- - - -,-,-,-,-,-,-,-,-
+g 2 17,304,-,- firework_rocket 306 -,-,-,-
+g 3 -,-,99,-,316,-,304,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,304,-,-,-,99 firework_star 318 -,-,-,-,-,-,-,-,-
+g 2 -,-,17,304 firework_rocket 306 -,-,-,-
+g 2 17,-,304,- firework_rocket 306 -,-,-,-
+g 2 310,17,99,- - - -,-,-,-
+g 2 99,310,304,304 - - -,-,-,-
+g 3 -,-,-,-,14,-,-,-,99 - - -,-,-,-,-,-,-,-,-
+g 2 304,17,67,315 - - -,-,-,-
+g 2 -,304,-,99 firework_star 318 -,-,-,-
+g 3 -,14,99,-,17,-,-,304,- - - -,-,-,-,-,-,-,-,-
+g 3 305,-,-,-,-,-,-,67,- firework_star_fade 321 -,-,-,-,-,-,-,-,-
+g 2 17,17,304,- - - -,-,-,-
+g 2 -,17,304,304 firework_rocket 317 -,-,-,-
+g 3 67,-,-,-,-,308,-,305,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,304,-,-,67,308,-,304 - - -,-,-,-,-,-,-,-,-
+g 2 -,17,307,304 - - -,-,-,-
+g 2 305,-,67,312 - - -,-,-,-
+g 2 305,17,304,- firework_rocket 322 -,-,-,-
+g 3 -,305,-,-,-,-,-,-,67 firework_star_fade 321 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,17,-,304,-,304,- firework_rocket 317 -,-,-,-,-,-,-,-,-
+g 3 304,-,17,-,-,316,-,-,- firework_rocket 306 -,-,-,-,-,-,-,-,-
+g 3 -,309,-,-,316,-,99,17,305 - - -,-,-,-,-,-,-,-,-
+g 3 67,67,307,311,315,67,305,310,309 - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,304,311,-,99,67,314 - - -,-,-,-,-,-,-,-,-
+g 2 310,67,305,- - - -,-,-,-
+g 3 -,-,-,-,304,313,17,304,- - - -,-,-,-,-,-,-,-,-
+g 2 305,67,-,- firework_star_fade 321 -,-,-,-
+g 3 -,99,-,-,304,-,319,308,- firework_star 323 -,-,-,-,-,-,-,-,-
+g 2 305,305,17,99 - - -,-,-,-
+g 3 -,-,-,17,-,-,-,304,- firework_rocket 306 -,-,-,-,-,-,-,-,-
+g 2 305,99,17,304 - - -,-,-,-
+g 2 309,99,-,304 firework_star 324 -,-,-,-
+g 2 304,16,99,17 - - -,-,-,-
+g 3 -,-,-,305,67,-,313,311,- - - -,-,-,-,-,-,-,-,-
+g 2 -,17,304,- firework_rocket 306 -,-,-,-
+g 2 17,312,304,- - - -,-,-,-
+g 2 99,304,-,14 - - -,-,-,-
+g 3 16,-,17,-,308,-,-,-,311 - - -,-,-,-,-,-,-,-,-
+g 3 17,-,-,-,-,-,304,-,- firework_rocket 306 -,-,-,-,-,-,-,-,-
+g 3 -,304,34,315,310,304,312,-,99 - - -,-,-,-,-,-,-,-,-
+g 2 307,17,34,304 - - -,-,-,-
+g 3 304,-,-,-,-,-,304,-,99 - - -,-,-,-,-,-,-,-,-
+g 2 17,99,304,304 - - -,-,-,-
+g 3 313,-,-,-,-,-,-,17,304 - - -,-,-,-,-,-,-,-,-
+g 3 -,304,-,-,319,304,307,-,- - - -,-,-,-,-,-,-,-,-
+g 2 319,304,99,99 firework_star 325 -,-,-,-
+g 2 67,305,17,309 - - -,-,-,-
+g 3 305,-,-,-,-,67,-,312,304 - - -,-,-,-,-,-,-,-,-
+g 2 99,-,304,- firework_star 318 -,-,-,-
+g 2 -,305,67,305 - - -,-,-,-
+g 2 -,-,304,99 firework_star 318 -,-,-,-
+g 3 304,-,-,-,-,17,-,-,- firework_rocket 306 -,-,-,-,-,-,-,-,-
+g 2 311,-,308,17 - - -,-,-,-
+g 2 319,17,305,305 - - -,-,-,-
+g 2 315,34,99,304 - - -,-,-,-
+g 3 304,-,-,-,17,-,-,-,- firework_rocket 306 -,-,-,-,-,-,-,-,-
+g 2 308,99,304,17 - - -,-,-,-
+g 2 307,-,67,305 - - -,-,-,-
+g 2 99,14,-,304 - - -,-,-,-
+g 3 -,-,-,304,-,-,-,-,99 firework_star 318 -,-,-,-,-,-,-,-,-
+g 2 304,-,99,315 firework_star 326 -,-,-,-
+g 3 -,-,17,-,-,304,-,17,- - - -,-,-,-,-,-,-,-,-
+g 2 67,-,-,17 - - -,-,-,-
+g 2 14,304,14,99 - - -,-,-,-
+g 2 67,305,17,313 - - -,-,-,-
+g 3 -,304,17,-,-,-,-,-,99 - - -,-,-,-,-,-,-,-,-
+g 2 311,99,-,- firework_star_fade 327 -,-,-,-
+g 2 -,99,67,305 firework_star_fade 328 -,-,-,-
+g 2 67,-,305,- firework_star_fade 321 -,-,-,-
+g 3 -,99,-,-,-,-,-,-,304 firework_star 318 -,-,-,-,-,-,-,-,-
+g 2 -,-,67,305 firework_star_fade 321 -,-,-,-
+g 2 -,-,99,304 firework_star 318 -,-,-,-
+g 2 67,99,319,305 - - -,-,-,-
+g 2 34,17,307,14 - - -,-,-,-
+g 3 -,-,304,-,67,305,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,304,304,99,- - - -,-,-,-,-,-,-,-,-
+g 2 304,99,-,14 - - -,-,-,-
+g 2 304,310,99,304 - - -,-,-,-
+g 3 308,17,315,99,308,34,319,314,34 - - -,-,-,-,-,-,-,-,-
+g 3 310,-,67,-,-,305,-,-,305 - - -,-,-,-,-,-,-,-,-
+g 2 304,316,315,304 - - -,-,-,-
+g 3 99,-,-,305,307,-,-,67,- - - -,-,-,-,-,-,-,-,-
+g 2 34,319,17,304 - - -,-,-,-
+g 3 304,-,319,17,319,304,67,305,67 - - -,-,-,-,-,-,-,-,-
+g 3 -,-,14,-,-,-,-,-,305 - - -,-,-,-,-,-,-,-,-
+g 3 -,99,-,-,-,-,-,304,307 firework_star 329 -,-,-,-,-,-,-,-,-
+g 2 311,304,99,313 - - -,-,-,-
+g 3 17,307,-,314,-,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 2 307,67,67,314 - - -,-,-,-
+g 2 16,304,99,- - - -,-,-,-
+g 3 -,-,-,-,-,304,-,-,99 firework_star 318 -,-,-,-,-,-,-,-,-
+g 2 304,304,308,305 - - -,-,-,-
+g 2 17,304,17,67 - - -,-,-,-
+g 2 305,316,14,67 - - -,-,-,-
+g 3 -,304,-,-,-,304,17,-,- firework_rocket 317 -,-,-,-,-,-,-,-,-
+g 2 67,-,-,305 firework_star_fade 321 -,-,-,-
+g 2 67,304,99,17 - - -,-,-,-
+g 3 67,319,-,310,-,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 304,-,-,-,-,-,-,99,304 - - -,-,-,-,-,-,-,-,-
+g 3 -,-,99,-,-,-,-,304,- firework_star 318 -,-,-,-,-,-,-,-,-
+g 2 67,310,310,313 - - -,-,-,-
+g 3 -,-,67,-,-,-,305,34,- - - -,-,-,-,-,-,-,-,-
+g 2 319,-,311,304 - - -,-,-,-
+g 3 -,67,-,-,-,-,-,305,316 - - -,-,-,-,-,-,-,-,-
+g 2 304,305,304,17 firework_rocket 330 -,-,-,-
+g 2 304,312,305,99 - - -,-,-,-
+g 2 311,-,99,- firework_star_fade 327 -,-,-,-
+g 3 311,305,304,17,-,-,-,-,- firework_rocket 331 -,-,-,-,-,-,-,-,-
+g 2 308,17,17,316 - - -,-,-,-
+g 3 -,304,316,-,-,304,-,17,- firework_rocket 317 -,-,-,-,-,-,-,-,-
+g 2 99,314,-,304 firework_star 332 -,-,-,-
+g 3 -,-,304,99,-,-,-,-,- firework_star 318 -,-,-,-,-,-,-,-,-
+g 3 304,-,-,-,-,-,-,34,- - - -,-,-,-,-,-,-,-,-
+g 2 17,67,304,- - - -,-,-,-
+g 3 -,-,-,-,99,304,-,-,- firework_star 318 -,-,-,-,-,-,-,-,-
+g 3 305,-,-,-,-,67,16,-,- - - -,-,-,-,-,-,-,-,-
+g 2 304,17,99,313 - - -,-,-,-
+g 2 67,305,-,- firework_star_fade 321 -,-,-,-
+g 2 67,-,307,305 - - -,-,-,-
+g 2 -,305,67,309 - - -,-,-,-
+g 2 -,305,67,- firework_star_fade 321 -,-,-,-
+g 2 17,67,17,305 - - -,-,-,-
+g 2 305,-,-,67 firework_star_fade 321 -,-,-,-
+g 3 305,-,-,-,-,-,-,-,67 firework_star_fade 321 -,-,-,-,-,-,-,-,-
+g 3 304,-,17,16,-,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,17,-,-,313,307,-,-,34 - - -,-,-,-,-,-,-,-,-
+g 3 315,-,67,-,17,-,309,304,309 - - -,-,-,-,-,-,-,-,-
+g 3 -,305,17,-,-,-,-,-,67 - - -,-,-,-,-,-,-,-,-
+g 2 67,-,315,312 - - -,-,-,-
+g 2 315,-,-,99 - - -,-,-,-
+g 2 16,304,-,- - - -,-,-,-
+g 2 304,16,17,- - - -,-,-,-
+g 2 99,17,304,67 - - -,-,-,-
+g 3 -,-,-,305,309,-,-,315,67 - - -,-,-,-,-,-,-,-,-
+g 3 -,67,-,-,-,-,-,-,305 firework_star_fade 321 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,304,-,-,-,17 firework_rocket 306 -,-,-,-,-,-,-,-,-
+g 2 99,313,308,304 firework_star 333 -,-,-,-
+g 3 99,-,304,-,-,-,-,-,- firework_star 318 -,-,-,-,-,-,-,-,-
+g 3 67,-,-,305,-,-,-,-,- firework_star_fade 321 -,-,-,-,-,-,-,-,-
+g 3 -,17,-,-,-,-,304,-,- firework_rocket 306 -,-,-,-,-,-,-,-,-
+g 3 -,-,307,-,305,67,304,-,- - - -,-,-,-,-,-,-,-,-
+g 2 314,16,314,304 - - -,-,-,-
+g 3 -,-,304,-,-,17,-,-,- firework_rocket 306 -,-,-,-,-,-,-,-,-
+g 3 67,305,-,-,99,-,-,-,- firework_star_fade 334 -,-,-,-,-,-,-,-,-
+g 3 -,-,304,304,67,-,-,17,- - - -,-,-,-,-,-,-,-,-
+g 3 310,308,-,-,305,17,-,-,- - - -,-,-,-,-,-,-,-,-
+g 2 99,17,304,- - - -,-,-,-
+g 3 -,310,-,-,-,-,99,17,304 - - -,-,-,-,-,-,-,-,-
+g 3 314,309,-,304,16,17,-,304,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,67,-,-,305,-,- firework_star_fade 321 -,-,-,-,-,-,-,-,-
+g 3 308,313,-,99,-,314,309,304,- - - -,-,-,-,-,-,-,-,-
+g 3 312,-,-,16,304,99,-,-,- - - -,-,-,-,-,-,-,-,-
+g 2 310,-,304,308 - - -,-,-,-
+g 3 304,-,309,304,99,304,-,304,- - - -,-,-,-,-,-,-,-,-
+g 2 304,99,-,312 - - -,-,-,-
+g 3 -,-,-,-,-,305,67,-,- firework_star_fade 321 -,-,-,-,-,-,-,-,-
+g 3 16,319,-,-,-,99,34,-,304 - - -,-,-,-,-,-,-,-,-
+g 3 -,-,305,-,16,-,-,67,309 - - -,-,-,-,-,-,-,-,-
+g 3 304,99,-,-,-,-,34,304,- - - -,-,-,-,-,-,-,-,-
+g 2 -,305,-,67 firework_star_fade 321 -,-,-,-
+g 3 -,-,-,-,17,-,304,-,- firework_rocket 306 -,-,-,-,-,-,-,-,-
+g 2 -,67,305,- firework_star_fade 321 -,-,-,-
+g 3 -,17,-,-,304,315,-,-,99 - - -,-,-,-,-,-,-,-,-
+g 2 305,319,319,17 - - -,-,-,-
+g 2 -,310,304,67 firework_star 335 -,-,-,-
+g 2 304,-,-,316 - - -,-,-,-
+g 2 304,310,99,- firework_star 336 -,-,-,-
+g 3 -,316,-,-,304,-,-,17,313 - - -,-,-,-,-,-,-,-,-
+g 3 304,99,312,304,309,-,67,313,99 - - -,-,-,-,-,-,-,-,-
+g 3 -,67,304,308,304,316,308,314,17 - - -,-,-,-,-,-,-,-,-
+g 2 -,304,17,- firework_rocket 306 -,-,-,-
+g 2 17,304,34,67 - - -,-,-,-
+g 2 305,-,-,304 - - -,-,-,-
+g 2 305,-,67,304 - - -,-,-,-
+g 2 17,-,99,313 - - -,-,-,-
+g 3 -,-,305,-,67,-,309,310,- - - -,-,-,-,-,-,-,-,-
+g 2 67,17,-,304 - - -,-,-,-
+g 2 313,307,-,99 - - -,-,-,-
+g 3 -,17,-,304,-,-,-,304,- firework_rocket 317 -,-,-,-,-,-,-,-,-
+g 2 304,17,313,316 - - -,-,-,-
+g 3 -,-,-,-,-,-,-,304,17 firework_rocket 306 -,-,-,-,-,-,-,-,-
+g 2 305,310,-,- - - -,-,-,-
+g 2 -,304,17,17 - - -,-,-,-
+g 2 99,304,304,308 - - -,-,-,-
+g 2 309,16,99,304 - - -,-,-,-
+g 3 -,304,-,-,305,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 2 17,304,17,309 - - -,-,-,-
+g 3 319,-,-,-,-,-,-,-,99 - - -,-,-,-,-,-,-,-,-
+g 3 -,315,17,99,304,-,304,319,305 - - -,-,-,-,-,-,-,-,-
+g 3 -,305,-,17,-,-,67,315,- - - -,-,-,-,-,-,-,-,-
+g 3 305,314,17,304,-,17,-,305,304 - - -,-,-,-,-,-,-,-,-
+g 3 -,304,-,308,-,99,-,-,- firework_star 329 -,-,-,-,-,-,-,-,-
+g 3 17,16,-,-,-,14,-,-,304 - - -,-,-,-,-,-,-,-,-
+g 2 304,304,319,17 - - -,-,-,-
+g 2 304,311,17,312 - - -,-,-,-
+g 2 99,99,308,304 firework_star 337 -,-,-,-
+g 3 99,99,-,-,304,312,-,-,- - - -,-,-,-,-,-,-,-,-
+g 2 305,319,17,67 - - -,-,-,-
+g 2 305,314,99,67 - - -,-,-,-
+g 3 313,-,99,-,-,67,-,-,- - - -,-,-,-,-,-,-,-,-
+g 2 307,304,305,99 - - -,-,-,-
+g 2 -,305,319,67 - - -,-,-,-
+g 2 -,312,17,- - - -,-,-,-
+g 3 -,-,316,305,-,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,313,304,-,-,67,-,305,- - - -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,312,304,17 - - -,-,-,-,-,-,-,-,-
+g 2 311,-,304,- - - -,-,-,-
+g 3 -,304,99,312,313,304,17,315,- - - -,-,-,-,-,-,-,-,-
+g 2 99,308,16,304 - - -,-,-,-
+g 2 307,67,304,17 - - -,-,-,-
+g 2 -,-,305,67 firework_star_fade 321 -,-,-,-
+g 3 304,-,-,99,-,-,-,-,309 firework_star 324 -,-,-,-,-,-,-,-,-
+g 3 304,-,-,-,-,305,67,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,99,-,-,304,-,304,305,- - - -,-,-,-,-,-,-,-,-
+g 3 -,304,313,304,307,17,316,17,316 - - -,-,-,-,-,-,-,-,-
+g 2 17,304,-,16 - - -,-,-,-
+g 2 304,314,17,- - - -,-,-,-
+g 3 99,-,-,-,-,314,-,-,- - - -,-,-,-,-,-,-,-,-
+g 2 99,304,316,308 - - -,-,-,-
+g 3 -,-,-,-,67,-,304,-,- firework_star 338 -,-,-,-,-,-,-,-,-
+g 2 304,99,307,304 - - -,-,-,-
+g 2 -,99,-,304 firework_star 318 -,-,-,-
+g 3 -,-,-,-,-,67,-,305,- firework_star_fade 321 -,-,-,-,-,-,-,-,-
+g 3 -,-,304,316,17,-,-,-,- firework_rocket 306 -,-,-,-,-,-,-,-,-
+g 2 -,304,99,17 - - -,-,-,-
+g 2 304,-,304,17 firework_rocket 317 -,-,-,-
+g 2 304,-,17,310 - - -,-,-,-
+g 2 304,307,14,17 - - -,-,-,-
+g 2 -,307,17,305 - - -,-,-,-
+g 3 -,67,309,308,319,-,305,16,- - - -,-,-,-,-,-,-,-,-
+g 2 99,16,304,308 - - -,-,-,-
+g 3 -,304,-,-,307,99,-,-,- firework_star 329 -,-,-,-,-,-,-,-,-
+g 2 319,99,319,304 - - -,-,-,-
+g 2 319,304,305,17 - - -,-,-,-
+g 3 -,-,304,-,-,-,-,99,- firework_star 318 -,-,-,-,-,-,-,-,-
+g 3 -,67,-,-,-,-,99,304,315 firework_star 339 -,-,-,-,-,-,-,-,-
+g 3 67,304,312,314,16,17,304,314,305 - - -,-,-,-,-,-,-,-,-
+g 2 304,304,17,- firework_rocket 317 -,-,-,-
+g 2 305,316,-,- - - -,-,-,-
+g 3 304,-,312,316,17,34,-,-,67 - - -,-,-,-,-,-,-,-,-
+g 3 -,-,304,-,-,305,-,304,17 firework_rocket 330 -,-,-,-,-,-,-,-,-
+g 3 17,-,304,-,34,-,304,-,- - - -,-,-,-,-,-,-,-,-
+g 2 314,307,67,305 - - -,-,-,-
+g 3 -,-,304,-,17,-,316,-,- firework_rocket 306 -,-,-,-,-,-,-,-,-
+g 2 17,304,17,14 - - -,-,-,-
+g 3 313,-,-,-,99,312,304,-,- - - -,-,-,-,-,-,-,-,-
+g 3 -,67,305,-,-,-,-,-,14 - - -,-,-,-,-,-,-,-,-
+g 2 99,-,304,316 - - -,-,-,-
+g 3 307,-,304,-,-,-,305,-,- - - -,-,-,-,-,-,-,-,-
+g 3 314,316,17,304,-,17,311,312,67 - - -,-,-,-,-,-,-,-,-
+g 2 304,304,304,16 - - -,-,-,-
+g 3 -,-,-,67,-,17,304,-,316 - - -,-,-,-,-,-,-,-,-
+g 3 304,17,-,17,-,308,-,-,- - - -,-,-,-,-,-,-,-,-
+g 2 304,67,67,305 - - -,-,-,-
+g 2 311,34,314,- - - -,-,-,-
+g 3 -,-,305,-,-,-,-,67,309 - - -,-,-,-,-,-,-,-,-
+g 3 -,67,-,314,-,-,-,-,- - - -,-,-,-,-,-,-,-,-
+g 2 304,304,304,319 - - -,-,-,-
+g 3 304,-,-,34,-,-,-,-,99 - - -,-,-,-,-,-,-,-,-
+g 2 305,-,67,- firework_star_fade 321 -,-,-,-
+g 3 99,-,-,304,-,-,-,308,- firework_star 329 -,-,-,-,-,-,-,-,-
+g 2 304,-,309,- - - -,-,-,-
+g 3 304,-,-,304,-,319,-,-,- - - -,-,-,-,-,-,-,-,-
+g 3 67,-,-,-,-,309,305,-,- - - -,-,-,-,-,-,-,-,-
+g 2 -,-,304,17 firework_rocket 306 -,-,-,-
+g 3 -,-,304,17,-,-,-,-,- firework_rocket 306 -,-,-,-,-,-,-,-,-
+g 3 -,-,67,-,313,-,305,-,- firework_star_fade 340 -,-,-,-,-,-,-,-,-
+g 2 305,-,17,304 firework_rocket 322 -,-,-,-
+g 3 -,-,-,305,67,-,-,-,- firework_star_fade 321 -,-,-,-,-,-,-,-,-
+g 3 304,-,17,-,-,-,-,-,- firework_rocket 306 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,304,-,99 firework_star 318 -,-,-,-,-,-,-,-,-
+g 3 67,-,-,-,-,305,-,-,- firework_star_fade 321 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,304,-,-,-,17,- firework_rocket 306 -,-,-,-,-,-,-,-,-
+g 2 67,99,311,67 firework_star_fade 341 -,-,-,-
+g 3 -,-,-,-,304,99,-,-,309 firework_star 324 -,-,-,-,-,-,-,-,-
+g 3 304,-,-,-,314,-,99,-,99 firework_star 342 -,-,-,-,-,-,-,-,-
+g 2 304,99,99,99 firework_star 343 -,-,-,-
+g 3 308,-,99,304,-,-,-,-,- firework_star 329 -,-,-,-,-,-,-,-,-
+g 3 -,-,99,304,-,-,-,-,- firework_star 318 -,-,-,-,-,-,-,-,-
+g 3 -,305,-,-,-,-,67,-,- firework_star_fade 321 -,-,-,-,-,-,-,-,-
+g 2 304,17,-,- firework_rocket 306 -,-,-,-
+g 3 -,-,304,-,315,-,-,310,99 firework_star 344 -,-,-,-,-,-,-,-,-
+g 3 304,314,-,-,-,-,67,-,- firework_star 345 -,-,-,-,-,-,-,-,-
+g 2 304,67,-,99 firework_star 346 -,-,-,-
+g 3 304,99,-,-,-,-,-,-,- firework_star 318 -,-,-,-,-,-,-,-,-
+g 2 304,-,99,319 firework_star 347 -,-,-,-
+g 3 -,-,67,-,-,-,-,305,- firework_star_fade 321 -,-,-,-,-,-,-,-,-
+g 3 17,304,-,-,-,-,-,-,- firework_rocket 306 -,-,-,-,-,-,-,-,-
+g 3 17,-,-,-,316,304,-,-,311 firework_rocket 348 -,-,-,-,-,-,-,-,-
+g 3 311,-,304,-,-,-,-,17,- firework_rocket 348 -,-,-,-,-,-,-,-,-
+g 3 -,304,-,-,-,-,-,17,- firework_rocket 306 -,-,-,-,-,-,-,-,-
+g 2 -,67,-,305 firework_star_fade 321 -,-,-,-
+g 2 67,67,-,305 firework_star_fade 349 -,-,-,-
+g 3 -,-,-,313,-,67,67,305,- firework_star_fade 350 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,313,-,-,67,304,99 firework_star 351 -,-,-,-,-,-,-,-,-
+g 2 304,-,99,99 firework_star 352 -,-,-,-
+g 3 -,-,-,305,-,67,-,-,- firework_star_fade 321 -,-,-,-,-,-,-,-,-
+g 3 -,304,-,-,-,-,-,99,- firework_star 318 -,-,-,-,-,-,-,-,-
+g 2 305,-,67,67 firework_star_fade 349 -,-,-,-
+g 3 -,-,-,-,-,-,-,17,304 firework_rocket 306 -,-,-,-,-,-,-,-,-
+g 3 -,304,-,-,99,-,-,-,- firework_star 318 -,-,-,-,-,-,-,-,-
+g 2 99,316,-,67 firework_star_fade 353 -,-,-,-
+g 3 -,-,-,314,99,304,-,-,- firework_star 332 -,-,-,-,-,-,-,-,-
+g 2 304,17,-,304 firework_rocket 317 -,-,-,-
+g 2 304,-,99,- firework_star 318 -,-,-,-
+g 3 -,-,-,-,17,-,-,-,304 firework_rocket 306 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,304,99,-,314,-,- firework_star 332 -,-,-,-,-,-,-,-,-
+g 2 -,304,-,17 firework_rocket 306 -,-,-,-
+g 2 -,67,305,99 firework_star_fade 334 -,-,-,-
+g 2 -,304,99,- firework_star 318 -,-,-,-
+g 3 -,-,-,17,-,304,-,-,- firework_rocket 306 -,-,-,-,-,-,-,-,-
+g 3 99,-,-,-,-,-,304,-,- firework_star 318 -,-,-,-,-,-,-,-,-
+g 3 311,-,-,-,17,-,304,-,- firework_rocket 348 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,99,-,-,-,304 firework_star 318 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,99,304,- firework_star 318 -,-,-,-,-,-,-,-,-
+g 3 -,67,-,-,-,-,305,-,- firework_star_fade 321 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,304,-,17,- firework_rocket 306 -,-,-,-,-,-,-,-,-
+g 2 -,17,-,304 firework_rocket 306 -,-,-,-
+g 3 304,-,-,-,99,-,-,-,- firework_star 318 -,-,-,-,-,-,-,-,-
+g 2 304,-,-,99 firework_star 318 -,-,-,-
+g 2 304,99,-,- firework_star 318 -,-,-,-
+g 3 305,-,67,-,313,67,-,-,- firework_star_fade 354 -,-,-,-,-,-,-,-,-
+g 3 -,-,99,-,-,304,-,-,- firework_star 318 -,-,-,-,-,-,-,-,-
+g 2 304,-,-,17 firework_rocket 306 -,-,-,-
+g 2 -,67,304,- firework_star 338 -,-,-,-
+g 3 -,99,-,304,-,-,-,-,308 firework_star 329 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,314,-,304,99,-,- firework_star 332 -,-,-,-,-,-,-,-,-
+g 3 -,-,305,-,-,-,-,67,- firework_star_fade 321 -,-,-,-,-,-,-,-,-
+g 2 304,-,17,- firework_rocket 306 -,-,-,-
+g 2 99,-,315,304 firework_star 326 -,-,-,-
+g 3 -,-,-,-,-,-,17,304,- firework_rocket 306 -,-,-,-,-,-,-,-,-
+g 3 -,67,-,-,-,305,-,67,- firework_star_fade 349 -,-,-,-,-,-,-,-,-
+g 2 -,304,99,99 firework_star 352 -,-,-,-
+g 2 99,-,309,304 firework_star 324 -,-,-,-
+g 2 304,99,313,310 firework_star 355 -,-,-,-
+g 3 -,-,99,-,314,-,-,304,- firework_star 332 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,67,-,-,-,305 firework_star_fade 321 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,67,-,305 firework_star_fade 321 -,-,-,-,-,-,-,-,-
+g 3 -,99,-,-,-,304,-,-,- firework_star 318 -,-,-,-,-,-,-,-,-
+g 3 -,-,304,316,-,-,17,-,- firework_rocket 306 -,-,-,-,-,-,-,-,-
+g 3 17,-,-,-,-,-,-,-,304 firework_rocket 306 -,-,-,-,-,-,-,-,-
+g 3 313,-,67,-,-,67,-,305,- firework_star_fade 350 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,67,-,-,305 firework_star_fade 321 -,-,-,-,-,-,-,-,-
+g 2 314,304,313,- firework_star 356 -,-,-,-
+g 2 99,-,-,304 firework_star 318 -,-,-,-
+g 3 -,-,-,17,304,-,-,-,- firework_rocket 306 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,-,304,99 firework_star 318 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,67,-,305,-,- firework_star_fade 321 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,304,17,- firework_rocket 306 -,-,-,-,-,-,-,-,-
+g 2 99,-,304,310 firework_star 336 -,-,-,-
+g 2 313,305,67,- firework_star_fade 357 -,-,-,-
+g 3 99,-,-,-,-,304,-,-,- firework_star 318 -,-,-,-,-,-,-,-,-
+g 2 -,67,304,99 firework_star 346 -,-,-,-
+g 3 -,-,67,-,-,-,305,-,- firework_star_fade 321 -,-,-,-,-,-,-,-,-
+g 3 -,305,-,-,-,67,-,-,- firework_star_fade 321 -,-,-,-,-,-,-,-,-
+g 3 305,-,-,-,-,-,67,-,- firework_star_fade 321 -,-,-,-,-,-,-,-,-
+g 3 -,67,-,-,-,-,-,305,- firework_star_fade 321 -,-,-,-,-,-,-,-,-
+g 2 17,304,304,- firework_rocket 317 -,-,-,-
+g 3 319,99,-,-,-,-,314,-,304 firework_star 358 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,17,304,-,- firework_rocket 306 -,-,-,-,-,-,-,-,-
+g 2 -,99,304,- firework_star 318 -,-,-,-
+g 2 99,-,310,304 firework_star 336 -,-,-,-
+g 3 304,-,-,-,-,-,-,-,99 firework_star 318 -,-,-,-,-,-,-,-,-
+g 3 -,304,309,-,-,-,-,-,67 firework_star 359 -,-,-,-,-,-,-,-,-
+g 3 -,304,314,-,-,99,-,-,- firework_star 332 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,17,-,304,- firework_rocket 306 -,-,-,-,-,-,-,-,-
+g 3 -,-,304,-,-,-,99,314,313 firework_star 360 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,304,17,-,- firework_rocket 306 -,-,-,-,-,-,-,-,-
+g 2 305,304,17,304 firework_rocket 330 -,-,-,-
+g 2 -,311,99,- firework_star_fade 327 -,-,-,-
+g 3 99,304,-,-,-,-,-,-,- firework_star 318 -,-,-,-,-,-,-,-,-
+g 3 -,304,-,-,99,67,-,-,- firework_star 361 -,-,-,-,-,-,-,-,-
+g 2 305,-,304,17 firework_rocket 322 -,-,-,-
+g 3 67,-,-,-,-,-,-,305,- firework_star_fade 321 -,-,-,-,-,-,-,-,-
+g 2 304,314,99,- firework_star 332 -,-,-,-
+g 2 313,67,304,- firework_star 362 -,-,-,-
+g 2 304,304,-,17 firework_rocket 317 -,-,-,-
+g 2 99,315,319,304 firework_star 363 -,-,-,-
+g 2 -,313,-,304 firework_star 364 -,-,-,-
+g 3 -,-,-,99,-,-,-,-,304 firework_star 318 -,-,-,-,-,-,-,-,-
+g 3 67,-,305,-,-,-,-,-,- firework_star_fade 321 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,17,304,-,-,- firework_rocket 306 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,67,305,-,- firework_star_fade 321 -,-,-,-,-,-,-,-,-
+g 3 -,313,-,-,304,-,-,-,- firework_star 364 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,305,-,67 firework_star_fade 321 -,-,-,-,-,-,-,-,-
+g 2 304,319,99,- firework_star 347 -,-,-,-
+g 3 -,99,-,-,304,-,99,-,- firework_star 352 -,-,-,-,-,-,-,-,-
+g 2 17,-,-,304 firework_rocket 306 -,-,-,-
+g 3 17,-,-,-,-,-,-,304,- firework_rocket 306 -,-,-,-,-,-,-,-,-
+g 3 -,-,67,-,-,-,-,-,305 firework_star_fade 321 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,304,-,-,17 firework_rocket 306 -,-,-,-,-,-,-,-,-
+g 3 -,304,304,17,-,-,-,-,- firework_rocket 317 -,-,-,-,-,-,-,-,-
+g 3 -,-,17,-,-,304,-,-,- firework_rocket 306 -,-,-,-,-,-,-,-,-
+g 3 305,-,-,-,-,67,-,-,- firework_star_fade 321 -,-,-,-,-,-,-,-,-
+g 3 67,305,-,-,-,-,-,-,- firework_star_fade 321 -,-,-,-,-,-,-,-,-
+g 2 67,99,67,305 firework_star_fade 365 -,-,-,-
+g 3 -,305,-,67,-,-,-,-,- firework_star_fade 321 -,-,-,-,-,-,-,-,-
+g 3 -,305,-,-,-,-,-,67,- firework_star_fade 321 -,-,-,-,-,-,-,-,-
+g 3 304,-,-,-,305,-,-,-,17 firework_rocket 322 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,67,-,-,305,- firework_star_fade 321 -,-,-,-,-,-,-,-,-
+g 3 67,67,-,-,-,-,-,305,- firework_star_fade 349 -,-,-,-,-,-,-,-,-
+g 2 311,17,304,311 firework_rocket 366 -,-,-,-
+g 2 67,305,-,67 firework_star_fade 349 -,-,-,-
+g 3 -,304,-,-,-,316,-,17,- firework_rocket 306 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,67,305,- firework_star_fade 321 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,67,305,-,-,- firework_star_fade 321 -,-,-,-,-,-,-,-,-
+g 3 17,-,304,-,-,-,-,-,- firework_rocket 306 -,-,-,-,-,-,-,-,-
+g 3 -,-,305,-,-,-,67,-,- firework_star_fade 321 -,-,-,-,-,-,-,-,-
+g 3 -,305,-,-,-,99,67,-,67 firework_star_fade 367 -,-,-,-,-,-,-,-,-
+g 3 313,-,-,-,305,-,-,-,67 firework_star_fade 357 -,-,-,-,-,-,-,-,-
+g 2 304,17,305,- firework_rocket 322 -,-,-,-
+g 3 316,-,304,-,-,17,-,-,- firework_rocket 306 -,-,-,-,-,-,-,-,-
+g 3 311,-,-,17,304,-,-,304,- firework_rocket 368 -,-,-,-,-,-,-,-,-
+g 2 17,304,-,304 firework_rocket 317 -,-,-,-
+g 3 -,-,-,67,-,-,-,-,305 firework_star_fade 321 -,-,-,-,-,-,-,-,-
+g 3 304,-,-,-,-,-,17,-,- firework_rocket 306 -,-,-,-,-,-,-,-,-
+g 2 304,17,304,- firework_rocket 317 -,-,-,-
+g 2 -,-,67,316 firework_star_fade 369 -,-,-,-
+g 3 -,-,-,-,304,17,-,-,- firework_rocket 306 -,-,-,-,-,-,-,-,-
+g 3 -,-,305,-,-,-,-,-,67 firework_star_fade 321 -,-,-,-,-,-,-,-,-
+g 3 -,17,-,-,-,-,307,-,- creeper_banner_pattern 370 -,-,-,-,-,-,-,-,-
+g 3 304,17,-,-,-,-,-,-,- firework_rocket 306 -,-,-,-,-,-,-,-,-
+g 3 305,-,67,-,-,-,-,-,- firework_star_fade 321 -,-,-,-,-,-,-,-,-
+g 3 -,-,305,67,-,-,-,-,- firework_star_fade 321 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,304,304,-,17,-,- firework_rocket 317 -,-,-,-,-,-,-,-,-
+g 3 -,304,-,17,-,-,-,-,- firework_rocket 306 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,304,-,17 firework_rocket 306 -,-,-,-,-,-,-,-,-
+g 2 313,-,67,305 firework_star_fade 357 -,-,-,-
+g 3 305,-,-,67,-,-,-,-,- firework_star_fade 321 -,-,-,-,-,-,-,-,-
+g 2 -,17,304,311 firework_rocket 348 -,-,-,-
+g 2 67,99,-,305 firework_star_fade 334 -,-,-,-
+g 3 67,-,-,-,-,-,305,-,- firework_star_fade 321 -,-,-,-,-,-,-,-,-
+g 3 -,-,17,-,-,-,304,-,- firework_rocket 306 -,-,-,-,-,-,-,-,-
+g 2 17,-,304,304 firework_rocket 317 -,-,-,-
+g 3 -,-,304,-,-,-,-,-,17 firework_rocket 306 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,305,-,67,99,- firework_star_fade 334 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,17,-,-,-,-,304 firework_rocket 306 -,-,-,-,-,-,-,-,-
+g 3 -,-,67,-,-,-,305,313,- firework_star_fade 340 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,305,67,-,-,- firework_star_fade 321 -,-,-,-,-,-,-,-,-
+g 2 99,305,67,- firework_star_fade 328 -,-,-,-
+g 3 -,-,-,67,305,-,-,-,- firework_star_fade 321 -,-,-,-,-,-,-,-,-
+g 2 67,305,313,- firework_star_fade 340 -,-,-,-
+g 2 -,67,305,313 firework_star_fade 340 -,-,-,-
+g 3 -,99,-,305,67,-,-,-,- firework_star_fade 328 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,305,313,-,-,67 firework_star_fade 357 -,-,-,-,-,-,-,-,-
+g 3 99,-,-,99,-,-,305,-,67 firework_star_fade 371 -,-,-,-,-,-,-,-,-
+g 2 305,67,67,- firework_star_fade 349 -,-,-,-
+g 3 -,-,-,-,-,-,-,305,67 firework_star_fade 321 -,-,-,-,-,-,-,-,-
+g 2 -,67,313,- light_blue_dye_from_blue_white_dye 211 -,-,-,-
+g 2 307,-,-,17 creeper_banner_pattern 370 -,-,-,-
+g 2 307,17,-,- creeper_banner_pattern 370 -,-,-,-
+g 3 67,-,-,-,-,-,313,-,- light_blue_dye_from_blue_white_dye 211 -,-,-,-,-,-,-,-,-
+g 2 307,-,17,- creeper_banner_pattern 370 -,-,-,-
+g 3 -,67,-,-,-,-,313,-,- light_blue_dye_from_blue_white_dye 211 -,-,-,-,-,-,-,-,-
+g 3 -,17,-,-,307,-,-,-,- creeper_banner_pattern 370 -,-,-,-,-,-,-,-,-
+g 2 -,307,-,17 creeper_banner_pattern 370 -,-,-,-
+g 3 -,-,-,-,-,-,-,307,17 creeper_banner_pattern 370 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,-,17,307,- creeper_banner_pattern 370 -,-,-,-,-,-,-,-,-
+g 3 -,-,313,-,-,-,-,67,- light_blue_dye_from_blue_white_dye 211 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,34,67,-,-,-,- cyan_dye 249 -,-,-,-,-,-,-,-,-
+g 3 67,-,-,313,-,-,-,-,- light_blue_dye_from_blue_white_dye 211 -,-,-,-,-,-,-,-,-
+g 2 -,313,-,67 light_blue_dye_from_blue_white_dye 211 -,-,-,-
+g 2 313,67,-,- light_blue_dye_from_blue_white_dye 211 -,-,-,-
+g 2 17,-,307,- creeper_banner_pattern 370 -,-,-,-
+g 2 -,-,313,67 light_blue_dye_from_blue_white_dye 211 -,-,-,-
+g 3 -,-,-,-,17,-,-,-,307 creeper_banner_pattern 370 -,-,-,-,-,-,-,-,-
+g 2 -,313,67,- light_blue_dye_from_blue_white_dye 211 -,-,-,-
+g 2 -,17,-,307 creeper_banner_pattern 370 -,-,-,-
+g 3 67,313,-,-,-,-,-,-,- light_blue_dye_from_blue_white_dye 211 -,-,-,-,-,-,-,-,-
+g 2 313,-,67,- light_blue_dye_from_blue_white_dye 211 -,-,-,-
+g 2 313,-,-,67 light_blue_dye_from_blue_white_dye 211 -,-,-,-
+g 3 -,-,313,-,67,-,-,-,- light_blue_dye_from_blue_white_dye 211 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,307,17,-,- creeper_banner_pattern 370 -,-,-,-,-,-,-,-,-
+g 2 309,-,-,17 name_tag 372 -,-,-,-
+g 3 -,17,307,-,-,-,-,-,- creeper_banner_pattern 370 -,-,-,-,-,-,-,-,-
+g 3 -,-,17,-,-,-,-,307,- creeper_banner_pattern 370 -,-,-,-,-,-,-,-,-
+g 3 -,307,-,-,-,-,-,-,17 creeper_banner_pattern 370 -,-,-,-,-,-,-,-,-
+g 2 34,313,-,- lime_dye 84 -,-,-,-
+g 3 -,-,-,-,-,17,307,-,- creeper_banner_pattern 370 -,-,-,-,-,-,-,-,-
+g 2 67,-,313,- light_blue_dye_from_blue_white_dye 211 -,-,-,-
+g 3 313,-,-,-,-,-,-,-,67 light_blue_dye_from_blue_white_dye 211 -,-,-,-,-,-,-,-,-
+g 3 67,-,-,-,313,-,-,-,- light_blue_dye_from_blue_white_dye 211 -,-,-,-,-,-,-,-,-
+g 3 -,-,307,-,-,-,17,-,- creeper_banner_pattern 370 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,313,-,-,67,-,- light_blue_dye_from_blue_white_dye 211 -,-,-,-,-,-,-,-,-
+g 2 17,-,-,307 creeper_banner_pattern 370 -,-,-,-
+g 2 17,307,-,- creeper_banner_pattern 370 -,-,-,-
+g 3 -,-,-,-,313,67,-,-,- light_blue_dye_from_blue_white_dye 211 -,-,-,-,-,-,-,-,-
+g 3 -,-,307,-,17,-,-,-,- creeper_banner_pattern 370 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,307,-,-,17 creeper_banner_pattern 370 -,-,-,-,-,-,-,-,-
+g 3 -,313,67,-,-,-,-,-,- light_blue_dye_from_blue_white_dye 211 -,-,-,-,-,-,-,-,-
+g 2 67,313,-,- light_blue_dye_from_blue_white_dye 211 -,-,-,-
+g 3 -,-,67,-,313,-,-,-,- light_blue_dye_from_blue_white_dye 211 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,-,34,-,-,67 cyan_dye 249 -,-,-,-,-,-,-,-,-
+g 3 -,313,-,-,-,67,-,-,- light_blue_dye_from_blue_white_dye 211 -,-,-,-,-,-,-,-,-
+g 2 -,-,307,17 creeper_banner_pattern 370 -,-,-,-
+g 3 -,-,-,-,-,307,-,17,- creeper_banner_pattern 370 -,-,-,-,-,-,-,-,-
+g 3 313,67,-,-,-,-,-,-,- light_blue_dye_from_blue_white_dye 211 -,-,-,-,-,-,-,-,-
+g 2 -,34,-,313 lime_dye 84 -,-,-,-
+g 2 -,17,307,- creeper_banner_pattern 370 -,-,-,-
+g 3 -,-,-,-,-,67,313,-,- light_blue_dye_from_blue_white_dye 211 -,-,-,-,-,-,-,-,-
+g 2 -,67,-,313 light_blue_dye_from_blue_white_dye 211 -,-,-,-
+g 2 -,-,67,313 light_blue_dye_from_blue_white_dye 211 -,-,-,-
+g 2 -,34,313,- lime_dye 84 -,-,-,-
+g 3 -,-,-,-,-,-,313,67,- light_blue_dye_from_blue_white_dye 211 -,-,-,-,-,-,-,-,-
+g 3 -,-,67,-,-,-,-,313,- light_blue_dye_from_blue_white_dye 211 -,-,-,-,-,-,-,-,-
+g 3 17,-,-,-,-,-,-,-,307 creeper_banner_pattern 370 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,307,17,-,-,- creeper_banner_pattern 370 -,-,-,-,-,-,-,-,-
+g 3 307,17,-,-,-,-,-,-,- creeper_banner_pattern 370 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,307,-,-,17,-,- creeper_banner_pattern 370 -,-,-,-,-,-,-,-,-
+g 2 99,313,67,99 magenta_dye_from_blue_red_white_dye 303 -,-,-,-
+g 3 -,-,-,-,17,307,-,-,- creeper_banner_pattern 370 -,-,-,-,-,-,-,-,-
+g 3 -,307,-,-,-,-,-,17,- creeper_banner_pattern 370 -,-,-,-,-,-,-,-,-
+g 3 -,-,-,-,34,-,-,-,67 cyan_dye 249 -,-,-,-,-,-,-,-,-

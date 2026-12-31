@@ -8,7 +8,7 @@ use serde_json::{Map, Value};
 use crate::Result;
 
 /// Fields that are read, or have no effect on crafting. Any other one makes the generation fail.
-const KNOWN: [&str; 21] = [
+const KNOWN: [&str; 27] = [
     "type",
     "category",
     "group",
@@ -30,13 +30,12 @@ const KNOWN: [&str; 21] = [
     "right",
     "front",
     "map",
-];
-
-/// The crafting table types that the engine never matches (`docs/ARCHITECTURE.md`).
-const UNMATCHED: [&str; 3] = [
-    "minecraft:crafting_special_firework_rocket",
-    "minecraft:crafting_special_firework_star",
-    "minecraft:crafting_special_firework_star_fade",
+    "shell",
+    "star",
+    "fuel",
+    "shapes",
+    "trail",
+    "twinkle",
 ];
 
 pub(crate) struct Items<'a> {
@@ -153,6 +152,22 @@ fn two(items: &Items, recipe: &Value, pattern: &str, names: [&str; 2]) -> Result
     ))
 }
 
+fn firework_star(items: &Items, recipe: &Value) -> Result<String> {
+    let shapes = recipe["shapes"].as_object().ok_or("shapes expected")?;
+    if shapes.len() != 4 {
+        return Err("four shapes expected".into());
+    }
+    let shaped = ["large_ball", "star", "creeper", "burst"]
+        .map(|shape| items.ingredient(&recipe["shapes"][shape]));
+    let [large_ball, star, creeper, burst] = shaped;
+    let [dye, fuel, trail, twinkle] =
+        ["dye", "fuel", "trail", "twinkle"].map(|name| items.ingredient(&recipe[name]));
+    Ok(format!(
+        "Pattern::Star {{ dye: {}, fuel: {}, trail: {}, twinkle: {}, shapes: [{}, {}, {}, {}] }}",
+        dye?, fuel?, trail?, twinkle?, large_ball?, star?, creeper?, burst?
+    ))
+}
+
 /// The two bounds of `material_count`, 1 and 1 if it is missing.
 pub(crate) fn material_count(value: &Value) -> (u64, u64) {
     match value {
@@ -238,7 +253,20 @@ pub fn generate(
                 }
                 format!("Pattern::Pot([{}])", sides.join(","))
             }
-            kind if kind.starts_with("minecraft:crafting_") && !UNMATCHED.contains(&kind) => {
+            "minecraft:crafting_special_firework_rocket" => {
+                let [shell, fuel, star] = ["shell", "fuel", "star"];
+                format!(
+                    "Pattern::Rocket {{ shell: {}, fuel: {}, star: {} }}",
+                    items.ingredient(&recipe[shell])?,
+                    items.ingredient(&recipe[fuel])?,
+                    items.ingredient(&recipe[star])?,
+                )
+            }
+            "minecraft:crafting_special_firework_star" => firework_star(&items, recipe)?,
+            "minecraft:crafting_special_firework_star_fade" => {
+                two(&items, recipe, "StarFade", ["dye", "target"])?
+            }
+            kind if kind.starts_with("minecraft:crafting_") => {
                 return Err(format!("{name}: unknown workstation type {kind}").into());
             }
             _ => continue,
