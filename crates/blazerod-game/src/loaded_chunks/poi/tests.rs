@@ -250,6 +250,11 @@ fn a_search_of_locate_takes_the_closest_of_the_loaded_and_the_stored() {
     // As close as the loaded one, on its other side: the chunk of lower `z` comes first.
     let south = ([-19, 0, 160], record(barrel));
     assert_eq!(search(closest, &[barrel], &[south]), Some([-19, 0, -200]));
+    // Between two chunks as far north, that of lower `x`; `z` counts before `x`.
+    let east = Some(([160, 0, -20], record(barrel)));
+    let west = ([-200, 0, -20], record(barrel));
+    assert_eq!(search(east, &[barrel], &[west]), Some(west.0));
+    assert_eq!(search(east, &[barrel], &[south]), Some([160, 0, -20]));
     // 256 blocks away and one more.
     let last = |z| ([HERE[0], 0, z], record(loom));
     assert_eq!(search(None, &[loom], &[last(236)]), Some([-20, 0, 236]));

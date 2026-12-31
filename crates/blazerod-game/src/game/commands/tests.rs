@@ -1511,7 +1511,8 @@ fn locate_of_a_point_of_interest_tells_its_column() {
     };
     assert_eq!(kinds.len(), 15);
     assert_eq!(loaded_closest.map(|(at, _)| at), Some(bell));
-    assert!(!loaded.is_empty());
+    assert!(!loaded.is_empty() && loaded.len() < 35 * 35);
+    assert!(loaded.iter().all(|&pos| game.chunks.get(pos).is_some()));
     sent(&mut game, id);
     let answer = game.located(job.request, Some((bell, "minecraft:meeting")));
     let coordinates = english_message(

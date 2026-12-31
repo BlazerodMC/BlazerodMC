@@ -1081,12 +1081,25 @@ fn locate_reads_the_points_of_interest_of_a_chunk_not_loaded() {
             .collect::<Vec<_>>()
     };
     assert_eq!(kinds(POS), []);
-    save_one(&flat, flat.changed(POS, Block::COMPOSTER));
+    let mut both = flat.changed(POS, Block::COMPOSTER);
+    // One in the highest section of the dimension.
+    let top = MIN_Y + i32::from(HEIGHT) - 1;
+    let barrel = Block::BARREL.default_state();
+    let placed = Arc::make_mut(&mut both).set_block(0, top, 0, barrel);
+    assert!(placed.is_some());
+    save_one(&flat, both);
     // The file which was not there when first read.
-    assert_eq!(kinds(POS), [(AT, "minecraft:farmer")]);
+    let highest = [AT[0], top, AT[2]];
+    assert_eq!(
+        kinds(POS),
+        [(AT, "minecraft:farmer"), (highest, "minecraft:fisherman")]
+    );
     let waiting = (flat.changed(POS, Block::LOOM), 1, None, false);
     flat.source.unsaved().insert(POS, waiting);
-    assert_eq!(kinds(POS), [(AT, "minecraft:shepherd")]);
+    assert_eq!(
+        kinds(POS),
+        [(AT, "minecraft:shepherd"), (highest, "minecraft:fisherman")]
+    );
 }
 
 /// A crash between the two files leaves a section to be read again, never a wrong one.
