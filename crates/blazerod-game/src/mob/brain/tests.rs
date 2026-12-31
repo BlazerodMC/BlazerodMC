@@ -16,11 +16,13 @@ const LOOK: usize = 6;
 impl Mob {
     /// Keeps it from choosing anything to do while idle.
     fn rest(&mut self) {
+        self.brain.running.resize(KIND.behaviours.len(), None);
         self.brain.running[IDLE] = Some(u32::MAX);
     }
 
     /// Keeps it from choosing anyone to look at.
     fn stare(&mut self) {
+        self.brain.running.resize(KIND.behaviours.len(), None);
         self.brain.running[LOOK] = Some(u32::MAX);
         self.brain.running[LOOK + 1] = Some(u32::MAX);
     }
@@ -218,7 +220,7 @@ fn a_calm_one_strolls_and_rests_by_turns() {
                 strolled = true;
                 mob.brain.walk_target.erase();
             }
-            None => rested |= mob.brain.running[IDLE].is_some(),
+            None => rested |= mob.brain.running.get(IDLE).is_some_and(Option::is_some),
         }
     }
     assert!(strolled && rested);
@@ -303,7 +305,7 @@ fn the_start_of_a_panic_drops_what_it_was_at() {
     let mut around = Around::new();
     around.players = vec![one(9, 0.0, 3.0)];
     let mut mob = villager();
-    mob.brain.sense_in = [Some(1); 2];
+    mob.brain.sense_in = vec![Some(1); 2];
     mob.stare();
     mob.rest();
     // Off the middle of any cell, so that nothing it chooses afterwards is the same.
@@ -344,7 +346,7 @@ fn it_looks_away_and_back_by_turns() {
     let mut stared = false;
     for _ in 0..600 {
         around.think(&mut mob, 1);
-        stared |= mob.brain.running[LOOK].is_some();
+        stared |= mob.brain.running.get(LOOK).is_some_and(Option::is_some);
     }
     assert!(stared);
 }
@@ -365,7 +367,7 @@ fn a_memory_with_a_time_to_live_is_forgotten_at_its_end() {
 
 #[test]
 fn the_behaviours_of_a_kind_are_by_priority() {
-    assert!(KIND.behaviours.len() <= SLOTS && KIND.sensors.len() == 2);
+    assert_eq!(KIND.sensors.len(), 2);
     assert!(KIND.behaviours.is_sorted_by_key(|&(priority, ..)| priority));
     assert!(matches!(
         KIND.behaviours[IDLE],
@@ -375,4 +377,14 @@ fn the_behaviours_of_a_kind_are_by_priority() {
         KIND.behaviours[LOOK],
         (5, Activity::Idle, Behaviour::RunOne(_))
     ));
+}
+
+#[test]
+fn every_choice_of_a_full_run_one_is_tried() {
+    const FULL: &[(Behaviour, u8)] = &[(Behaviour::DoNothing(1, 1), 1); CHOICES];
+    let mut mob = villager();
+    let Behaviour::RunOne(choices) = one_of(FULL) else {
+        panic!();
+    };
+    assert_eq!(mob.shuffled(choices).iter().flatten().count(), CHOICES);
 }

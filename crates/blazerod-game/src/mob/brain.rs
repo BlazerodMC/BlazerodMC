@@ -11,8 +11,8 @@ use crate::collision::{BlockView, Collider};
 
 mod villager;
 
-/// The most behaviours one kind has.
-const SLOTS: usize = 16;
+/// The most a `RunOne` chooses from: vanilla's villagers have ten at most.
+const CHOICES: usize = 16;
 const LOOK_TURN: f32 = 45.0;
 
 /// Something remembered, for good or for a time (`MemorySlot`).
@@ -102,9 +102,10 @@ pub(crate) struct Brain {
     /// Who hurt it, kept after the hit is forgotten (`HURT_BY_ENTITY`).
     pub(super) hurt_by: Memory<i32>,
     /// The ticks before each sense of the kind is read again.
-    sense_in: [Option<u32>; 2],
-    /// Until which tick each behaviour of the kind runs.
-    running: [Option<u32>; SLOTS],
+    sense_in: Vec<Option<u32>>,
+    /// Until which tick each behaviour of the kind runs. Both lists are made once, as long as
+    /// the kind's.
+    running: Vec<Option<u32>>,
     /// Where the way being walked leads.
     led: Option<[f64; 3]>,
 }
@@ -123,10 +124,17 @@ pub(super) enum Behaviour {
     /// `MoveToTargetSink`.
     MoveToTarget,
     /// `RunOne`: the first of these which starts, tried in a drawn order.
+    /// Made by [`one_of`].
     RunOne(&'static [(Behaviour, u8)]),
     /// `DoNothing`, from so many ticks to so many.
     DoNothing(u32, u32),
     Villager(villager::Behaviour),
+}
+
+/// A `RunOne` of these: too many do not compile in a constant.
+const fn one_of(choices: &'static [(Behaviour, u8)]) -> Behaviour {
+    assert!(choices.len() <= CHOICES);
+    Behaviour::RunOne(choices)
 }
 
 /// How a behaviour which started goes on.
@@ -178,6 +186,7 @@ impl Mob {
         self.brain.hostile.forget();
         self.brain.hurt.forget();
         self.brain.hurt_by.forget();
+        self.brain.sense_in.resize(kind.sensors.len(), None);
         for (i, &(sense, every)) in kind.sensors.iter().enumerate() {
             let left = match self.brain.sense_in[i] {
                 Some(left) => left,
@@ -198,6 +207,7 @@ impl Mob {
     /// `Brain.tick` after the senses: what is not running starts if it can, by priority, then
     /// what runs goes on or stops.
     fn behave<V: BlockView>(&mut self, kind: &Kind, seen: &Seen<V>, collider: &mut Collider) {
+        self.brain.running.resize(kind.behaviours.len(), None);
         for (slot, &(_, activity, behaviour)) in kind.behaviours.iter().enumerate() {
             // Read for each, as one of them may change it.
             let active = activity == Activity::Core || activity == self.brain.activity;
@@ -253,8 +263,8 @@ impl Mob {
 
     /// `ShufflingList`: the choices in the order they are tried in, the heavier ones likelier
     /// first.
-    fn shuffled(&mut self, choices: &[(Behaviour, u8)]) -> [Option<Behaviour>; 8] {
-        let mut keyed = [(f64::INFINITY, None); 8];
+    fn shuffled(&mut self, choices: &[(Behaviour, u8)]) -> [Option<Behaviour>; CHOICES] {
+        let mut keyed = [(f64::INFINITY, None); CHOICES];
         for (key, &(choice, weight)) in keyed.iter_mut().zip(choices) {
             let drawn = f64::from(self.ai.random.next_float());
             *key = (-drawn.powf(1.0 / f64::from(weight)), Some(choice));
