@@ -9,7 +9,7 @@ use super::super::mobs::habits::MOON;
 
 /// Whether slimes appear deep down in the chunk `x, z` of the world of `seed`
 /// (`WorldgenRandom.seedSlimeChunk`, in Java's arithmetic).
-fn slime_chunk(seed: i64, x: i32, z: i32) -> bool {
+pub(super) fn slime_chunk(seed: i64, x: i32, z: i32) -> bool {
     let seeded = seed
         .wrapping_add(i64::from(x.wrapping_mul(x).wrapping_mul(4_987_142)))
         .wrapping_add(i64::from(x.wrapping_mul(5_947_611)))

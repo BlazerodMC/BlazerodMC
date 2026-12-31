@@ -180,7 +180,7 @@ impl Game {
             Some(rules) => self.light_allows(&rules, block),
             // A spawner asks nothing of the ground under a monster (`checkMobSpawnRules`).
             None => match species.spawn_rule {
-                Some(SpawnRule::Monster) => self.dark_enough(block),
+                Some(SpawnRule::Monster | SpawnRule::SurfaceMonster) => self.dark_enough(block),
                 Some(SpawnRule::Animal) => self.rule_holds(species, block),
                 Some(SpawnRule::Slime) | None => true,
             },

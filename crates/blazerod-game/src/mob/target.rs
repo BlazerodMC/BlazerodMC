@@ -2,7 +2,6 @@
 //! for players, and the state of `MeleeAttackGoal`. A tick only notes a blow and a call for
 //! help, [`crate::game`] does them.
 
-use blazerod_data::EntityType;
 use blazerod_worldgen::random::RandomSource;
 
 use super::Mob;
@@ -52,6 +51,13 @@ pub(crate) struct Hunt {
 
 fn squared(a: [f64; 3], b: [f64; 3]) -> f64 {
     (0..3).map(|i| (a[i] - b[i]).powi(2)).sum()
+}
+
+#[cfg(test)]
+impl Hunt {
+    pub(crate) fn called(&self) -> bool {
+        self.called
+    }
 }
 
 impl Mob {
@@ -159,7 +165,7 @@ impl Mob {
             self.hunt.answered = Some(at);
             self.hunt.unseen = 0;
             // Only a zombie calls the others (`setAlertOthers`).
-            if self.species.kind == EntityType::ZOMBIE {
+            if self.species.is_zombie() {
                 self.hunt.alarm = Some(id);
             }
         }
@@ -271,7 +277,7 @@ impl Mob {
         }
         // `ZombieAttackGoal`: the arms go up half way to the next blow.
         self.hunt.raising += 1;
-        let zombie = self.species.kind == EntityType::ZOMBIE;
+        let zombie = self.species.is_zombie();
         if zombie {
             self.hunt.aggressive = self.hunt.raising >= 5 && self.hunt.cooldown < 10;
         }

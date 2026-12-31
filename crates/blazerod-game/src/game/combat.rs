@@ -306,7 +306,7 @@ impl Playing {
 
     /// Whether `bounds` are within reach of `weapon`, with the leeway of the server
     /// (`AttackRange.isInRange`).
-    fn reaches(&self, weapon: Option<&Stack>, bounds: &Bounds) -> bool {
+    pub(super) fn reaches(&self, weapon: Option<&Stack>, bounds: &Bounds) -> bool {
         let [min, max, margin] = self.range_of(weapon).map(f64::from);
         let distance = distance_squared(self.eyes(), bounds).sqrt();
         distance >= min - margin - REACH_LEEWAY && distance <= max + margin + REACH_LEEWAY
@@ -346,6 +346,9 @@ impl Game {
             return;
         }
         playing.acted();
+        if self.frames().get(target).is_some() {
+            return self.punch_frame(id, target);
+        }
         let (bounds, at, living) = if let Some(them) = self.players.get(&target) {
             // Their body is gone.
             if them.death.buried {

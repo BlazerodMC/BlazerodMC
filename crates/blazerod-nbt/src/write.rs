@@ -143,28 +143,32 @@ impl Compound {
         let Some(below) = levels.checked_sub(1) else {
             return true;
         };
-        self.iter().any(|(_, tag)| too_deep(tag, below))
+        self.iter().any(|(_, tag)| tag.nests_more_than(below))
     }
 }
 
-fn too_deep(tag: &Tag, levels: usize) -> bool {
-    match tag {
-        Tag::Compound(compound) => compound.nests_more_than(levels),
-        Tag::List(list) => {
-            let Some(below) = levels.checked_sub(1) else {
-                return true;
-            };
-            let first = list.first().map_or(0, Tag::id);
-            // As `Writer::list` wraps them.
-            let wraps = first == 10 || list.iter().any(|tag| tag.id() != first);
-            list.iter().any(|tag| match tag {
-                Tag::Compound(compound) if !compound.is_wrapper() => {
-                    compound.nests_more_than(below)
-                }
-                tag if wraps => below == 0 || too_deep(tag, below - 1),
-                tag => too_deep(tag, below),
-            })
+impl Tag {
+    /// The same as [`Compound::nests_more_than`], for any value.
+    #[must_use]
+    pub fn nests_more_than(&self, levels: usize) -> bool {
+        match self {
+            Tag::Compound(compound) => compound.nests_more_than(levels),
+            Tag::List(list) => {
+                let Some(below) = levels.checked_sub(1) else {
+                    return true;
+                };
+                let first = list.first().map_or(0, Tag::id);
+                // As `Writer::list` wraps them.
+                let wraps = first == 10 || list.iter().any(|tag| tag.id() != first);
+                list.iter().any(|tag| match tag {
+                    Tag::Compound(compound) if !compound.is_wrapper() => {
+                        compound.nests_more_than(below)
+                    }
+                    tag if wraps => below == 0 || tag.nests_more_than(below - 1),
+                    tag => tag.nests_more_than(below),
+                })
+            }
+            _ => false,
         }
-        _ => false,
     }
 }

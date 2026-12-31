@@ -2,7 +2,7 @@
 //! (`NearestAttackableTargetGoal<AbstractVillager>`), the zombies a villager runs from
 //! (`VillagerHostilesSensor`), and the flight itself (`VillagerPanicTrigger`).
 
-use blazerod_data::{EntityType, Item};
+use blazerod_data::Item;
 
 use super::Mob;
 use super::goals::{Seen, squared};
@@ -18,7 +18,7 @@ const TOO_CLOSE: f64 = 6.0;
 
 impl Mob {
     fn hunts_villagers(&self) -> bool {
-        self.species.kind == EntityType::ZOMBIE
+        self.species.is_zombie()
     }
 
     /// The creature as something to go after or to run from.
@@ -82,7 +82,7 @@ impl Store {
             let kind = if hunter {
                 other.villager()
             } else {
-                other.species.kind == EntityType::ZOMBIE
+                other.species.is_zombie()
             };
             // `canBeSeenAsEnemy`: an invulnerable one is left alone.
             let spared = hunter

@@ -91,7 +91,7 @@ impl LoadedChunks {
             | "WeatheringCopperChestBlock" => self.chest_signal(pos, state),
             "BarrelBlock" | "FurnaceBlock" | "BlastFurnaceBlock" | "SmokerBlock"
             | "BrewingStandBlock" | "HopperBlock" | "DispenserBlock" | "DropperBlock"
-            | "ShulkerBoxBlock" => self.container_signal(pos, state.block()),
+            | "ShulkerBoxBlock" | "DecoratedPotBlock" => self.container_signal(pos, state.block()),
             // One for each slot which holds something or is turned off.
             "CrafterBlock" => {
                 let disabled = self.disabled_slots(pos);

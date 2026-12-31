@@ -269,3 +269,31 @@ fn who_sneaks_with_a_book_puts_none_in() {
     click(&mut game, id, 0.1, 0.9, false);
     assert!(taken(&game).is_empty());
 }
+
+#[test]
+fn books_given_together_go_one_a_slot() {
+    let (mut game, _) = shelf(GameType::Survival);
+    // What a crafter passes on may be several at once.
+    let books = crate::crafting::stack(Item::BOOK, 3, None);
+    let Ok(Some(reach)) = game.reach(AT, crate::block::Direction::Up) else {
+        panic!("no bookshelf");
+    };
+    assert_eq!(game.insert(reach, &books, 3), 3);
+    assert_eq!(taken(&game), [0, 1, 2]);
+}
+
+#[test]
+fn a_block_is_placed_against_its_side() {
+    let (mut game, id) = shelf(GameType::Survival);
+    put(&mut game, id, None, Item::STONE, 1);
+    let [x, y, z] = AT;
+    let click = Click {
+        pos: BlockPos { x, y, z },
+        face: Face::East,
+        cursor: [1.0, 0.5, 0.5],
+        offhand: false,
+    };
+    game.place(id, click);
+    let beside = game.chunks.block_state(x + 1, y, z).expect("loaded");
+    assert_eq!(beside.block(), Block::STONE);
+}

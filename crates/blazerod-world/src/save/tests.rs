@@ -2,7 +2,7 @@ use std::fs;
 use std::io::Write;
 use std::path::PathBuf;
 
-use blazerod_nbt::{Compound, Tag, write_named};
+use blazerod_nbt::{Compound, MAX_DEPTH, Tag, write_named};
 use flate2::{Compression, write::GzEncoder};
 use log::Level;
 
@@ -799,4 +799,33 @@ fn unmanaged_level_fields_come_back_intact() {
     for (key, tag) in &fields {
         assert_eq!(saved.get(key), Some(tag), "{key}");
     }
+}
+
+/// A stack too deep to be read back is lost alone, and not all the player carries.
+#[test]
+fn what_of_a_player_would_not_be_read_back_is_left_out_alone() {
+    // `levels` compounds, itself counted.
+    let deep = |levels: usize| {
+        let mut held = Compound::new();
+        for _ in 1..levels {
+            held = compound(&[("a", Tag::Compound(held))]);
+        }
+        Tag::Compound(held)
+    };
+    let dir = Dir::new("deep-player");
+    let world = dir.world();
+    let fit = deep(MAX_DEPTH - 2);
+    let over = deep(MAX_DEPTH - 1);
+    let equipment = compound(&[("head", over.clone()), ("feet", fit.clone())]);
+    let data = compound(&[
+        ("Inventory", Tag::List(vec![over, fit.clone()])),
+        ("equipment", Tag::Compound(equipment)),
+        ("Health", Tag::Float(7.5)),
+    ]);
+    world.save_player(UUID, data).unwrap();
+    let read = world.load_player(UUID).unwrap().value.unwrap();
+    assert_eq!(read.get("Inventory"), Some(&Tag::List(vec![fit.clone()])));
+    let equipment = Tag::Compound(compound(&[("feet", fit)]));
+    assert_eq!(read.get("equipment"), Some(&equipment));
+    assert_eq!(read.get("Health"), Some(&Tag::Float(7.5)));
 }

@@ -14,6 +14,7 @@ use super::{Game, Round, chunk_of, within};
 use crate::block::has_tag;
 use crate::collision::{BlockView, Bounds, Collider, Mover};
 use crate::entities::Entity;
+use crate::game::weather::sees_sky;
 use crate::mob::{Category, Pack, SPECIES, SpawnRule, Species};
 
 /// How near to a player and to the world spawn nothing appears.
@@ -226,6 +227,18 @@ impl Game {
             // The darkness draws come before the ground, as `checkMonsterSpawnRules`.
             Some(SpawnRule::Monster) => {
                 self.dark_enough([x, y, z]) && below.is_some_and(BlockState::valid_spawn)
+            }
+            Some(SpawnRule::SurfaceMonster) => {
+                let chunk = ChunkPos {
+                    x: x >> 4,
+                    z: z >> 4,
+                };
+                self.dark_enough([x, y, z])
+                    && below.is_some_and(BlockState::valid_spawn)
+                    && self
+                        .chunks
+                        .get(chunk)
+                        .is_some_and(|c| sees_sky(c, [x, y, z]))
             }
             Some(SpawnRule::Slime) => self.slime_rule([x, y, z]),
             None => false,
