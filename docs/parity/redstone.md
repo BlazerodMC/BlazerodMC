@@ -13,7 +13,7 @@
 | RED-0009 | `fill_bottle` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | wip | #908 | game::dispensers::tool_tests::a_bottle_is_filled_from_water (missing: no honey bottle from a full hive) |
 | RED-0010 | `fill_bucket` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | done | #908 | game::dispensers::tool_tests::a_bucket_takes_a_source_from_every_side |
 | RED-0011 | `grow_plant` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | wip | #908 | game::dispensers::tool_tests::bone_meal_grows_what_takes_it (missing: no fungi, mushrooms, moss, nylium or flowers on grass) |
-| RED-0012 | `ignite` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | wip | #908 | game::dispensers::tool_tests::flint_and_steel_sets_fire_and_wears |
+| RED-0012 | `ignite` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | done | #1024 | `flint_and_steel_sets_fire_and_wears`, `flint_and_steel_lights_the_tnt_in_front_and_wears` |
 | RED-0013 | `insert_into_container` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | todo | | |
 | RED-0014 | `place_armor_stand` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | todo | | |
 | RED-0015 | `place_block` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | todo | | |
@@ -22,7 +22,7 @@
 | RED-0018 | `shear` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | todo | | |
 | RED-0019 | `shoot_projectile` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | wip | #908 | game::dispensers::tests::what_is_shot_leaves_each_face_as_vanillas_does (missing: no wind charge, fire charge or firework rocket) |
 | RED-0020 | `spawn_golem_from_carved_pumpkin` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | todo | | |
-| RED-0021 | `spawn_mob` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | wip | | `a_dispenser_keeps_an_egg_which_makes_nothing` |
+| RED-0021 | `spawn_mob` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | done | #973 | `a_dispenser_spawns_from_every_face_but_the_powered_one`, `a_dispenser_keeps_an_egg_which_makes_nothing` |
 | RED-0022 | `spawn_tnt` dispenser behavior | reports/registries.json (dispense_behavior_type) | #188 | done | | game::dispensers::tool_tests::tnt_comes_out_lit_in_front_of_every_face, neither_lights_tnt_where_the_rules_forbid_it |
 | RED-0023 | `spawn_wither_from_wither_skeleton_skull` dispenser behavior | reports/registries.json (dispense_behavior_type) | #188 | todo | | |
 | RED-0024 | `transform_block` dispenser behavior | reports/registries.json (dispense_behavior_type) | #188 | todo | | |

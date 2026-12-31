@@ -375,7 +375,7 @@
 | DAT-0371 | `trade_rebalance` built-in datapack | data/minecraft/datapacks/trade_rebalance | #238 | todo | | |
 | DAT-0372 | Known packs: content omitted from registries if the client sends back exactly the list, otherwise everything is sent | server/network/config/SynchronizeRegistriesTask.java handleResponse | #10 | done | #323 | `configuration::only_the_exact_packs_omit_data` |
 | DAT-0373 | Sending of synced registries then of all tags | server/network/config/SynchronizeRegistriesTask.java sendRegistries | #10 | done | #323 | `configuration::only_the_exact_packs_omit_data` |
-| DAT-0374 | Recipe book: open/filtered settings and seen highlighting | server/network/ServerGamePacketListenerImpl.java handleRecipeBookChangeSettingsPacket | #83 | todo | | |
+| DAT-0374 | Recipe book: open/filtered settings and seen highlighting | server/network/ServerGamePacketListenerImpl.java handleRecipeBookChangeSettingsPacket | #83 | done | #1000 | `the_login_says_which_are_still_new_and_without_a_toast`, `the_file_of_vanilla_is_read_and_written` |
 | DAT-0375 | Selected advancements tab remembered | server/network/ServerGamePacketListenerImpl.java handleSeenAdvancements | #226 | todo | | |
 | DAT-0376 | Player save with stats and advancements | server/players/PlayerList.java save | #226 | todo | | |
 | DAT-0377 | Stats file per UUID with migration of the file named after the username | server/players/PlayerList.java locateStatsFile | #244 | todo | | |
@@ -396,7 +396,7 @@
 | DAT-0392 | Chat decoration: translation key, sender/target/content parameters, style | network/chat/ChatTypeDecoration.java decorate | #238 | todo | | |
 | DAT-0393 | Scoreboard criteria health, food, air, armor, XP, level updated | server/level/ServerPlayer.java doTick | #243 | todo | | |
 | DAT-0394 | Stats for play time, since death, sneaking, since rest | server/level/ServerPlayer.java doTick | #243 | todo | | |
-| DAT-0395 | Player save: gamemodes, respawn, recipe book, shoulders, post effects, credits seen | server/level/ServerPlayer.java addAdditionalSaveData | #83 | todo | | |
+| DAT-0395 | Player save: gamemodes, respawn, recipe book, shoulders, post effects, credits seen | server/level/ServerPlayer.java addAdditionalSaveData | #83 | wip | #1000 | (missing: no shoulder entities, post effects or credits seen) |
 | DAT-0396 | Saving and restoring the ridden vehicle on disconnect | server/level/ServerPlayer.java saveParentVehicle | #243 | todo | | |
 | DAT-0397 | Ender pearls saved with the player and chunk ticket kept | server/level/ServerPlayer.java registerAndUpdateEnderPearlTicket | #243 | todo | | |
 | DAT-0398 | Movement statistics per mode (walking, sprinting, swimming, climbing, flying, elytra) | server/level/ServerPlayer.java checkMovementStatistics | #236 | todo | | |
@@ -727,8 +727,8 @@
 | DAT-0723 | trim predicate: material and pattern | core/component/predicates/TrimPredicate.java matches | #222 | todo | | |
 | DAT-0724 | jukebox_playable predicate: song in a set | core/component/predicates/JukeboxPlayablePredicate.java matches | #222 | todo | | |
 | DAT-0725 | villager/variant predicate | core/component/predicates/VillagerTypePredicate.java matches | #222 | todo | | |
-| DAT-0726 | New score locked and synced only on the first write or on change | world/scores/Scoreboard.java getOrCreatePlayerScore | #260 | todo | | |
-| DAT-0727 | Last score of a holder removed: the holder is deleted and announced | world/scores/Scoreboard.java resetSinglePlayerScore | #260 | todo | | |
+| DAT-0726 | New score locked and synced only on the first write or on change | world/scores/Scoreboard.java getOrCreatePlayerScore | #260 | done | #1056 | `scores_are_sent_while_their_objective_is_shown` |
+| DAT-0727 | Last score of a holder removed: the holder is deleted and announced | world/scores/Scoreboard.java resetSinglePlayerScore | #260 | done | #1056 | `scores_are_sent_while_their_objective_is_shown` |
 | DAT-0728 | Already existing team returned as is with a warning | world/scores/Scoreboard.java addPlayerTeam | #260 | todo | | |
 | DAT-0729 | Persistent score: its own value, lock, display name and format | world/scores/Score.java pack | #260 | todo | | |
 | DAT-0730 | Holders prefixed with # hidden from display | world/scores/PlayerScoreEntry.java isHidden | #260 | todo | | |
