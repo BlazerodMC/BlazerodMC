@@ -2,15 +2,17 @@
 //! sight, and makes its creatures, more of them for more players.
 
 use blazerod_data::properties::{self, TrialSpawnerState};
-use blazerod_data::{Block, BlockState, EntityType};
+use blazerod_data::{Block, BlockState, EntityType, SoundEvent};
 use blazerod_nbt::Compound;
 use blazerod_protocol::Identifier;
 use blazerod_world::save::{Difficulty, GameType};
 use blazerod_worldgen::random::{LegacyRandom, RandomSource};
 
 use super::Game;
+use super::place::BLOCKS_SOURCE;
 use super::spawners::given_position;
 use super::spawning::place::spawn_bounds;
+use super::vaults::{MOUTH, SPREAD};
 use crate::collision::{BlockView, Collider, Mover};
 use crate::entities::Entity;
 use crate::loaded_chunks::LoadedChunks;
@@ -26,6 +28,12 @@ const DETECTED: i32 = 3013;
 const SCAN: i64 = 20;
 /// The ticks a player newly found has before the next creature.
 const GRACE: i64 = 40;
+/// Level event of rewards thrown out.
+const REWARDED: i32 = 3014;
+/// The ticks between the last creature dead and the shutter opening.
+const SHUTTER_DELAY: i64 = 40;
+/// The ticks between two players rewarded.
+const BETWEEN_REWARDS: i64 = 30;
 /// A creature further than this from its spawner is no longer counted.
 const TRACKED: f64 = 47.0;
 /// Level events of a creature made, at the spawner and where it appears.
@@ -43,7 +51,7 @@ fn packed([x, y, z]: [i32; 3]) -> i64 {
 }
 
 /// `WeightedList.getRandom`: no draw without a weight.
-fn picked(random: &mut LegacyRandom, potentials: &[(i32, Compound)]) -> Option<Compound> {
+fn picked<T: Clone>(random: &mut LegacyRandom, potentials: &[(i32, T)]) -> Option<T> {
     let weights = potentials.iter().map(|p| p.0);
     let total = weights.fold(0, i32::saturating_add);
     if total <= 0 {
@@ -98,20 +106,22 @@ impl Game {
         {
             return;
         }
-        // A fight which is won or cooling down has nothing to do yet.
-        let fights = matches!(
-            was,
-            TrialSpawnerState::Inactive
-                | TrialSpawnerState::WaitingForPlayers
-                | TrialSpawnerState::Active
-        );
-        if !fights && entry.get("current_mobs").is_none() {
+        // One cooling down with nobody and nothing to count only waits for its time.
+        if was == TrialSpawnerState::Cooldown
+            && entry.get("current_mobs").is_none()
+            && entry.get("registered_players").is_none()
+            && self.time < trial_spawner::cooldown_ends_at(entry)
+        {
             return;
         }
         let mut data = Data::read(entry);
         let before = data.clone();
         let ominous = state.get(properties::OMINOUS) == Some(true);
         let range = trial_spawner::player_range(entry);
+        let rewards = match was {
+            TrialSpawnerState::EjectingReward => trial_spawner::rewards(entry, ominous),
+            _ => Vec::new(),
+        };
         let waves = Waves::read(entry, ominous);
         let cooldown = trial_spawner::cooldown_length(entry);
         // `shouldMobBeUntracked`.
@@ -128,9 +138,14 @@ impl Game {
         // The list of the config is copied only when a creature may be drawn from it.
         let next_known = data.next.as_ref().and_then(species).is_some();
         let additional = data.players.len().saturating_sub(1);
-        let may_draw = !next_known
-            || was != TrialSpawnerState::Active
-            || (self.time >= data.spawns_at && data.mobs.len() < waves.at_once(additional));
+        let may_draw = match was {
+            TrialSpawnerState::Inactive | TrialSpawnerState::WaitingForPlayers => true,
+            TrialSpawnerState::Active => {
+                !next_known
+                    || (self.time >= data.spawns_at && data.mobs.len() < waves.at_once(additional))
+            }
+            _ => false,
+        };
         let potentials = if may_draw {
             trial_spawner::potentials(entry, ominous)
         } else {
@@ -220,11 +235,61 @@ impl Game {
                     was
                 }
             }
-            _ => was,
+            TrialSpawnerState::WaitingForRewardEjection => {
+                let won = data.cooldown_ends_at - i64::from(cooldown);
+                if self.time >= won + SHUTTER_DELAY {
+                    self.trial_sound(pos, SoundEvent::BLOCK_TRIAL_SPAWNER_OPEN_SHUTTER);
+                    TrialSpawnerState::EjectingReward
+                } else {
+                    was
+                }
+            }
+            TrialSpawnerState::EjectingReward => {
+                let won = data.cooldown_ends_at - i64::from(cooldown);
+                if (self.time - won) % BETWEEN_REWARDS != 0 {
+                    was
+                } else if data.players.is_empty() {
+                    self.trial_sound(pos, SoundEvent::BLOCK_TRIAL_SPAWNER_CLOSE_SHUTTER);
+                    data.ejecting = None;
+                    TrialSpawnerState::Cooldown
+                } else {
+                    // One table for all the players of a fight, drawn for each.
+                    if data.ejecting.is_none() {
+                        data.ejecting = picked(&mut self.entities.random, &rewards);
+                    }
+                    if let Some(table) = &data.ejecting {
+                        self.throw_reward(pos, table);
+                    }
+                    data.players.remove(0);
+                    was
+                }
+            }
+            TrialSpawnerState::Cooldown => {
+                if !data.players.is_empty() {
+                    (data.total, data.spawns_at) = (0, 0);
+                    TrialSpawnerState::Active
+                } else if self.time >= data.cooldown_ends_at {
+                    // `reset`.
+                    data = Data {
+                        ejecting: data.ejecting.take(),
+                        ..Data::default()
+                    };
+                    TrialSpawnerState::WaitingForPlayers
+                } else {
+                    was
+                }
+            }
         };
         if next != was
-            && let Some(new) = state.set(properties::TRIAL_SPAWNER_STATE, next)
+            && let Some(mut new) = state.set(properties::TRIAL_SPAWNER_STATE, next)
         {
+            // `removeOminous`, at the end of the cooldown.
+            if was == TrialSpawnerState::Cooldown
+                && next == TrialSpawnerState::WaitingForPlayers
+                && let Some(plain) = new.set(properties::OMINOUS, false)
+            {
+                new = plain;
+            }
             self.chunks.change_block(pos, new, UPDATE_ALL);
         }
         if data != before {
@@ -232,6 +297,24 @@ impl Game {
             self.chunks
                 .write_worker(pos, seen, |entry| data.write(entry));
         }
+    }
+
+    fn trial_sound(&mut self, [x, y, z]: [i32; 3], sound: SoundEvent) {
+        let at = [x, y, z].map(|c| f64::from(c) + 0.5);
+        self.play_sound(None, at, i32::from(sound.id()), BLOCKS_SOURCE, 1.0, 1.0);
+    }
+
+    /// `ejectReward`: what the table `name` gives, thrown up out of the spawner.
+    fn throw_reward(&mut self, pos @ [x, y, z]: [i32; 3], name: &str) {
+        let stacks = self.reward(pos, name, None, false);
+        if stacks.is_empty() {
+            return;
+        }
+        let at = [f64::from(x) + 0.5, f64::from(y) + MOUTH, f64::from(z) + 0.5];
+        for stack in stacks {
+            self.toss(at, [0.0, 1.0, 0.0], SPREAD, stack);
+        }
+        self.level_event(REWARDED, pos, 0);
     }
 
     /// Whether the creature of `uuid` is alive and still close to the spawner at `pos`.

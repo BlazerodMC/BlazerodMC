@@ -31,6 +31,8 @@ pub(crate) struct Data {
     pub(crate) total: i32,
     /// `cooldown_ends_at`.
     pub(crate) cooldown_ends_at: i64,
+    /// `ejecting_loot_table`: the table whose rewards are being thrown out.
+    pub(crate) ejecting: Option<String>,
 }
 
 fn compound<'a>(of: &'a Compound, key: &str) -> Option<&'a Compound> {
@@ -137,6 +139,28 @@ impl Waves {
     }
 }
 
+/// The `loot_tables_to_eject` of the config in force, each with its weight: the consumables
+/// and the key of a trial chamber unless said.
+pub(crate) fn rewards(entry: &Compound, ominous: bool) -> Vec<(i32, String)> {
+    let config = config(entry, ominous);
+    let Some(Tag::List(list)) = config.and_then(|c| c.get("loot_tables_to_eject")) else {
+        let table = |of| (1, format!("minecraft:spawners/trial_chamber/{of}"));
+        return vec![table("consumables"), table("key")];
+    };
+    let reward = |entry: &Tag| {
+        let Tag::Compound(entry) = entry else {
+            return None;
+        };
+        let weight = entry.get("weight").and_then(number)? as i32;
+        let Some(Tag::String(table)) = entry.get("data") else {
+            return None;
+        };
+        let table = Identifier::parse(&table.to_string_lossy()).ok()?;
+        (weight >= 0).then(|| (weight, table.as_str().to_owned()))
+    };
+    list.iter().filter_map(reward).collect()
+}
+
 /// The `spawn_potentials` of the config in force, each with its weight.
 pub(crate) fn potentials(entry: &Compound, ominous: bool) -> Vec<(i32, Compound)> {
     let config = config(entry, ominous);
@@ -194,7 +218,22 @@ pub(crate) fn override_entity(entry: &mut Compound, entity: Compound) {
         written.insert("spawn_potentials", Tag::List(potentials));
         entry.insert(key, Tag::Compound(written));
     }
-    Data::default().write(entry);
+    // `reset` leaves the table being thrown out.
+    let ejecting = Data::read(entry).ejecting;
+    let data = Data {
+        ejecting,
+        ..Data::default()
+    };
+    data.write(entry);
+}
+
+fn time(entry: &Compound, key: &str) -> i64 {
+    entry.get(key).and_then(number).map_or(0, |t| t as i64)
+}
+
+/// `cooldown_ends_at` alone, for one which only waits for it.
+pub(crate) fn cooldown_ends_at(entry: &Compound) -> i64 {
+    time(entry, "cooldown_ends_at")
 }
 
 impl Data {
@@ -207,15 +246,18 @@ impl Data {
             ids.sort_unstable();
             ids
         };
-        let time = |key| entry.get(key).and_then(number).map_or(0, |t| t as i64);
         let total = entry.get("total_mobs_spawned").and_then(number);
         Self {
             players: ids("registered_players"),
             next: compound(entry, "spawn_data").cloned(),
-            spawns_at: time("next_mob_spawns_at"),
+            spawns_at: time(entry, "next_mob_spawns_at"),
             mobs: ids("current_mobs"),
             total: total.map_or(0, |total| (total as i32).max(0)),
-            cooldown_ends_at: time("cooldown_ends_at"),
+            cooldown_ends_at: cooldown_ends_at(entry),
+            ejecting: match entry.get("ejecting_loot_table") {
+                Some(Tag::String(name)) => Some(name.to_string_lossy()),
+                _ => None,
+            },
         }
     }
 
@@ -228,6 +270,7 @@ impl Data {
             "next_mob_spawns_at",
             "total_mobs_spawned",
             "spawn_data",
+            "ejecting_loot_table",
         ];
         let mut written = Compound::new();
         for (key, value) in entry.iter() {
@@ -249,6 +292,9 @@ impl Data {
         }
         if self.cooldown_ends_at != 0 {
             written.insert("cooldown_ends_at", Tag::Long(self.cooldown_ends_at));
+        }
+        if let Some(table) = &self.ejecting {
+            written.insert("ejecting_loot_table", Tag::String(table.as_str().into()));
         }
         if let Some(next) = &self.next {
             written.insert("spawn_data", Tag::Compound(next.clone()));
