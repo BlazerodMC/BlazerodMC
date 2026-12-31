@@ -865,6 +865,8 @@ pub struct PoiKind {
     pub max_tickets: i32,
     /// How near one must be to use it.
     pub valid_range: i32,
+    /// The tags it is in, such as `minecraft:village`.
+    pub tags: &'static [&'static str],
 }
 
 impl PoiKind {
@@ -873,6 +875,11 @@ impl PoiKind {
     pub fn of(state: BlockState) -> Option<&'static Self> {
         let at = POI_STATES.binary_search_by_key(&state.id(), |entry| entry.0);
         at.ok().map(|at| &POI_KINDS[usize::from(POI_STATES[at].1)])
+    }
+
+    #[must_use]
+    pub fn is_in(&self, tag: &str) -> bool {
+        self.tags.contains(&tag)
     }
 
     #[must_use]
