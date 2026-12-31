@@ -247,3 +247,52 @@ fn a_glider_is_not_kicked_for_floating() {
     }
     assert!(game.players[&id].gliding());
 }
+
+/// A glider set to fly at a wall from within `block`.
+fn thrown_at_a_wall_in(block: &str) -> (Game, i32) {
+    let (mut game, id) = flyer();
+    ask(&mut game, id);
+    let y = FLOOR as i32 + 55;
+    let top = y + 10;
+    game.run_console(&format!("fill -2 {y} 2 2 {top} 2 stone"), true);
+    game.run_console(&format!("fill -2 {y} -2 2 {top} 1 {block}"), true);
+    let playing = game.players.get_mut(&id).unwrap();
+    playing.player.position = [0.5, FLOOR + 60.0, 0.5];
+    playing.body.velocity = [0.0, 0.0, 1.5];
+    (game, id)
+}
+
+#[test]
+fn a_liquid_moves_a_glider_without_wings_or_walls_and_leaves_them_open() {
+    for liquid in ["water", "lava"] {
+        let (mut game, id) = thrown_at_a_wall_in(liquid);
+        // The first tick finds the liquid around the body.
+        game.players.get_mut(&id).unwrap().body.velocity = [0.0; 3];
+        run(&mut game, 1);
+        let playing = game.players.get_mut(&id).unwrap();
+        playing.body.velocity = [0.0, 0.0, 1.5];
+        playing.player.health = 20.0;
+        run(&mut game, 1);
+        let playing = &game.players[&id];
+        assert!(playing.gliding(), "{liquid}");
+        assert!(playing.damage.landing.is_none() && playing.crashed.is_none());
+        // Lava burns by 4 at most here; a wall would take 11.
+        assert!(
+            playing.player.health >= 16.0,
+            "{liquid} {}",
+            playing.player.health
+        );
+    }
+}
+
+#[test]
+fn a_ladder_ends_a_glide_and_its_wall_does_not_hurt() {
+    let (mut game, id) = flyer();
+    let [x, y, z] = [0, FLOOR as i32 + 60, 0];
+    game.run_console(&format!("setblock {x} {y} {} stone", z - 1), true);
+    game.run_console(&format!("setblock {x} {y} {z} ladder[facing=south]"), true);
+    ask(&mut game, id);
+    run(&mut game, 1);
+    assert!(!game.players[&id].gliding());
+    assert_eq!(game.players[&id].player.health, 20.0);
+}
