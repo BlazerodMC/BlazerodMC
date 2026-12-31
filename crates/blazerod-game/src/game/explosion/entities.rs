@@ -310,7 +310,7 @@ fn exposure(view: &impl BlockView, center: [f64; 3], bounds: &Bounds) -> f32 {
 }
 
 /// `ItemStack.onDestroyed`: a shulker box or a bundle lets out what it holds.
-fn contents(stack: &Stack) -> Vec<Stack> {
+pub(in crate::game) fn contents(stack: &Stack) -> Vec<Stack> {
     let listed = |name| match stack.component(name) {
         Some(Tag::List(entries)) => entries.as_slice(),
         _ => &[],

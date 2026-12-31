@@ -34,6 +34,7 @@ fn dry(world: &World) -> Seen<'_, World> {
     Seen {
         world,
         players: &[],
+        others: &[],
         kin: &[],
         fluids: (0.0, 0.0),
         min_y: -64,

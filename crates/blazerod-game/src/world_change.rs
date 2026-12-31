@@ -596,6 +596,13 @@ impl LoadedChunks {
             Ticked::Seen(new) => {
                 self.change_block(scheduled.pos, new, UPDATE_CLIENTS);
             }
+            Ticked::Fell(new) => {
+                let dry = new
+                    .set(blazerod_data::properties::WATERLOGGED, false)
+                    .unwrap_or(new);
+                self.fallen = Some((scheduled.pos, dry));
+                self.change_block(scheduled.pos, left_by(state), UPDATE_ALL);
+            }
         }
         None
     }
