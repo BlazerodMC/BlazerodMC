@@ -43,7 +43,7 @@ pub(in crate::game) fn game(view_distance: i32, percentage: i32) -> Game {
         keep_inventory: false,
         server_data: None,
     };
-    Game::new(rules, 0)
+    crate::game::tests::tame(Game::new(rules, 0))
 }
 
 /// Arrived, with no chunk sent yet.
