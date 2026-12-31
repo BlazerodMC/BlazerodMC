@@ -630,6 +630,71 @@ fn a_capped_processor_changes_so_many_blocks_of_the_whole_piece() {
     assert_eq!(gravel(&all).len(), sandstone);
 }
 
+/// The blocks taken are the first that match in the order in which vanilla's
+/// `Util.toShuffledList` puts the 127 of the piece, with the random `CappedProcessor`
+/// takes at the piece's place: its first indices for two worlds, printed by vanilla's
+/// own classes.
+#[test]
+fn a_capped_processor_takes_the_blocks_vanillas_takes() {
+    let orders: [(i64, [usize; 32]); 2] = [
+        (
+            5,
+            [
+                126, 24, 40, 120, 17, 103, 31, 2, 10, 14, 33, 68, 81, 0, 29, 109, 121, 70, 11, 102,
+                48, 53, 123, 73, 119, 115, 43, 76, 16, 83, 110, 75,
+            ],
+        ),
+        (
+            -4023,
+            [
+                16, 95, 47, 126, 7, 94, 63, 104, 92, 106, 72, 90, 62, 54, 111, 11, 3, 1, 69, 80,
+                79, 118, 22, 27, 93, 36, 34, 38, 78, 110, 125, 108,
+            ],
+        ),
+    ];
+    for (seed, order) in orders {
+        let plain = written(json!([]), 64, seed);
+        assert_eq!(plain.len(), 127);
+        let sandstone = |&i: &usize| plain[i].state.block() == Block::SANDSTONE;
+        let mut first: Vec<usize> = order.into_iter().filter(sandstone).take(6).collect();
+        assert_eq!(first.len(), 6);
+        first.sort_unstable();
+        let taken = written(json!([capped(6, "sandstone")]), 64, seed);
+        let taken = taken
+            .iter()
+            .filter(|one| one.state.block() == Block::SUSPICIOUS_GRAVEL);
+        let taken: Vec<_> = taken.map(|one| one.pos).collect();
+        let expected: Vec<_> = first.iter().map(|&i| plain[i].pos).collect();
+        assert_eq!(taken, expected, "seed {seed}");
+    }
+}
+
+#[test]
+fn the_trail_ruins_are_read_whole_from_the_prepared_data() {
+    let registries = Registries::from_entries(&entries()).unwrap();
+    let pools = Pools::load(&registries, &["minecraft:trail_ruins/tower"]).unwrap();
+    assert!(pools.can_be_saved());
+    let mut templates = std::collections::BTreeSet::new();
+    let mut lists = std::collections::BTreeSet::new();
+    for element in pools.pools.iter().flat_map(|pool| &pool.elements) {
+        let Element::Template(piece) = element else {
+            assert!(matches!(element, Element::Empty));
+            continue;
+        };
+        templates.insert(piece.name.as_str());
+        lists.extend(piece.processors.as_deref());
+    }
+    assert_eq!(templates.len(), 84);
+    assert_eq!(
+        lists.into_iter().collect::<Vec<_>>(),
+        [
+            "minecraft:trail_ruins_houses_archaeology",
+            "minecraft:trail_ruins_roads_archaeology",
+            "minecraft:trail_ruins_tower_top_archaeology",
+        ]
+    );
+}
+
 /// The villages have only legacy elements: the two kinds on a template with a data marker.
 #[test]
 fn a_single_element_keeps_the_air_and_neither_keeps_a_structure_block() {
