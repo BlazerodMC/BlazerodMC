@@ -416,8 +416,14 @@ impl Game {
         }
     }
 
-    /// Takes `ids` out of the world, telling in that order those who saw them.
+    /// Destroys the entities `ids`: they leave the world and lose their scores.
     pub(super) fn remove_entities(&mut self, ids: &[i32]) {
+        self.forget_scores(ids);
+        self.unload_entities(ids);
+    }
+
+    /// Takes `ids` out of the world, telling in that order those who saw them.
+    pub(super) fn unload_entities(&mut self, ids: &[i32]) {
         let players = &mut self.players;
         let store = &mut self.entities.store;
         store.remove(ids, |tracked| tracked.leave(players));
