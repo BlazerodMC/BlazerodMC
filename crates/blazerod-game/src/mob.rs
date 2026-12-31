@@ -527,8 +527,15 @@ impl Mob {
 
     /// The hit of `LivingEntity.hurtServer` on the health: whether it was a full one, `None` for
     /// what does nothing. `forced` is a hit which the cooldown does not soften (the tag
-    /// `bypasses_cooldown`), `pierces` one which no armor softens. Absorption is not there.
-    pub(crate) fn hurt(&mut self, damage: f32, forced: bool, pierces: bool) -> Option<bool> {
+    /// `bypasses_cooldown`), `pierces` one which no armor softens, `weapon` what Breach takes
+    /// from the armor (see [`after_armor`]). Absorption is not there.
+    pub(crate) fn hurt(
+        &mut self,
+        damage: f32,
+        forced: bool,
+        pierces: bool,
+        weapon: f32,
+    ) -> Option<bool> {
         if self.dead() {
             return None;
         }
@@ -554,7 +561,7 @@ impl Mob {
             taken
         } else {
             let toughness = self.value("minecraft:armor_toughness", 0.0, [0.0, 20.0]) as f32;
-            after_armor(taken, armor, toughness)
+            after_armor(taken, armor, toughness, weapon)
         };
         self.love = 0;
         self.set_health(self.health - taken);
