@@ -214,6 +214,11 @@ static SETS: LazyLock<BTreeMap<String, TradeSet>> = LazyLock::new(|| {
     })
 });
 
+/// Reads the trades now, rather than at the first click on a villager.
+pub(crate) fn read_trades() {
+    LazyLock::force(&SETS);
+}
+
 /// The trades of a profession at a level, if it has some.
 pub(crate) fn trade_set(profession: &str, level: i32) -> Option<&'static TradeSet> {
     let path = profession.strip_prefix("minecraft:").unwrap_or(profession);

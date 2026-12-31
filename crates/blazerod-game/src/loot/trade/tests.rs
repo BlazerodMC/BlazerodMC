@@ -1,9 +1,14 @@
 use blazerod_data::VillagerProfession;
+use blazerod_nbt::snbt;
 use blazerod_worldgen::random::XoroshiroRandom;
 
 use super::*;
+use crate::loot::RandomSequences;
 
 const PLAINS: &str = "minecraft:plains";
+/// What vanilla draws for each level of each profession, from four seeds: the program is
+/// `xtask/java/TradeOffers.java`.
+const VECTORS: &str = include_str!("vectors.txt");
 
 /// The offers of a set from each of a few hundred seeds.
 fn drawn(profession: &str, level: i32, variant: &str) -> impl Iterator<Item = Vec<Offer>> {
@@ -189,6 +194,47 @@ fn a_cartographer_offers_no_explorer_map() {
                 !item.name().ends_with("_map") || item == Item::MAP,
                 "{item:?}"
             );
+        }
+    }
+}
+
+/// Every offer of vanilla, from the same seed: which trades, in which order, their prices,
+/// what is sold with its components, how often, and for how much experience.
+#[test]
+fn the_offers_of_a_seed_are_those_of_vanilla() {
+    let mut sets = std::collections::BTreeSet::new();
+    for line in VECTORS.lines() {
+        let mut parts = line.splitn(5, ' ');
+        let [job, level, variant, seed, saved] =
+            std::array::from_fn(|_| parts.next().expect("five parts"));
+        let level: i32 = level.parse().unwrap();
+        let set = trade_set(job, level).expect("a set");
+        let mut sequences = RandomSequences::default();
+        let random = sequences.get(&set.sequence, seed.parse().unwrap());
+        let drawn = set.offers(&format!("minecraft:{variant}"), random);
+        let mut ours = Compound::new();
+        if !drawn.is_empty() {
+            let drawn = drawn.iter().map(Offer::save).collect();
+            ours.insert("Recipes", Tag::List(drawn));
+        }
+        let text: Vec<u16> = saved.encode_utf16().collect();
+        let (vanilla, _) = snbt::parse_argument(&text, 0).expect("SNBT");
+        assert_eq!(
+            Tag::Compound(ours),
+            vanilla,
+            "{job} {level} {variant} {seed}"
+        );
+        sets.insert((job, level));
+    }
+    assert_eq!(sets.len(), 65);
+}
+
+/// Without maps, three levels of a cartographer have one trade to give where vanilla has two.
+#[test]
+fn a_cartographer_without_maps_has_levels_of_one_offer() {
+    for (level, count) in [(1, 2), (2, 1), (3, 1), (4, 2), (5, 1)] {
+        for offers in drawn("minecraft:cartographer", level, PLAINS).take(20) {
+            assert_eq!(offers.len(), count, "level {level}");
         }
     }
 }
