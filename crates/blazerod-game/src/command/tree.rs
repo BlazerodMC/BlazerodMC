@@ -184,7 +184,8 @@ impl<C> Tree<C> {
                             | ArgumentType::Sequence
                             | ArgumentType::Recipe
                             | ArgumentType::Modifier
-                            | ArgumentType::TagName => Some(Suggestions::AskServer),
+                            | ArgumentType::TagName
+                            | ArgumentType::ScoreHolder { .. } => Some(Suggestions::AskServer),
                             _ => None,
                         },
                     },

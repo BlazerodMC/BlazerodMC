@@ -1164,3 +1164,26 @@ packet! {
         pub objective: McString<'a>,
     }
 }
+
+packet! {
+    /// `ClientboundSetScorePacket`.
+    pub struct SetScore<'a> {
+        /// A player name, an entity's UUID or any name.
+        pub owner: McString<'a>,
+        pub objective: McString<'a>,
+        pub score: VarInt,
+        /// A display name follows: none is written yet.
+        pub has_display: bool,
+        /// A number format follows: none is written yet.
+        pub has_format: bool,
+    }
+}
+
+packet! {
+    /// `ClientboundResetScorePacket`.
+    pub struct ResetScore<'a> {
+        pub owner: McString<'a>,
+        /// Absent for every objective.
+        pub objective: Option<McString<'a>>,
+    }
+}
