@@ -98,9 +98,9 @@ pub(crate) fn plate_signal(state: BlockState) -> Option<u8> {
     }
 }
 
-/// A target gives the `power` of its state to every side.
+/// A target and a daylight detector give the `power` of their state to every side.
 fn keeps_its_power(state: BlockState) -> bool {
-    state.block() == Block::TARGET
+    matches!(state.block(), Block::TARGET | Block::DAYLIGHT_DETECTOR)
 }
 
 fn is_hook(state: BlockState) -> bool {

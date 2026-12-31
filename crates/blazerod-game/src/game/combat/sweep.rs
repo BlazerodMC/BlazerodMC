@@ -12,7 +12,7 @@ use blazerod_protocol::play::entity::Animate;
 use blazerod_protocol::play::particle::Particle;
 use blazerod_world::save::GameType;
 
-use super::enchanted::{DAMAGE, enchanted, fire_seconds};
+use super::enchanted::{DAMAGE, enchanted};
 use crate::collision::Bounds;
 use crate::game::Game;
 use crate::inventory::Stack;
@@ -62,7 +62,6 @@ impl Game {
         let at = playing.player.position;
         let ratio = const { index_of("minecraft:sweeping_damage_ratio") };
         let swept = 1.0 + playing.player.value(ratio) as f32 * damage;
-        let burns = fire_seconds(weapon);
         let height = f64::from(playing.size().height);
         for (axis, by) in SWEEP_AROUND.into_iter().enumerate() {
             around.min[axis] -= by;
@@ -110,7 +109,7 @@ impl Game {
                 }
                 self.throw_mob(other, super::HURT_KNOCKBACK, toward);
             }
-            self.ignite_for(other, burns);
+            self.after_blow(other, weapon);
         }
         // The arc of the blade, where the attacker looks.
         let [dx, dz] = toward.map(|c| -c);

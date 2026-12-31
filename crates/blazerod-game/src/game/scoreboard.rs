@@ -1,7 +1,7 @@
 //! The scoreboard (`Scoreboard`, `ServerScoreboard`): its objectives and what each display
 //! slot shows. A client is told of an objective only while some slot shows it.
 
-use blazerod_nbt::{Compound, write_network};
+use blazerod_nbt::{Compound, Tag, write_network};
 use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::clientbound::{SetDisplayObjective, SetObjective, ShownObjective};
 use blazerod_protocol::{McString, RawNbt, VarInt};
@@ -40,6 +40,7 @@ pub(crate) const SLOTS: [&str; 19] = [
 /// The changes of `set_objective`.
 const ADD: u8 = 0;
 const REMOVE: u8 = 1;
+const CHANGE: u8 = 2;
 
 /// What an objective counts (`ObjectiveCriteria`).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -106,6 +107,36 @@ impl Objective {
             hearts: false,
             saved,
         }
+    }
+
+    pub fn hearts(&self) -> bool {
+        self.hearts
+    }
+
+    /// The scores take the name of their holder when written.
+    pub fn auto_update(&self) -> bool {
+        let set = self.saved.get("display_auto_update");
+        set.and_then(Tag::as_int).is_some_and(|set| set != 0)
+    }
+
+    pub fn set_display(&mut self, display: Text) {
+        self.saved.insert("DisplayName", display.to_nbt());
+        self.display = display;
+    }
+
+    pub fn set_hearts(&mut self, hearts: bool) {
+        self.hearts = hearts;
+        let render = hearts.then(|| Tag::String("hearts".into()));
+        scores::put(&mut self.saved, "RenderType", render);
+    }
+
+    pub fn set_auto_update(&mut self, auto: bool) {
+        let auto = auto.then_some(Tag::Byte(1));
+        scores::put(&mut self.saved, "display_auto_update", auto);
+    }
+
+    pub fn set_format(&mut self, format: Option<Compound>) {
+        scores::put(&mut self.saved, "format", format.map(Tag::Compound));
     }
 }
 
@@ -178,15 +209,17 @@ impl Scoreboard {
 /// `set_objective` of `objective`: with what it looks like, unless it is removed.
 fn objective_packet(objective: &Objective, change: u8) -> Option<Out> {
     let mut nbt = Vec::new();
+    let format;
     let shown = if change == REMOVE {
         None
     } else {
         write_network(Some(&objective.display.to_nbt()), &mut nbt).ok()?;
+        format = scores::format_of(&objective.saved);
         Some(ShownObjective {
             display: RawNbt(&nbt),
-            // `RenderType.INTEGER`, and no number format.
+            // `RenderType`.
             render: VarInt(objective.hearts.into()),
-            has_format: false,
+            format: format.as_ref().map(scores::shown_format),
         })
     };
     encoded(&Clientbound::SetObjective(SetObjective {
@@ -223,9 +256,7 @@ impl Game {
             .scoreboard
             .scores
             .iter()
-            .filter_map(|(holder, scores)| {
-                scores::score_packet(holder, name, scores.get(name)?.value)
-            });
+            .filter_map(|(holder, scores)| scores::score_packet(holder, name, scores.get(name)?));
         added.into_iter().chain(slots).chain(scores).collect()
     }
 
@@ -237,6 +268,22 @@ impl Game {
                 sent.push(name);
                 playing.out.extend(self.start_packets(name));
             }
+        }
+    }
+
+    /// Changes what the objective `name` looks like, and tells who sees it
+    /// (`onObjectiveChanged`).
+    pub(super) fn change_objective(&mut self, name: &str, change: impl FnOnce(&mut Objective)) {
+        let mut all = self.scoreboard.objectives.iter_mut();
+        let Some(objective) = all.find(|objective| objective.name == name) else {
+            return;
+        };
+        change(objective);
+        self.scoreboard.changed = true;
+        if self.scoreboard.is_shown(name) {
+            let changed = self.scoreboard.get(name);
+            let packet = changed.and_then(|objective| objective_packet(objective, CHANGE));
+            self.broadcast_scoreboard(packet.as_slice());
         }
     }
 

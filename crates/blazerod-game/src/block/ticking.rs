@@ -156,11 +156,9 @@ pub(crate) fn tick(
             Ok(false) => Ticked::Destroyed,
             _ => Ticked::Nothing,
         },
-        // A stalactite which was told to fall goes even if it holds again. There is no
-        // falling entity: each piece breaks in turn.
-        "SpeleothemBlock" => match speleothem::tip_direction(state) {
-            Some(Direction::Down) => Ticked::Destroyed,
-            _ if attach::survives(&world, pos, state) == Ok(false) => Ticked::Destroyed,
+        // A stalagmite: what hangs falls, which is the world's to do (`drop_stalactite`).
+        "SpeleothemBlock" => match attach::survives(&world, pos, state) {
+            Ok(false) => Ticked::Destroyed,
             _ => Ticked::Nothing,
         },
         "ScaffoldingBlock" => scaffolding(&world, pos, state).unwrap_or(Ticked::Nothing),
