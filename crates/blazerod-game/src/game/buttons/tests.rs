@@ -1,17 +1,18 @@
 use blazerod_data::{Block, Item, properties};
 use blazerod_nbt::Compound;
+use blazerod_protocol::play::Clientbound;
 
 use crate::arrow::Arrow;
 use crate::collision::BlockView;
-use crate::game::movement::tests::{FLOOR, advance, world};
+use crate::game::movement::tests::{FLOOR, advance, packets, world};
 use crate::game::{Game, GameType};
 use crate::inventory::Stack;
 
 const CELL: [i32; 3] = [0, FLOOR as i32, 3];
 
 /// A game with a `block` on the floor, and an arrow which flies down into it.
-fn shot_at(block: &str) -> Game {
-    let (mut game, _) = world(GameType::Creative, &[]);
+fn shot_at(block: &str) -> (Game, i32) {
+    let (mut game, watcher) = world(GameType::Creative, &[]);
     advance(&mut game, &[]);
     game.run_console(&format!("setblock 0 {FLOOR} 3 {block}[face=floor]"), true);
     let at = [0.5, FLOOR + 1.0, 3.5];
@@ -19,7 +20,7 @@ fn shot_at(block: &str) -> Game {
     let mut arrow = Arrow::new(900_000, 1, at, stack);
     arrow.velocity = [0.0, -0.5, 0.0];
     game.add_entity(arrow);
-    game
+    (game, watcher)
 }
 
 fn down(game: &Game) -> bool {
@@ -36,20 +37,40 @@ fn run(game: &mut Game, ticks: usize) {
 
 #[test]
 fn an_arrow_holds_a_wooden_button_down_until_it_goes() {
-    let mut game = shot_at("oak_button");
+    let (mut game, watcher) = shot_at("oak_button");
     run(&mut game, 5);
     assert!(down(&game));
-    // Far past the 30 ticks of a press by hand.
+    packets(&mut game, watcher);
+    // Far past the 30 ticks of a press by hand, without a click on or off.
     run(&mut game, 100);
     assert!(down(&game));
+    let heard = packets(&mut game, watcher)
+        .into_iter()
+        .filter(|packet| matches!(packet, Clientbound::Sound(_)))
+        .count();
+    assert_eq!(heard, 0);
     game.run_console("kill @e[type=arrow]", true);
     run(&mut game, 31);
     assert!(!down(&game));
 }
 
 #[test]
+fn a_trident_on_its_way_back_presses_nothing() {
+    let (mut game, _) = shot_at("oak_button");
+    let arrow = game.entities.store.get_mut::<Arrow>(900_000).unwrap();
+    arrow.returning = true;
+    arrow.position = [0.5, FLOOR + 0.05, 3.5];
+    game.press_buttons();
+    assert!(!down(&game));
+    let arrow = game.entities.store.get_mut::<Arrow>(900_000).unwrap();
+    arrow.returning = false;
+    game.press_buttons();
+    assert!(down(&game));
+}
+
+#[test]
 fn an_arrow_presses_no_button_of_stone() {
-    let mut game = shot_at("stone_button");
+    let (mut game, _) = shot_at("stone_button");
     run(&mut game, 10);
     assert!(!down(&game));
 }
