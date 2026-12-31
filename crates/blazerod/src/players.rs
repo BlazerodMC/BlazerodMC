@@ -371,9 +371,13 @@ pub fn open(config: &Config, world: &World, lists: Lists) -> io::Result<(Gate, O
     load_world_state(&world.dir, None, WEATHER, "Rain and thunder", |data| {
         game.load_weather(data)
     })?;
-    load_world_state(&world.dir, None, SCOREBOARD, "The scoreboard", |data| {
-        game.load_scoreboard(data)
-    })?;
+    load_world_state(
+        &world.dir,
+        None,
+        SCOREBOARD,
+        "Objectives and scores",
+        |data| game.load_scoreboard(data),
+    )?;
     let rules = command_rules(config, lists.operators());
     players.game.set_command_rules(rules);
     players.game.set_access(Box::new(lists));

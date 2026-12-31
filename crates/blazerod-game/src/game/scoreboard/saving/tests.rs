@@ -118,6 +118,10 @@ fn only_a_change_is_written() {
         ("objectives setdisplay list t", true),
         ("objectives setdisplay list", true),
         ("players reset #z", false),
+        // One score of a holder who keeps another.
+        ("objectives add d dummy", true),
+        ("players set #x d 1", true),
+        ("players reset #x d", true),
         ("players reset #x t", true),
         ("players enable #x t", true),
         ("players reset #x", true),
@@ -220,4 +224,16 @@ fn what_cannot_be_read_is_refused() {
     }
     assert_eq!(run(&mut game, "scoreboard objectives list"), Some(1));
     assert!(game.load_scoreboard(&compound(&[])));
+}
+
+/// A pull which leaves the score as it was still locks it, which is one to write.
+#[test]
+fn a_trigger_which_keeps_the_value_is_written() {
+    let mut game = flat();
+    arrive(&mut game, GameType::Survival, 2);
+    run(&mut game, "scoreboard objectives add t trigger");
+    run(&mut game, "scoreboard players enable p2 t");
+    game.take_scoreboard();
+    run(&mut game, "execute as p2 run trigger t add 0");
+    assert!(game.take_scoreboard().is_some());
 }

@@ -36,6 +36,7 @@ fn of(potion: &str) -> Stack {
 
 fn splash(game: &mut Game, stack: Stack, owner: i32, struck: Struck) {
     let hit = Hit {
+        yaw: 0.0,
         id: 999,
         kind: blazerod_data::EntityType::SPLASH_POTION,
         stack,
@@ -479,6 +480,7 @@ fn nothing_is_given_to_those_an_effect_before_killed() {
 fn a_potion_which_has_flown_reaches_a_little_further() {
     let (mut game, id, other) = pair(GameType::Survival, 2.425);
     let hit = Hit {
+        yaw: 0.0,
         id: 999,
         kind: blazerod_data::EntityType::SPLASH_POTION,
         stack: of("minecraft:swiftness"),
