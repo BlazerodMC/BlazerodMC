@@ -376,3 +376,12 @@ fn a_book_with_nothing_written_reads_as_at_its_end() {
     // Its end, and nothing for the book.
     assert_eq!(signal(&game), 14);
 }
+
+#[test]
+fn a_lectern_said_to_have_a_book_without_an_entry_reads_as_at_its_end() {
+    let (mut game, _) = lectern(GameType::Survival);
+    let state = Block::LECTERN.default_state();
+    let state = state.set(properties::HAS_BOOK, true).expect("a lectern");
+    game.chunks.change_block(AT, state, UPDATE_ALL);
+    assert_eq!(game.chunks.lectern_signal(AT), 14);
+}
