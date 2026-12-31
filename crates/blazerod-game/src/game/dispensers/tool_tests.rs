@@ -308,6 +308,43 @@ fn shears_find_no_wool_on_others() {
 }
 
 #[test]
+fn a_dying_sheep_keeps_its_wool_for_its_death() {
+    let (mut game, id) = before("sheep", 0.5, "{NoAI:1b}");
+    run(&mut game, "kill @e[type=sheep]");
+    assert!(only(&game).dead());
+    let fallen = thrown(&game);
+    game.take_out(id);
+    game.tick_dropper(AT);
+    assert!(!only(&game).shorn());
+    assert_eq!(events(&game.take_out(id)), failed("east"));
+    assert_eq!(thrown(&game), fallen);
+    assert_eq!(damage(&mut game), Some(0));
+}
+
+fn shorn(game: &Game) -> usize {
+    game.mobs().iter().filter(|mob| mob.shorn()).count()
+}
+
+#[test]
+fn shears_take_one_fleece_at_a_time_and_pass_the_shorn() {
+    let [ex, y, z] = EAST.map(f64::from);
+    // Two which are ready, then a ready one beside a shorn one, whichever came first.
+    for (first, second, already) in [
+        ("{NoAI:1b}", "{NoAI:1b}", 0),
+        ("{NoAI:1b,Sheared:1b}", "{NoAI:1b}", 1),
+        ("{NoAI:1b}", "{NoAI:1b,Sheared:1b}", 1),
+    ] {
+        let (mut game, _) = before("sheep", 0.3, first);
+        let line = format!("summon sheep {} {y} {} {second}", ex + 0.7, z + 0.5);
+        run(&mut game, &line);
+        assert_eq!(shorn(&game), already);
+        game.tick_dropper(AT);
+        assert_eq!(shorn(&game), already + 1, "{first} {second}");
+        assert_eq!(damage(&mut game), Some(1));
+    }
+}
+
+#[test]
 fn shears_break_at_their_last_use() {
     let worn = r#"{id:"minecraft:shears",count:1,components:{"minecraft:damage":237}}"#;
     let (mut game, _) = dispenser("east", stack(worn));
