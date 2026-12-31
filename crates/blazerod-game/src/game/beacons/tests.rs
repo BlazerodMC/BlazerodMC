@@ -304,3 +304,52 @@ fn setblock_takes_its_powers_and_its_name() {
     assert_eq!(entry.get("Levels"), Some(&Tag::Int(0)));
     assert!(entry.get("CustomName").is_some());
 }
+
+#[test]
+fn a_payment_is_thrown_as_the_player_leaves_or_the_beacon_goes() {
+    let (mut game, id) = open(1, "{id:\"minecraft:netherite_ingot\",count:1}");
+    click(&mut game, id, HOTBAR, QuickMove);
+    assert_eq!(menu(&game, id, 0), 1);
+    game.leave(id).unwrap();
+    game.tick();
+    assert_eq!(game.items().len(), 1);
+
+    let (mut game, id) = open(1, "{id:\"minecraft:netherite_ingot\",count:1}");
+    click(&mut game, id, HOTBAR, QuickMove);
+    set(&mut game, AT, Block::AIR);
+    run(&mut game, 2);
+    let inventory = game.players[&id].player.inventory();
+    assert!(!inventory.window_open());
+    let held = inventory.slots.iter();
+    let held = held.filter(|slot| **slot != Slot::Empty).count();
+    // In the hand or on the ground, one and only one.
+    assert_eq!(held + game.items().len(), 1);
+}
+
+#[test]
+fn a_shift_click_takes_the_payment_back() {
+    let (mut game, id) = open(1, "{id:\"minecraft:iron_ingot\",count:1}");
+    click(&mut game, id, HOTBAR, QuickMove);
+    click(&mut game, id, 0, QuickMove);
+    assert_eq!(menu(&game, id, 0), 0);
+    assert!(game.items().is_empty());
+    let inventory = game.players[&id].player.inventory();
+    let held = inventory.slots.iter().filter(|slot| **slot != Slot::Empty);
+    assert_eq!(held.count(), 1);
+}
+
+#[test]
+fn a_lock_keeps_it_shut() {
+    let (mut game, id) = beacon(GameType::Survival, 1);
+    let mut lock = Compound::new();
+    lock.insert("items", Tag::String("minecraft:stick".into()));
+    game.chunks.write_worker(AT, false, |entry| {
+        entry.insert("lock", Tag::Compound(lock));
+    });
+    packets(&mut game, id);
+    use_block(&mut game, id, AT, false);
+    let opened = packets(&mut game, id)
+        .iter()
+        .any(|packet| matches!(packet, Clientbound::OpenScreen(_)));
+    assert!(!opened);
+}
