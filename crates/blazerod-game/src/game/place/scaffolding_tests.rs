@@ -1,6 +1,6 @@
 //! Scaffolding: where one goes when it is put against more, how far it reaches and falls.
 
-use blazerod_data::{Block, BlockState, properties};
+use blazerod_data::{Block, BlockState, Item, properties};
 use blazerod_protocol::play::serverbound::Direction;
 use blazerod_world::save::GameType;
 
@@ -161,7 +161,73 @@ fn what_lands_where_nothing_holds_it_is_an_item() {
     let (mut game, _) = builder(GameType::Survival, "minecraft:scaffolding", &[]);
     set(&mut game, FOOT, Block::OAK_FENCE.default_state());
     set(&mut game, [2, Y + 3, 2], Block::SCAFFOLDING.default_state());
-    run(&mut game, 30);
+    // Before the item may be picked up.
+    run(&mut game, 18);
     assert!(state(&game, [2, Y + 1, 2]).air());
     assert!(state(&game, [2, Y + 3, 2]).air());
+    assert_eq!(dropped(&game), 1);
+}
+
+/// The water of the cell at `level`: a source, flowing (1) or falling (8).
+fn water(level: u8) -> BlockState {
+    let water = Block::WATER.default_state();
+    water.set(properties::LEVEL, level).unwrap()
+}
+
+#[test]
+fn only_a_source_is_kept_by_scaffolding_placed_in_water() {
+    for (level, wet) in [(0, true), (1, false), (8, false)] {
+        let (mut game, id) = builder(GameType::Survival, "minecraft:scaffolding", &[]);
+        set(&mut game, FOOT, water(level));
+        click_face(&mut game, id, UNDER, Direction::Up);
+        let now = state(&game, FOOT);
+        assert_eq!(now.block(), Block::SCAFFOLDING, "{level}");
+        assert_eq!(now.get(properties::WATERLOGGED), Some(wet), "{level}");
+    }
+}
+
+#[test]
+fn scaffolding_which_lands_in_water_that_flows_or_falls_stays_dry() {
+    let beside = [2, Y, 1];
+    // A source on the floor flows to the foot; one over a stone beside pours down on it.
+    for (source, stone, level) in [(beside, None, 1), ([3, Y + 1, 2], Some([3, Y, 2]), 8)] {
+        let (mut game, _) = builder(GameType::Survival, "minecraft:scaffolding", &[]);
+        if let Some(stone) = stone {
+            set(&mut game, stone, Block::STONE.default_state());
+        }
+        set(&mut game, source, water(0));
+        run(&mut game, 20);
+        assert_eq!(state(&game, FOOT), water(level));
+        set(&mut game, [2, Y + 3, 2], Block::SCAFFOLDING.default_state());
+        run(&mut game, 30);
+        let landed = state(&game, FOOT);
+        assert_eq!(landed.block(), Block::SCAFFOLDING, "{level}");
+        assert_eq!(landed.get(properties::WATERLOGGED), Some(false), "{level}");
+    }
+}
+
+/// How many scaffolding lie around as items.
+fn dropped(game: &Game) -> i32 {
+    let items = game.items();
+    let stacks = items.iter().map(|item| &item.stack);
+    let ours = stacks.filter(|stack| stack.kind.item == Item::SCAFFOLDING);
+    ours.map(|stack| stack.count).sum()
+}
+
+#[test]
+fn a_tower_and_platform_which_lose_their_foot_leave_one_item_for_each() {
+    let (mut game, id) = column();
+    turn(&mut game, id, -90.0);
+    for _ in 0..3 {
+        click_face(&mut game, id, [2, Y + 1, 2], Direction::Up);
+        run(&mut game, 2);
+    }
+    assert_eq!(dropped(&game), 0);
+    set(&mut game, FOOT, Block::AIR.default_state());
+    // Before anything may be picked up.
+    run(&mut game, 8);
+    for at in [[2, Y + 1, 2], [3, Y + 1, 2], [4, Y + 1, 2], [5, Y + 1, 2]] {
+        assert!(state(&game, at).air(), "{at:?}");
+    }
+    assert_eq!(dropped(&game), 4);
 }

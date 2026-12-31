@@ -62,6 +62,7 @@ pub(crate) use bonemeal::bonemeal;
 pub(crate) use context::is_water_at;
 use context::{Context, World};
 pub(crate) use fire::{FireWorld, Surroundings, lava as lava_tick, tick as fire_tick};
+pub(crate) use scaffolding::still_water;
 
 /// `BaseFireBlock.canBePlacedAt` without the portals: the fire which may be lit at `pos`.
 pub(crate) fn fire_at(
@@ -167,11 +168,6 @@ pub(crate) fn holds_where_it_lands(
         heights: i32::MIN..=i32::MAX,
     };
     state.block() != Block::SCAFFOLDING || matches!(attach::survives(&world, pos, state), Ok(true))
-}
-
-/// Whether `state` holds a full block of water: a source, or what falls.
-pub(crate) fn is_full_water(state: BlockState) -> bool {
-    family::full_water(state)
 }
 
 /// What vanilla would place. A chunk missing from `view` where the rule looks refuses the

@@ -1,11 +1,10 @@
 //! Scaffolding (`ScaffoldingBlock`, `ScaffoldingBlockItem`): how far it is from what holds it,
 //! and where one goes when it is put against more of it.
 
-use blazerod_data::{Block, BlockState, properties};
+use blazerod_data::{Block, BlockState, Fluid, properties};
 
 use super::context::FULL;
 use super::context::{Context, World};
-use super::family::full_water;
 use super::{Direction, Refusal};
 use crate::collision::BlockView;
 
@@ -87,10 +86,15 @@ pub(super) fn aim<V: BlockView>(context: &mut Context<V>) -> Result<(), Refusal>
     Err(Refusal::Denied)
 }
 
-/// `getStateForPlacement`, in water only where it is full.
+/// Water which may be kept: that of a source, not what flows or falls.
+pub(crate) fn still_water(state: BlockState) -> bool {
+    state.fluid() == Fluid::WATER && state.fluid_amount() == 8 && !state.fluid_falling()
+}
+
+/// `getStateForPlacement`, in water only over a source.
 pub(super) fn placed<V: BlockView>(context: &Context<V>) -> Result<BlockState, Refusal> {
     let base = Block::SCAFFOLDING.default_state();
-    let full = full_water(context.state(context.pos)?);
+    let full = still_water(context.state(context.pos)?);
     let state = base
         .set(properties::WATERLOGGED, full)
         .ok_or(Refusal::Unsupported)?;

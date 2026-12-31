@@ -316,6 +316,8 @@ fn a_hook_powers_its_sides_but_only_its_post_passes_the_signal_on() {
     line.stand(line.in_string(2));
     line.run(2);
     assert_eq!(line.state(beside).get(properties::LIT), Some(true));
+    // Asked again, it still gets nothing through the stone beside the hook.
+    line.set([x, y + 1, z - 2], Block::STONE.default_state());
     assert_eq!(line.state(beyond).get(properties::LIT), Some(false));
 }
 
@@ -355,11 +357,11 @@ fn a_string_joins_string_on_the_four_sides_and_a_hook_only_if_it_faces_back() {
     let at = [8, Y, 8];
     let string = Block::TRIPWIRE.default_state();
     game.chunks.change_block(at, string, UPDATE_ALL);
-    for (side, name) in [
-        (Direction::North, "north"),
-        (Direction::South, "south"),
-        (Direction::West, "west"),
-        (Direction::East, "east"),
+    for (side, name, back) in [
+        (Direction::North, "north", "south"),
+        (Direction::South, "south", "north"),
+        (Direction::West, "west", "east"),
+        (Direction::East, "east", "west"),
     ] {
         let next = side.from(at);
         let joined = |game: &Game| {
@@ -371,6 +373,52 @@ fn a_string_joins_string_on_the_four_sides_and_a_hook_only_if_it_faces_back() {
         let air = Block::AIR.default_state();
         game.chunks.change_block(next, air, UPDATE_ALL);
         assert!(!joined(&game), "{name}");
+        let hook = Block::TRIPWIRE_HOOK.default_state();
+        for (faces, joins) in [(back, true), (name, false)] {
+            let hook = hook.with_property("facing", faces).expect("hook");
+            game.chunks.change_block(next, hook, UPDATE_ALL);
+            assert_eq!(joined(&game), joins, "{name}");
+            game.chunks.change_block(next, air, UPDATE_ALL);
+        }
+    }
+}
+
+#[test]
+fn hooks_side_by_side_are_not_strung() {
+    let mut line = Line::new(Direction::East, 0);
+    let at = line.at(1);
+    let hook = line.state(at);
+    line.game.chunks.check_hooks(at, hook, false, true, None);
+    assert_eq!(line.hooks(), LOOSE);
+}
+
+#[test]
+fn a_broken_line_gives_no_signal_though_its_string_is_walked_through() {
+    let mut line = Line::new(Direction::East, 3);
+    line.set(line.at(3), Block::AIR.default_state());
+    line.run(30);
+    let at = line.at(2);
+    let pressed = line.state(at).set(properties::POWERED, true);
+    let pressed = pressed.expect("string");
+    line.game
+        .chunks
+        .change_block(at, pressed, UPDATE_KNOWN_SHAPE);
+    let at = line.at(1);
+    let hook = line.state(at);
+    line.game.chunks.check_hooks(at, hook, false, true, None);
+    assert_eq!(line.hooks(), LOOSE);
+}
+
+#[test]
+fn a_string_which_is_not_strung_is_half_a_block_high() {
+    for (above, pressed) in [(0.6, false), (0.4, true)] {
+        let mut line = Line::new(Direction::East, 0);
+        let at = [8, Y, 12];
+        line.set(at, Block::TRIPWIRE.default_state());
+        line.stand([8.5, FLOOR + above, 12.5]);
+        line.run(1);
+        let powered = line.state(at).get(properties::POWERED);
+        assert_eq!(powered, Some(pressed), "{above}");
     }
 }
 
