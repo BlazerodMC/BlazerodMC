@@ -368,7 +368,7 @@ impl Game {
         if let Some(playing) = self.players.get_mut(&id) {
             // `CriteriaTriggers.ENTER_BLOCK`: the boats.
             if went.water {
-                playing.award_recipes(UNLOCKED_IN_WATER);
+                playing.earn_recipes(UNLOCKED_IN_WATER.to_vec());
             }
             if in_powder_snow {
                 playing.freeze();

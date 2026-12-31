@@ -757,3 +757,35 @@ fn the_stop_writes_the_players_before_the_chunks() {
 }
 
 mod held_read;
+
+/// What `line` of the console says.
+fn said(players: &mut Players, line: &str) -> Vec<String> {
+    let lines = players.run_console(line, true).lines;
+    lines.iter().map(|line| format!("{line:?}")).collect()
+}
+
+/// A recipe earned in the game is in the file of the advancements, and taken back it is not
+/// taught again after a new start, though what taught it is still in the inventory.
+#[test]
+fn an_advancement_earned_in_the_game_is_saved_and_holds_after_a_new_login() {
+    let (path, world, mut players, requests) = flat("players-advancements", "");
+    let (_sender, _queue) = connect(&mut players, &requests, 1);
+    settle(&mut players);
+    players.run_console("give p1 minecraft:oak_log", true);
+    players.tick();
+    let taken = said(&mut players, "recipe take p1 minecraft:oak_planks");
+    assert!(taken[0].contains("Took 1 recipe"), "{taken:?}");
+    players.close();
+    let file = world.dir.load_advancements(1).unwrap().expect("a file");
+    assert!(file.contains("minecraft:recipes/building_blocks/oak_planks"));
+    assert!(file.contains("has_the_recipe"));
+    drop(world);
+
+    let (_world, mut players, requests) = reopen(&path, "");
+    let (_sender, _queue) = connect(&mut players, &requests, 1);
+    settle(&mut players);
+    players.tick();
+    // It is still unknown: giving it teaches it.
+    let given = said(&mut players, "recipe give p1 minecraft:oak_planks");
+    assert!(given[0].contains("Unlocked 1 recipe"), "{given:?}");
+}

@@ -1,9 +1,17 @@
+use blazerod_nbt::{Compound, Tag};
 use blazerod_world::ChunkPos;
+use blazerod_worldgen::structure::nbt;
+
+use std::sync::Arc;
+
+use blazerod_world::light::ChunkLight;
+use blazerod_world::saved_chunk::Unfinished;
 
 use super::*;
 use crate::entities::Entity;
 use crate::game::Input;
 use crate::game::tests::{advance, game, game_with, join, wild};
+use crate::loaded_chunks::LoadedChunk;
 use crate::mob::COW;
 
 /// A game with a loaded player at the spawn, at a tick at which creatures are tried.
@@ -167,4 +175,139 @@ fn a_round_takes_listed_chunks_inside_the_border_in_no_order() {
     let inside = game.spawn_round().chunks;
     assert!(!inside.is_empty() && inside.len() < round.chunks.len());
     assert!(inside.iter().all(|&at| within(game.border.edges(), at)));
+}
+
+fn chunk_at([x, _, z]: [i32; 3]) -> ChunkPos {
+    ChunkPos {
+        x: x >> 4,
+        z: z >> 4,
+    }
+}
+
+/// The `structures` of a chunk where the structure `name` starts, of these pieces.
+fn started(name: &str, pieces: &[[i32; 6]]) -> Compound {
+    let children = pieces.iter().map(|bounds| {
+        let mut piece = Compound::new();
+        piece.insert("BB", Tag::IntArray(bounds.to_vec()));
+        Tag::Compound(piece)
+    });
+    let mut start = Compound::new();
+    start.insert("Children", Tag::List(children.collect()));
+    let mut starts = Compound::new();
+    starts.insert(name, Tag::Compound(start));
+    let mut structures = Compound::new();
+    structures.insert("starts", Tag::Compound(starts));
+    structures
+}
+
+/// Has the structure `name` start in the chunk `source`, and every chunk of `referring`
+/// name it.
+pub(super) fn lay(
+    game: &mut Game,
+    name: &str,
+    pieces: &[[i32; 6]],
+    source: ChunkPos,
+    referring: &[ChunkPos],
+) {
+    for &chunk in referring.iter().chain([&source]) {
+        let mut structures = if chunk == source {
+            started(name, pieces)
+        } else {
+            Compound::new()
+        };
+        if referring.contains(&chunk) {
+            nbt::add_reference(&mut structures, name, [source.x, source.z]);
+        }
+        game.chunks.set_structures(chunk, structures);
+    }
+}
+
+fn kinds(game: &Game, category: Category, at: [i32; 3]) -> Vec<String> {
+    let list = game.mobs_at(category, at).expect("loaded");
+    list.iter().map(|entry| entry.kind.clone()).collect()
+}
+
+fn feet(game: &Game, player: i32) -> [i32; 3] {
+    let position = game.players[&player].player.position;
+    position.map(|c| c.floor() as i32)
+}
+
+#[test]
+fn a_structure_with_its_own_list_replaces_that_of_the_biome() {
+    let (mut game, player) = ready();
+    let [x, y, z] = feet(&game, player);
+    let cows = "minecraft:cow".to_owned();
+    assert!(kinds(&game, Category::Creature, [x, y, z]).contains(&cows));
+
+    let here = chunk_at([x, y, z]);
+    let small = [x - 2, y, z - 2, x + 2, y + 4, z + 2];
+    let apart = [x + 10, y, z - 2, x + 12, y + 4, z + 2];
+    let there = chunk_at([x + 12, y, z]);
+    lay(
+        &mut game,
+        "minecraft:swamp_hut",
+        &[small, apart],
+        here,
+        &[here, there],
+    );
+    assert_eq!(
+        kinds(&game, Category::Monster, [x, y, z]),
+        ["minecraft:witch"]
+    );
+    assert_eq!(
+        kinds(&game, Category::Creature, [x, y, z]),
+        ["minecraft:cat"]
+    );
+    // Above its pieces and between them, the biome: the list is that of a piece.
+    assert!(kinds(&game, Category::Creature, [x, y + 5, z]).contains(&cows));
+    assert!(kinds(&game, Category::Creature, [x + 6, y, z]).contains(&cows));
+
+    // An ancient city lets nothing appear.
+    lay(&mut game, "minecraft:ancient_city", &[small], here, &[here]);
+    assert!(kinds(&game, Category::Monster, [x, y, z]).is_empty());
+}
+
+/// An outpost shapes the ground: its box is 12 blocks wider than its pieces, and is found
+/// from another chunk than that where it starts.
+#[test]
+fn the_list_of_an_outpost_holds_twelve_blocks_around_its_pieces() {
+    let (mut game, player) = ready();
+    let [x, y, z] = feet(&game, player);
+    let piece = [x, y, z - 2, x + 4, y + 4, z + 2];
+    let (edge, past) = ([x + 16, y, z], [x + 17, y, z]);
+    let here = chunk_at([x, y, z]);
+    assert_ne!(here, chunk_at(edge));
+    let around = [here, chunk_at(edge), chunk_at(past)];
+    lay(
+        &mut game,
+        "minecraft:pillager_outpost",
+        &[piece],
+        here,
+        &around,
+    );
+    assert_eq!(
+        kinds(&game, Category::Monster, edge),
+        ["minecraft:pillager"]
+    );
+    assert_ne!(
+        kinds(&game, Category::Monster, past),
+        ["minecraft:pillager"]
+    );
+}
+
+/// A chunk just generated has no saved form yet.
+#[test]
+fn a_chunk_not_yet_saved_has_its_structures() {
+    let (game, player) = ready();
+    let here = chunk_at(feet(&game, player));
+    let chunk = game.chunks.get(here).unwrap().chunk.clone();
+    let light = Arc::new(ChunkLight::absent(chunk.sections().len()));
+    let unfinished = Unfinished {
+        noise_biomes: Vec::new(),
+        post_processing: Vec::new(),
+        structures: started("minecraft:swamp_hut", &[[0, 0, 0, 1, 1, 1]]),
+    };
+    let loaded = LoadedChunk::generated(chunk, light, Some(Arc::new(unfinished)));
+    let held = loaded.structures().expect("structures");
+    assert!(nbt::has_start(held, "minecraft:swamp_hut"));
 }

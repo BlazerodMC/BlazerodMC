@@ -171,6 +171,13 @@ pub struct BookRecipe {
     pub ingredients: &'static [&'static [u16]],
 }
 
+/// The advancement which rewards `recipe`, if one does ([`ADVANCEMENTS`]).
+#[must_use]
+pub fn advancement(recipe: u16) -> Option<&'static str> {
+    let found = ADVANCEMENTS.binary_search_by_key(&recipe, |row| row.0);
+    found.ok().map(|at| ADVANCEMENTS[at].1)
+}
+
 /// The index in [`BOOK`] of the recipe of this name.
 #[must_use]
 pub fn book_index(name: &str) -> Option<u16> {
