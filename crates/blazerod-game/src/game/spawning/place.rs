@@ -201,7 +201,7 @@ impl Game {
         if !self.on_ground(species, [x, y, z]) {
             return false;
         }
-        let bounds = spawn_bounds(species, at);
+        let bounds = room_bounds(species, at);
         !Collider::default().touches(&self.chunks, Mover::default(), bounds)
     }
 
@@ -227,6 +227,7 @@ impl Game {
             Some(SpawnRule::Monster) => {
                 self.dark_enough([x, y, z]) && below.is_some_and(BlockState::valid_spawn)
             }
+            Some(SpawnRule::Slime) => self.slime_rule([x, y, z]),
             None => false,
         }
     }
@@ -325,6 +326,23 @@ pub(in crate::game) fn spawn_bounds(species: &Species, [cx, y, cz]: [f64; 3]) ->
     Bounds {
         min: [cx - half, y, cz - half],
         max: [cx + half, y + f64::from(height), cz + half],
+    }
+}
+
+/// `getSpawnAABB`: the room among the blocks which one asks for where it appears.
+pub(in crate::game) fn room_bounds(species: &Species, [cx, y, cz]: [f64; 3]) -> Bounds {
+    // A slime appears only where four times the smallest one would fit
+    // (`spawnDimensionsScale`).
+    let scale = if species.kind == blazerod_data::EntityType::SLIME {
+        4.0
+    } else {
+        1.0
+    };
+    let [width, height, _] = species.size[0];
+    let half = f64::from(scale * width / 2.0);
+    Bounds {
+        min: [cx - half, y, cz - half],
+        max: [cx + half, y + f64::from(scale * height), cz + half],
     }
 }
 

@@ -16,6 +16,7 @@ mod first;
 mod lists;
 mod overrides;
 pub(super) mod place;
+mod slime;
 
 use super::Game;
 use crate::chunk_levels::BLOCK_TICKING_LEVEL;

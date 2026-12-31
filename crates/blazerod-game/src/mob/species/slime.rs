@@ -3,7 +3,7 @@
 use blazerod_data::{EntityType, SoundEvent};
 use blazerod_worldgen::random::{LegacyRandom, RandomSource};
 
-use super::{Category, Pack, Species, Voice};
+use super::{Category, Pack, SpawnRule, Species, Voice};
 use crate::mob::Mob;
 use crate::mob::goals::Goal;
 
@@ -13,8 +13,7 @@ pub static SLIME: Species = Species {
     category: Category::Monster,
     peaceful: false,
     despawns_far: true,
-    // Where slimes appear by themselves is not written yet.
-    spawn_rule: None,
+    spawn_rule: Some(SpawnRule::Slime),
     // Of the smallest one: the others are so many times it.
     size: [[0.52, 0.52, 0.325]; 2],
     max_health: 1.0,

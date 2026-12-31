@@ -172,6 +172,8 @@ pub(crate) enum SpawnRule {
     Animal,
     /// `Monster.checkMonsterSpawnRules`, on the ground.
     Monster,
+    /// `Slime.checkSlimeSpawnRules`, on the ground.
+    Slime,
 }
 
 /// What those of a pack have alike, drawn by the first of them (`SpawnGroupData`).

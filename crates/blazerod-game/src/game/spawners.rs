@@ -11,7 +11,7 @@ use blazerod_world::save::{Difficulty, GameType};
 use blazerod_worldgen::random::RandomSource;
 
 use super::Game;
-use super::spawning::place::spawn_bounds;
+use super::spawning::place::{room_bounds, spawn_bounds};
 use crate::chunk_levels::BLOCK_TICKING_LEVEL;
 use crate::collision::{BlockView, Bounds, Collider, Mover};
 use crate::entities::Entity;
@@ -163,12 +163,13 @@ impl Game {
         };
         let block = position.map(|c| c.floor() as i32);
         let bounds = spawn_bounds(species, position);
+        let room = room_bounds(species, position);
         // A chunk which is not there has nothing to stand in.
         if self
             .chunks
             .block_state(block[0], block[1], block[2])
             .is_none()
-            || Collider::default().touches(&self.chunks, Mover::default(), bounds)
+            || Collider::default().touches(&self.chunks, Mover::default(), room)
         {
             return Attempt::Nothing;
         }
@@ -181,7 +182,7 @@ impl Game {
             None => match species.spawn_rule {
                 Some(SpawnRule::Monster) => self.dark_enough(block),
                 Some(SpawnRule::Animal) => self.rule_holds(species, block),
-                None => true,
+                Some(SpawnRule::Slime) | None => true,
             },
         };
         if !allowed {

@@ -17,7 +17,7 @@ const DUSK: i64 = 12_542;
 /// What `igniteForSeconds(8)` sets.
 const SUN_FIRE: i32 = 160;
 /// `DimensionType.MOON_BRIGHTNESS_PER_PHASE`.
-const MOON: [f32; 8] = [1.0, 0.75, 0.5, 0.25, 0.0, 0.25, 0.5, 0.75];
+pub(in crate::game) const MOON: [f32; 8] = [1.0, 0.75, 0.5, 0.25, 0.0, 0.25, 0.5, 0.75];
 
 /// `DifficultyInstance.getSpecialMultiplier`.
 fn multiplier(effective: f32) -> f32 {
