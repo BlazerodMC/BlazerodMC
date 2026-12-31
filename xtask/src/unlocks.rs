@@ -17,6 +17,7 @@ pub fn generate(datapack: &Value, items: &Items, recipes: &[&String]) -> Result<
     let mut in_water = BTreeSet::new();
     let mut at_once = BTreeSet::new();
     let mut by_slots = BTreeSet::new();
+    let mut of_recipe = BTreeMap::new();
     for (name, json) in advancements {
         let advancement: Value = serde_json::from_str(json.as_str().ok_or("JSON expected")?)?;
         // The root of the tab rewards nothing.
@@ -29,6 +30,16 @@ pub fn generate(datapack: &Value, items: &Items, recipes: &[&String]) -> Result<
             let index = recipes.binary_search_by_key(&reward, |name| name.as_str());
             let index = index.map_err(|_| format!("{name} rewards {reward}, not in the book"))?;
             rewarded.push(u16::try_from(index)?);
+        }
+        // Each rewards one recipe, and each recipe has one: the file of a player is read and
+        // written by it.
+        let (namespace, path) = name.split_once(':').ok_or("name without a namespace")?;
+        let id = format!("{namespace}:recipes/{path}");
+        let [recipe] = rewarded[..] else {
+            return Err(format!("{name}: not one reward").into());
+        };
+        if of_recipe.insert(recipe, id).is_some() {
+            return Err(format!("{name}: a second advancement for its recipe").into());
         }
         // One criterion is enough: the tables have one row each.
         if advancement["requirements"].as_array().map(Vec::len) != Some(1) {
@@ -66,7 +77,12 @@ pub fn generate(datapack: &Value, items: &Items, recipes: &[&String]) -> Result<
             }
         }
     }
-    let mut code = String::from("pub static UNLOCKED_BY_ITEM: &[(u16, &[u16])] = &[\n");
+    let mut code = String::from("pub static ADVANCEMENTS: &[(u16, &str)] = &[\n");
+    for (recipe, id) in of_recipe {
+        writeln!(code, "({recipe}, {id:?}),")?;
+    }
+    writeln!(code, "];")?;
+    writeln!(code, "pub static UNLOCKED_BY_ITEM: &[(u16, &[u16])] = &[")?;
     for (item, recipes) in by_item {
         let recipes: Vec<u16> = recipes.into_iter().collect();
         writeln!(code, "({item}, &{recipes:?}),")?;
