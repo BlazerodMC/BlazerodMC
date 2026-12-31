@@ -44,6 +44,7 @@ fn phase(state: BlockState) -> VaultState {
 
 impl Game {
     pub(super) fn tick_workers(&mut self) {
+        self.forget_beacons();
         let all: Vec<[i32; 3]> = self.chunks.workers().collect();
         for pos @ [x, y, z] in all {
             let chunk = ChunkPos {
@@ -63,6 +64,7 @@ impl Game {
                     }
                 }
                 Some(state) if state.block() == Block::JUKEBOX => self.tick_jukebox(pos),
+                Some(state) if state.block() == Block::BEACON => self.tick_beacon(pos),
                 Some(_) => self.chunks.forget_worker(pos),
                 None => {}
             }

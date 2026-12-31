@@ -103,6 +103,9 @@ impl Game {
         if mode == GameType::Spectator {
             playing.stop_using();
         }
+        if mode == GameType::Creative {
+            playing.damage.forget();
+        }
         // `isInRangeOfGround`: one who flies within a block of the ground lands. Only
         // creative mode keeps a flight which could.
         if playing.player.abilities.flying && mode != GameType::Spectator {

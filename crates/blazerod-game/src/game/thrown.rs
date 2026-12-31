@@ -87,6 +87,9 @@ impl Game {
         if stack.kind.item == blazerod_data::Item::FIREWORK_ROCKET {
             return self.rocket_in_glide(id, slot);
         }
+        if stack.kind.item == blazerod_data::Item::WIND_CHARGE {
+            return self.throw_wind_charge(id, slot);
+        }
         let Some(kind) = kind_of(stack.kind.item) else {
             return;
         };
@@ -238,6 +241,7 @@ impl Game {
         (playing.player.position, playing.player.fall_distance) = (to, 0.0);
         playing.teleport_relatively(to, [0.0; 2], Relatives(KEEPS_ITS_LOOK));
         playing.body.moved = true;
+        playing.damage.forget();
         self.hurt(id, "minecraft:ender_pearl", PEARL_DAMAGE);
         let sound = i32::from(SoundEvent::ENTITY_PLAYER_TELEPORT.id());
         self.play_sound(None, to, sound, PLAYERS_SOURCE, 1.0, 1.0);

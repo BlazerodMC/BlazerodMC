@@ -14,7 +14,7 @@
 | RED-0010 | `fill_bucket` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | done | #908 | game::dispensers::tool_tests::a_bucket_takes_a_source_from_every_side |
 | RED-0011 | `grow_plant` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | wip | #908 | game::dispensers::tool_tests::bone_meal_grows_what_takes_it (missing: no fungi, mushrooms, moss, nylium or flowers on grass) |
 | RED-0012 | `ignite` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | done | #1024 | `flint_and_steel_sets_fire_and_wears`, `flint_and_steel_lights_the_tnt_in_front_and_wears` |
-| RED-0013 | `insert_into_container` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | todo | | |
+| RED-0013 | `insert_into_container` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | done |  | `game::droppers::tests::a_dropper_feeds_the_container_it_faces_and_keeps_what_does_not_fit` |
 | RED-0014 | `place_armor_stand` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | todo | | |
 | RED-0015 | `place_block` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | done | | game::dispensers::tool_tests::a_shulker_box_is_placed_with_what_it_holds |
 | RED-0016 | `place_boat` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | todo | | |
@@ -25,7 +25,7 @@
 | RED-0021 | `spawn_mob` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | done | #973 | `a_dispenser_spawns_from_every_face_but_the_powered_one`, `a_dispenser_keeps_an_egg_which_makes_nothing` |
 | RED-0022 | `spawn_tnt` dispenser behavior | reports/registries.json (dispense_behavior_type) | #188 | done | | game::dispensers::tool_tests::tnt_comes_out_lit_in_front_of_every_face, neither_lights_tnt_where_the_rules_forbid_it |
 | RED-0023 | `spawn_wither_from_wither_skeleton_skull` dispenser behavior | reports/registries.json (dispense_behavior_type) | #188 | todo | | |
-| RED-0024 | `transform_block` dispenser behavior | reports/registries.json (dispense_behavior_type) | #188 | todo | | |
+| RED-0024 | `transform_block` dispenser behavior | reports/registries.json (dispense_behavior_type) | #188 | done |  | `game::dispensers::tests::a_dispenser_waxes_what_is_in_front_and_drops_the_comb_otherwise` |
 | RED-0025 | Neighbor update order: west, east, down, up, north, south | world/level/redstone/NeighborUpdater.java updateNeighborsAtExceptFromFacing | #190 | done | #782 | world_change::tests::neighbour_updates_match_vanilla, block::redstone::tests::circuits_as_in_vanilla |
 | RED-0026 | Shape updates in an order distinct from that of neighbor updates | world/level/block/state/BlockBehaviour.java updateNeighbourShapes | #190 | done | #782 | world_change::tests::neighbour_updates_match_vanilla |
 | RED-0027 | Depth-first queue: generated updates go before the rest, in their emission order | world/level/redstone/CollectingNeighborUpdater.java runUpdates | #190 | done | #782 | block::redstone::tests::circuits_as_in_vanilla |
@@ -57,15 +57,15 @@
 | RED-0053 | Observer: 2-tick pulse on shape change | world/level/block/ObserverBlock.java tick | #189 | done | #845 | block::redstone::tests::an_observer_pulses_for_two_ticks_two_ticks_after_what_it_watches_changes |
 | RED-0054 | Lamp: delayed turning off | world/level/block/RedstoneLampBlock.java tick | #189 | done | #782 | block::redstone::tests::a_lever_lights_a_lamp_which_goes_out_four_ticks_later |
 | RED-0055 | Copper bulb: toggles on rising edge | world/level/block/CopperBulbBlock.java checkAndFlip | #188 | todo | | |
-| RED-0056 | Buttons: duration per material, activation by arrows | world/level/block/ButtonBlock.java checkPressed | #188 | wip | #894 | block::redstone::tests::a_button_lets_go_by_itself, `game::buttons::tests` |
+| RED-0056 | Buttons: duration per material, activation by arrows | world/level/block/ButtonBlock.java checkPressed | #188 | done | #894 | block::redstone::tests::a_button_lets_go_by_itself, `game::buttons::tests`, `block::redstone::tests::a_button_lets_go_by_itself`, `game::buttons::tests::an_arrow_holds_a_wooden_button_down_until_it_goes` |
 | RED-0057 | Pressure plates: detection, hold, weighted signal | world/level/block/BasePressurePlateBlock.java checkPressed | #188 | done | | game::plates::tests::a_player_presses_a_plate_which_comes_up_after_they_leave |
-| RED-0058 | Tripwire hooks and tripwires: arming the line and disarming | world/level/block/TripWireHookBlock.java calculateState | #189 | wip #1089 | | game::plates::string_tests |
+| RED-0058 | Tripwire hooks and tripwires: arming the line and disarming | world/level/block/TripWireHookBlock.java calculateState | #189 | done | #1089 | game::plates::string_tests, `game::plates::string_tests::a_string_between_two_hooks_is_strung_and_gives_a_signal_while_walked_through`, `game::plates::string_tests::a_cut_string_gives_a_pulse_but_not_one_disarmed_by_shears` |
 | RED-0059 | Daylight detector: sun angle and inverted mode | world/level/block/DaylightDetectorBlock.java updateSignalStrength | #188 | done | #1110 | game::daylight::tests |
 | RED-0060 | Target: power according to impact accuracy, duration according to the projectile | world/level/block/TargetBlock.java updateRedstoneOutput | #189 | done | #928 | a_target_gives_a_signal_20_ticks_after_an_arrow_and_8_after_a_snowball, the_middle_of_a_target_gives_15_and_its_edge_1 |
-| RED-0061 | Lightning rod: pulse on impact | world/level/block/LightningRodBlock.java onLightningStrike | #189 | todo | | |
+| RED-0061 | Lightning rod: pulse on impact | world/level/block/LightningRodBlock.java onLightningStrike | #189 | done |  | `game::storms::tests::a_struck_rod_of_any_facing_powers_what_it_stands_on_for_eight_ticks` |
 | RED-0062 | Trapped chest: signal according to the number of openers | world/level/block/TrappedChestBlock.java getSignal | #189 | todo | | |
-| RED-0063 | Detector rail and analog signal of minecarts | world/level/block/DetectorRailBlock.java checkPressed | #188 | todo | | |
-| RED-0064 | Powered rails: limited-distance propagation along the track | world/level/block/PoweredRailBlock.java findPoweredRailSignal | #189 | todo | | |
+| RED-0063 | Detector rail and analog signal of minecarts | world/level/block/DetectorRailBlock.java checkPressed | #188 | wip |  | `block::rail::tests::a_pressed_detector_rail_gives_its_full_signal_and_is_a_known_source` (lacks: no minecart presses it) |
+| RED-0064 | Powered rails: limited-distance propagation along the track | world/level/block/PoweredRailBlock.java findPoweredRailSignal | #189 | done |  | `block::rail::tests::power_runs_eight_rails_from_its_source_and_leaves_with_it` |
 | RED-0065 | Note block: instrument according to the block below or the head above, through block event | world/level/block/NoteBlock.java triggerEvent | #189 | done | #971 | game::sound_blocks::tests::the_instrument_is_that_of_the_head_above_or_of_the_block_below, game::sound_blocks::tests::a_signal_which_comes_plays_it_once |
 | RED-0066 | Dispenser: delay, random slot and item behavior | world/level/block/DispenserBlock.java dispenseFrom | #188 | wip | #908 | game::dispensers::tests::a_signal_makes_a_dispenser_act_four_ticks_later (missing: several items have no behaviour yet, see the rows above) |
 | RED-0067 | Dispenser and dropper: quasi-connectivity | world/level/block/DispenserBlock.java neighborChanged | #188 | done | #908 | game::droppers::tests::a_signal_to_the_cell_above_counts_at_the_next_update |

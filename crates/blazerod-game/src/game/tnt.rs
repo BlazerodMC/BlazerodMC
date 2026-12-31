@@ -94,6 +94,7 @@ impl Game {
                     .find(|(_, one)| Some(one.uuid) == owner)
                     .map(|(&id, _)| id),
                 creature: false,
+                ..Source::default()
             };
             self.explode_from(center, power, Interaction::Tnt, &source);
         }

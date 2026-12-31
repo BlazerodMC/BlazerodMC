@@ -1,4 +1,4 @@
-//! The vaults, trial spawners and jukeboxes of the loaded chunks, which work by themselves. What they keep
+//! The vaults, trial spawners, jukeboxes and beacons of the loaded chunks, which work by themselves. What they keep
 //! stays in their block entities: only where they are is held, with a time of each.
 
 use std::sync::Arc;
@@ -13,7 +13,10 @@ use crate::block_entity;
 use crate::collision::BlockView;
 
 pub(super) fn works(block: Block) -> bool {
-    matches!(block, Block::VAULT | Block::TRIAL_SPAWNER | Block::JUKEBOX)
+    matches!(
+        block,
+        Block::VAULT | Block::TRIAL_SPAWNER | Block::JUKEBOX | Block::BEACON
+    )
 }
 
 impl LoadedChunks {

@@ -205,3 +205,29 @@ fn many_long_moves_wait_for_the_next_tick() {
     game.tick();
     assert!(!game.must_wait(player, &moved(x)));
 }
+
+#[test]
+fn the_budget_is_measured_from_the_boat_not_the_seat() {
+    let (mut game, player, boat_id, [x, y, z]) = aboard();
+    let moved = |x| Input::MoveVehicle {
+        position: [x, y, z],
+        rotation: [0.0; 2],
+        on_ground: true,
+    };
+    let spent = |game: &Game| game.players[&player].travel.spent;
+    game.input(player, moved(x)).unwrap();
+    let short = spent(&game);
+    game.input(player, moved(x + 9.0)).unwrap();
+    assert_eq!(boat(&game, boat_id).position[0], x + 9.0);
+    // Back again within the tick: as long a way as out.
+    let before = spent(&game);
+    let load = game.load;
+    game.input(player, moved(x)).unwrap();
+    assert!(spent(&game) - before > short);
+    assert_eq!(game.load - load, spent(&game) - before);
+    // What waits is decided by the same measure.
+    game.input(player, moved(x + 9.0)).unwrap();
+    game.players.get_mut(&player).unwrap().travel.spent = 1_000 - short;
+    game.load = 200_000;
+    assert!(game.must_wait(player, &moved(x)));
+}
