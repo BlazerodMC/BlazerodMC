@@ -263,7 +263,7 @@ A neighbour in a chunk that is not loaded is skipped, where vanilla loads it: it
 
 Waiting for other work: `onPlace`, the ticks of leaf distance and the `updateShape` of the families without a rule, whose blocks are left as they are. In game, where vanilla would do otherwise:
 
-- left floating or standing without their support: vines, glow lichen, hanging roots and moss, spore blossoms, big dripleaves, coral, moss carpet, candles, cakes and candle cakes, flower pots, rails, redstone wire and tripwire;
+- left floating or standing without their support: vines, glow lichen, hanging roots and moss, spore blossoms, big dripleaves, coral, moss carpet, candles, cakes and candle cakes, flower pots, rails and redstone wire;
 - left alone after their other half or frame: nether portals;
 - not changing shape: copper chests stay as they are (a half stays `left` or `right` when its other half goes), mushroom block faces do not change, leaves keep their distance;
 - not falling: suspicious sand and gravel, pointed dripstone, unsupported scaffolding.

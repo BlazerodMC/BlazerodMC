@@ -7,14 +7,19 @@ use blazerod_world::save::GameType;
 use crate::block::Direction;
 use crate::collision::BlockView;
 use crate::game::Game;
+use crate::game::breaking::tests::{dig, hold};
 use crate::game::movement::tests::{FLOOR, packets, world};
 use crate::inventory::Stack;
 use crate::world_change::UPDATE_ALL;
+use blazerod_protocol::BlockPos;
 use blazerod_protocol::play::Clientbound;
+use blazerod_protocol::play::serverbound::PlayerActionKind as Kind;
 
 const Y: i32 = FLOOR as i32;
 /// Where the first post stands: the string goes `along` from it.
-const POST: [i32; 3] = [2, Y, 8];
+const POST: [i32; 3] = [8, Y, 8];
+/// Near enough to hear the hooks, in no string.
+const AWAY: [f64; 3] = [14.5, FLOOR, 14.5];
 
 struct Line {
     game: Game,
@@ -66,7 +71,7 @@ impl Line {
         for steps in 0..long {
             line.set(line.at(steps + 2), Block::TRIPWIRE.default_state());
         }
-        line.stand([20.5, FLOOR, 20.5]);
+        line.stand(AWAY);
         line.run(1);
         line
     }
@@ -128,7 +133,12 @@ const LOOSE: [[bool; 2]; 2] = [[false, false]; 2];
 
 #[test]
 fn a_string_between_two_hooks_is_strung_and_gives_a_signal_while_walked_through() {
-    for along in [Direction::East, Direction::South] {
+    for along in [
+        Direction::East,
+        Direction::West,
+        Direction::South,
+        Direction::North,
+    ] {
         let mut line = Line::new(along, 3);
         assert_eq!(line.hooks(), STRUNG, "{along:?}");
         assert!(line.strung() && !line.lit());
@@ -146,7 +156,7 @@ fn a_string_between_two_hooks_is_strung_and_gives_a_signal_while_walked_through(
         // Still pressed while they stay, well past the 10 ticks between two looks.
         line.run(25);
         assert_eq!(line.hooks(), PRESSED);
-        line.stand([20.5, FLOOR, 20.5]);
+        line.stand(AWAY);
         line.run(25);
         assert_eq!(line.hooks(), STRUNG, "{along:?}");
         assert!(!line.lit());
@@ -237,4 +247,52 @@ fn a_string_without_its_posts_hook_breaks_with_the_post() {
     let mut line = Line::new(Direction::East, 2);
     line.set(POST, Block::AIR.default_state());
     assert!(line.state(line.at(1)).air());
+}
+
+#[test]
+fn hooks_are_heard_as_they_are_strung_and_as_the_string_is_let_go() {
+    let mut line = Line::new(Direction::East, 2);
+    let hook = line.at(4);
+    line.set(hook, Block::AIR.default_state());
+    line.run(30);
+    line.heard();
+    let back = line.hook(Direction::West);
+    line.set(hook, back);
+    line.game.chunks.check_hooks(hook, back, false, false, None);
+    line.run(1);
+    let attach = i32::from(SoundEvent::BLOCK_TRIPWIRE_ATTACH.id());
+    let said: Vec<_> = line.heard().into_iter().filter(|s| s.0 == attach).collect();
+    assert_eq!(said, [(attach, 0.4, 0.7); 2]);
+    // A disarmed string which breaks: no click, the sound of a string let go.
+    let at = line.at(2);
+    let state = line.state(at);
+    line.game.chunks.disarm_string(at, state);
+    line.set(at, Block::AIR.default_state());
+    line.run(1);
+    let detach = i32::from(SoundEvent::BLOCK_TRIPWIRE_DETACH.id());
+    let said: Vec<_> = line.heard().into_iter().filter(|s| s.0 == detach).collect();
+    assert_eq!(said.len(), 2);
+    for (_, _, pitch) in said {
+        assert!((1.2 / 1.1..=1.2 / 0.9).contains(&pitch), "{pitch}");
+    }
+}
+
+#[test]
+fn shears_disarm_the_string_they_cut() {
+    for (item, hooks) in [("minecraft:shears", LOOSE), ("minecraft:stick", PRESSED)] {
+        let mut line = Line::new(Direction::East, 3);
+        hold(&mut line.game, line.id, 0, item, None);
+        line.stand(line.in_string(1));
+        let [x, y, z] = line.at(3);
+        let position = BlockPos { x, y, z };
+        dig(
+            &mut line.game,
+            line.id,
+            Kind::StartDestroyBlock,
+            position,
+            1,
+        );
+        assert!(line.state([x, y, z]).air(), "{item}");
+        assert_eq!(line.hooks(), hooks, "{item}");
+    }
 }

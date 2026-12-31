@@ -8,7 +8,7 @@ use blazerod_worldgen::random::{LegacyRandom, RandomSource};
 use super::Direction;
 use crate::collision::BlockView;
 use crate::loaded_chunks::LoadedChunks;
-use crate::world_change::{UPDATE_ALL, UPDATE_KNOWN_SHAPE};
+use crate::world_change::{UPDATE_ALL, UPDATE_INVISIBLE, UPDATE_SKIP_BLOCK_ENTITY_SIDEEFFECTS};
 
 /// `WIRE_DIST_MAX`: a hook looks this many blocks less one ahead for the other.
 const REACH: usize = 42;
@@ -197,7 +197,9 @@ impl LoadedChunks {
     /// feel nothing.
     pub(crate) fn disarm_string(&mut self, pos: [i32; 3], state: BlockState) {
         if let Some(disarmed) = state.set(properties::DISARMED, true) {
-            self.change_block(pos, disarmed, UPDATE_KNOWN_SHAPE);
+            // Flags 260 of vanilla.
+            let flags = UPDATE_INVISIBLE | UPDATE_SKIP_BLOCK_ENTITY_SIDEEFFECTS;
+            self.change_block(pos, disarmed, flags);
         }
     }
 }
