@@ -11,6 +11,7 @@ use blazerod_nbt::Compound;
 use blazerod_worldgen::random::LegacyRandom;
 
 use crate::arrow::Arrow;
+use crate::boat::Boat;
 use crate::bobber::Bobber;
 use crate::body::{Body, cell};
 use crate::bolt::Bolt;
@@ -38,6 +39,7 @@ macro_rules! each {
             Entity::Cloud($one) => $what,
             Entity::Falling($one) => $what,
             Entity::Tnt($one) => $what,
+            Entity::Boat($one) => $what,
             Entity::Bolt($one) => $what,
             Entity::Rocket($one) => $what,
             Entity::Bobber($one) => $what,
@@ -67,6 +69,7 @@ pub enum Entity {
     Cloud(Box<Cloud>),
     Falling(Box<FallingBlock>),
     Tnt(Box<Tnt>),
+    Boat(Box<Boat>),
     Bolt(Box<Bolt>),
     Rocket(Box<Rocket>),
     Bobber(Box<Bobber>),
@@ -82,7 +85,7 @@ pub(crate) enum PistonReaction {
 }
 
 /// The number of variants of [`Entity`].
-const KINDS: usize = 12;
+const KINDS: usize = 13;
 
 /// What shares a part of a section, for those that look for their likes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -98,6 +101,7 @@ pub(crate) enum Key {
     Tnt,
     Bolt,
     Rocket,
+    Boat(EntityType),
     Bobber,
     OminousItem,
 }
@@ -153,7 +157,8 @@ kind!(Tnt, Tnt, 7);
 kind!(Bolt, Bolt, 8);
 kind!(Bobber, Bobber, 9);
 kind!(Rocket, Rocket, 10);
-kind!(OminousItem, OminousItem, 11);
+kind!(Boat, Boat, 11);
+kind!(OminousItem, OminousItem, 12);
 
 impl Entity {
     /// None for what is not of a kind we can hold: the caller keeps it as it is.
@@ -168,6 +173,7 @@ impl Entity {
             .or_else(|| Tnt::load(id, data, new_uuid).map(Self::from))
             .or_else(|| Bolt::load(id, data, new_uuid).map(Self::from))
             .or_else(|| Rocket::load(id, data, new_uuid).map(Self::from))
+            .or_else(|| Boat::load(id, data, new_uuid).map(Self::from))
             .or_else(|| OminousItem::load(id, data, new_uuid).map(Self::from))
     }
 
@@ -209,7 +215,8 @@ impl Entity {
             | Self::Falling(_)
             | Self::Tnt(_)
             | Self::Rocket(_)
-            | Self::Bobber(_) => PistonReaction::Push,
+            | Self::Bobber(_)
+            | Self::Boat(_) => PistonReaction::Push,
         }
     }
 
@@ -227,6 +234,7 @@ impl Entity {
             Self::Cloud(_) => Key::Cloud,
             Self::Falling(_) => Key::Falling,
             Self::Tnt(_) => Key::Tnt,
+            Self::Boat(boat) => Key::Boat(boat.kind),
             Self::Bolt(_) => Key::Bolt,
             Self::Rocket(_) => Key::Rocket,
             Self::Bobber(_) => Key::Bobber,
@@ -248,6 +256,7 @@ impl Entity {
             | Self::Bolt(_)
             | Self::Rocket(_)
             | Self::Bobber(_)
+            | Self::Boat(_)
             | Self::OminousItem(_) => 1,
         }
     }
@@ -738,6 +747,11 @@ impl Store {
                         && block.tick(world, collider, around.min_y..=around.max_y)
                     {
                         return Some(at);
+                    }
+                }
+                Entity::Boat(_) => {
+                    if let Some(boat) = self.at_mut::<Boat>(at) {
+                        boat.tick();
                     }
                 }
                 Entity::OminousItem(_) => {

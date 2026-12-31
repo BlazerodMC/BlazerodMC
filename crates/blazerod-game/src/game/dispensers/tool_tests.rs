@@ -642,3 +642,20 @@ fn tnt_comes_out_lit_into_a_cell_which_is_full() {
     assert_eq!(slots(&mut game), []);
     assert_eq!(events(&game.take_out(id)), acted("east"));
 }
+
+#[test]
+fn powder_snow_is_poured_into_air_and_else_its_bucket_is_dropped() {
+    let (mut game, id) = after(Item::POWDER_SNOW_BUCKET, 1, Block::AIR);
+    assert_eq!(state(&game, EAST).block(), Block::POWDER_SNOW);
+    assert_eq!(slots(&mut game), [(4, Item::BUCKET, 1)]);
+    assert_eq!(thrown(&game), []);
+    assert_eq!(
+        sounds(&mut game, id),
+        [sound(SoundEvent::ITEM_BUCKET_EMPTY_POWDER_SNOW)]
+    );
+    for block in [Block::STONE, Block::WATER, Block::SHORT_GRASS] {
+        let (game, _) = after(Item::POWDER_SNOW_BUCKET, 1, block);
+        assert_eq!(state(&game, EAST).block(), block);
+        assert_eq!(thrown(&game), [Item::POWDER_SNOW_BUCKET], "{block:?}");
+    }
+}

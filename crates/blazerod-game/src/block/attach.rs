@@ -89,7 +89,7 @@ pub(super) fn survives<V: BlockView>(
         }
         "AbstractCrystalClusterBlock" => held(facing()?.opposite(), FULL)?,
         "CarpetBlock" => !below.air(),
-        "CakeBlock" => below.legacy_solid(),
+        "CakeBlock" | "CandleCakeBlock" => below.legacy_solid(),
         "CandleBlock" => held(Direction::Down, CENTER)?,
         "HangingRootsBlock" => held(Direction::Up, FULL)?,
         "SporeBlossomBlock" => {
