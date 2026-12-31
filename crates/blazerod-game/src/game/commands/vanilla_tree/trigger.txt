@@ -1,0 +1,7 @@
+help trigger <objective> [add|set]
+0 trigger
+0 trigger <objective> run Plain(CommandArgumentType(37)) AskServer
+0 trigger <objective> add
+0 trigger <objective> add <value> run Integer(Bounds { min: None, max: None })
+0 trigger <objective> set
+0 trigger <objective> set <value> run Integer(Bounds { min: None, max: None })
