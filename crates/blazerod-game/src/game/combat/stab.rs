@@ -1,12 +1,13 @@
 //! The jab of a piercing weapon (`PiercingWeapon.attack`, `Player.stabAttack`): everyone along
 //! the look is hit at once. Also the swing an item gives its holder (`attack_animation`).
 
-use blazerod_data::{DataComponentType, SoundEvent};
+use blazerod_data::{DataComponentType, EntityType, SoundEvent};
 use blazerod_nbt::Tag;
 use blazerod_protocol::play::entity::{Hand, SwingKind};
 use blazerod_world::save::GameType;
 use blazerod_worldgen::mth::{cos, sin};
 
+use super::enchanted::{DAMAGE, KNOCKBACK, enchanted, fire_seconds};
 use super::{HURT_KNOCKBACK, PLAYERS_SOURCE, has, source_of, weapon_damage};
 use crate::collision::Bounds;
 use crate::game::movement::View;
@@ -272,8 +273,13 @@ impl Game {
         } else {
             0.2 + scale * scale * 0.8
         };
-        let damage = blow.base * weight;
+        let struck = self.kind_of(target);
+        let by = EntityType::PLAYER;
+        let added = enchanted(weapon.as_ref(), DAMAGE, struck, by, blow.base) - blow.base;
+        let magic = added * if blow.charged { 1.0 } else { scale };
+        let damage = blow.base * weight + magic;
         let own = player.value(const { index_of("minecraft:attack_knockback") }) as f32;
+        let own = enchanted(weapon.as_ref(), KNOCKBACK, struck, by, own);
         let slot = playing.hand_slot(blow.offhand);
         let yaw = player.yaw * (std::f32::consts::PI / 180.0);
         let hurt = blow.hurts
@@ -292,6 +298,12 @@ impl Game {
         }
         if let Some(amount) = weapon.as_ref().and_then(weapon_damage) {
             self.damage_item(id, slot, amount);
+        }
+        if magic > 0.0 {
+            self.animate(id, target, super::MAGIC_CRITICAL_HIT);
+        }
+        if hurt {
+            self.ignite_for(target, fire_seconds(weapon.as_ref()));
         }
         self.damage_indicator(target, health);
         if let Some(playing) = self.players.get_mut(&id)

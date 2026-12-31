@@ -4,6 +4,7 @@
 //! charge of a spear in `combat/kinetic.rs`. Players and creatures can be hit
 //! ([`Game::attack_packet`]).
 
+use blazerod_data::EntityType;
 use blazerod_data::synced::DAMAGE_TYPE;
 use blazerod_data::{AttackRange, DataComponentType, Item, MobEffect, SoundEvent};
 use blazerod_nbt::Tag;
@@ -16,6 +17,7 @@ use blazerod_text::{Color, Text};
 use blazerod_world::save::GameType;
 use blazerod_worldgen::mth::{cos, sin};
 use blazerod_worldgen::random::RandomSource;
+use enchanted::{DAMAGE, KNOCKBACK, SMASH_PER_BLOCK, enchanted, fire_seconds};
 
 use super::arrows;
 use super::{Game, Playing};
@@ -24,8 +26,10 @@ use crate::entity_data::SPRINT;
 use crate::inventory::{Slot, Stack};
 use crate::loaded_chunks::LoadedChunks;
 use crate::mirror::lp;
+use crate::mob::Mob;
 use crate::player::{codec_int, identifier, index_of, number};
 
+pub(super) mod enchanted;
 pub(super) mod kinetic;
 mod mace;
 pub(super) mod shield;
@@ -46,6 +50,7 @@ const HURT_KNOCKBACK: f64 = 0.4_f32 as f64;
 const SPRINT_KNOCKBACK: f32 = 0.5;
 /// `ClientboundAnimatePacket.CRITICAL_HIT`.
 const CRITICAL_HIT: u8 = 1;
+const MAGIC_CRITICAL_HIT: u8 = 2;
 const INVALID_TARGET: &str = "multiplayer.disconnect.invalid_entity_attacked";
 
 /// The charge of the attacks of a player, which grows with the ticks since the latest one.
@@ -408,11 +413,20 @@ impl Game {
         let slot = playing.spin.map_or(selected, |spin| spin.slot);
         // Half a tick ahead, between two ticks.
         let scale = playing.charge_scale(0.5);
-        let mut damage = damage * (0.2 + scale * scale * 0.8);
         playing.charge.reset();
-        if damage <= 0.0 {
+        // What the enchantments add is weighed by the charge itself, and no critical hit
+        // multiplies it.
+        let struck = self.kind_of(target);
+        let by = EntityType::PLAYER;
+        let magic = scale * (enchanted(weapon, DAMAGE, struck, by, damage) - damage);
+        let knockback = enchanted(weapon, KNOCKBACK, struck, by, knockback);
+        let mut damage = damage * (0.2 + scale * scale * 0.8);
+        if damage <= 0.0 && magic <= 0.0 {
             return;
         }
+        let Some(playing) = self.players.get_mut(&id) else {
+            return;
+        };
         let full = scale > 0.9;
         let sprint_hit = full && playing.body.data.flag(SPRINT);
         let critical = full && playing.can_critical(&self.chunks);
@@ -427,7 +441,8 @@ impl Game {
             self.attack_sound(id, SoundEvent::ENTITY_PLAYER_ATTACK_KNOCKBACK);
         }
         if smashes {
-            damage += mace::smash_bonus(playing_fall);
+            let fallen = enchanted(weapon, SMASH_PER_BLOCK, struck, by, 0.0);
+            damage += mace::smash_bonus(playing_fall) + fallen * playing_fall as f32;
         }
         if critical {
             damage *= 1.5;
@@ -441,9 +456,9 @@ impl Game {
             None => return,
         };
         let hurt = if mob {
-            self.hurt_mob(target, kind, damage, Some(id))
+            self.hurt_mob(target, kind, damage + magic, Some(id))
         } else {
-            self.damaged(target, kind, damage, Some(id))
+            self.damaged(target, kind, damage + magic, Some(id))
         };
         if !hurt {
             self.attack_sound(id, SoundEvent::ENTITY_PLAYER_ATTACK_NODAMAGE);
@@ -455,7 +470,7 @@ impl Game {
         let toward = [f64::from(sin(yaw)), f64::from(-cos(yaw))];
         self.extra_knockback(id, target, knockback, toward, before);
         if sweeps {
-            self.sweep(id, target, kind, damage, scale, toward);
+            self.sweep(id, target, weapon, kind, (damage, scale), toward);
         }
         if critical {
             self.attack_sound(id, SoundEvent::ENTITY_PLAYER_ATTACK_CRIT);
@@ -468,6 +483,9 @@ impl Game {
             };
             self.attack_sound(id, strength);
         }
+        if magic > 0.0 {
+            self.animate(id, target, MAGIC_CRITICAL_HIT);
+        }
         // `itemAttackInteraction`: the smash, then what has the `weapon` component wears out.
         if smashes {
             self.smash(id, target);
@@ -475,6 +493,7 @@ impl Game {
         if let Some(amount) = weapon.and_then(weapon_damage) {
             self.damage_item(id, slot, amount);
         }
+        self.ignite_for(target, fire_seconds(weapon));
         self.damage_indicator(target, health);
         // `causeFoodExhaustion`.
         if let Some(playing) = self.players.get_mut(&id)
@@ -486,7 +505,7 @@ impl Game {
 
     /// `causeExtraKnockback`: what the attacker adds, then the player hit is told at once and the
     /// server goes back to the velocity of `before` the hit.
-    fn extra_knockback(
+    pub(in crate::game) fn extra_knockback(
         &mut self,
         id: i32,
         target: i32,
@@ -504,6 +523,9 @@ impl Game {
                 playing.body.velocity[0] *= 0.6;
                 playing.body.velocity[2] *= 0.6;
                 playing.body.command(PlayerCommandAction::StopSprinting);
+            } else if let Some(mob) = self.entities.store.get_mut::<Mob>(id) {
+                mob.velocity[0] *= 0.6;
+                mob.velocity[2] *= 0.6;
             }
         }
         if let Some(them) = self.players.get_mut(&target)

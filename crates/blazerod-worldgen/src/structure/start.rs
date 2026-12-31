@@ -13,6 +13,7 @@ use super::{
 };
 use crate::{
     biome::BiomeSource,
+    feature::Features,
     random::{LegacyRandom, Random, WorldgenRandom},
     region::Region,
     terrain::Terrain,
@@ -70,7 +71,7 @@ impl Start {
     /// written without them.
     pub fn place_from(
         &mut self,
-        pools: Option<&Pools>,
+        pools: Option<(&Pools, &Features)>,
         terrain: &Terrain,
         region: &mut Region,
         random: &mut WorldgenRandom,

@@ -4,7 +4,7 @@
 use std::sync::LazyLock;
 
 use blazerod_data::synced::TAGS;
-use blazerod_data::{Item, ParticleType, SoundEvent};
+use blazerod_data::{EntityType, Item, ParticleType, SoundEvent};
 use blazerod_protocol::VarInt;
 use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::clientbound::LevelParticles;
@@ -12,8 +12,10 @@ use blazerod_protocol::play::entity::Animate;
 use blazerod_protocol::play::particle::Particle;
 use blazerod_world::save::GameType;
 
+use super::enchanted::{DAMAGE, enchanted, fire_seconds};
 use crate::collision::Bounds;
 use crate::game::Game;
+use crate::inventory::Stack;
 use crate::mirror::Update;
 use crate::player::index_of;
 
@@ -42,9 +44,9 @@ impl Game {
         &mut self,
         id: i32,
         target: i32,
+        weapon: Option<&Stack>,
         kind: u16,
-        damage: f32,
-        scale: f32,
+        (damage, scale): (f32, f32),
         toward: [f64; 2],
     ) {
         let Some(playing) = self.players.get(&id) else {
@@ -59,7 +61,8 @@ impl Game {
         };
         let at = playing.player.position;
         let ratio = const { index_of("minecraft:sweeping_damage_ratio") };
-        let swept = (1.0 + playing.player.value(ratio) as f32 * damage) * scale;
+        let swept = 1.0 + playing.player.value(ratio) as f32 * damage;
+        let burns = fire_seconds(weapon);
         let height = f64::from(playing.size().height);
         for (axis, by) in SWEEP_AROUND.into_iter().enumerate() {
             around.min[axis] -= by;
@@ -92,15 +95,22 @@ impl Game {
             })
             .map(|(&other, _)| other)
             .collect();
-        for other in near {
-            if self.damaged(other, kind, swept, Some(id)) {
+        // Each is weighed by its own enchantment damage, then by the charge.
+        for other in near.into_iter().chain(creatures) {
+            let struck = self.kind_of(other);
+            let damage = enchanted(weapon, DAMAGE, struck, EntityType::PLAYER, swept) * scale;
+            if self.players.contains_key(&other) {
+                if !self.damaged(other, kind, damage, Some(id)) {
+                    continue;
+                }
                 self.knockback(other, super::HURT_KNOCKBACK, toward);
-            }
-        }
-        for other in creatures {
-            if self.hurt_mob(other, kind, swept, Some(id)) {
+            } else {
+                if !self.hurt_mob(other, kind, damage, Some(id)) {
+                    continue;
+                }
                 self.throw_mob(other, super::HURT_KNOCKBACK, toward);
             }
+            self.ignite_for(other, burns);
         }
         // The arc of the blade, where the attacker looks.
         let [dx, dz] = toward.map(|c| -c);

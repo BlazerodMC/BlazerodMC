@@ -4,7 +4,7 @@
 use blazerod_worldgen::random::LegacyRandom;
 use std::collections::hash_map::Entry;
 use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicI64, Ordering};
 use std::sync::{Arc, OnceLock};
 use std::time::{Duration, Instant};
 
@@ -65,6 +65,11 @@ pub struct LoadedChunk {
     unfinished: Option<Arc<Unfinished>>,
     /// What is in memory is not on disk (`ChunkAccess.isUnsaved`).
     unsaved: AtomicBool,
+    /// The ticks lived in here which `saved` does not count yet. Beside the chunk, so that
+    /// counting one does not copy a chunk which its writer holds.
+    lived: AtomicI64,
+    /// The last game time counted: two players near make no two ticks of one.
+    lived_at: AtomicI64,
 }
 
 impl LoadedChunk {
@@ -78,6 +83,8 @@ impl LoadedChunk {
             saved: None,
             unfinished: None,
             unsaved: AtomicBool::new(false),
+            lived: AtomicI64::new(0),
+            lived_at: AtomicI64::new(i64::MIN),
         }
     }
 
@@ -161,6 +168,21 @@ impl LoadedChunk {
         self.saved.as_deref()
     }
 
+    /// `incrementInhabitedTime`, once for the game time `now`. It has nothing written by
+    /// itself, as in vanilla.
+    pub(crate) fn live(&self, now: i64) {
+        if self.lived_at.swap(now, Ordering::Relaxed) != now {
+            self.lived.fetch_add(1, Ordering::Relaxed);
+        }
+    }
+
+    /// `getInhabitedTime`.
+    #[must_use]
+    pub fn inhabited_time(&self) -> i64 {
+        let saved = self.saved().map_or(0, |saved| saved.inhabited_time);
+        saved.saturating_add(self.lived.load(Ordering::Relaxed))
+    }
+
     #[must_use]
     pub fn is_unsaved(&self) -> bool {
         self.unsaved.load(Ordering::Acquire)
@@ -192,6 +214,8 @@ impl Clone for LoadedChunk {
             saved: self.saved.clone(),
             unfinished: self.unfinished.clone(),
             unsaved: AtomicBool::new(self.is_unsaved()),
+            lived: AtomicI64::new(self.lived.load(Ordering::Relaxed)),
+            lived_at: AtomicI64::new(self.lived_at.load(Ordering::Relaxed)),
         }
     }
 }
@@ -200,6 +224,17 @@ impl Clone for LoadedChunk {
 /// holds it marks its own version saved, and not what has changed since.
 fn touch(chunk: &mut Arc<LoadedChunk>) {
     *Arc::make_mut(chunk).unsaved.get_mut() = true;
+}
+
+/// Puts in what is to be written the ticks lived in the chunk since.
+fn count_lived(chunk: &mut Arc<LoadedChunk>) {
+    if chunk.saved.is_none() || chunk.lived.load(Ordering::Relaxed) == 0 {
+        return;
+    }
+    let chunk = Arc::make_mut(chunk);
+    let lived = std::mem::take(chunk.lived.get_mut());
+    let saved = chunk.saved_mut();
+    saved.inhabited_time = saved.inhabited_time.saturating_add(lived);
 }
 
 /// Gives what is to be written the light of the chunk if it is `whole`, or takes it away if the
@@ -428,6 +463,7 @@ impl LoadedChunks {
                     if chunk.saved.is_none() {
                         return;
                     }
+                    count_lived(&mut chunk);
                     settle(&mut chunk, whole, is_behind(&self.behind, pos));
                     self.unloaded.push(chunk);
                 }
@@ -496,6 +532,7 @@ impl LoadedChunks {
                     comparators::store(held, chunk);
                 }
                 pistons::store(&self.movers, pos, chunk);
+                count_lived(chunk);
                 self.delayed.insert(pos, now + SAVE_DELAY);
                 if behind {
                     // Its next wait is part of the delay: still ten seconds between two writes.
@@ -1073,6 +1110,15 @@ impl LoadedChunks {
             panic!("not loaded");
         };
         Arc::make_mut(chunk).saved_mut().set_block_entity(entity);
+    }
+
+    /// Has the file of the chunk at `pos` say that `ticks` were lived in it.
+    #[cfg(test)]
+    pub(crate) fn set_inhabited(&mut self, pos: ChunkPos, ticks: i64) {
+        let Some(Some((Ok(chunk), _))) = self.chunks.get_mut(&pos) else {
+            panic!("not loaded");
+        };
+        Arc::make_mut(chunk).saved_mut().inhabited_time = ticks;
     }
 
     /// Why `pos`, requested, cannot be loaded.
