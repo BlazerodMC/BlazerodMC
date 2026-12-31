@@ -3,10 +3,28 @@ use std::collections::HashMap;
 use blazerod_data::{Block, BlockState, Item};
 use blazerod_nbt::Tag;
 
+use super::villager::{KIND, SCAN};
 use super::*;
 use crate::experience_orb::Follower;
 use crate::mob::VILLAGER;
 use crate::mob::family::Kin;
+
+/// The slots of the villager's idle choices and of its looking about.
+const IDLE: usize = 5;
+const LOOK: usize = 6;
+
+impl Mob {
+    /// Keeps it from choosing anything to do while idle.
+    fn rest(&mut self) {
+        self.brain.running[IDLE] = Some(u32::MAX);
+    }
+
+    /// Keeps it from choosing anyone to look at.
+    fn stare(&mut self) {
+        self.brain.running[LOOK] = Some(u32::MAX);
+        self.brain.running[LOOK + 1] = Some(u32::MAX);
+    }
+}
 
 #[derive(Default)]
 struct World(HashMap<[i32; 3], BlockState>);
@@ -104,7 +122,7 @@ fn a_zombie_in_sight_makes_it_panic_and_walk_away() {
     let mut mob = villager();
     around.think(&mut mob, SCAN);
     assert_eq!(mob.brain.activity, Activity::Panic);
-    let to = mob.brain.walk_target.expect("a way out");
+    let to = mob.brain.walk_target.get().expect("a way out");
     let Aim::Spot([x, ..]) = to.aim else {
         panic!("{to:?}");
     };
@@ -147,9 +165,9 @@ fn it_stays_in_panic_while_the_one_who_hurt_it_is_within_six_blocks() {
     let mut mob = hit_long_ago(&mut around, 3.0);
     assert_eq!(mob.brain.activity, Activity::Panic);
     // It runs from them still.
-    mob.brain.walk_target = None;
+    mob.brain.walk_target.erase();
     around.think(&mut mob, 1);
-    let to = mob.brain.walk_target.expect("a way out");
+    let to = mob.brain.walk_target.get().expect("a way out");
     assert!(matches!(to.aim, Aim::Spot([_, _, z]) if z <= 0.5), "{to:?}");
     around.players = vec![one(9, 0.0, 7.0)];
     around.think(&mut mob, 1);
@@ -178,13 +196,13 @@ fn what_is_looked_at_is_dropped_out_of_sight() {
     let mut around = Around::new();
     around.players = vec![one(9, 4.0, 0.0)];
     let mut mob = villager();
-    mob.brain.stares = u32::MAX;
-    mob.brain.look_target = Some(Aim::Body(9));
+    mob.stare();
+    mob.brain.look_target.set(Aim::Body(9));
     around.think(&mut mob, 1);
-    assert_eq!(mob.brain.look_target, Some(Aim::Body(9)));
+    assert_eq!(mob.brain.look_target.get(), Some(Aim::Body(9)));
     wall(&mut around.world);
     around.think(&mut mob, 1);
-    assert_eq!(mob.brain.look_target, None);
+    assert_eq!(mob.brain.look_target.get(), None);
 }
 
 #[test]
@@ -194,13 +212,13 @@ fn a_calm_one_strolls_and_rests_by_turns() {
     let (mut strolled, mut rested) = (false, false);
     for _ in 0..600 {
         around.think(&mut mob, 1);
-        match mob.brain.walk_target {
+        match mob.brain.walk_target.get() {
             Some(target) => {
                 assert!(matches!(target.aim, Aim::Spot(_)) && target.speed == 0.5);
                 strolled = true;
-                mob.brain.walk_target = None;
+                mob.brain.walk_target.erase();
             }
-            None => rested |= mob.ticks < mob.brain.rests,
+            None => rested |= mob.brain.running[IDLE].is_some(),
         }
     }
     assert!(strolled && rested);
@@ -214,7 +232,7 @@ fn it_looks_at_those_near_and_no_further() {
         let mut any = None;
         for _ in 0..600 {
             around.think(&mut mob, 1);
-            any = any.or(mob.brain.look_target);
+            any = any.or(mob.brain.look_target.get());
         }
         any
     };
@@ -233,17 +251,21 @@ fn it_walks_up_to_another_villager_and_stops_two_blocks_off() {
     let mut visits = false;
     for _ in 0..200 {
         around.think(&mut mob, 1);
-        visits |= mob
+        let to = mob
             .brain
             .walk_target
-            .is_some_and(|to| to.aim == Aim::Body(5) && to.close == 2);
+            .get()
+            .filter(|to| to.aim == Aim::Body(5));
+        // By either choice.
+        assert!(to.is_none_or(|to| to.close == 2), "{to:?}");
+        visits |= to.is_some();
     }
     assert!(visits);
     mob.position = [4.5, 0.0, 0.5];
-    mob.brain.rests = u32::MAX;
-    mob.walk_at(Aim::Body(5), STROLL, 2);
+    mob.rest();
+    mob.walk_at(Aim::Body(5), 0.5, 2);
     around.think(&mut mob, 1);
-    assert_eq!(mob.brain.walk_target, None);
+    assert_eq!(mob.brain.walk_target.get(), None);
 }
 
 #[test]
@@ -251,12 +273,12 @@ fn a_target_is_looked_at_for_a_while_only() {
     let mut around = Around::new();
     around.players = vec![one(9, 0.0, 6.0)];
     let mut mob = villager();
-    mob.brain.look_target = Some(Aim::Body(9));
-    mob.brain.stares = u32::MAX;
+    mob.brain.look_target.set(Aim::Body(9));
+    mob.stare();
     around.think(&mut mob, 44);
-    assert_eq!(mob.brain.look_target, Some(Aim::Body(9)));
+    assert_eq!(mob.brain.look_target.get(), Some(Aim::Body(9)));
     around.think(&mut mob, 48);
-    assert_eq!(mob.brain.look_target, None);
+    assert_eq!(mob.brain.look_target.get(), None);
 }
 
 #[test]
@@ -267,7 +289,7 @@ fn one_saved_asleep_stays_until_something_frightens_it() {
     mob.set_tag("VillagerXp", Tag::Int(3));
     mob.set_tag("sleeping_pos", Tag::IntArray(vec![0, 0, 0]));
     around.think(&mut mob, 200);
-    assert!(mob.brain.walk_target.is_none() && mob.brain.look_target.is_none());
+    assert!(mob.brain.walk_target.get().is_none() && mob.brain.look_target.get().is_none());
     assert!(mob.tag("sleeping_pos").is_some());
     around.zombies = vec![one(7, 4.0, 0.0)];
     around.think(&mut mob, SCAN);
@@ -281,18 +303,18 @@ fn the_start_of_a_panic_drops_what_it_was_at() {
     let mut around = Around::new();
     around.players = vec![one(9, 0.0, 3.0)];
     let mut mob = villager();
-    mob.brain.sense_in = Some(1);
-    mob.brain.stares = u32::MAX;
-    mob.brain.rests = u32::MAX;
+    mob.brain.sense_in = [Some(1); 2];
+    mob.stare();
+    mob.rest();
     // Off the middle of any cell, so that nothing it chooses afterwards is the same.
     let spot = Aim::Spot([9.25, 0.0, 0.5]);
-    mob.walk_at(spot, STROLL, 0);
-    mob.brain.look_target = Some(spot);
+    mob.walk_at(spot, 0.5, 0);
+    mob.brain.look_target.set(spot);
     mob.fear = 40;
     around.think(&mut mob, 1);
     assert_eq!(mob.brain.activity, Activity::Panic);
-    assert_ne!(mob.brain.look_target, Some(spot));
-    assert!(mob.brain.walk_target.is_none_or(|to| to.aim != spot));
+    assert_ne!(mob.brain.look_target.get(), Some(spot));
+    assert!(mob.brain.walk_target.get().is_none_or(|to| to.aim != spot));
 }
 
 #[test]
@@ -308,8 +330,8 @@ fn the_nearest_in_sight_is_the_one_looked_at_and_the_head_turns() {
     assert_eq!(players(&around, &mob), Some(9));
     wall(&mut around.world);
     assert_eq!(players(&around, &mob), Some(10));
-    mob.brain.look_target = Some(Aim::Body(10));
-    mob.brain.stares = u32::MAX;
+    mob.brain.look_target.set(Aim::Body(10));
+    mob.stare();
     around.think(&mut mob, 1);
     assert_eq!(mob.control.looks_at().0, [0.5, 1.62, -4.5]);
 }
@@ -322,7 +344,35 @@ fn it_looks_away_and_back_by_turns() {
     let mut stared = false;
     for _ in 0..600 {
         around.think(&mut mob, 1);
-        stared |= mob.ticks < mob.brain.stares;
+        stared |= mob.brain.running[LOOK].is_some();
     }
     assert!(stared);
+}
+
+#[test]
+fn a_memory_with_a_time_to_live_is_forgotten_at_its_end() {
+    let mut memory = Memory::default();
+    memory.set_for(7, 2);
+    for left in [Some(7), Some(7), None] {
+        memory.forget();
+        assert_eq!(memory.get(), left);
+    }
+    memory.set_for(7, 0);
+    memory.set(8);
+    memory.forget();
+    assert_eq!(memory.get(), Some(8));
+}
+
+#[test]
+fn the_behaviours_of_a_kind_are_by_priority() {
+    assert!(KIND.behaviours.len() <= SLOTS && KIND.sensors.len() == 2);
+    assert!(KIND.behaviours.is_sorted_by_key(|&(priority, ..)| priority));
+    assert!(matches!(
+        KIND.behaviours[IDLE],
+        (2, Activity::Idle, Behaviour::RunOne(_))
+    ));
+    assert!(matches!(
+        KIND.behaviours[LOOK],
+        (5, Activity::Idle, Behaviour::RunOne(_))
+    ));
 }

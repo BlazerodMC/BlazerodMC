@@ -54,6 +54,15 @@ impl Mob {
         self.air = air;
     }
 
+    /// `isEyeInFluid(FluidTags.WATER)`.
+    pub(super) fn eyes_in_water(&self, world: &impl BlockView) -> bool {
+        let [x, y, z] = self.position;
+        let eye = y + self.eye_height();
+        let at = cell([x, eye, z]);
+        let state = state_at(world, at);
+        state.fluid().name().ends_with("water") && eye < surface(world, at, state)
+    }
+
     /// Before the creature moves: burning, a wall and the air. `water` and `lava` are how high
     /// they stand.
     pub(super) fn breathe(
@@ -84,10 +93,8 @@ impl Mob {
             self.harms.push(Harm::Wall);
         }
         let at = cell([x, eye, z]);
-        let state = state_at(world, at);
-        let under_water = state.fluid().name().ends_with("water")
-            && eye < surface(world, at, state)
-            && state.block() != Block::BUBBLE_COLUMN;
+        let under_water =
+            self.eyes_in_water(world) && state_at(world, at).block() != Block::BUBBLE_COLUMN;
         let held = |effect| self.effects.get(effect).is_some();
         // `MobEffectUtil.hasWaterBreathing` and `shouldEffectsRefillAirsupply`.
         let water = held(MobEffect::WATER_BREATHING) || held(MobEffect::CONDUIT_POWER);

@@ -9,8 +9,6 @@ use crate::mob::tagged;
 
 /// What a current of water adds in a tick.
 const SCALE: f64 = 0.014;
-/// The least it adds to what all but stands still.
-const LEAST: f64 = 0.004_500_000_000_000_000_5;
 
 fn water(world: &impl BlockView, at: [i32; 3]) -> Option<f32> {
     let state = state_at(world, at);
@@ -75,7 +73,7 @@ fn flow(world: &impl BlockView, at: [i32; 3], own: f32) -> [f64; 3] {
 }
 
 /// What the water around the box `of` adds to the movement `velocity` of what fills it.
-pub(crate) fn current(world: &impl BlockView, of: Bounds, velocity: [f64; 3]) -> [f64; 3] {
+pub(crate) fn current(world: &impl BlockView, of: Bounds) -> [f64; 3] {
     let low: [i32; 3] = std::array::from_fn(|a| (of.min[a] + 0.001).floor() as i32);
     let high: [i32; 3] = std::array::from_fn(|a| (of.max[a] - 0.001).ceil() as i32 - 1);
     let (mut total, mut depth) = ([0.0; 3], 0.0_f64);
@@ -106,11 +104,5 @@ pub(crate) fn current(world: &impl BlockView, of: Bounds, velocity: [f64; 3]) ->
     if total.iter().map(|c| c * c).sum::<f64>() < 1.0e-5 {
         return [0.0; 3];
     }
-    let mut push = normalized(total).map(|c| c * SCALE);
-    let length = push.iter().map(|c| c * c).sum::<f64>().sqrt();
-    let [x, z] = [velocity[0] + push[0], velocity[2] + push[2]];
-    if x * x + z * z < 9.0e-6 && length > f64::from(1.0e-5_f32) && length < LEAST {
-        push = normalized(push).map(|c| c * LEAST);
-    }
-    push
+    normalized(total).map(|c| c * SCALE)
 }
