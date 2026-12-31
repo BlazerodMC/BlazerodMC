@@ -9,6 +9,7 @@ use crate::collision::BlockView;
 use crate::falling::FallingBlock;
 use crate::game::Game;
 use crate::game::movement::tests::{packets, world};
+use crate::game::window::anvil::is_anvil;
 use crate::world_change::UPDATE_ALL;
 
 /// The flat world of the tests has stone up to -61.
@@ -72,7 +73,10 @@ fn sand_hung_in_the_air_falls_and_is_set_down_below() {
         };
         assert_eq!((one.state.block(), one.start), (block, [0, Y + 5, 0]));
         run(&mut game, 40);
-        assert_eq!(at(&game, [0, Y, 0]), block, "{}", block.name());
+        // An anvil may wear as it lands.
+        let landed = at(&game, [0, Y, 0]);
+        let worn = block == Block::ANVIL && is_anvil(landed);
+        assert!(landed == block || worn, "{}", block.name());
         assert!(falling(&game).is_empty());
         assert!(dropped(&game).is_empty());
     }
@@ -448,4 +452,106 @@ fn a_piston_pushes_one_in_its_fall() {
         panic!("one falls");
     };
     assert!(one.position[0] > 2.0, "{:?}", one.position);
+}
+
+/// A survival player at the middle of the cell the falling block comes to.
+fn under() -> (Game, i32) {
+    let (mut game, id) = world(GameType::Survival, &[]);
+    game.players.get_mut(&id).unwrap().player.position = [0.5, f64::from(Y), 0.5];
+    (game, id)
+}
+
+/// Ticks until nothing falls any more, and the health of `id` as it landed.
+fn land(game: &mut Game, id: i32) -> f32 {
+    run(game, 3);
+    for _ in 0..100 {
+        if falling(game).is_empty() {
+            break;
+        }
+        game.tick();
+    }
+    game.players[&id].player.health
+}
+
+/// 2 for each block fallen but the first, rounded up.
+#[test]
+fn an_anvil_hurts_what_it_lands_on() {
+    let (mut game, id) = under();
+    set(&mut game, [0, Y + 5, 0], Block::ANVIL);
+    game.run_console(&format!("summon cow 0.5 {Y} 0.5 {{NoAI:1b}}"), true);
+    let cow = |game: &Game| game.mobs().iter().next().map(|cow| cow.health);
+    assert_eq!(land(&mut game, id), 12.0);
+    assert_eq!(cow(&game), Some(2.0));
+}
+
+#[test]
+fn sand_and_an_anvil_beside_hurt_nobody() {
+    for (block, x) in [(Block::SAND, 0), (Block::ANVIL, 2)] {
+        let (mut game, id) = under();
+        set(&mut game, [x, Y + 5, 0], block);
+        assert_eq!(land(&mut game, id), 20.0, "{}", block.name());
+    }
+}
+
+#[test]
+fn creative_players_are_spared() {
+    let (mut game, id) = under();
+    game.players.get_mut(&id).unwrap().player.game_mode = GameType::Creative;
+    set(&mut game, [0, Y + 5, 0], Block::ANVIL);
+    assert_eq!(land(&mut game, id), 20.0);
+}
+
+/// A long fall always wears it: the chance is 0.05 for each block and 0.05.
+#[test]
+fn an_anvil_wears_as_it_lands_and_breaks_in_the_end() {
+    for (block, after) in [
+        (Block::ANVIL, Block::CHIPPED_ANVIL),
+        (Block::CHIPPED_ANVIL, Block::DAMAGED_ANVIL),
+        (Block::DAMAGED_ANVIL, Block::AIR),
+    ] {
+        let mut game = flat();
+        set(&mut game, [0, Y + 25, 0], block);
+        run(&mut game, 100);
+        assert_eq!(at(&game, [0, Y, 0]), after, "{}", block.name());
+        assert!(falling(&game).is_empty());
+        assert!(dropped(&game).is_empty());
+    }
+}
+
+/// Summoned, an anvil does the harm its entry says, which is none by default.
+#[test]
+fn the_entry_says_how_much_a_falling_block_hurts() {
+    let sand = "BlockState:{Name:\"minecraft:sand\"}";
+    let anvil = "BlockState:{Name:\"minecraft:anvil\"}";
+    let cases = [
+        (format!("{{{anvil}}}"), 20.0),
+        (
+            format!("{{{sand},HurtEntities:1b,FallHurtAmount:3.0f}}"),
+            8.0,
+        ),
+        (
+            format!("{{{sand},HurtEntities:1b,FallHurtAmount:3.0f,FallHurtMax:5}}"),
+            15.0,
+        ),
+        (
+            format!("{{{anvil},HurtEntities:0b,FallHurtAmount:3.0f}}"),
+            20.0,
+        ),
+    ];
+    for (data, health) in cases {
+        let (mut game, id) = under();
+        game.run_console(
+            &format!("summon falling_block 0.5 {} 0.5 {data}", Y + 5),
+            true,
+        );
+        assert_eq!(falling(&game).len(), 1, "{data}");
+        let block = falling(&game)[0];
+        let read = FallingBlock::load(1, &block.save(), 1).unwrap();
+        assert_eq!(
+            (read.hurts, read.cancel_drop),
+            (block.hurts, false),
+            "{data}"
+        );
+        assert_eq!(land(&mut game, id), health, "{data}");
+    }
 }

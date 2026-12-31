@@ -5,7 +5,7 @@
 | BLK-0001 | Block `AirBlock`: air, void_air, cave_air | world/level/block/AirBlock.java | #55 | todo | | |
 | BLK-0002 | Block `AmethystBlock`: amethyst_block | world/level/block/AmethystBlock.java | #55 | wip | #894 | every_block_item_is_placed_as_vanilla_places_it (missing: no chime when a projectile hits it) |
 | BLK-0003 | Block `AmethystClusterBlock`: amethyst_cluster, large_amethyst_bud, medium_amethyst_bud, small_amethyst_bud | world/level/block/AmethystClusterBlock.java | #55 | wip | #894 | every_block_item_is_placed_as_vanilla_places_it (missing: no chime when a projectile hits it) |
-| BLK-0004 | Block `AnvilBlock`: anvil, chipped_anvil, damaged_anvil | world/level/block/AnvilBlock.java | #55 | wip | #947 | (missing: falling hurts nothing and does not wear it) |
+| BLK-0004 | Block `AnvilBlock`: anvil, chipped_anvil, damaged_anvil | world/level/block/AnvilBlock.java | #55 | done | #947 | game::falling::tests |
 | BLK-0005 | Block `AttachedStemBlock`: attached_pumpkin_stem, attached_melon_stem | world/level/block/AttachedStemBlock.java | #55 | done | #527 | plants_hold_and_break_as_vanilla_says |
 | BLK-0006 | Block `AzaleaBlock`: azalea, flowering_azalea | world/level/block/AzaleaBlock.java | #55 | done | #527, #766 | plants_hold_and_break_as_vanilla_says, bone_meal_grows_saplings_and_azaleas_as_vanilla_does |
 | BLK-0007 | Block `BambooSaplingBlock`: bamboo_sapling | world/level/block/BambooSaplingBlock.java | #55 | done | #527, #894 | plants_hold_and_break_as_vanilla_says, plants_are_placed_as_vanilla_places_them, growing_blocks_tick_at_random_as_vanilla_does, a_bamboo_sapling_and_stalk_follow_their_neighbours |
@@ -417,7 +417,7 @@
 | BLK-0413 | Dispenser: boats and minecarts | core/dispenser/PlaceBoatDispenseBehavior.java execute | #191 | todo | | |
 | BLK-0414 | Dispenser: building the wither and golems | core/dispenser/SpawnWitherFromWitherSkeletonSkullDispenseBehavior.java execute | #191 | todo | | |
 | BLK-0415 | Dispenser: shearing, brush, bone meal and other tools | core/dispenser/ShearDispenseBehavior.java execute | #191 | wip | #908 | game::dispensers::tool_tests::bone_meal_grows_what_takes_it (missing: no shearing or brushing) |
-| BLK-0416 | Anvil: fall and damage to entities | world/level/block/AnvilBlock.java falling | #112 | todo | | |
+| BLK-0416 | Anvil: fall and damage to entities | world/level/block/AnvilBlock.java falling | #112 | done | | an_anvil_hurts_what_it_lands_on |
 | BLK-0417 | Anvil: deterioration | world/level/block/AnvilBlock.java damage | #112 | done | #829 | `game::window::anvil_tests::a_taking_may_wear_the_block_until_it_breaks` |
 | BLK-0418 | Gravity blocks: falling entity after 2 ticks | world/level/block/FallingBlock.java tick | #114 | done | #947 | game::falling::tests |
 | BLK-0419 | Concrete powder hardened on contact with water | world/level/block/ConcretePowderBlock.java updateShape | #113 | wip | #931 | (missing: a falling powder is not stopped by the water it crosses) |
@@ -500,7 +500,7 @@
 | BLK-0496 | Opening and resolving a written book | world/item/WrittenBookItem.java use | #112 | todo | | |
 | BLK-0497 | Falling block: creation, fall, placement if replaceable, otherwise item dropped | world/entity/item/FallingBlockEntity.java tick | #55 | done | #947 | game::falling::tests |
 | BLK-0498 | Concrete powder: stops on contact with water while falling | world/entity/item/FallingBlockEntity.java tick | #111 | todo | | |
-| BLK-0499 | Falling block: damage to entities, wear of anvils | world/entity/item/FallingBlockEntity.java causeFallDamage | #55 | todo | | |
+| BLK-0499 | Falling block: damage to entities, wear of anvils | world/entity/item/FallingBlockEntity.java causeFallDamage | #55 | done | | an_anvil_hurts_what_it_lands_on, an_anvil_wears_as_it_lands_and_breaks_in_the_end, the_entry_says_how_much_a_falling_block_hurts |
 | BLK-0500 | Falling block: restoring the block entity, max lifetime, portal passage to the End | world/entity/item/FallingBlockEntity.java tick | #55 | wip | #947 | one_which_stays_too_long_in_the_air_is_given_up (missing: no passage to the End) |
 | BLK-0501 | Primed TNT: fuse, physics, explosion 4, gamerule tnt_explodes | world/entity/item/PrimedTnt.java tick | #111 | wip |  | it_hops_as_it_is_lit_and_comes_down, a_tnt_which_burns_down_digs_a_hole, a_tnt_is_thrown_and_keeps_its_fuse (missing: currents do not push it) |
 | BLK-0502 | TNT that went through a portal: does not damage portals | world/entity/item/PrimedTnt.java USED_PORTAL_DAMAGE_CALCULATOR | #111 | todo | | |

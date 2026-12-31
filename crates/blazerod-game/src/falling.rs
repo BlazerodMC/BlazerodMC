@@ -36,6 +36,11 @@ pub struct FallingBlock {
     pub(crate) start: [i32; 3],
     pub(crate) needs_sync: bool,
     pub(crate) removed: bool,
+    /// What it does to the living it lands on, for each block fallen and at most
+    /// (`HurtEntities`, `FallHurtAmount`, `FallHurtMax`): nothing if `None`.
+    pub(crate) hurts: Option<(f32, i32)>,
+    /// It breaks where it lands (`CancelDrop`).
+    pub(crate) cancel_drop: bool,
     /// The entry it was read from, for what is not held here.
     saved: Option<Box<Compound>>,
 }
@@ -84,6 +89,8 @@ impl FallingBlock {
             start: cell(position),
             needs_sync: false,
             removed: false,
+            hurts: None,
+            cancel_drop: false,
             saved: None,
         }
     }
@@ -102,7 +109,9 @@ impl FallingBlock {
         }
         self.time = self.time.saturating_add(1);
         self.velocity[1] -= GRAVITY;
+        let above = self.position[1];
         self.body.travel(world, collider, false, GRAVITY);
+        self.body.fall_distance += (above - self.position[1]).max(0.0);
         let y = cell(self.position)[1];
         let outside = y <= *heights.start() || y > *heights.end();
         let lost = self.time > LIFETIME || self.time > LIFETIME_OUTSIDE && outside;
