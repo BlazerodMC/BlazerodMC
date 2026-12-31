@@ -225,6 +225,8 @@ fn write_items(
         held.sort_unstable();
         let dispense = components.get("minecraft:dispense_behavior");
         let dispense = dispense.map(text).transpose()?;
+        let transformer = components.get("minecraft:block_transformer");
+        let transformer = transformer.map(text).transpose()?;
         let held: Vec<String> = held
             .iter()
             .map(|id| format!("DataComponentType({id})"))
@@ -254,7 +256,7 @@ fn write_items(
               weapon_damage: {weapon:?}, attack_range: {range}, \
               piercing_weapon: {piercing}, attack_animation: {animation:?}, \
               blocks_attacks: {blocking}, kinetic_weapon: {kinetic}, disable_blocking_seconds: {disables:?}, \
-              dispense: {dispense:?}, components: &[{}], plain: &[{}] }},",
+              dispense: {dispense:?}, block_transformer: {transformer:?}, components: &[{}], plain: &[{}] }},",
             held.join(", "),
             plain.join(", ")
         )?;
@@ -750,7 +752,11 @@ fn write_datapack(code: &mut String, registries: &Map<String, Value>) -> Result 
         writeln!(code, "({name:?},{:?}),", text(json)?)?;
     }
     writeln!(code, "];")?;
-    for (constant, registry) in [("LOOT_TABLES", "loot_table"), ("PREDICATES", "predicate")] {
+    for (constant, registry) in [
+        ("LOOT_TABLES", "loot_table"),
+        ("PREDICATES", "predicate"),
+        ("BLOCK_TRANSFORMERS", "block_transformer"),
+    ] {
         writeln!(
             code,
             "/// `{registry}` of the vanilla datapack: name and JSON."

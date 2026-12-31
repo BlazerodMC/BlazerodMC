@@ -36,7 +36,7 @@
 | ITM-0032 | Item `GlowInkSacItem`: glow_ink_sac | world/item/GlowInkSacItem.java | #68 | todo | | |
 | ITM-0033 | Item `HangingEntityItem`: painting | world/item/HangingEntityItem.java | #68 | todo | | |
 | ITM-0034 | Item `HangingSignItem`: oak_hanging_sign, spruce_hanging_sign, birch_hanging_sign, jungle_hanging_sign, acacia_hanging_sign, cherry_hanging_sign (+7) | world/item/HangingSignItem.java | #68 | done | #866 | game::signs::tests::a_hanging_sign_goes_under_another_and_beside_its_plank |
-| ITM-0035 | Item `HoneycombItem`: honeycomb | world/item/HoneycombItem.java | #68 | done | #866, #894 | game::copper::tests::honeycomb_waxes_both_halves_from_either, game::signs::tests::dyes_ink_and_wax_change_a_sign_and_are_used_up |
+| ITM-0035 | Item `HoneycombItem`: honeycomb | world/item/HoneycombItem.java | #68 | done | #866, #894 | game::transform::tests::honeycomb_waxes_both_halves_from_either, game::signs::tests::dyes_ink_and_wax_change_a_sign_and_are_used_up |
 | ITM-0036 | Item `IceBallItem`: ice_ball | world/item/IceBallItem.java | #68 | todo | | |
 | ITM-0037 | Item `InkSacItem`: ink_sac | world/item/InkSacItem.java | #68 | todo | | |
 | ITM-0038 | Item `InstrumentItem`: goat_horn | world/item/InstrumentItem.java | #68 | todo | | |
@@ -52,7 +52,7 @@
 | ITM-0048 | Item `NameTagItem`: name_tag | world/item/NameTagItem.java | #69 | todo | | |
 | ITM-0049 | Item `PlaceOnFluidBlockItem`: lily_pad, frogspawn | world/item/PlaceOnFluidBlockItem.java | #69 | wip #988 | | `game::place::water_plant_tests` |
 | ITM-0050 | Item `PlayerHeadItem`: player_head | world/item/PlayerHeadItem.java | #69 | todo | | |
-| ITM-0051 | Item `PotionItem`: potion | world/item/PotionItem.java | #69 | wip | #641 | `game::eating::tests::potions::a_potion_gives_its_effects_and_leaves_its_bottle` (missing: a water bottle makes no mud by hand) |
+| ITM-0051 | Item `PotionItem`: potion | world/item/PotionItem.java | #69 | wip | #641 | `game::eating::tests::potions::a_potion_gives_its_effects_and_leaves_its_bottle` |
 | ITM-0052 | Item `ScaffoldingBlockItem`: scaffolding | world/item/ScaffoldingBlockItem.java | #69 | todo | | |
 | ITM-0053 | Item `ShearsItem`: shears | world/item/ShearsItem.java | #69 | todo | | |
 | ITM-0054 | Item `ShieldItem`: shield | world/item/ShieldItem.java | #69 | done | #894 | game::combat::tests::shield |
@@ -79,7 +79,7 @@
 | ITM-0075 | `bees` component | reports/registries.json (data_component_type) | #76 | todo | | |
 | ITM-0076 | `block_entity_data` component | reports/registries.json (data_component_type) | #76 | todo | | |
 | ITM-0077 | `block_state` component | reports/registries.json (data_component_type) | #76 | todo | | |
-| ITM-0078 | `block_transformer` component | reports/registries.json (data_component_type) | #76 | todo | | |
+| ITM-0078 | `block_transformer` component | reports/registries.json (data_component_type) | #76 | wip #1019 | | `game::transform::tests` |
 | ITM-0079 | `blocks_attacks` component | reports/registries.json (data_component_type) | #76 | done | | `game::combat::tests::shield::a_raised_shield_stops_a_hit_from_the_front` |
 | ITM-0080 | `break_sound` component | reports/registries.json (data_component_type) | #76 | todo | | |
 | ITM-0081 | `brewing_fuel` component | reports/registries.json (data_component_type) | #76 | done | #813 | `brewing::tests::a_stack_can_say_what_it_gives_as_a_fuel` |
@@ -368,18 +368,18 @@
 | ITM-0364 | `blast_protection` enchantment | data/minecraft/enchantment/blast_protection.json | #142 | todo | | |
 | ITM-0365 | `breach` enchantment | data/minecraft/enchantment/breach.json | #142 | todo | | |
 | ITM-0366 | `channeling` enchantment (a rod it strikes is not powered yet) | data/minecraft/enchantment/channeling.json | #142 | wip | | `game::bolts::tests::channeling_calls_a_bolt_on_who_is_hurt_under_the_sky_in_a_thunderstorm` |
-| ITM-0367 | `density` enchantment | data/minecraft/enchantment/density.json | #142 | todo | | |
+| ITM-0367 | `density` enchantment | data/minecraft/enchantment/density.json | #142 | wip | | `game::combat::tests::what_smite_and_density_add` |
 | ITM-0368 | `depth_strider` enchantment | data/minecraft/enchantment/depth_strider.json | #142 | todo | | |
 | ITM-0369 | `efficiency` enchantment | data/minecraft/enchantment/efficiency.json | #142 | done | #894 | game::breaking::tests::the_speed_follows_the_enchantments_the_water_and_the_ground |
 | ITM-0370 | `feather_falling` enchantment | data/minecraft/enchantment/feather_falling.json | #142 | wip | #894 | game::damage::tests::enchantments_protect_from_what_their_definition_says (missing: creatures wear nothing, so it protects players alone) |
-| ITM-0371 | `fire_aspect` enchantment | data/minecraft/enchantment/fire_aspect.json | #142 | todo | | |
+| ITM-0371 | `fire_aspect` enchantment | data/minecraft/enchantment/fire_aspect.json | #142 | wip | | `game::combat::tests::knockback_and_fire_aspect_act_on_who_is_struck` |
 | ITM-0372 | `fire_protection` enchantment | data/minecraft/enchantment/fire_protection.json | #142 | wip | #894 | game::damage::tests::enchantments_protect_from_what_their_definition_says (missing: no test of the shorter burning) |
 | ITM-0373 | `flame` enchantment | data/minecraft/enchantment/flame.json | #142 | todo | | |
 | ITM-0374 | `fortune` enchantment | data/minecraft/enchantment/fortune.json | #142 | todo | | |
 | ITM-0375 | `frost_walker` enchantment | data/minecraft/enchantment/frost_walker.json | #142 | todo | | |
-| ITM-0376 | `impaling` enchantment (nothing to harm until a creature of `#sensitive_to_impaling` exists) | data/minecraft/enchantment/impaling.json | #142 | todo | | |
+| ITM-0376 | `impaling` enchantment | data/minecraft/enchantment/impaling.json | #142 | wip | | `game::combat::tests::what_smite_and_density_add` |
 | ITM-0377 | `infinity` enchantment | data/minecraft/enchantment/infinity.json | #142 | done | | `game::arrows::tests::infinity_keeps_the_arrow` |
-| ITM-0378 | `knockback` enchantment | data/minecraft/enchantment/knockback.json | #142 | todo | | |
+| ITM-0378 | `knockback` enchantment | data/minecraft/enchantment/knockback.json | #142 | wip | | `game::combat::tests::knockback_and_fire_aspect_act_on_who_is_struck` |
 | ITM-0379 | `looting` enchantment | data/minecraft/enchantment/looting.json | #142 | todo | | |
 | ITM-0380 | `loyalty` enchantment | data/minecraft/enchantment/loyalty.json | #142 | done | #961 | game::arrows::tests::loyalty_brings_a_trident_back_to_the_hand |
 | ITM-0381 | `luck_of_the_sea` enchantment | data/minecraft/enchantment/luck_of_the_sea.json | #142 | todo | | |
@@ -395,11 +395,11 @@
 | ITM-0391 | `quick_charge` enchantment | data/minecraft/enchantment/quick_charge.json | #143 | done | #894 | game::crossbow::tests::quick_charge_shortens_the_draw_and_has_its_own_sound |
 | ITM-0392 | `respiration` enchantment | data/minecraft/enchantment/respiration.json | #143 | done | #894 | game::breathing::tests::respiration_spares_breaths |
 | ITM-0393 | `riptide` enchantment | data/minecraft/enchantment/riptide.json | #143 | done | #976 | game::arrows::tests::riptide_throws_the_wet_player_and_keeps_the_trident |
-| ITM-0394 | `sharpness` enchantment | data/minecraft/enchantment/sharpness.json | #143 | todo | | |
+| ITM-0394 | `sharpness` enchantment | data/minecraft/enchantment/sharpness.json | #143 | wip | | `game::combat::tests::sharpness_adds_to_a_blow_and_shows_its_stars` |
 | ITM-0395 | `silk_touch` enchantment | data/minecraft/enchantment/silk_touch.json | #143 | done | #894 | game::drops::entity::tests |
-| ITM-0396 | `smite` enchantment | data/minecraft/enchantment/smite.json | #143 | todo | | |
+| ITM-0396 | `smite` enchantment | data/minecraft/enchantment/smite.json | #143 | wip | | `game::combat::tests::what_smite_and_density_add` |
 | ITM-0397 | `soul_speed` enchantment | data/minecraft/enchantment/soul_speed.json | #143 | todo | | |
-| ITM-0398 | `sweeping_edge` enchantment | data/minecraft/enchantment/sweeping_edge.json | #143 | todo | | |
+| ITM-0398 | `sweeping_edge` enchantment | data/minecraft/enchantment/sweeping_edge.json | #143 | wip | | `game::combat::tests::a_sweep_is_enchanted_too` |
 | ITM-0399 | `swift_sneak` enchantment | data/minecraft/enchantment/swift_sneak.json | #143 | todo | | |
 | ITM-0400 | `thorns` enchantment | data/minecraft/enchantment/thorns.json | #143 | todo | | |
 | ITM-0401 | `unbreaking` enchantment | data/minecraft/enchantment/unbreaking.json | #143 | wip | #894 | (missing: no test of the wear it spares) |
@@ -441,7 +441,7 @@
 | ITM-0437 | Game vibration emitted on use according to use_effects | world/item/ItemStack.java causeUseVibration | #95 | todo | | |
 | ITM-0438 | Default use according to components: consume, equip by swapping, block, kinetic weapon | world/item/Item.java use | #94 | done | | `game::combat::tests::charge::a_right_click_raises_a_spear_which_then_charges_each_tick` |
 | ITM-0439 | Durability bar: width 13 and HSV hue according to wear | world/item/Item.java getBarWidth | #94 | todo | | |
-| ITM-0440 | Block transformation by block_transformer component (axe, hoe, shovel) | world/item/Item.java useOn | #94 | wip | #556 | (missing: no shovel paths, no log stripping) |
+| ITM-0440 | Block transformation by block_transformer component (axe, hoe, shovel) | world/item/Item.java useOn | #94 | wip #1019 | #556 | `game::transform::tests` |
 | ITM-0441 | Mining: tool wear only if the block hardness is non-zero | world/item/Item.java mineBlock | #94 | done | #457 | `what_takes_no_time_and_what_cannot_wear_do_not_wear`, `a_pickaxe_gets_cobblestone_and_wears` |
 | ITM-0442 | Tool forbidden to break in creative (can_destroy_blocks_in_creative) | world/item/Item.java canDestroyBlock | #94 | done | #447 | `what_may_not_be_broken_is_sent_back` |
 | ITM-0443 | Armor stand placement: forbidden from below, rotation in 45° steps, free space required | world/item/ArmorStandItem.java useOn | #92 | todo | | |
@@ -476,7 +476,7 @@
 | ITM-0472 | Cushion placement: top face, special collision shape, no duplicate | world/item/CushionItem.java useOn | #93 | todo | | |
 | ITM-0473 | Debug stick: change or choose the property, reserved for creative operators | world/item/DebugStickItem.java handleInteraction | #93 | todo | | |
 | ITM-0474 | Dye and ink sacs change a sign's text (color, glow) | world/item/DyeItem.java tryApplyToSign | #93 | done | #866 | game::signs::tests::dyes_ink_and_wax_change_a_sign_and_are_used_up |
-| ITM-0475 | Wax: copper blocks and signs frozen, double chests synchronized | world/item/HoneycombItem.java useOn | #94 | wip | #866 | game::signs::tests::dyes_ink_and_wax_change_a_sign_and_are_used_up (missing: only chests weather, so wax freezes nothing else) |
+| ITM-0475 | Wax: copper blocks and signs frozen, double chests synchronized | world/item/HoneycombItem.java useOn | #94 | wip #1019 | #866 | `game::transform::tests` |
 | ITM-0476 | Empty map: creation of a filled map centered on the player | world/item/EmptyMapItem.java use | #93 | todo | | |
 | ITM-0477 | Update of the held map: column sweep, terrain, water depth, ceiling | world/item/MapItem.java update | #95 | wip | #859, #873 | map::tests::maps_are_drawn_as_vanilla_draws_them (missing: the ceiling is always passed as absent) |
 | ITM-0478 | Map enlargement and locking applied after crafting | world/item/MapItem.java onCraftedPostProcess | #95 | todo | | |
@@ -511,7 +511,7 @@
 | ITM-0507 | Powder snow bucket: places a block and returns the bucket | world/item/SolidBucketItem.java useOn | #96 | todo | | |
 | ITM-0508 | Shears: stop plant growth | world/item/ShearsItem.java useOn | #96 | todo | | |
 | ITM-0509 | Shears: special mining speeds and wear except on fire | world/item/ShearsItem.java createToolProperties | #96 | todo | | |
-| ITM-0510 | Water potion on dirt: turns it into mud | world/item/PotionItem.java useOn | #176 | todo | | |
+| ITM-0510 | Water potion on dirt: turns it into mud | world/item/PotionItem.java useOn | #176 | wip #1036 | #892 | `game::transform::tests::water_from_any_potion_bottle_makes_mud_and_leaves_what_it_leaves` |
 | ITM-0511 | Trident: throw after 10 ticks, refused if about to break | world/item/TridentItem.java releaseUsing | #96 | done | #941 | game::arrows::tests::a_trident_let_go_after_ten_ticks_is_thrown_worn_by_one, game::arrows::tests::a_trident_about_to_break_or_with_riptide_is_not_drawn |
 | ITM-0512 | Riptide: propulsion and spin attack, only in water or rain | world/item/TridentItem.java releaseUsing | #96 | done | #976 | `game::arrows::tests::riptide_throws_the_wet_player_and_keeps_the_trident` |
 | ITM-0513 | Mace smash attack: damage by fall steps, cancellation of fall damage | world/item/MaceItem.java getAttackDamageBonus | #95 | done | | `game::combat::tests::mace::a_fall_adds_to_the_damage_less_and_less` |

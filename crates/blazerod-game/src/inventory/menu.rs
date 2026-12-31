@@ -21,6 +21,7 @@ mod crafting;
 mod enchanting;
 mod grindstone;
 mod loom;
+mod place;
 mod property_sets;
 mod smithing;
 mod stonecutter;
@@ -33,6 +34,7 @@ pub(crate) use enchanting::Offers;
 pub(crate) use grindstone::{curse, levels};
 #[cfg(test)]
 pub(crate) use loom::NAMES_READ;
+pub(crate) use place::Placed;
 pub(crate) use property_sets::property_sets;
 pub(super) use smithing::Smithed;
 pub(crate) use stonecutter::{Bench, recipes_sent};

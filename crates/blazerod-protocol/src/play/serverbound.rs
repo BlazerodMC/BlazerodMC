@@ -210,6 +210,16 @@ packet! {
 }
 
 packet! {
+    /// `ServerboundPlaceRecipePacket`: a click on a recipe of the book, with shift for as
+    /// many as can be made.
+    pub struct PlaceRecipe {
+        pub container_id: VarInt,
+        pub display: VarInt,
+        pub use_max_items: bool,
+    }
+}
+
+packet! {
     /// `ServerboundRecipeBookSeenRecipePacket`: a new recipe has been looked at.
     pub struct RecipeBookSeenRecipe {
         pub display: VarInt,
@@ -385,7 +395,6 @@ pub const UNHANDLED: &[i32] = &[
     id::PADDLE_BOAT,
     id::PICK_ITEM_FROM_BLOCK,
     id::PICK_ITEM_FROM_ENTITY,
-    id::PLACE_RECIPE,
     id::SEEN_ADVANCEMENTS,
     id::SELECT_TRADE,
     id::SET_BEACON,

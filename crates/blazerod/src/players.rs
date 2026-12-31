@@ -205,6 +205,17 @@ fn load_world_state(
     Ok(())
 }
 
+/// Whether `scoreboard.dat` holds objectives, or cannot be read to tell. It is only read.
+fn holds_objectives(dir: &WorldDir) -> bool {
+    match dir.load_saved_data(None, "minecraft:scoreboard") {
+        Ok(Some(Tag::Compound(data))) => {
+            matches!(data.get("Objectives"), Some(Tag::List(all)) if !all.is_empty())
+        }
+        Ok(None) => false,
+        _ => true,
+    }
+}
+
 /// `random_sequences.dat`. Unreadable data is set aside, and new sequences start: vanilla starts
 /// them too, and writes over the file.
 fn sequences(dir: &WorldDir) -> io::Result<RandomSequences> {
@@ -371,6 +382,12 @@ pub fn open(config: &Config, world: &World, lists: Lists) -> io::Result<(Gate, O
     load_world_state(&world.dir, None, WEATHER, "Rain and thunder", |data| {
         game.load_weather(data)
     })?;
+    if holds_objectives(&world.dir) {
+        log::warn!(
+            "This world has a scoreboard, which is not read yet: its file is left as it is, and \
+             the objectives added here are forgotten when the server stops"
+        );
+    }
     let rules = command_rules(config, lists.operators());
     players.game.set_command_rules(rules);
     players.game.set_access(Box::new(lists));
@@ -806,6 +823,12 @@ impl Players {
     /// `PlayerList.removeAll` then `saveAll`: everyone is told, taken out and saved. Returns
     /// once the files are written and the connections are over, or give no sign.
     pub fn close(mut self) {
+        // Says in the log how far a stop has got: one which hangs shows where.
+        let mut since = Instant::now();
+        let mut done = |what: &str| {
+            log::info!("Stop: {what} in {} ms", since.elapsed().as_millis());
+            since = Instant::now();
+        };
         // What no player will see is not made, and the light does not wait for it.
         self.source.halt_generation();
         let mut told = Vec::new();
@@ -835,6 +858,7 @@ impl Players {
         // As `MinecraftServer.stopServer`, the players' files first: a kill in between leaves what
         // one of them took from a chest or from the ground in both places rather than in none.
         self.storage.wait();
+        done("players saved");
         // What the light thread has answered by now: those chunks are then written once, with
         // their light, and those it found outdated are on disk before the wait.
         let applied = self.light.applied();
@@ -858,22 +882,29 @@ impl Players {
         if let Some(look) = self.before_the_light.take() {
             look(&self);
         }
+        done("chunks handed to the writers");
         // Then again what was written without its light, or has changed with it.
         let arrived = self.light.drain();
+        done("light waited for");
         let applied = self.light.applied();
         self.take_light(arrived, applied);
         self.game.unload_chunks();
         self.save_chunks();
+        done("chunks unloaded");
         self.light.close();
+        done("light thread ended");
         // Before the writer, which waits for it.
         self.source.stop_generation();
+        done("chunk workers ended");
         self.saver.close();
         self.entity_files.close();
         self.storage.close();
+        done("files written");
         let deadline = Instant::now() + GOODBYE;
         while Instant::now() < deadline && !told.iter().all(Outbox::is_closed) {
             sleep(Duration::from_millis(5));
         }
+        done("connections closed");
     }
 
     /// Gives the game what the light thread answered, which holds the first `applied` batches of

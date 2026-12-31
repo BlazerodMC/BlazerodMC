@@ -33,7 +33,9 @@ pub struct Tnt {
     /// What it shows has changed.
     pub(crate) dirty: bool,
     pub(crate) removed: bool,
-    /// The entry it was read from, for what is not held here: its owner and its power.
+    /// The UUID of who lit it.
+    pub(crate) owner: Option<u128>,
+    /// The entry it was read from, for what is not held here: its power.
     saved: Option<Box<Compound>>,
 }
 
@@ -64,6 +66,7 @@ impl Tnt {
             needs_sync: false,
             dirty: false,
             removed: false,
+            owner: None,
             saved: None,
         }
     }

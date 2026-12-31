@@ -276,6 +276,13 @@ impl Arrow {
         }
     }
 
+    /// `isOnFire`, of what its file keeps: nothing sets an arrow on fire yet.
+    pub(crate) fn burning(&self) -> bool {
+        let fire = self.saved.as_ref().and_then(|saved| saved.get("Fire"));
+        fire.and_then(blazerod_nbt::Tag::as_int)
+            .is_some_and(|ticks| ticks > 0)
+    }
+
     /// What it sounds like when it lands.
     pub(crate) fn hit_sound(&self) -> SoundEvent {
         match self.crossbow {

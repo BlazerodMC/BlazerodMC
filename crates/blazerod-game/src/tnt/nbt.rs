@@ -25,6 +25,9 @@ impl Tnt {
         put("block_state", state_tag(self.state));
         // A short in vanilla too.
         put("fuse", Tag::Short(self.fuse as i16));
+        if let Some(owner) = self.owner {
+            put("owner", words(owner));
+        }
         data
     }
 
@@ -49,6 +52,7 @@ impl Tnt {
         // Read as a short: what is larger wraps.
         let fuse = data.get("fuse").and_then(Tag::as_int);
         tnt.fuse = fuse.map_or(FUSE, |fuse| i32::from(fuse as i16));
+        tnt.owner = uuid(data.get("owner"));
         tnt.saved = Some(Box::new(data.clone()));
         Some(tnt)
     }

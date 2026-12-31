@@ -153,7 +153,7 @@ fn another_tnt_goes_off_soon_after() {
 fn the_short_fuses_are_from_10_to_29_ticks() {
     let mut game = flat();
     for _ in 0..600 {
-        game.set_off_tnt([0, -50, 0]);
+        game.set_off_tnt([0, -50, 0], None);
     }
     let lit = game.entities.store.of::<Tnt>();
     let fuses: Vec<i32> = lit.iter().map(|tnt| tnt.fuse).collect();
@@ -335,7 +335,7 @@ fn what_a_block_going_powers_is_lit_at_once() {
     game.run_console("setblock 1 -59 0 redstone_wire", true);
     set(&mut game, [2, Y + 1, 0], Block::TNT.default_state());
     assert_eq!(at(&game, [2, Y + 1, 0]), Block::TNT);
-    game.blow_up(&mut [[0, Y + 1, 0]], None);
+    game.blow_up(&mut [[0, Y + 1, 0]], None, None);
     assert_eq!(at(&game, [2, Y + 1, 0]), Block::AIR);
     assert_eq!(game.entities.store.of::<Tnt>().len(), 1);
 }
@@ -343,11 +343,20 @@ fn what_a_block_going_powers_is_lit_at_once() {
 /// `MovingPistonBlock.getDrops`: what a piston carries falls when its cell is blown.
 #[test]
 fn the_block_which_a_piston_carries_is_not_lost() {
+    for (block, name) in [
+        (Block::DIRT, "minecraft:dirt"),
+        (Block::TNT, "minecraft:tnt"),
+    ] {
+        carried_and_blown(block, name);
+    }
+}
+
+fn carried_and_blown(block: Block, name: &str) {
     let mut game = flat();
     let piston = Block::PISTON.default_state();
     let piston = piston.with_property("facing", "east").expect("facing");
     set(&mut game, [0, -50, 0], piston);
-    set(&mut game, [1, -50, 0], Block::DIRT.default_state());
+    set(&mut game, [1, -50, 0], block.default_state());
     set(
         &mut game,
         [-1, -50, 0],
@@ -357,5 +366,26 @@ fn the_block_which_a_piston_carries_is_not_lost() {
     assert_eq!(at(&game, [2, -50, 0]), Block::MOVING_PISTON);
     game.explode([2.5, -49.5, 1.5], 4.0, Interaction::Tnt);
     assert_eq!(at(&game, [2, -50, 0]), Block::AIR);
-    assert_eq!(dropped(&game, item("minecraft:dirt")).0, 1);
+    assert_eq!(dropped(&game, item(name)).0, 1);
+}
+
+#[test]
+fn the_blocks_go_in_an_order_drawn() {
+    let mut game = flat();
+    let row: [[i32; 3]; 20] = std::array::from_fn(|x| [x as i32, -50, 0]);
+    let mut cells = row;
+    game.blow_up(&mut cells, None, None);
+    assert_ne!(cells, row);
+}
+
+/// Nothing else has been written since the box was filled: its entry is behind.
+#[test]
+fn a_box_filled_and_blown_at_once_keeps_what_it_holds() {
+    let mut game = flat();
+    game.run_console("setblock 1 -50 0 shulker_box", true);
+    let mut slots = game.chunks.container([1, -50, 0]).expect("a box").to_vec();
+    slots[0] = Slot::Stack(Stack::plain(item("minecraft:diamond"), 3));
+    assert!(game.chunks.set_container([1, -50, 0], &slots));
+    game.blow_up(&mut [[1, -50, 0]], None, None);
+    assert_eq!(crate::game::broken_tests::lying(&game, Item::DIAMOND), 3);
 }

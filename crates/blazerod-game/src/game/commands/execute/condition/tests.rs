@@ -2,8 +2,11 @@ use blazerod_data::synced::WORLDGEN_BIOME;
 use blazerod_nbt::Tag;
 use blazerod_text::english_message;
 
-use crate::game::Game;
-use crate::game::movement::tests::world;
+use crate::game::commands::CommandRules;
+use crate::game::movement::tests::{arrive, world};
+use crate::game::{Game, Input, Out};
+use crate::inventory::{Slot, Stack};
+use blazerod_data::Item;
 use blazerod_world::save::GameType;
 
 /// What the console is told, and the number the line gives back.
@@ -242,4 +245,48 @@ fn no_more_than_32768_blocks_are_compared() {
     let large = "execute if blocks 0 -60 0 31 -29 32 0 -60 0 all";
     let said = told("commands.execute.blocks.toobig", &["32768", "33792"]);
     assert_eq!(run(&mut game, large), (said, None));
+}
+
+#[test]
+fn the_other_operators_are_not_told_of_a_test() {
+    let mut game = flat();
+    let two = arrive(&mut game, GameType::Creative, 2);
+    game.set_command_rules(CommandRules {
+        operators: [(1, 2), (2, 2)].into_iter().collect(),
+        ..CommandRules::default()
+    });
+    game.tick();
+    game.take_out(two);
+    let line = "execute if block 0 -60 0 air".to_owned();
+    let one = game.players.keys().copied().find(|&id| id != two).unwrap();
+    game.input(one, Input::ChatCommand(line)).unwrap();
+    game.tick();
+    let key: &[u8] = b"chat.type.admin";
+    let told =
+        |out: &Out| matches!(out, Out::Packet(body) if body.windows(key.len()).any(|w| w == key));
+    assert!(!game.take_out(two).iter().any(told));
+}
+
+/// The box which is compared to is as much to be loaded as the other, not only its corner.
+#[test]
+fn a_box_which_reaches_past_what_is_loaded_is_not_compared() {
+    let mut game = flat();
+    let edge = (0..).find(|&x| game.chunks.heights([x, -60, 0]).is_none());
+    let start = edge.unwrap() - 2;
+    let line = format!("execute if blocks 0 -60 0 3 -60 0 {start} -60 0 all");
+    let unloaded = told("argument.pos.unloaded", &[]);
+    assert_eq!(run(&mut game, &line), (unloaded, None));
+}
+
+/// What a container holds now counts, not what its entry last said.
+#[test]
+fn an_item_just_put_in_a_chest_is_seen() {
+    let mut game = flat();
+    run(&mut game, "setblock 0 -60 0 chest");
+    run(&mut game, "setblock 0 -60 2 chest");
+    let line = "execute if blocks 0 -60 0 0 -60 0 0 -60 2 all";
+    assert_eq!(run(&mut game, line), passed(Some(1)));
+    let stone = Slot::Stack(Stack::plain(Item::STONE, 1));
+    assert!(game.chunks.set_slot([0, -60, 2], 0, stone));
+    assert_eq!(run(&mut game, line), failed(None));
 }
