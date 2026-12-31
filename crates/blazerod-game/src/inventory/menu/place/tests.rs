@@ -343,3 +343,36 @@ fn a_thousand_clicks_on_recipes_make_and_lose_nothing() {
     }
     assert!(filled > 500, "{filled}");
 }
+
+/// A full inventory and a grid which holds more than a stack: in creative what does not fit is
+/// thrown, and nothing is lost.
+#[test]
+fn a_stack_larger_than_fits_is_thrown_and_not_lost() {
+    let mut inventory = inventory(&[(9, "oak_log", 2)]);
+    inventory.slots[OWN_GRID + 1] = Slot::Stack(Stack::plain(Item::DIRT, 99));
+    for slot in 1..36 {
+        if slot != 9 {
+            inventory.slots[slot] = Slot::Stack(Stack::plain(Item::STONE, 64));
+        }
+    }
+    let before = everything(&inventory);
+    // One slot is free: it takes 64 of the 99.
+    let placed = inventory.place_recipe(recipe("oak_planks"), false, who(true));
+    assert_eq!(placed, Placed::Filled);
+    assert_eq!(everything(&inventory), before);
+    assert_eq!(at(&inventory, 0), Some(("dirt", 64)));
+    assert_eq!(inventory.thrown[0].count, 35);
+}
+
+/// Stacks whose own `max_stack_size` is below the item's are not piled up past it.
+#[test]
+fn no_stack_grows_past_its_own_size() {
+    let one = [("minecraft:max_stack_size", Tag::Int(1))];
+    let planks = (9..15).map(|slot| entry(slot, "oak_planks", 1, &one));
+    let mut inventory = read(planks.collect());
+    assert_eq!(place(&mut inventory, "stick", true), Placed::Filled);
+    let laid = cells(&inventory, OWN_GRID, 4);
+    assert_eq!(laid, [(0, "oak_planks", 1), (2, "oak_planks", 1)]);
+    assert_eq!(everything(&inventory)["minecraft:oak_planks"], 6);
+}
+

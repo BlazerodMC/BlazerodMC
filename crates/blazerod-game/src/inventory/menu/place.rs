@@ -229,14 +229,14 @@ impl Inventory {
     fn bring(&mut self, cell: usize, item: u16, mut amount: i32) {
         while amount > 0 {
             let lying = match &self.slots[cell] {
-                Slot::Stack(stack) => Some(stack.kind.clone()),
+                Slot::Stack(stack) => Some((stack.kind.clone(), stack.count)),
                 Slot::Empty => None,
                 Slot::Unreadable(_) => return,
             };
             let fits = |stack: &&Stack| {
                 stack.kind.plain
                     && stack.kind.item.id() == item
-                    && lying.as_ref().is_none_or(|kind| *kind == stack.kind)
+                    && lying.as_ref().is_none_or(|(kind, _)| *kind == stack.kind)
             };
             let found = (0..MAIN_SLOTS).find(|&slot| self.movable(slot).filter(fits).is_some());
             let Some(found) = found else {
@@ -245,7 +245,13 @@ impl Inventory {
             let Some(from) = self.movable(found).cloned() else {
                 return;
             };
-            let moved = from.count.min(amount);
+            // A stack with a `max_stack_size` of its own takes no more than that: vanilla
+            // goes by the item's, and then cannot read what it has written.
+            let room = from.kind.max - lying.as_ref().map_or(0, |&(_, count)| count);
+            let moved = from.count.min(amount).min(room);
+            if moved <= 0 {
+                return;
+            }
             self.add_count(found, -moved);
             if lying.is_some() {
                 self.add_count(cell, moved);
