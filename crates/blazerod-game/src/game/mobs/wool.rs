@@ -8,6 +8,7 @@ use blazerod_protocol::play::clientbound::EntityEvent;
 use blazerod_worldgen::random::RandomSource;
 
 use super::super::Game;
+use super::super::arrows::meets;
 use super::super::drops::DEFAULT_PICKUP_DELAY;
 use super::super::place::BLOCKS_SOURCE;
 use crate::collision::{BlockView, Bounds};
@@ -77,7 +78,7 @@ impl Game {
         let ready = |_, entity: &Entity| match entity {
             Entity::Mob(mob) => {
                 let fleece = mob.species.wool && !mob.shorn() && !mob.baby();
-                let there = entity.body().bounds().intersects(&space);
+                let there = meets(entity.body().bounds(), space);
                 fleece && !entity.removed() && !mob.dead() && there
             }
             _ => false,
