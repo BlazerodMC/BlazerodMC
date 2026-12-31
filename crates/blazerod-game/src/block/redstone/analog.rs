@@ -78,7 +78,8 @@ fn signal_of(full: f32, size: usize) -> u8 {
 }
 
 impl LoadedChunks {
-    pub(super) fn analog(&mut self, pos: [i32; 3], state: BlockState) -> Analog {
+    /// `facing` is that of the comparator which reads, from it to the block.
+    pub(super) fn analog(&mut self, pos: [i32; 3], state: BlockState, facing: Direction) -> Analog {
         if !has_analog(state) {
             return None;
         }
@@ -100,6 +101,18 @@ impl LoadedChunks {
                         taken.filter(|&(at, slot)| *slot != Slot::Empty || disabled >> at & 1 != 0);
                     taken.count() as u8
                 })
+            }
+            // Which of its three places are taken, seen from behind only.
+            "ShelfBlock" => {
+                let front = state.get(properties::FACING).map(Direction::of);
+                match front == Some(facing) {
+                    true => self.compared(pos).map(|slots| {
+                        let taken = slots.iter().enumerate();
+                        let bit = |(i, slot): (usize, &Slot)| u8::from(*slot != Slot::Empty) << i;
+                        taken.map(bit).sum()
+                    }),
+                    false => Some(0),
+                }
             }
             "LayeredCauldronBlock" | "ComposterBlock" => state.get(properties::LEVEL),
             "CauldronBlock" => Some(0),

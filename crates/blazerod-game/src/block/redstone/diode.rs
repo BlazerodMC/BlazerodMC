@@ -203,13 +203,13 @@ impl LoadedChunks {
         let Some(target) = target else {
             return Some(input);
         };
-        if let Some(analog) = self.analog(from, target) {
+        if let Some(analog) = self.analog(from, target, facing) {
             return analog;
         }
         if input < MAX_SIGNAL && target.redstone_conductor() {
             from = facing.from(from);
             let beyond = state_at(self, from);
-            if let Some(analog) = beyond.and_then(|beyond| self.analog(from, beyond)) {
+            if let Some(analog) = beyond.and_then(|beyond| self.analog(from, beyond, facing)) {
                 return analog;
             }
         }

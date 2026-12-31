@@ -30,11 +30,11 @@ use clientbound::{
     ForgetLevelChunk, GameEvent, HurtAnimation, InitializeBorder, LevelEvent, LevelParticles,
     Login, LowDiskSpaceWarning, MapItemData, OpenScreen, OpenSignEditor, PlayerAbilities,
     PlayerChat, PlayerCombatKill, PlayerLookAt, PlayerPosition, PlayerRotation, RecipeBookAdd,
-    RecipeBookSettings, Respawn, SectionBlocksUpdate, ServerData, SetActionBarText,
-    SetBorderCenter, SetBorderLerpSize, SetBorderSize, SetBorderWarningDelay,
+    RecipeBookRemove, RecipeBookSettings, Respawn, SectionBlocksUpdate, ServerData,
+    SetActionBarText, SetBorderCenter, SetBorderLerpSize, SetBorderSize, SetBorderWarningDelay,
     SetBorderWarningDistance, SetChunkCacheCenter, SetDefaultSpawnPosition, SetExperience,
     SetHealth, SetHeldSlot, SetSubtitleText, SetTime, SetTitleText, SetTitlesAnimation, Sound,
-    StopSound, SystemChat, TickingState, TickingStep, UpdateRecipes,
+    SoundEntity, StopSound, SystemChat, TickingState, TickingStep, UpdateRecipes,
 };
 use entity::{
     AddEntity, Animate, BundleDelimiter, EntityPositionSync, MoveEntityPos, MoveEntityPosRot,
@@ -48,8 +48,8 @@ use serverbound::{
     ChunkBatchReceived, ClientCommand, ClientTickEnd, CommandSuggestion, ContainerButtonClick,
     ContainerClick, ContainerClose, ContainerSlotStateChanged, Interact, MovePlayerPos,
     MovePlayerPosRot, MovePlayerRot, MovePlayerStatusOnly, PlayerAction, PlayerCommand,
-    PlayerInput, PlayerLoaded, Punch, RenameItem, SetCarriedItem, SetCreativeModeSlot, SignUpdate,
-    UseItem, UseItemOn,
+    PlayerInput, PlayerLoaded, Punch, RecipeBookChangeSettings, RecipeBookSeenRecipe, RenameItem,
+    SetCarriedItem, SetCreativeModeSlot, SignUpdate, UseItem, UseItemOn,
 };
 
 packet_set! {
@@ -89,6 +89,8 @@ packet_set! {
         PLAYER_LOADED => PlayerLoaded(PlayerLoaded),
         PONG => Pong(common_in::Pong),
         PUNCH => Punch(Punch),
+        RECIPE_BOOK_CHANGE_SETTINGS => RecipeBookChangeSettings(RecipeBookChangeSettings),
+        RECIPE_BOOK_SEEN_RECIPE => RecipeBookSeenRecipe(RecipeBookSeenRecipe),
         RENAME_ITEM => RenameItem(RenameItem<'a>),
         SIGN_UPDATE => SignUpdate(SignUpdate<'a>),
         SET_CARRIED_ITEM => SetCarriedItem(SetCarriedItem),
@@ -167,6 +169,7 @@ packet_set! {
         PLAYER_POSITION => PlayerPosition(PlayerPosition),
         PLAYER_ROTATION => PlayerRotation(PlayerRotation),
         RECIPE_BOOK_ADD => RecipeBookAdd(RecipeBookAdd),
+        RECIPE_BOOK_REMOVE => RecipeBookRemove(RecipeBookRemove),
         RECIPE_BOOK_SETTINGS => RecipeBookSettings(RecipeBookSettings),
         RESOURCE_PACK_POP => ResourcePackPop(common_out::ResourcePackPop),
         RESOURCE_PACK_PUSH => ResourcePackPush(common_out::ResourcePackPush<'a>),
@@ -190,6 +193,7 @@ packet_set! {
         STORE_COOKIE => StoreCookie(common_out::StoreCookie<'a>),
         SYSTEM_CHAT => SystemChat(SystemChat<'a>),
         SOUND => Sound(Sound),
+        SOUND_ENTITY => SoundEntity(SoundEntity),
         STOP_SOUND => StopSound(StopSound),
         TICKING_STATE => TickingState(TickingState),
         TICKING_STEP => TickingStep(TickingStep),

@@ -1,7 +1,7 @@
 //! What the watchers of a chunk learn of its changed blocks, once per tick
 //! (`ChunkHolder.broadcastChanges`), and the particles of the destroyed ones.
 
-use blazerod_data::{Block, BlockState};
+use blazerod_data::{Block, BlockState, SoundEvent};
 use blazerod_nbt::{Compound, Tag};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -141,7 +141,17 @@ impl Game {
         }
         for (pos, sound) in std::mem::take(&mut self.chunks.sounds) {
             let at = pos.map(|c| f64::from(c) + 0.5);
-            let pitch = self.entities.random.next_float() * 0.1 + 0.9;
+            // What a shelf says has no chance in it.
+            let shelf = [
+                SoundEvent::BLOCK_SHELF_ACTIVATE,
+                SoundEvent::BLOCK_SHELF_DEACTIVATE,
+            ]
+            .iter()
+            .any(|said| i32::from(said.id()) == sound);
+            let pitch = match shelf {
+                true => 1.0,
+                false => self.entities.random.next_float() * 0.1 + 0.9,
+            };
             self.play_sound(None, at, sound, BLOCKS_SOURCE, 1.0, pitch);
         }
         // By chunk, then by section: each position once, with its state now.
@@ -208,11 +218,12 @@ impl Game {
         encoded(&Clientbound::BlockEntityData(data)).ok()
     }
 
-    /// `block_entity_data` of the banner at `at`, if there is one: its patterns show at once.
+    /// `block_entity_data` of the banner or shelf at `at`, if there is one: what it shows is
+    /// seen at once.
     fn banner_data(&self, at @ [x, y, z]: [i32; 3]) -> Option<Out> {
         let state = self.chunks.block_state(x, y, z)?;
         let kind = block_entity::kind(state.block())?;
-        if kind.name() != "minecraft:banner" {
+        if !matches!(kind.name(), "minecraft:banner" | "minecraft:shelf") {
             return None;
         }
         let tag = block_entity::update_tag(kind, self.chunks.block_entity(at)?);

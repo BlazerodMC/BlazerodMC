@@ -5,6 +5,7 @@ use blazerod_nbt::Tag;
 use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::serverbound::ContainerInput;
 use blazerod_text::Text;
+use blazerod_world::ChunkPos;
 use blazerod_world::save::GameType;
 
 use super::container_tests::{AT, open, set};
@@ -13,6 +14,7 @@ use crate::collision::BlockView;
 use crate::game::movement::tests::{arrive, packets, world};
 use crate::game::{Game, Input};
 use crate::inventory::{Slot, Stack};
+use crate::world_change::UPDATE_ALL;
 
 /// Menu slot of the first of the hotbar, and of what the grid would make.
 const HOTBAR: i16 = 36;
@@ -143,6 +145,7 @@ fn an_empty_slot_is_turned_off_and_on() {
     }
     assert_eq!(off(&mut game), [0, 8]);
     // What the entry says, which a save writes.
+    game.chunks.sync_containers(ChunkPos { x: 0, z: 0 });
     let entry = game.chunks.block_entity(AT).expect("entry");
     let listed = entry.get("disabled_slots");
     assert_eq!(listed, Some(&Tag::IntArray(vec![0, 8])));
@@ -245,13 +248,14 @@ fn a_crafter_read_back_keeps_its_slots_off() {
     held[3] = Slot::Stack(Stack::plain(Item::STICK, 1));
     crate::container::write(&mut entry, &held);
     game.chunks.replace_container(AT, entry);
-    assert_eq!(off(&mut game), [1, 8, 9]);
+    assert_eq!(off(&mut game), [1, 8]);
 }
 
 /// Puts `count` sticks into a hopper above the crafter and lets it work.
 fn pour(game: &mut Game, count: i32) {
     let above = [AT[0], AT[1] + 1, AT[2]];
-    set(game, above, Block::HOPPER.default_state());
+    let hopper = Block::HOPPER.default_state();
+    game.chunks.change_block(above, hopper, UPDATE_ALL);
     let mut slots = vec![Slot::Empty; 5];
     slots[0] = Slot::Stack(Stack::plain(Item::STICK, count));
     game.chunks.set_container(above, &slots);

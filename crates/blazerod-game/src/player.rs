@@ -25,6 +25,7 @@ use blazerod_world::save::{GameType, Spawn};
 
 use crate::effect::Effects;
 use crate::inventory::{Inventory, OFFHAND, Slot};
+use crate::recipe_book::RecipeBook;
 use blazerod_data::Item;
 
 mod attributes;
@@ -191,6 +192,8 @@ pub struct Player {
     /// The inventory, read from the file the first time it changes. Shared likewise, until the next
     /// change: copying a player to write them outside the tick costs almost nothing.
     moved: Option<Arc<Inventory>>,
+    /// The recipes known, shared by the copies like the inventory.
+    pub book: Arc<RecipeBook>,
     /// What the equipment gives to the attributes.
     equipped: equipped::Equipped,
 }
@@ -317,6 +320,7 @@ impl Player {
             .filter(|&s| s < 9)
             .ok_or(InvalidPlayer::SelectedSlot)?;
 
+        let book = Arc::new(RecipeBook::read(tag("recipeBook")));
         Ok(Self {
             dimension,
             position,
@@ -373,6 +377,7 @@ impl Player {
             invulnerable: tag("Invulnerable").and_then(codec_int).unwrap_or(0) != 0,
             file: Arc::new(file),
             moved: None,
+            book,
             equipped: Default::default(),
         })
     }
@@ -602,6 +607,7 @@ impl Player {
         put("XpSeed", Tag::Int(self.xp_seed));
         put("SelectedItemSlot", Tag::Int(self.selected_slot.into()));
         put("SleepTimer", Tag::Short(self.sleep_timer));
+        put("recipeBook", self.book.write());
         if let Some(BlockPos { x, y, z }) = self.sleeping {
             put("sleeping_pos", Tag::IntArray(vec![x, y, z]));
         }
@@ -673,7 +679,7 @@ fn get_int(tag: &Tag) -> Option<i32> {
 }
 
 /// `NumericTag.byteValue() != 0` (`getBooleanOr`): an integer is truncated to its low byte.
-fn get_bool(tag: &Tag) -> Option<bool> {
+pub(crate) fn get_bool(tag: &Tag) -> Option<bool> {
     Some(match tag {
         Tag::Float(v) => (v.floor() as i64).clamp(-128, 127) != 0,
         Tag::Double(v) => (v.floor() as i64).clamp(-128, 127) != 0,

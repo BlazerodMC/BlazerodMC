@@ -611,6 +611,12 @@ fn input(packet: Serverbound) -> Option<Input> {
             slot: p.slot_id.0,
             enabled: p.enabled,
         },
+        Serverbound::RecipeBookSeenRecipe(p) => Input::RecipeSeen(p.display.0),
+        Serverbound::RecipeBookChangeSettings(p) => Input::BookSettings {
+            book: p.book,
+            open: p.open,
+            filtering: p.filtering,
+        },
         Serverbound::RenameItem(p) => Input::RenameItem(p.name.0.into_owned()),
         Serverbound::SignUpdate(p) => Input::SignUpdate {
             position: p.position,

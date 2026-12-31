@@ -93,13 +93,13 @@ struct Copied {
 
 /// The box between two corners, both in it.
 #[derive(Clone, Copy)]
-struct Area {
-    low: [i32; 3],
-    high: [i32; 3],
+pub(super) struct Area {
+    pub(super) low: [i32; 3],
+    pub(super) high: [i32; 3],
 }
 
 impl Area {
-    fn between(a: [i32; 3], b: [i32; 3]) -> Self {
+    pub(super) fn between(a: [i32; 3], b: [i32; 3]) -> Self {
         Self {
             low: std::array::from_fn(|axis| a[axis].min(b[axis])),
             high: std::array::from_fn(|axis| a[axis].max(b[axis])),
@@ -110,12 +110,12 @@ impl Area {
         (0..3).all(|a| self.low[a] <= other.high[a] && other.low[a] <= self.high[a])
     }
 
-    fn volume(self) -> i64 {
+    pub(super) fn volume(self) -> i64 {
         let span = |a: usize| i64::from(self.high[a]) - i64::from(self.low[a]) + 1;
         span(0) * span(1) * span(2)
     }
 
-    fn chunks(self) -> impl Iterator<Item = ChunkPos> {
+    pub(super) fn chunks(self) -> impl Iterator<Item = ChunkPos> {
         let (low, high) = (self.low, self.high);
         (low[2] >> 4..=high[2] >> 4)
             .flat_map(move |z| (low[0] >> 4..=high[0] >> 4).map(move |x| ChunkPos { x, z }))
@@ -250,7 +250,7 @@ impl Game {
 
     /// `hasChunksAt`, of a box with a corner in the world. It stops at the first chunk which
     /// is not there: a huge box costs no more than what is loaded.
-    fn all_loaded(&self, area: Area) -> bool {
+    pub(super) fn all_loaded(&self, area: Area) -> bool {
         area.chunks().all(|at| self.chunks.get(at).is_some())
     }
 

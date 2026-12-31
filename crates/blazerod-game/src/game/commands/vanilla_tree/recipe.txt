@@ -1,0 +1,10 @@
+help recipe (give|take)
+2 recipe restricted
+2 recipe give
+2 recipe give <targets> Entity(EntityFlags { single: false, players_only: true })
+2 recipe give <targets> <recipe> run Resource(Identifier("minecraft:recipe")) AskServer
+2 recipe give <targets> * run
+2 recipe take
+2 recipe take <targets> Entity(EntityFlags { single: false, players_only: true })
+2 recipe take <targets> <recipe> run Resource(Identifier("minecraft:recipe")) AskServer
+2 recipe take <targets> * run
