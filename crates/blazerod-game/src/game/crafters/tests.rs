@@ -287,17 +287,18 @@ fn who_looks_sees_the_grid_emptied() {
 #[test]
 fn a_crafter_placed_where_it_has_a_signal_crafts() {
     let (mut game, id) = world(GameType::Creative, &[]);
-    put(&mut game, WEST, Block::REDSTONE_BLOCK);
+    // On the floor, beside a signal.
+    let at = [AT[0], Y, AT[2]];
+    put(&mut game, [WEST[0], Y, WEST[2]], Block::REDSTONE_BLOCK);
     let player = &mut game.players.get_mut(&id).unwrap().player;
     player.inventory_mut().slots[0] = Slot::Stack(Stack::plain(Item::CRAFTER, 1));
-    let under = [AT[0], AT[1] - 1, AT[2]];
-    crate::game::window::tests::use_block(&mut game, id, under, false);
-    assert_eq!(state(&game, AT).get(properties::TRIGGERED), Some(true));
+    crate::game::window::tests::use_block(&mut game, id, [at[0], Y - 1, at[2]], false);
+    assert_eq!(state(&game, at).get(properties::TRIGGERED), Some(true));
     game.take_out(id);
     ticks(&mut game, 3);
     assert_eq!(events(&game.take_out(id)), Vec::<Vec<u8>>::new());
     ticks(&mut game, 1);
-    assert_eq!(events(&game.take_out(id)), [event(1050, AT, 0)]);
+    assert_eq!(events(&game.take_out(id)), [event(1050, at, 0)]);
 }
 
 fn entry(game: &mut Game) -> Compound {
