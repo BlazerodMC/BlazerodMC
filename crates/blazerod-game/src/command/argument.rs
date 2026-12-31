@@ -8,8 +8,8 @@ use blazerod_data::{
     Attribute, CommandArgumentType, EntityType, MobEffect, POI_KINDS, PoiKind, Registry,
     STRUCTURE_TAGS, WORLDGEN,
 };
+use blazerod_nbt::write_network;
 use blazerod_nbt::{Compound, Tag, snbt};
-use blazerod_nbt::{MAX_DEPTH, write_network};
 use blazerod_protocol::Identifier;
 use blazerod_protocol::commands::{Argument, Bounds, EntityFlags};
 use blazerod_protocol::play::particle::Particle;
@@ -23,6 +23,7 @@ use super::item::{self, ItemInput, ItemPredicate};
 use super::particle;
 use super::reader::{Reader, SyntaxError};
 use super::selector::{self, Selector};
+use crate::MAX_KEPT_DEPTH;
 
 const MAX_MESSAGE: usize = 256;
 const RECIPES: &str = "minecraft:recipe";
@@ -395,7 +396,8 @@ impl ArgumentType {
             Self::Offset => Value::Vec3(vec3(reader, false)?),
             Self::Particle => Value::Particle(Box::new(particle::parse(reader)?)),
             Self::EntityType => Value::EntityType(entity_type(reader)?),
-            Self::Compound => Value::Compound(Box::new(compound(reader, MAX_DEPTH)?)),
+            // An entity's data: the world keeps it.
+            Self::Compound => Value::Compound(Box::new(compound(reader, MAX_KEPT_DEPTH)?)),
             Self::Anchor => anchor(reader)?,
             Self::Swizzle => axes(reader)?,
             Self::Operation => operation(reader)?,

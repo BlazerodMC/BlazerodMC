@@ -236,8 +236,8 @@ pub(crate) fn worn(stacks: Vec<Stack>) -> Vec<(&'static str, Stack)> {
         let Some(slot) = slot.filter(|slot| worn.iter().all(|(taken, _)| taken != slot)) else {
             continue;
         };
-        let armor = matches!(slot, "feet" | "legs" | "chest" | "head");
-        let stack = if armor { stack.with_count(1) } else { stack };
+        let held = matches!(slot, "mainhand" | "offhand");
+        let stack = if !held { stack.with_count(1) } else { stack };
         worn.push((slot, stack));
     }
     worn

@@ -4,6 +4,7 @@
 use blazerod_data::synced::SyncedRegistry;
 use blazerod_nbt::{Compound, Tag};
 
+use super::convert::Tracker;
 use super::{Mob, Species};
 use crate::effect::Effects;
 use crate::item_entity::nbt::{FARTHEST, motion, numbers, rotation, uuid, words};
@@ -110,6 +111,10 @@ impl Mob {
         if self.species.young_flag {
             put("IsBaby", Tag::Byte(self.baby().into()));
         }
+        for (conversion, tracker) in self.species.conversions().iter().zip(&self.converting) {
+            put(conversion.tags[0], Tag::Int(tracker.afflicted));
+            put(conversion.tags[1], Tag::Int(tracker.left.unwrap_or(-1)));
+        }
         let looks = self.species.variants.iter().flat_map(|variants| {
             [
                 ("variant", variants.looks.0, self.variant),
@@ -192,6 +197,13 @@ impl Mob {
         }
         if species.young_flag && flag("IsBaby") {
             mob.set_age(-1);
+        }
+        for (at, conversion) in species.conversions().iter().enumerate() {
+            let left = short(conversion.tags[1], -1);
+            mob.converting[at] = Tracker {
+                afflicted: short(conversion.tags[0], 0),
+                left: (left != -1).then_some(left),
+            };
         }
         if let Some(time) = data.get("EggLayTime").and_then(Tag::as_int) {
             mob.egg_time = time;

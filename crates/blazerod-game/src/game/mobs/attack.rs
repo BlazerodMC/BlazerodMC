@@ -43,6 +43,7 @@ impl Game {
                     || fuse
                     || !mob.witch.news.is_empty()
                     || !mob.brain.doors.is_empty()
+                    || mob.brain.rise.is_some()
             })
             .map(|mob| mob.id)
             .collect();
@@ -52,6 +53,7 @@ impl Game {
             };
             let (blow, alarm) = (mob.hunt.blow.take(), mob.hunt.alarm.take());
             let doors = std::mem::take(&mut mob.brain.doors);
+            let rise = mob.brain.rise.take();
             let shot = mob.bow.shot.take();
             let news = std::mem::take(&mut mob.witch.news);
             let primed = std::mem::take(&mut mob.fuse.primed);
@@ -63,6 +65,9 @@ impl Game {
             }
             for (door, open) in doors {
                 self.mob_door(door, open);
+            }
+            if let Some(bed) = rise {
+                self.raise_mob(id, bed);
             }
             if primed {
                 self.hiss(id);
@@ -180,7 +185,10 @@ impl Game {
                     };
                     let bounds = other.body.bounds();
                     let inside = (0..3).all(|a| bounds.min[a] < max[a] && bounds.max[a] > min[a]);
-                    let free = other.species.kind == kind && other.id != id && !other.dead();
+                    // Those of its class and below: a zombie calls a husk, not the other way.
+                    let alike = other.species.kind == kind
+                        || kind == EntityType::ZOMBIE && other.species.is_zombie();
+                    let free = alike && other.id != id && !other.dead();
                     if inside && free && other.hunt.target.is_none() {
                         other.call(attacker);
                     }
@@ -197,6 +205,16 @@ impl Game {
             Difficulty::Peaceful | Difficulty::Easy => return,
         };
         self.add_effect(player, MobEffect::POISON, Instance::new(seconds * 20, 0));
+    }
+
+    /// `Husk.doHurtTarget`: the hunger which the bare hand of one gives, seven seconds for
+    /// each whole point of the difficulty where it stands.
+    fn hunger_of(&self, kind: EntityType, at: [f64; 3]) -> Option<Instance> {
+        if kind != EntityType::HUSK {
+            return None;
+        }
+        let ticks = 140 * self.effective_difficulty(at) as i32;
+        (ticks > 0).then(|| Instance::new(ticks, 0))
     }
 
     /// A zombie's blow on a villager: the arm swings, the villager is hurt and remembers who
@@ -231,6 +249,9 @@ impl Game {
             them.hurt_by(id);
         }
         self.ignite_for(target, fire_seconds(weapon.as_ref()));
+        if empty_handed && let Some(hunger) = self.hunger_of(by, at) {
+            self.add_mob_effect(target, MobEffect::HUNGER, hunger);
+        }
         let hard = self.effective_difficulty([at[0], at[1].max(f64::from(MIN_Y)), at[2]]);
         if burning
             && empty_handed
@@ -315,6 +336,9 @@ impl Game {
         self.ignite_for(player, fire_seconds(weapon.as_ref()));
         if venomous {
             self.poison(player);
+        }
+        if empty_handed && let Some(hunger) = self.hunger_of(by, at) {
+            self.add_effect(player, MobEffect::HUNGER, hunger);
         }
         if !burning {
             return;

@@ -344,6 +344,8 @@ fn unsigned(low: i32, high: i32) -> impl Iterator<Item = i32> {
 
 #[derive(Debug, Default)]
 pub(crate) struct Store {
+    /// The ticks of the overworld clock, for the creatures which live by the hour.
+    pub(crate) day_time: i64,
     /// Sorted by ID. Those gone keep their places until they are half of the list, so that
     /// taking some out does not walk all.
     entries: Vec<Entry>,
@@ -731,10 +733,12 @@ impl Store {
                 Entity::Mob(_) => {
                     self.gather_kin(at);
                     self.gather_others(at);
+                    let day_time = self.day_time;
                     if let Some(mob) = self.at_mut::<Mob>(at) {
                         mob.darken = around.darken;
                         mob.peaceful = around.peaceful;
                         mob.difficulty = around.difficulty;
+                        mob.day_time = day_time;
                         mob.tick(world, collider, around.followers, around.min_y);
                     }
                 }
