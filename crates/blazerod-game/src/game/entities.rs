@@ -15,6 +15,7 @@ use blazerod_world::ChunkPos;
 use blazerod_world::save::Difficulty;
 use blazerod_worldgen::random::LegacyRandom;
 
+use super::fishing;
 use super::movement::View;
 use super::visibility::{removal, within_reach};
 use super::{
@@ -105,6 +106,7 @@ fn state(entity: &Entity) -> State {
         Entity::Tnt(tnt) => (0.0, 0.0, 0.0, tnt.needs_sync),
         Entity::Bolt(_) => (0.0, 0.0, 0.0, false),
         Entity::Rocket(rocket) => (rocket.yaw, rocket.pitch, 0.0, rocket.needs_sync),
+        Entity::Bobber(bobber) => (bobber.yaw, bobber.pitch, 0.0, bobber.needs_sync),
     };
     State {
         position: body.position,
@@ -137,6 +139,7 @@ impl Tracked {
             Entity::Tnt(_) => EntityType::TNT,
             Entity::Bolt(_) => EntityType::LIGHTNING_BOLT,
             Entity::Rocket(_) => EntityType::FIREWORK_ROCKET,
+            Entity::Bobber(_) => EntityType::FISHING_BOBBER,
         };
         let interval = kind.update_interval();
         let (mirror, data) = match entity {
@@ -160,6 +163,10 @@ impl Tracked {
             Entity::Rocket(rocket) => (
                 Mirror::thrown(id, interval, &now, rocket.owner_id),
                 rockets::data(rocket),
+            ),
+            Entity::Bobber(bobber) => (
+                Mirror::thrown(id, interval, &now, bobber.owner_id),
+                Vec::new(),
             ),
             Entity::Tnt(entity) => (Mirror::orb(id, interval, &now), tnt::data(entity)),
         };
@@ -238,6 +245,7 @@ impl Tracked {
             Entity::Arrow(arrow) => arrow.dirty.then(|| arrows::changes(arrow, &self.data)),
             Entity::Cloud(cloud) => cloud.dirty.then(|| cloud::changes(cloud, &self.data)),
             Entity::Tnt(entity) => entity.dirty.then(|| tnt::data(entity)),
+            Entity::Bobber(bobber) => bobber.dirty.then(|| fishing::data(bobber)),
         };
         let now = state(entity);
         let announced = self.mirror.movement(&now, changed.is_some(), out);
@@ -290,6 +298,7 @@ impl Tracked {
             Entity::Falling(block) => block.needs_sync = false,
             Entity::Tnt(tnt) => (tnt.needs_sync, tnt.dirty) = (false, false),
             Entity::Bolt(_) => {}
+            Entity::Bobber(bobber) => (bobber.needs_sync, bobber.dirty) = (false, false),
         }
     }
 
@@ -517,6 +526,7 @@ impl Game {
                 targets: &targets,
                 darken,
                 peaceful,
+                difficulty: self.rules.difficulty as u8,
                 simulated: &|chunk| ticks(chunks, tickets, chunk),
             };
             let at = entities.store.resume(

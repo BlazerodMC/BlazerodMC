@@ -293,7 +293,8 @@ impl Playing {
             self.unfolds = Some(offhand);
             return false;
         }
-        if crate::thrown::kind_of(stack.kind.item).is_some() {
+        if stack.kind.item == Item::FISHING_ROD || crate::thrown::kind_of(stack.kind.item).is_some()
+        {
             self.throws = Some(offhand);
             return false;
         }

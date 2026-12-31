@@ -27,8 +27,10 @@ fn the_flight_and_the_blasts_are_those_the_stack_says_and_bounded() {
     assert_eq!(of("fireworks:{}"), (0, 0));
     assert_eq!(of("fireworks:{flight_duration:3b}"), (3, 0));
     assert_eq!(of("fireworks:{flight_duration:255}"), (255, 0));
-    assert_eq!(of("fireworks:{flight_duration:256}"), (255, 0));
-    assert_eq!(of("fireworks:{flight_duration:-1}"), (0, 0));
+    // The low byte of the number.
+    assert_eq!(of("fireworks:{flight_duration:-56b}"), (200, 0));
+    assert_eq!(of("fireworks:{flight_duration:-1}"), (255, 0));
+    assert_eq!(of("fireworks:{flight_duration:256}"), (0, 0));
     for (written, read) in [(1, 1), (256, 256), (257, 256)] {
         let list = vec!["{shape:'star'}"; written].join(",");
         assert_eq!(of(&format!("fireworks:{{explosions:[{list}]}}")), (0, read));

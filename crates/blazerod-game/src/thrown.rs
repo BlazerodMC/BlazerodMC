@@ -6,7 +6,7 @@ use std::ops::{Deref, DerefMut};
 use blazerod_data::{EntityType, Item};
 use blazerod_nbt::Compound;
 
-use crate::arrow::{FASTEST, Target, clear_of_owner, facing, lerp_rotation, wet};
+use crate::arrow::{FASTEST, Target, clear_of_owner, facing, lerp_rotation, margin_of, wet};
 use crate::block::Direction;
 use crate::body::Body;
 use crate::collision::{BlockView, Bounds};
@@ -77,12 +77,6 @@ impl DerefMut for Thrown {
     fn deref_mut(&mut self) -> &mut Body {
         &mut self.body
     }
-}
-
-/// `ProjectileUtil.computeMargin`: how much wider a target is for a projectile of this age.
-pub(crate) fn margin(ticks: u32) -> f64 {
-    let age = i32::try_from(ticks).unwrap_or(i32::MAX);
-    f64::from((age.saturating_sub(2) as f32 / 20.0).clamp(0.0, 0.3))
 }
 
 /// The type of the entity which the item `item` throws, if it is one of these.
@@ -170,7 +164,7 @@ impl Thrown {
     /// is entered first on the way from `from` to `to`, and where.
     fn meets(&self, targets: &[Target], from: [f64; 3], to: [f64; 3]) -> Option<(i32, [f64; 3])> {
         let owner = self.owner.filter(|_| !self.left_owner);
-        first_met(targets, from, to, margin(self.ticks), owner)
+        first_met(targets, from, to, margin_of(self.ticks), owner)
     }
 }
 

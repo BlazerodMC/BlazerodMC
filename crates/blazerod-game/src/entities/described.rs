@@ -21,6 +21,7 @@ impl Entity {
             Self::Tnt(_) => EntityType::TNT.name(),
             Self::Bolt(_) => EntityType::LIGHTNING_BOLT.name(),
             Self::Rocket(_) => EntityType::FIREWORK_ROCKET.name(),
+            Self::Bobber(_) => EntityType::FISHING_BOBBER.name(),
         }
     }
 
@@ -48,6 +49,7 @@ impl Entity {
             Self::Thrown(thrown) => [thrown.pitch, thrown.yaw],
             Self::Rocket(rocket) => [rocket.pitch, rocket.yaw],
             Self::Cloud(_) | Self::Falling(_) | Self::Tnt(_) | Self::Bolt(_) => [0.0; 2],
+            Self::Bobber(bobber) => [bobber.pitch, bobber.yaw],
         }
     }
 
@@ -62,6 +64,7 @@ impl Entity {
             Self::Thrown(thrown) => (thrown.pitch, thrown.yaw) = (pitch, yaw),
             Self::Rocket(rocket) => (rocket.pitch, rocket.yaw) = (pitch, yaw),
             Self::Cloud(_) | Self::Falling(_) | Self::Tnt(_) | Self::Bolt(_) => {}
+            Self::Bobber(bobber) => (bobber.pitch, bobber.yaw) = (pitch, yaw),
         }
     }
 
@@ -79,6 +82,7 @@ impl Entity {
             | Self::Cloud(_)
             | Self::Falling(_)
             | Self::Bolt(_)
+            | Self::Bobber(_)
             | Self::Rocket(_) => f64::from(height * 0.85),
         }
     }
@@ -96,6 +100,7 @@ impl Entity {
             Self::Falling(block) => block.tag(name),
             Self::Tnt(tnt) => tnt.tag(name),
             Self::Bolt(bolt) => bolt.tag(name),
+            Self::Bobber(bobber) => bobber.tag(name),
         }
     }
 
@@ -112,6 +117,7 @@ impl Entity {
             Self::Falling(block) => block.set_tags(tags),
             Self::Tnt(tnt) => tnt.set_tags(tags),
             Self::Bolt(bolt) => bolt.set_tags(tags),
+            Self::Bobber(bobber) => bobber.set_tags(tags),
         }
     }
 }

@@ -370,3 +370,19 @@ fn a_silent_rocket_leaves_without_a_sound() {
         assert_eq!(launched.len(), sounds, "{tags}");
     }
 }
+
+#[test]
+fn it_leaves_its_owner_behind_without_going_off_against_them() {
+    for owned in [true, false] {
+        let (mut game, id) = holder(GameType::Survival);
+        let owner = game.players[&id].uuid;
+        let feet = game.players[&id].player.position;
+        let beside = [feet[0], feet[1] + 0.5, feet[2] - 1.0];
+        let entity = due(&mut game, beside, &with_blasts(1));
+        let one = game.entities.store.get_mut::<Rocket>(entity).unwrap();
+        (one.velocity, one.lifetime) = ([0.0, 0.0, 0.9], 1000);
+        one.owner = owned.then_some(owner);
+        advance(&mut game, &[]);
+        assert_eq!(rocket(&game).is_some(), owned);
+    }
+}

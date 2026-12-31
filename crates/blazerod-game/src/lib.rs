@@ -7,6 +7,7 @@
 pub mod arrow;
 pub mod block;
 mod block_entity;
+pub mod bobber;
 pub mod body;
 pub mod bolt;
 pub mod brewing;
@@ -58,6 +59,6 @@ mod timeline;
 mod tnt;
 pub mod tool;
 pub mod tracker;
-pub mod trial_spawner;
-mod vault;
+mod trial_spawner;
+pub mod vault;
 mod world_change;

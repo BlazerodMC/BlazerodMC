@@ -8,12 +8,12 @@ use blazerod_data::Item;
 use blazerod_nbt::{Compound, Tag};
 use blazerod_worldgen::random::RandomSource;
 
-use crate::arrow::{FASTEST, Target, clear_of_owner, facing, lerp_rotation};
+use crate::arrow::{FASTEST, Target, clear_of_owner, facing, lerp_rotation, margin_of};
 use crate::body::Body;
 use crate::collision::{BlockView, Collider};
 use crate::inventory::Stack;
 use crate::raycast::clip_including_border;
-use crate::thrown::{Struck, first_met, margin};
+use crate::thrown::{Struck, first_met};
 
 pub(crate) const SIZE: f64 = 0.25;
 /// What a climbing rocket gains upwards in a tick, and by how much it speeds up sideways.
@@ -74,7 +74,8 @@ fn fireworks(stack: &Stack) -> (i32, usize) {
                 Some(Tag::List(list)) => list.len().min(MOST_BLASTS),
                 _ => 0,
             };
-            (flight.unwrap_or(0).clamp(0, 255), blasts)
+            // An unsigned byte: what a file holds as -56b flies as 200.
+            (i32::from(flight.unwrap_or(0) as u8), blasts)
         }
         Some(_) => (0, 0),
     }
@@ -167,7 +168,7 @@ impl Rocket {
         let block = clip_including_border(world, from, to);
         let end = block.as_ref().map_or(to, |stop| stop.at);
         let owner = self.owner.filter(|_| !self.left_owner);
-        let grown = margin(u32::try_from(self.life).unwrap_or(0));
+        let grown = margin_of(u32::try_from(self.life).unwrap_or(0));
         let met = first_met(targets, from, end, grown, owner);
         self.body.travel(world, collider, false, 0.0);
         self.velocity = movement;
