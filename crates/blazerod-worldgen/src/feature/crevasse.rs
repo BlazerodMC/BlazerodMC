@@ -158,7 +158,7 @@ impl Crevasse {
             let taper = 1.0 - f32::from(along) / f32::from(length) * self.tapering;
             let radius = f32::from(self.width) * 0.5 * taper;
             let deepest = (depth as f32 * taper) as i32;
-            let reach = radius.ceil() as i32;
+            let reach = radius as i32;
             for dx in -reach..=reach {
                 for dz in -reach..=reach {
                     let key = [at_x + dx, at_z + dz];
