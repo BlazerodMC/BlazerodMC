@@ -34,6 +34,7 @@ fn flask(potion: &str) -> Stack {
 /// A lingering potion of `potion` of the player `owner` breaks at `AT`.
 fn breaks(game: &mut Game, potion: &str, owner: i32, struck: Struck) {
     let hit = Hit {
+        yaw: 0.0,
         id: 999,
         kind: EntityType::LINGERING_POTION,
         stack: flask(potion),
