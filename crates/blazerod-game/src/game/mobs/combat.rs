@@ -178,6 +178,9 @@ impl Game {
         let coat = mob.species.wool && !mob.shorn();
         let wool = coat.then(|| crate::sign::COLORS[usize::from(mob.color())]);
         let players_doing = mob.player_kill();
+        if let Some(killer) = killer {
+            self.count_kill(killer, false);
+        }
         // A baby animal drops nothing and gives no experience.
         if !(baby && category.ages()) {
             let playing = killer.and_then(|by| self.players.get(&by));

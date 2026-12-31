@@ -11,6 +11,10 @@ use super::value::Value;
 pub(super) enum Schema {
     /// A bounded `Codec.INT`, a `VarInt` on the network.
     VarInt(i32, i32),
+    /// `ExtraCodecs.UNSIGNED_BYTE`: a byte of a file read as 0 to 255, a `VarInt` on the network.
+    UnsignedByte,
+    /// A list which holds no more than this many (`sizeLimitedListOf`).
+    ListOfAtMost(usize, &'static Schema),
     /// A strictly positive integer, which the vanilla constructor also checks when reading it
     /// from the network (`Enchantable`).
     CheckedPositive,
@@ -506,6 +510,33 @@ static KINETIC_WEAPON: Schema = Record(&[
     optional("hit_sound", Schema::Sound),
 ]);
 
+static FIREWORK_EXPLOSION: Schema = Record(&[
+    required(
+        "shape",
+        Schema::Enum(
+            &["small_ball", "large_ball", "star", "creeper", "burst"],
+            Ids::Zero,
+        ),
+    ),
+    built("colors", List(&Schema::Int), no_entries),
+    built("fade_colors", List(&Schema::Int), no_entries),
+    flag("has_trail", false),
+    flag("has_twinkle", false),
+]);
+
+static FIREWORKS: Schema = Record(&[
+    or("flight_duration", Schema::UnsignedByte, Value::Int(0)),
+    built(
+        "explosions",
+        Schema::ListOfAtMost(256, &FIREWORK_EXPLOSION),
+        no_entries,
+    ),
+]);
+
+fn no_entries() -> Value {
+    Value::List(Vec::new())
+}
+
 /// The shape of a component described here; `None` for the others.
 pub(super) fn schema(kind: Kind) -> Option<&'static Schema> {
     macro_rules! holder {
@@ -516,6 +547,8 @@ pub(super) fn schema(kind: Kind) -> Option<&'static Schema> {
     Some(match kind {
         Kind::CONTAINER => &Schema::Container,
         Kind::TRIM => &TRIM,
+        Kind::FIREWORKS => &FIREWORKS,
+        Kind::FIREWORK_EXPLOSION => &FIREWORK_EXPLOSION,
         Kind::BANNER_PATTERNS => &BANNER_PATTERNS,
         Kind::BUNDLE_CONTENTS => &const { Schema::Stacks(usize::MAX) },
         Kind::CHARGED_PROJECTILES => &const { Schema::Stacks(1024) },
