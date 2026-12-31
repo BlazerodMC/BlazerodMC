@@ -5,20 +5,56 @@ use blazerod_nbt::{Compound, Tag};
 use serde_json::Value;
 
 use super::{
-    BoundingBox, Piece, TerrainAdjustment, entities, integer, invalid, layout,
+    BoundingBox, Piece, TerrainAdjustment, alias, entities, integer, invalid, layout,
     layout::{Junction, Layout},
     piece::{Placing, shipwreck::PLACER},
     pool::{Element, Pools, Projection, turned_place},
     qualified,
     template::{self, Rotation},
 };
-use crate::density::LoadError;
+use crate::{density::LoadError, random::RandomSource};
 
 /// The most junctions of a piece read: a template has far fewer jigsaws.
 const MAX_JUNCTIONS: usize = 256;
 /// No block of a world is further from its middle, horizontally and vertically.
 const MAX_HORIZONTAL: u32 = 30_100_000;
 const MAX_VERTICAL: u32 = 4096;
+
+/// `start_height`: the two heights of `HeightProvider` which the data of vanilla use.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum StartHeight {
+    At(i32),
+    /// Drawn from the first to the second, both included.
+    Uniform(i32, i32),
+}
+
+impl StartHeight {
+    /// `HeightProvider.sample`: nothing is drawn for a height written, nor for a range
+    /// which holds none.
+    pub fn sample(self, random: &mut impl RandomSource) -> i32 {
+        match self {
+            Self::At(height) => height,
+            Self::Uniform(min, max) if min > max => min,
+            Self::Uniform(min, max) => random.next_int_bounded(max - min + 1) + min,
+        }
+    }
+
+    /// `None` for another provider or anchor.
+    fn from_json(json: &Value) -> Option<Self> {
+        let absolute = |json: &Value| {
+            let height = i32::try_from(json["absolute"].as_i64()?).ok()?;
+            (height.unsigned_abs() <= MAX_VERTICAL).then_some(height)
+        };
+        match json["type"].as_str().map(qualified).as_deref() {
+            None => absolute(json).map(Self::At),
+            Some("minecraft:uniform") => Some(Self::Uniform(
+                absolute(&json["min_inclusive"])?,
+                absolute(&json["max_inclusive"])?,
+            )),
+            Some(_) => None,
+        }
+    }
+}
 
 /// What the file of a jigsaw structure asks, when all of it is written here.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -27,18 +63,21 @@ pub struct Config {
     pub start_pool: String,
     pub start_jigsaw: Option<String>,
     /// The `y` its start is put at, above the ground.
-    pub start_height: i32,
+    pub start_height: StartHeight,
     pub depth: u32,
     pub expansion_hack: bool,
     pub on_ground: bool,
     pub horizontal: i32,
     pub vertical: i32,
     pub padding: [i32; 2],
+    pub aliases: Vec<alias::Binding>,
+    /// Whether water already there fills what is placed in it (`liquid_settings`).
+    pub waterlogging: bool,
 }
 
 impl Config {
     /// `JigsawStructure.CODEC`: none for a structure which asks for what is not written
-    /// (pool aliases, a height drawn, another heightmap, water left alone).
+    /// (another height provider, another heightmap).
     pub(super) fn from_json(
         json: &Value,
         adaptation: TerrainAdjustment,
@@ -81,17 +120,18 @@ impl Config {
             Some(value) => [integer(value, 0, i32::MAX)?; 2],
         };
         let depth = integer(&json["size"], 0, 20)? as u32;
-        let height = json["start_height"]["absolute"].as_i64();
-        let height = height.and_then(|height| i32::try_from(height).ok());
+        let height = StartHeight::from_json(&json["start_height"]);
         let on_ground = match json.get("project_start_to_heightmap") {
             None => Some(false),
             Some(value) => (value == "WORLD_SURFACE_WG").then_some(true),
         };
-        let aliases = json["pool_aliases"].as_array();
-        let water = json.get("liquid_settings");
-        let unwritten = aliases.is_some_and(|aliases| !aliases.is_empty())
-            || water.is_some_and(|water| water != "apply_waterlogging");
-        let (Some(start_height), Some(on_ground), false) = (height, on_ground, unwritten) else {
+        let waterlogging = match json.get("liquid_settings").map(Value::as_str) {
+            None | Some(Some("apply_waterlogging")) => true,
+            Some(Some("ignore_waterlogging")) => false,
+            _ => return invalid("unknown liquid_settings"),
+        };
+        let aliases = alias::read(json.get("pool_aliases"))?;
+        let (Some(start_height), Some(on_ground)) = (height, on_ground) else {
             return Ok(None);
         };
         Ok(Some(Self {
@@ -104,13 +144,30 @@ impl Config {
             horizontal,
             vertical,
             padding,
+            aliases,
+            waterlogging,
         }))
     }
 
-    /// What the layout takes of it, `None` if its pool was not read.
-    pub(super) fn layout(&self, pools: &Pools) -> Option<layout::Config> {
+    /// The pools to read for it: that of its start and those its aliases stand for.
+    pub(super) fn pools(&self) -> Vec<&str> {
+        let mut pools = vec![self.start_pool.as_str()];
+        alias::targets(&self.aliases, &mut pools);
+        pools
+    }
+
+    /// What the layout takes of it for a start at `position` in a world of `seed`,
+    /// `None` if its pool was not read.
+    pub(super) fn layout(
+        &self,
+        pools: &Pools,
+        seed: i64,
+        position: [i32; 3],
+    ) -> Option<layout::Config> {
+        let aliases = alias::resolve(&self.aliases, seed, position);
+        let start = layout::aliased(&aliases, &self.start_pool);
         Some(layout::Config {
-            start_pool: pools.get(&self.start_pool)?.0,
+            start_pool: pools.get(start)?.0,
             start_jigsaw: self.start_jigsaw.clone(),
             depth: self.depth,
             expansion_hack: self.expansion_hack,
@@ -118,6 +175,7 @@ impl Config {
             horizontal: self.horizontal,
             vertical: self.vertical,
             padding: self.padding,
+            aliases,
         })
     }
 }
@@ -145,10 +203,11 @@ pub struct Part {
     pub rotation: Rotation,
     pub ground_delta: i32,
     pub junctions: Vec<Junction>,
+    pub waterlogging: bool,
 }
 
 /// The pieces of a start, from its layout.
-pub(super) fn pieces(pools: &Pools, layout: &Layout) -> Vec<Piece> {
+pub(super) fn pieces(pools: &Pools, layout: &Layout, waterlogging: bool) -> Vec<Piece> {
     let piece = |placed: &layout::Placed| {
         let element = &pools.pool(placed.pool).elements[usize::from(placed.element)];
         let (element, projection) = match element {
@@ -175,6 +234,7 @@ pub(super) fn pieces(pools: &Pools, layout: &Layout) -> Vec<Piece> {
                 rotation: placed.rotation,
                 ground_delta: placed.ground_delta,
                 junctions: placed.junctions.clone(),
+                waterlogging,
             },
             placed.bounds,
         ))
@@ -215,7 +275,15 @@ pub(super) fn place(part: &Part, placing: &mut Placing) {
     let region = &*placing.region;
     let blocks = piece.blocks_within(part.position, part.rotation, region, Some(bounds));
     let region = &mut *placing.region;
-    PLACER.place_processed(region, piece.template, blocks, bounds, placing.random);
+    let water = part.waterlogging;
+    PLACER.place_processed(
+        region,
+        piece.template,
+        blocks,
+        bounds,
+        water,
+        placing.random,
+    );
     let (template, seed) = (piece.template, placing.seed);
     let (at, turn) = (part.position, part.rotation);
     let factory = placing.terrain.region_random();
@@ -234,6 +302,7 @@ const ROTATIONS: [(Rotation, &str); 4] = [
     (Rotation::ThreeQuarters, "COUNTERCLOCKWISE_90"),
 ];
 
+const IGNORE_WATER: &str = "ignore_waterlogging";
 const LEGACY: &str = "minecraft:legacy_single_pool_element";
 const SINGLE: &str = "minecraft:single_pool_element";
 const FEATURE: &str = "minecraft:feature_pool_element";
@@ -296,6 +365,10 @@ pub(super) fn write(tag: &mut Compound, part: &Part) {
     };
     let junctions = part.junctions.iter().map(junction).collect();
     tag.insert("junctions", Tag::List(junctions));
+    // Written when it is not the default.
+    if !part.waterlogging {
+        tag.insert("liquid_settings", Tag::String(IGNORE_WATER.into()));
+    }
 }
 
 fn number(tag: &Compound, key: &str) -> Option<i32> {
@@ -398,6 +471,11 @@ pub(super) fn read(tag: &Compound) -> Option<Piece> {
         }
         Some(_) => return None,
     };
+    let waterlogging = match text(tag, "liquid_settings").as_deref() {
+        None | Some("apply_waterlogging") => true,
+        Some(IGNORE_WATER) => false,
+        Some(_) => return None,
+    };
     let part = Part {
         element,
         projection: projection(held, "projection")?,
@@ -405,6 +483,7 @@ pub(super) fn read(tag: &Compound) -> Option<Piece> {
         rotation,
         ground_delta,
         junctions,
+        waterlogging,
     };
     Some(Piece::jigsaw(part, bounds))
 }

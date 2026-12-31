@@ -1,0 +1,12 @@
+0 0 -20 0 ranged/poison_skeleton slow_ranged/poison_skeleton melee/spider small_melee/silverfish
+0 160 -40 -320 ranged/poison_skeleton slow_ranged/poison_skeleton melee/zombie small_melee/slime
+0 -4800 -33 7520 ranged/stray slow_ranged/stray melee/spider small_melee/silverfish
+0 1024 -25 2048 ranged/skeleton slow_ranged/skeleton melee/zombie small_melee/silverfish
+899 0 -20 0 ranged/skeleton slow_ranged/skeleton melee/zombie small_melee/slime
+899 160 -40 -320 ranged/poison_skeleton slow_ranged/poison_skeleton melee/zombie small_melee/silverfish
+899 -4800 -33 7520 ranged/stray slow_ranged/stray melee/zombie small_melee/slime
+899 1024 -25 2048 ranged/skeleton slow_ranged/skeleton melee/spider small_melee/cave_spider
+-12345678901234 0 -20 0 ranged/skeleton slow_ranged/skeleton melee/zombie small_melee/silverfish
+-12345678901234 160 -40 -320 ranged/stray slow_ranged/stray melee/spider small_melee/slime
+-12345678901234 -4800 -33 7520 ranged/stray slow_ranged/stray melee/zombie small_melee/cave_spider
+-12345678901234 1024 -25 2048 ranged/stray slow_ranged/stray melee/zombie small_melee/cave_spider

@@ -172,17 +172,19 @@ impl Terrain {
                     let biome = biome_at(&column, y, min_y);
                     biome.is_some_and(|biome| structure.biomes.binary_search(&biome).is_ok())
                 };
+                let position = [x, config.start_height.sample(&mut random), z];
                 layout::assemble(
                     pools,
-                    &config.layout(pools)?,
-                    [x, config.start_height, z],
+                    &config.layout(pools, state.seed(), position)?,
+                    position,
                     [min_y, top],
                     &mut random,
                     |x, z| self.base_height(x, z),
                     valid,
                 )
             });
-        let pieces = layout.map(|layout| jigsaw::pieces(pools, &layout));
+        let water = structure.jigsaw.as_ref().is_none_or(|c| c.waterlogging);
+        let pieces = layout.map(|layout| jigsaw::pieces(pools, &layout, water));
         // A start without a piece is none (`StructureStart.isValid`).
         match pieces.filter(|pieces| !pieces.is_empty()) {
             Some(pieces) => Attempt::Start(pieces),

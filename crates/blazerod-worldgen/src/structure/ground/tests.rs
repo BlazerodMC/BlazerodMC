@@ -34,6 +34,7 @@ fn piece(
         rotation: Rotation::None,
         ground_delta,
         junctions: junctions.iter().map(junction).collect(),
+        waterlogging: true,
     };
     Piece::jigsaw(part, BoundingBox { min, max })
 }
