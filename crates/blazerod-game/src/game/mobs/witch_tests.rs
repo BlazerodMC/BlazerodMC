@@ -179,7 +179,7 @@ fn a_witch_near_a_poisoned_player_sometimes_weakens_them() {
 fn a_witch_which_sees_its_target_in_range_stands() {
     let (mut game, player) = ready();
     let id = witch(&mut game, player, 6.0);
-    let mut settle = |game: &mut Game, ticks| {
+    let settle = |game: &mut Game, ticks| {
         for _ in 0..ticks {
             game.tick();
             game.players.get_mut(&player).unwrap().player.health = 20.0;
