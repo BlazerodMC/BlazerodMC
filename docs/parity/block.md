@@ -517,7 +517,7 @@
 | BLK-0513 | Bone meal: growing fertilizable blocks, consumption | world/item/BoneMealItem.java growCrop | #111 | todo | | |
 | BLK-0514 | Bone meal underwater: seagrass and corals depending on the biome | world/item/BoneMealItem.java growWaterPlant | #111 | todo | | |
 | BLK-0515 | Spawn egg on a spawner: changes the mob | world/item/SpawnEggItem.java useOn | #112 | wip | | `an_egg_sets_what_a_spawner_spawns` |
-| BLK-0516 | Water bottle on dirt: mud | world/item/PotionItem.java useOn | #112 | todo | | |
+| BLK-0516 | Water bottle on dirt: mud | world/item/PotionItem.java useOn | #112 | wip #1036 | #892 | water_from_any_potion_bottle_makes_mud_and_leaves_what_it_leaves |
 | BLK-0517 | Shears: stopping the growth of a plant, wear when mining | world/item/ShearsItem.java useOn | #112 | todo | | |
 | BLK-0518 | Dye, ink, glow ink and wax on a sign | world/item/SignApplicator.java tryApplyToSign | #112 | done | #866 | game::signs::tests::dyes_ink_and_wax_change_a_sign_and_are_used_up |
 | BLK-0519 | Wax on copper (double chests included) | world/item/HoneycombItem.java useOn | #111 | wip #1019 | | `game::transform::tests` |
