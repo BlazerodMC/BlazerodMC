@@ -182,10 +182,7 @@ fn floor() -> World {
 
 #[test]
 fn a_family_not_done_is_refused_and_never_placed_by_default() {
-    for name in [
-        "minecraft:command_block",
-        "minecraft:jigsaw",
-    ] {
+    for name in ["minecraft:command_block", "minecraft:jigsaw"] {
         assert_eq!(put(&floor(), name), Err(Refusal::Unsupported), "{name}");
     }
     assert_eq!(put(&floor(), "minecraft:stick"), Err(Refusal::Denied));
