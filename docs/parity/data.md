@@ -49,8 +49,8 @@
 | DAT-0045 | `set_count` loot function | reports/registries.json (loot_function_type) | #86 | done | #427 | `loot::tests::rolls_match_vanilla` |
 | DAT-0046 | `set_custom_data` loot function | reports/registries.json (loot_function_type) | #86 | todo | | |
 | DAT-0047 | `set_custom_model_data` loot function | reports/registries.json (loot_function_type) | #86 | todo | | |
-| DAT-0048 | `set_damage` loot function | reports/registries.json (loot_function_type) | #86 | todo | | |
-| DAT-0049 | `set_enchantments` loot function | reports/registries.json (loot_function_type) | #86 | todo | | |
+| DAT-0048 | `set_damage` loot function | reports/registries.json (loot_function_type) | #86 | done | | `loot::tests::the_trial_rewards_match_vanilla_to_their_components` |
+| DAT-0049 | `set_enchantments` loot function | reports/registries.json (loot_function_type) | #86 | done | | `loot::tests::the_trial_rewards_match_vanilla_to_their_components` |
 | DAT-0050 | `set_firework_explosion` loot function | reports/registries.json (loot_function_type) | #86 | todo | | |
 | DAT-0051 | `set_fireworks` loot function | reports/registries.json (loot_function_type) | #86 | todo | | |
 | DAT-0052 | `set_instrument` loot function | reports/registries.json (loot_function_type) | #86 | todo | | |
@@ -58,7 +58,7 @@
 | DAT-0054 | `set_loot_table` loot function | reports/registries.json (loot_function_type) | #86 | todo | | |
 | DAT-0055 | `set_lore` loot function | reports/registries.json (loot_function_type) | #86 | todo | | |
 | DAT-0056 | `set_name` loot function | reports/registries.json (loot_function_type) | #86 | todo | | |
-| DAT-0057 | `set_ominous_bottle_amplifier` loot function | reports/registries.json (loot_function_type) | #86 | todo | | |
+| DAT-0057 | `set_ominous_bottle_amplifier` loot function | reports/registries.json (loot_function_type) | #86 | done | | `loot::tests::the_trial_rewards_match_vanilla_to_their_components` |
 | DAT-0058 | `set_potion` loot function | reports/registries.json (loot_function_type) | #86 | done | #738 | `loot::fill_tests::chests_are_filled_as_vanilla_fills_them` |
 | DAT-0059 | `set_random_dyes` loot function | reports/registries.json (loot_function_type) | #87 | todo | | |
 | DAT-0060 | `set_random_potion` loot function | reports/registries.json (loot_function_type) | #87 | todo | | |
@@ -519,7 +519,7 @@
 | DAT-0515 | Weighted choice of an entry (no random draw if there is only one) | world/level/storage/loot/LootPool.java addRandomItem | #89 | done | #427 | `loot::tests::rolls_match_vanilla` |
 | DAT-0516 | Effective weight of an entry = max(floor(weight + quality x luck), 0) | world/level/storage/loot/entries/UniformContainerBase.java getWeight | #89 | done | #427 | `loot::tests::rolls_match_vanilla` |
 | DAT-0517 | Composite entries: alternatives (first successful), group, sequence (stops at the first failure) | world/level/storage/loot/entries/CompositeEntryBase.java expand | #89 | done | #427 | `loot::tests::rolls_match_vanilla` |
-| DAT-0518 | Nested table, tag (expanded or not), dynamic loot and slot contents entries | world/level/storage/loot/entries/NestedLootTable.java createItemStack | #89 | todo | | |
+| DAT-0518 | Nested table, tag (expanded or not), dynamic loot and slot contents entries | world/level/storage/loot/entries/NestedLootTable.java createItemStack | #89 | wip | | `a_named_table_gives_all_it_would`: the dynamic and slot entries but sherds, and a list or a table written in place, are not there |
 | DAT-0519 | Random source: explicit or non-zero seed, otherwise the table's sequence, otherwise the level's random | world/level/storage/loot/LootContext.java create | #89 | wip | #738 | `loot::fill_tests::chests_are_filled_as_vanilla_fills_them`: seed and sequence; no vector of a table without a sequence |
 | DAT-0520 | RandomSequences: one Xoroshiro128 per identifier, derived from the world seed, the salt and the id | world/RandomSequences.java createSequence | #245 | done | #437 | `loot::block_tests::block_drops_match_vanilla_break_after_break` |
 | DAT-0521 | RandomSequences persisted and marked modified on each draw; reset globally or by id | world/RandomSequences.java get | #245 | done | #755 | `game::commands::tests::a_draw_has_the_random_sequences_saved`, `game::commands::tests::a_random_sequence_gives_its_draws_and_starts_again_when_reset` |
