@@ -14,8 +14,21 @@ pub(super) struct Night {
     /// The `players_sleeping_percentage` game rule.
     percentage: i32,
     /// `SleepStatus`: the players who are not spectators, and the sleepers among them.
-    active: i32,
-    sleeping: i32,
+    pub(super) active: i32,
+    pub(super) sleeping: i32,
+}
+
+impl Night {
+    /// Exchanges who counts for the night of a dimension ([`Game::swap_level`]).
+    pub(super) fn swap_level(&mut self, sleepers: &mut [i32; 2]) {
+        let Self {
+            active,
+            sleeping,
+            percentage: _,
+        } = self;
+        std::mem::swap(active, &mut sleepers[0]);
+        std::mem::swap(sleeping, &mut sleepers[1]);
+    }
 }
 
 impl Default for Night {

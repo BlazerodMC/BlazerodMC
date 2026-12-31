@@ -93,7 +93,11 @@ fn a_frame_which_is_broken_or_taken_away_is_read_no_more() {
     game.break_frame(target, false);
     game.remove_entities(&[target]);
     assert_eq!(gives(&mut game), 0);
-    assert_eq!(game.chunks.frame_signal(BESIDE, crate::block::Direction::West), None);
+    assert_eq!(
+        game.chunks
+            .frame_signal(BESIDE, crate::block::Direction::West),
+        None
+    );
 }
 
 #[test]
@@ -176,7 +180,11 @@ fn the_mark_of_a_frame_goes_with_its_map_and_stays_with_an_unloaded_one() {
     shown(&mut game, id, 10);
     game.unload_entities(&[target]);
     assert_eq!(marked(&game, map), [([1, 2], 90)]);
-    assert_eq!(game.chunks.frame_signal(BESIDE, crate::block::Direction::West), None);
+    assert_eq!(
+        game.chunks
+            .frame_signal(BESIDE, crate::block::Direction::West),
+        None
+    );
 }
 
 #[test]
@@ -193,4 +201,45 @@ fn who_puts_the_map_away_leaves_no_marker_to_those_who_see_it_framed() {
     assert_eq!(icons(last.expect("icons")), [(1, 2, 4, 4)]);
     assert!(sent.iter().all(|data| data.patch.is_none()));
     assert_eq!(marked(&game, map), [([1, 2], 90)]);
+}
+
+#[test]
+fn a_map_makes_the_frame_as_wide_as_its_block() {
+    let (game, _, target, _) = framed();
+    let frame = game.entities.store.get::<Frame>(target).unwrap();
+    let bounds = frame.shape();
+    assert_eq!(bounds.min, [1.9375, f64::from(Y) + 1.0, 2.0]);
+    assert_eq!(bounds.max, [2.0, f64::from(Y) + 2.0, 3.0]);
+    // What has to be free for it stays as it was.
+    assert_eq!(frame.pop_box().min[2], 2.125);
+}
+
+#[test]
+fn a_map_marks_one_frame_for_each_cell() {
+    let mut map = crate::map::MapData::new("minecraft:overworld", [0.0; 2], 0);
+    assert!(map.mark_frame([1, 2, 3], 90, 7));
+    assert!(!map.mark_frame([1, 2, 3], 90, 7));
+    assert!(map.mark_frame([1, 2, 3], 90, 8));
+    assert!(map.mark_frame([1, 3, 3], 180, 9));
+    let marks: Vec<_> = map.frames().collect();
+    assert_eq!(marks, [([1, 3], 90), ([1, 3], 180)]);
+    assert!(map.unmark_frame([1, 2, 3]));
+    assert!(!map.unmark_frame([1, 2, 3]));
+    assert_eq!(map.frames().count(), 1);
+}
+
+#[test]
+fn a_map_with_too_many_marks_goes_into_no_frame() {
+    for (marks, taken) in [(256, true), (257, false)] {
+        let (mut game, id, target) = read();
+        let map = game.maps.create([0.5, 0.5]);
+        for x in 0..marks {
+            assert!(game.maps.mark(map, [x, 0, 0]));
+        }
+        let components = vec![("minecraft:map_id", Tag::Int(map))];
+        give(&mut game, id, 0, "minecraft:filled_map", 1, components);
+        click(&mut game, id, target);
+        let frame = game.entities.store.get::<Frame>(target).unwrap();
+        assert_eq!(frame.item.is_some(), taken, "{marks}");
+    }
 }

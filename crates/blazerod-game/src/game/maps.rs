@@ -12,7 +12,7 @@ use blazerod_protocol::{List, VarInt};
 
 use super::eating::PLAYERS_SOURCE;
 use super::treasure::is_map;
-use super::{Game, OVERWORLD, Out, Playing, encoded};
+use super::{Game, LEVELS, OVERWORLD, Out, Playing, encoded};
 use crate::block::Direction;
 use crate::hanging::Frame;
 use crate::inventory::{Bench, MapFacts, OFFHAND, PENDING, Post, SLOTS, Slot, Stack, item_tagged};
@@ -22,6 +22,8 @@ use crate::map::{MapData, PIXELS, SIDE, map_decoration, next_id};
 /// `map_decoration_type` of a player on the map, beyond its edge and far beyond.
 const PLAYER: i32 = 0;
 const FRAME: i32 = 1;
+/// No frame takes a map with more counted marks than this (`isTrackedCountOverLimit`).
+const TRACKED: usize = 256;
 const PLAYER_OFF_MAP: i32 = 6;
 const PLAYER_OFF_LIMITS: i32 = 7;
 /// Beyond this many pixels from the middle a player is past the edge.
@@ -189,10 +191,19 @@ impl Open {
 
     /// Those who carry the map stay its holders, and those who see it in a frame, whose own
     /// marker goes.
-    fn keep_holders(&mut self, carriers: &BTreeMap<i32, Carried>, players: &HashMap<i32, Playing>) {
+    fn keep_holders(
+        &mut self,
+        carriers: &BTreeMap<i32, Carried>,
+        players: &BTreeMap<i32, Playing>,
+        elsewhere: impl Fn(&i32) -> bool,
+    ) {
         let before = self.holders.len();
         let mut gone = false;
         self.holders.retain(|player, holder| {
+            // Whoever is in another dimension has their turn with it, and is left as they are.
+            if elsewhere(player) {
+                return true;
+            }
             let carries = carriers.contains_key(player);
             if !carries {
                 gone |= holder.icon.take().is_some();
@@ -349,6 +360,12 @@ impl Maps {
             Known::Here(open) => Some(&open.data),
             _ => None,
         }
+    }
+
+    #[cfg(test)]
+    pub(super) fn mark(&mut self, id: i32, cell: [i32; 3]) -> bool {
+        self.open(id)
+            .is_some_and(|open| open.data.mark_frame(cell, 0, 0))
     }
 
     /// A new map around `at` which shows `colors` from the start and marks what is beyond its
@@ -555,6 +572,15 @@ impl Game {
         }
     }
 
+    /// Whether the map `map` counts too many marks to go into a frame: its banners, frames and
+    /// players.
+    pub(super) fn crowded_map(&mut self, map: i32) -> bool {
+        self.maps.open(map).is_some_and(|open| {
+            let players = open.holders.values().filter(|h| h.icon.is_some());
+            open.data.marked() + players.count() > TRACKED
+        })
+    }
+
     /// `removedFromFrame`: the frame of `cell` no longer marks the map.
     pub(super) fn unframe_map(&mut self, map: i32, cell: [i32; 3]) {
         if let Some(open) = self.maps.open(map)
@@ -580,22 +606,30 @@ impl Game {
                 carried.entry(map).or_default().insert(player, has);
             }
         }
+        // The maps are the server's: who is in another dimension has their turn with it, and
+        // is left as they are.
+        let others = &self.others;
+        let elsewhere = |player: &i32| {
+            others
+                .iter()
+                .any(|level| level.players.contains_key(player))
+        };
         for (&id, known) in &mut self.maps.known {
             if let Known::Here(open) = known
                 && !carried.contains_key(&id)
             {
-                open.keep_holders(&BTreeMap::new(), &self.players);
+                open.keep_holders(&BTreeMap::new(), &self.players, elsewhere);
             }
         }
         for (id, carriers) in carried {
             let Some(open) = self.maps.open(id) else {
                 continue;
             };
-            open.keep_holders(&carriers, &self.players);
+            open.keep_holders(&carriers, &self.players, elsewhere);
             for (_, mark) in marks.iter().filter(|(map, _)| *map == id) {
                 open.add_marks(mark);
             }
-            let here = open.data.dimension == OVERWORLD;
+            let here = open.data.dimension == LEVELS[self.dimension];
             let mut moved = false;
             for &player in carriers.keys() {
                 let holder = open.holders.entry(player).or_insert_with(Holder::new);

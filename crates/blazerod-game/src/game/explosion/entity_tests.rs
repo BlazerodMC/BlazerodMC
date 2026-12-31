@@ -115,6 +115,7 @@ fn killed(owned: bool) -> String {
         direct: Some((999, Text::literal("boom"))),
         owner: owned.then_some(id),
         creature: false,
+        ..Source::default()
     };
     game.explode_from(CENTER, 4.0, Interaction::None, &source);
     death_key(&mut game, id)
@@ -391,6 +392,7 @@ fn an_explosion_names_no_cause_but_who_stands_behind_it() {
             direct: Some((999, Text::literal("boom"))),
             owner: owned.then_some(id),
             creature,
+            ..Source::default()
         };
         game.explode_from(CENTER, 4.0, Interaction::None, &source);
         let cause = if owned { id + 1 } else { cause };
@@ -429,6 +431,7 @@ fn a_player_hurt_by_an_explosion_is_left_thrown() {
             direct: Some((999, Text::literal("boom"))),
             owner: owned.then_some(id),
             creature,
+            ..Source::default()
         };
         game.explode_from(CENTER, 4.0, Interaction::None, &source);
         game.tick();

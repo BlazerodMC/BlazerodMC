@@ -170,7 +170,7 @@ impl Game {
         if frame.fixed {
             return true;
         }
-        let bounds = frame.shape();
+        let bounds = frame.pop_box();
         let within = Bounds {
             min: bounds.min.map(|c| c + 1.0e-7),
             max: bounds.max.map(|c| c - 1.0e-7),
@@ -253,7 +253,12 @@ impl Game {
         if fixed || (!full && stack.is_none()) {
             return;
         }
-        if !full && !playing.player.abilities.instabuild {
+        let map = stack.as_ref().and_then(|stack| stack.kind.map);
+        let consumes = !playing.player.abilities.instabuild;
+        if !full && map.is_some_and(|map| self.crowded_map(map)) {
+            return;
+        }
+        if !full && consumes {
             self.use_up(id, slot);
         }
         let Some(frame) = self.entities.store.get_mut::<Frame>(target) else {

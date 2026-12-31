@@ -19,6 +19,7 @@ use crate::fluid::Liquid;
 use crate::inventory::Stack;
 use crate::loaded_chunks::LoadedChunks;
 use crate::loot::{Broken, Cause};
+use crate::mob::tagged as block_tagged;
 use crate::world_change::UPDATE_ALL;
 
 /// `Level.ExplosionInteraction`: what goes off, which says which game rules it follows.
@@ -42,6 +43,8 @@ pub(super) struct Source {
     pub(super) owner: Option<i32>,
     /// `direct` is a creature.
     pub(super) creature: bool,
+    /// The burst of a wind charge: it throws and does no harm.
+    pub(super) wind: bool,
 }
 
 /// The rays go from the middle to the points on the sides of a cube of this many a side.
@@ -74,7 +77,8 @@ impl Game {
             Interaction::Tnt => Some(rules.tnt_explosion_drop_decay),
         };
         // The rays are cast, and draw, even when no block is to go.
-        let mut cells = blown(&self.chunks, center, power, &mut self.loot.level);
+        let random = &mut self.loot.level;
+        let mut cells = blown(&self.chunks, center, power, random, resistance);
         // Before the blocks go: what stands behind them is still sheltered.
         self.hurt_entities(center, power, decay.is_some(), source);
         if let Some(decay) = decay {
@@ -142,6 +146,15 @@ impl Game {
         self.prime_lit_tnt();
     }
 
+    /// The cells which the rays of a wind burst reach: only what is immune to it stops them.
+    pub(super) fn wind_reaches(&mut self, center: [f64; 3], power: f32) -> Vec<[i32; 3]> {
+        let takes = |state: BlockState| {
+            let immune = block_tagged(state.block(), "minecraft:blocks_wind_charge_explosions");
+            immune.then_some(3_600_000.0)
+        };
+        blown(&self.chunks, center, power, &mut self.loot.level, takes)
+    }
+
     fn tell_explosion(&mut self, center: [f64; 3], power: f32, count: usize, kept: bool) {
         // `isSmall`.
         let particle = if power < 2.0 || kept {
@@ -170,7 +183,12 @@ impl Game {
                 debris(ParticleType::SMOKE, 1.0),
             ]),
         });
-        let Ok(out) = encoded(&packet) else {
+        self.tell_near(center, &packet);
+    }
+
+    /// Sends `packet`, of what goes off at `center`, to the players near enough.
+    pub(super) fn tell_near(&mut self, center: [f64; 3], packet: &Clientbound) {
+        let Ok(out) = encoded(packet) else {
             return;
         };
         for playing in self.players.values_mut() {
@@ -206,16 +224,19 @@ enum Cell {
     },
 }
 
+/// The resistance which a block opposes to a ray, `None` if it lets it through.
+type Takes = fn(BlockState) -> Option<f32>;
+
 /// The farthest, along an axis, that a cell is kept: the rays of a power of up to 9.
 const KEPT: i32 = 16;
 
-fn read(chunks: &LoadedChunks, cell: [i32; 3]) -> Cell {
+fn read(chunks: &LoadedChunks, cell: [i32; 3], takes: Takes) -> Cell {
     let [x, y, z] = cell;
     let inside = chunks.heights(cell).is_some_and(|h| h.contains(&y));
     let Some(state) = chunks.block_state(x, y, z).filter(|_| inside) else {
         return Cell::Beyond;
     };
-    let loss = resistance(state).map_or(0.0, |resistance| (resistance + 0.3) * 0.3);
+    let loss = takes(state).map_or(0.0, |resistance| (resistance + 0.3) * 0.3);
     Cell::Takes { loss, taken: false }
 }
 
@@ -226,6 +247,7 @@ fn blown(
     center: [f64; 3],
     power: f32,
     random: &mut LegacyRandom,
+    takes: Takes,
 ) -> Vec<[i32; 3]> {
     // No ray goes farther: 1.3 times the power at most, 0.225 of it for each step of 0.3.
     let reach = ((power * 1.3 / 0.225 * 0.3).ceil() as i32)
@@ -262,7 +284,7 @@ fn blown(
                     let mut unkept = Cell::Unread;
                     let found = slot.map_or(&mut unkept, |slot| &mut kept[slot]);
                     if matches!(found, Cell::Unread) {
-                        *found = read(chunks, cell);
+                        *found = read(chunks, cell, takes);
                     }
                     let Cell::Takes { loss, taken } = found else {
                         break;

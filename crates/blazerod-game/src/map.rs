@@ -105,6 +105,11 @@ impl MapData {
         }
     }
 
+    /// How many banners and frames are marked on it.
+    pub(crate) fn marked(&self) -> usize {
+        self.markers.iter().map(Vec::len).sum()
+    }
+
     /// The cells and turns of the frames which are marked on the map.
     pub(crate) fn frames(&self) -> impl Iterator<Item = ([i32; 2], i32)> {
         self.markers[1].iter().filter_map(|frame| {

@@ -17,6 +17,8 @@ use crate::inventory::Stack;
 /// The sides of a frame, and how thick it is.
 const WIDE: f64 = 0.75;
 const THICK: f64 = 0.0625;
+/// The sides of one which holds a map.
+const MAP_WIDE: f64 = 1.0;
 /// From the middle of its cell to that of a frame, towards what holds it.
 const BACK: f64 = 0.46875;
 /// The ticks between two looks at what holds it, less the one which looks.
@@ -111,10 +113,14 @@ impl DerefMut for Frame {
 
 /// The box of a frame looking `facing` from the cell `block`.
 pub(crate) fn frame_box(block: [i32; 3], facing: Direction) -> Bounds {
+    sided_box(block, facing, WIDE)
+}
+
+fn sided_box(block: [i32; 3], facing: Direction, side: f64) -> Bounds {
     let step = facing.from([0; 3]);
     let middle: [f64; 3] =
         std::array::from_fn(|a| f64::from(block[a]) + 0.5 - f64::from(step[a]) * BACK);
-    let half: [f64; 3] = std::array::from_fn(|a| if step[a] == 0 { WIDE } else { THICK } / 2.0);
+    let half: [f64; 3] = std::array::from_fn(|a| if step[a] == 0 { side } else { THICK } / 2.0);
     Bounds {
         min: std::array::from_fn(|a| middle[a] - half[a]),
         max: std::array::from_fn(|a| middle[a] + half[a]),
@@ -161,10 +167,19 @@ impl Frame {
         Self::hung(id, uuid, block, facing, false, Some(canvas))
     }
 
-    /// Its box, as thin as it is.
+    /// Its box, as thin as it is: a map makes that of a frame the side of a block.
     pub(crate) fn shape(&self) -> Bounds {
         match self.painting {
             Some(canvas) => painting_box(self.block, self.facing, canvas),
+            None if self.map().is_some() => sided_box(self.block, self.facing, MAP_WIDE),
+            None => frame_box(self.block, self.facing),
+        }
+    }
+
+    /// The box which has to be free for it to stay (`getPopBox`): a map does not widen it.
+    pub(crate) fn pop_box(&self) -> Bounds {
+        match self.painting {
+            Some(_) => self.shape(),
             None => frame_box(self.block, self.facing),
         }
     }
@@ -261,7 +276,7 @@ impl Frame {
         } else {
             self.since_check + 1
         };
-        self.map_due = self.age % MAP_INTERVAL == 0 && self.map().is_some();
+        self.map_due = self.age.is_multiple_of(MAP_INTERVAL) && self.map().is_some();
         self.age = self.age.wrapping_add(1);
         self.check_due || self.map_due
     }

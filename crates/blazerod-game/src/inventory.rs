@@ -27,7 +27,7 @@ pub(crate) use menu::NAMES_READ;
 pub(crate) use menu::Placed;
 pub(crate) use menu::Room;
 pub(crate) use menu::index;
-pub(crate) use menu::{Bench, Offers, property_sets, recipes_sent};
+pub(crate) use menu::{Bench, Offers, Trading, property_sets, recipes_sent};
 pub use menu::{Clicker, MENU_SLOTS};
 pub use stack::{Kind, Stack};
 
@@ -43,7 +43,7 @@ const EQUIPMENT: [&str; 5] = ["feet", "legs", "chest", "head", "offhand"];
 /// (`InventoryMenu.resultSlots` and `craftSlots`), then those of the crafting table that is open,
 /// with its 3 × 3 grid, then the results and inputs of the stonecutter, of the smithing table, of
 /// the loom and of the grindstone. No file holds them.
-const ALL: usize = SLOTS + 37;
+const ALL: usize = SLOTS + 40;
 /// The off hand's `Inventory` slot.
 pub const OFFHAND: usize = 40;
 /// Size of the packet body beyond which components are removed from what is sent. Below the limit
@@ -65,7 +65,7 @@ pub struct Inventory {
     /// table (46, and 47 to 55), of the stonecutter (56 and 57) and of the smithing table (58,
     /// and 59 to 61) of the loom (62, and 63 to 65) and of the grindstone (66, and
     /// 67 and 68), of the anvil (69, and 70 and 71), of the enchanting table (73 and 74) and
-    /// of the cartography table (75, and 76 and 77). While a chest or a barrel is open, its slots follow
+    /// of the cartography table (75, and 76 and 77) and of a villager (78, and 79 and 80). While a chest or a barrel is open, its slots follow
     /// ([`Self::show_container`]).
     pub slots: Vec<Slot>,
     /// What the player keeps in ender chests (`EnderItems`), [`crate::container::SLOTS`] of them.
@@ -91,6 +91,8 @@ pub struct Inventory {
     pub(crate) brewing: bool,
     /// The open container is a shulker box.
     pub(crate) boxed: bool,
+    /// The open window is a beacon's: its one slot takes a single payment.
+    pub(crate) beacon: bool,
     /// The open container is a crafter: its slots turned off, one bit each.
     pub(crate) crafter: Option<u16>,
     /// The results of transmutations already built.
@@ -101,6 +103,8 @@ pub struct Inventory {
     pub(crate) built: usize,
     /// What the open cartography table knows of the maps, and has given out.
     pub(crate) charts: menu::Charts,
+    /// The trades of the open merchant window.
+    pub(crate) trading: menu::Trading,
 }
 
 impl Inventory {
@@ -154,10 +158,12 @@ impl Inventory {
             kept: None,
             brewing: false,
             boxed: false,
+            beacon: false,
             crafter: None,
             made: menu::Transmuted::default(),
             smithed: menu::Smithed::default(),
             built: 0,
+            trading: menu::Trading::default(),
             charts: menu::Charts::default(),
         }
     }
@@ -250,6 +256,7 @@ impl Inventory {
             (Some(Bench::Stonecutter(_) | Bench::Enchanting(_)), _) => Some(2),
             (Some(Bench::Smithing { .. } | Bench::Loom(_)), _) => Some(4),
             (Some(Bench::Grindstone { .. } | Bench::Anvil(_) | Bench::Cartography), _) => Some(3),
+            (Some(Bench::Trading), _) => Some(3),
             (None, 0) => None,
             (None, slots) => Some(slots),
         };

@@ -52,6 +52,8 @@ pub(crate) enum Bench {
     Enchanting(Offers),
     /// What it knows is in [`Inventory::charts`].
     Cartography,
+    /// What it knows is in [`Inventory::trading`].
+    Trading,
 }
 
 impl Bench {
@@ -74,6 +76,7 @@ impl Bench {
             Self::Anvil(_) => super::crafting::ANVIL,
             Self::Enchanting(_) => super::crafting::ENCHANT,
             Self::Cartography => super::crafting::CARTOGRAPHY,
+            Self::Trading => super::crafting::TRADE,
         }
     }
 }
@@ -185,9 +188,11 @@ impl Inventory {
             Bench::Smithing { .. } => Some(self.smithing_error().into()),
             Bench::Loom(loom) => Some(Self::chosen_pattern(loom)),
             Bench::Anvil(anvil) => Some(Self::forging_cost(anvil)),
-            Bench::Table | Bench::Grindstone { .. } | Bench::Enchanting(_) | Bench::Cartography => {
-                None
-            }
+            Bench::Table
+            | Bench::Grindstone { .. }
+            | Bench::Enchanting(_)
+            | Bench::Cartography
+            | Bench::Trading => None,
         }
     }
 

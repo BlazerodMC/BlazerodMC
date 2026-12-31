@@ -15,6 +15,7 @@ use crate::collision::{BlockView, Collider};
 use crate::entities::Store;
 use crate::rocket::Rocket;
 use crate::thrown::Thrown;
+use crate::wind_charge::WindCharge;
 
 /// Makes, from the one list of the kinds in flight, what goes through all of them.
 macro_rules! flying_kinds {
@@ -37,7 +38,7 @@ macro_rules! flying_kinds {
         }
     };
 }
-flying_kinds!($ Arrow, Thrown, Rocket, Bobber);
+flying_kinds!($ Arrow, Thrown, Rocket, Bobber, WindCharge);
 pub(crate) use by_flight;
 
 pub(crate) trait Flying: DerefMut<Target = Body> {
@@ -175,6 +176,35 @@ impl Flying for Rocket {
         targets: &[Target],
     ) -> bool {
         self.tick(world, collider, min_y, targets)
+    }
+}
+
+impl Flying for WindCharge {
+    fields!();
+
+    fn flown_type(&self) -> EntityType {
+        EntityType::WIND_CHARGE
+    }
+
+    fn aim(&self) -> Option<[f64; 3]> {
+        Some(self.velocity)
+    }
+
+    // `push` does nothing to it.
+    fn blown(&self) -> bool {
+        false
+    }
+
+    fn fly(
+        &mut self,
+        world: &impl BlockView,
+        _: &mut Collider,
+        _: &mut LegacyRandom,
+        min_y: i32,
+        targets: &[Target],
+    ) -> bool {
+        self.tick(world, min_y, targets);
+        false
     }
 }
 

@@ -156,7 +156,8 @@ impl Game {
             let off = playing.body.data.flag(SHIFT)
                 || playing.player.health <= 0.0
                 || playing.player.game_mode == GameType::Spectator;
-            let boat = self.boats().get(vehicle).filter(|boat| !boat.removed);
+            let boat = self.boats().get(vehicle);
+            let boat = boat.filter(|boat| !boat.removed && !boat.swamped());
             match boat {
                 Some(boat) if !off => {
                     let at = seat(boat, id);
@@ -263,5 +264,7 @@ impl Game {
 
 mod steering;
 
+#[cfg(test)]
+mod afloat;
 #[cfg(test)]
 mod tests;

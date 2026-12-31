@@ -533,6 +533,17 @@ impl Player {
     /// replaced (`Entity.saveWithoutId`, `addAdditionalSaveData`).
     #[must_use]
     pub fn save(&self, uuid: u128) -> Compound {
+        self.written(uuid, true)
+    }
+
+    /// `saveWithoutId` of who plays, as commands read it: the slots as they are, without
+    /// what the window holds, and no `DataVersion`, which the file alone has.
+    pub(crate) fn data(&self, uuid: u128) -> Compound {
+        let written = self.written(uuid, false);
+        crate::block_data::without(&written, &["DataVersion"])
+    }
+
+    fn written(&self, uuid: u128, stow: bool) -> Compound {
         let mut data = Compound::new();
         for (key, value) in self.file.iter() {
             // Absent in vanilla when they have no value.
@@ -627,7 +638,7 @@ impl Player {
             put("respawn", point.write());
         }
         if let Some(inventory) = &self.moved {
-            if inventory.is_put_away() {
+            if !stow || inventory.is_put_away() {
                 inventory.write(&mut data);
             } else {
                 // Vanilla writes neither the cursor nor the crafting grid. For a save during

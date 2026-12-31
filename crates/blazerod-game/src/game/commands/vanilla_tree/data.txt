@@ -1,0 +1,11 @@
+help data get (entity|block)
+2 data restricted
+2 data get
+2 data get entity
+2 data get entity <target> run Entity(EntityFlags { single: true, players_only: false })
+2 data get entity <target> <path> run Plain(CommandArgumentType(35))
+2 data get entity <target> <path> <scale> run Double(Bounds { min: None, max: None })
+2 data get block
+2 data get block <target> run Plain(CommandArgumentType(1))
+2 data get block <target> <path> run Plain(CommandArgumentType(35))
+2 data get block <target> <path> <scale> run Double(Bounds { min: None, max: None })

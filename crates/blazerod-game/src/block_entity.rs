@@ -72,7 +72,7 @@ pub(crate) fn entity(kind: BlockEntityType, [x, y, z]: [i32; 3]) -> Compound {
 /// The fields which the `components` of a placed stack give to the entry of a banner
 /// (`applyComponentsFromItemStack`), `None` for any other block, or if some of it would be lost.
 pub(crate) fn from_components(kind: BlockEntityType, components: &Compound) -> Option<Compound> {
-    if kind.name() != "minecraft:banner" {
+    if !matches!(kind.name(), "minecraft:banner" | "minecraft:beacon") {
         return None;
     }
     let mut fields = Compound::new();
@@ -86,6 +86,9 @@ pub(crate) fn from_components(kind: BlockEntityType, components: &Compound) -> O
         match Identifier::parse(&name).ok()?.as_str() {
             "minecraft:custom_name" => {
                 fields.insert("CustomName", value.clone());
+            }
+            "minecraft:lock" if kind.name() == "minecraft:beacon" => {
+                fields.insert("lock", value.clone());
             }
             "minecraft:banner_patterns" => match value {
                 Tag::List(layers) if layers.is_empty() => {}
