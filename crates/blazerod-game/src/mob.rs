@@ -630,7 +630,7 @@ impl Mob {
             self.body.step_on(world, false);
         }
         if !self.dead() {
-            self.touch(world);
+            self.touch(world, from);
         }
         let moved = [0, 2].map(|a| (self.position[a] - from[a]).powi(2));
         self.turn_body(moved[0] + moved[1] > f64::from(2.500_000_3e-7_f32));
