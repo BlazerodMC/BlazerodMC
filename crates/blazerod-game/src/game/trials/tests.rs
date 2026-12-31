@@ -18,8 +18,8 @@ const ACTIVE: TrialSpawnerState = TrialSpawnerState::Active;
 /// A trial spawner at [`AT`] with a range of 6, whose player is too far to be found.
 fn spawner(mode: GameType) -> (Game, i32) {
     let (mut game, id) = world(mode, &[]);
-    // A trial spawner asks for this rule.
-    game.game_rules.values.spawn_mobs = true;
+    // It works only where creatures may spawn.
+    crate::game::tests::wild(&mut game);
     let block = Block::TRIAL_SPAWNER.default_state();
     assert!(game.chunks.change_block(AT, block, UPDATE_ALL));
     game.chunks.write_worker(AT, false, |entry| {
