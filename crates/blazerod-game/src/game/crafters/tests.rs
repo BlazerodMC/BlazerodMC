@@ -329,3 +329,19 @@ fn the_entry_says_the_signal_and_the_ticks_left_and_they_are_read_back() {
     ticks(&mut game, 1);
     assert_eq!(crafting(&game), Some(false));
 }
+
+#[test]
+fn a_crafter_with_loot_of_its_own_draws_it_to_craft() {
+    let (mut game, _) = crafter(&[]);
+    // A chunk which holds nothing yet of this crafter: its entry is read again.
+    let mut written = entry(&mut game);
+    written.insert(
+        "LootTable",
+        Tag::String("minecraft:chests/desert_pyramid".into()),
+    );
+    written.insert("LootTableSeed", Tag::Long(7));
+    game.chunks.replace_container(AT, written);
+    game.tick_crafter(AT);
+    assert!(entry(&mut game).get("LootTable").is_none());
+    assert!(!holds(&mut game, AT).is_empty());
+}
