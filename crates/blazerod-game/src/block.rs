@@ -23,6 +23,7 @@ mod concrete;
 mod connect;
 mod context;
 pub(crate) mod copper;
+mod coral;
 mod dripleaf;
 pub(crate) use context::{covers, has_tag};
 pub(crate) use growing::placed_age;

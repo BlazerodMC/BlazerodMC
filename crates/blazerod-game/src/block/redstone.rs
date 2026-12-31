@@ -267,6 +267,10 @@ impl LoadedChunks {
                 self.change_block(pos, quiet, UPDATE_CLIENTS | UPDATE_KNOWN_SHAPE);
             }
         }
+        // `onPlace` of the coral plants and fans, which the full blocks do not have.
+        if state.block().class() != "CoralBlock" {
+            self.coral_asks_tick(pos, state);
+        }
         if state.block().class() == "ShelfBlock" {
             self.shelf_placed(pos, state, old);
         } else if state.block() == Block::HOPPER && old.block() != Block::HOPPER {
