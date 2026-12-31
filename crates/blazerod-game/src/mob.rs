@@ -11,6 +11,7 @@
 mod bow;
 mod brain;
 mod control;
+pub(crate) mod convert;
 mod creeper;
 mod despawn;
 mod effects;
@@ -46,9 +47,9 @@ pub(crate) use path::opened_by_mobs;
 pub(crate) use species::VILLAGER;
 pub(crate) use species::Voice;
 pub use species::{
-    CAVE_SPIDER, CHICKEN, COW, Category, PIG, SHEEP, SPIDER, Species, Variants, WITCH, ZOMBIE,
+    CAVE_SPIDER, CHICKEN, COW, Category, HUSK, PIG, SHEEP, SPIDER, Species, Variants, WITCH, ZOMBIE,
 };
-pub(crate) use species::{Pack, SPECIES, SpawnRule};
+pub(crate) use species::{Pack, SPECIES, SpawnRule, handle_attributes};
 pub(crate) use witch::{News, potion_components};
 pub(crate) use wool::{Graze, drawn_color};
 
@@ -130,6 +131,8 @@ pub struct Mob {
     /// The flames players see: `fire` as the last tick left it, not as a hit sets it.
     pub(crate) burning: bool,
     pub(crate) effects: Effects,
+    /// How far each of [`Species::conversions`] has come.
+    pub(crate) converting: [convert::Tracker; 2],
     /// What the world did to it in the last tick, for the game to apply.
     pub(crate) harms: Vec<harm::Harm>,
     /// What it was heard to do in the last tick, for the game to send.
@@ -318,6 +321,7 @@ impl Mob {
             fire: 0,
             burning: false,
             effects: Effects::default(),
+            converting: Default::default(),
             harms: Vec::new(),
             noises: Vec::new(),
             stride: noise::Stride::default(),
@@ -645,6 +649,9 @@ impl Mob {
         let [water, lava] = fluid_heights(world, &self.body);
         if !self.dead() {
             self.breathe(world, collider, (water, lava));
+            if !self.no_ai {
+                self.tick_conversions(world);
+            }
         } else if water > 0.0 {
             self.set_fire(self.fire.min(0));
         } else if self.fire > 0 {

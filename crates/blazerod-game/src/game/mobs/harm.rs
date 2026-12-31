@@ -4,6 +4,7 @@ use super::super::entities::MIN_Y;
 use super::super::movement::{View, cell};
 use blazerod_data::SoundEvent;
 use blazerod_data::synced::DAMAGE_TYPE;
+use blazerod_nbt::Tag;
 use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::clientbound::EntityEvent;
 use blazerod_worldgen::random::RandomSource;
@@ -67,12 +68,39 @@ impl Game {
                         self.harm_mob(id, "minecraft:wither", 1.0);
                     }
                     Harm::Attributes => self.send_mob_attributes(id),
+                    Harm::Convert(at) => self.convert_mob(id, at),
                 }
             }
             // The list keeps its room for the next tick.
             if let Some(mob) = self.entities.store.get_mut::<Mob>(id) {
                 mob.harms = harms;
             }
+        }
+    }
+
+    /// `Mob.convertTo` by the conversion `at` of its species: another takes the place of the
+    /// creature `id`, with what was its own.
+    fn convert_mob(&mut self, id: i32, at: usize) {
+        let uuid = self.random_uuid();
+        let next = self.last_entity_id + 1;
+        let Some(mob) = self.mobs().get(id).filter(|mob| !mob.dead()) else {
+            return;
+        };
+        let Some(conversion) = mob.species.conversions().get(at) else {
+            return;
+        };
+        let mut new = mob.converted(conversion.into, next, uuid);
+        self.last_entity_id = next;
+        if let Some(draws) = conversion.draws {
+            let special = self.special_difficulty(new.position);
+            draws(&mut new, &mut self.entities.random, special);
+        }
+        let silent = new.tag("Silent").and_then(Tag::as_int).unwrap_or(0) != 0;
+        let block = new.position.map(|c| c.floor() as i32);
+        self.add_entity(new);
+        self.remove_entities(&[id]);
+        if !silent {
+            self.level_event(conversion.event, block, 0);
         }
     }
 
