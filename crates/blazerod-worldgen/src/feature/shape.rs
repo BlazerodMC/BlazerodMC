@@ -534,6 +534,38 @@ mod tests {
         }
     }
 
+    /// `CropBlock.canSurvive`: a crop whose neighbour changes its shape stays on farmland
+    /// with a light of 8, so none does while chunks are made.
+    #[test]
+    fn a_crop_stays_only_lit_and_on_farmland() {
+        for name in [
+            "wheat",
+            "carrots",
+            "potatoes",
+            "beetroots",
+            "torchflower_crop",
+        ] {
+            for (below, light, stays) in [
+                ("farmland", None, false),
+                ("farmland", Some(8), true),
+                ("farmland", Some(7), false),
+                ("stone", Some(15), false),
+            ] {
+                let mut chunks = chunks();
+                let lit = move |_| light.unwrap_or(0);
+                let mut region = Region::new(&mut chunks);
+                if light.is_some() {
+                    region.light_with(&lit);
+                }
+                let below = state(&format!("minecraft:{below}"), &[]);
+                region.set_block([1, 9, 1], below, 2);
+                region.set_block([1, 10, 1], state(&format!("minecraft:{name}"), &[]), 2);
+                let gone = updated(&mut region, [1, 10, 1]).air();
+                assert_eq!(!gone, stays, "{name} {below:?} {light:?}");
+            }
+        }
+    }
+
     /// A piece is as thick as what is above and below it asks; one without its hold
     /// only asks for its tick.
     #[test]

@@ -167,7 +167,7 @@ pub fn place(view: &impl BlockView, used: &Use) -> Result<Placed, Refusal> {
             scaffolding::aim(&mut context)?;
             scaffolding::placed(&context)?
         }
-        ("BlockItem" | "DoubleHighBlockItem" | "PlaceOnFluidBlockItem", _) => {
+        ("BlockItem" | "DoubleHighBlockItem" | "PlaceOnFluidBlockItem" | "SolidBucketItem", _) => {
             let state = candidate(&context, item.block)?.ok_or(Refusal::Denied)?;
             if !attach::survives(&context, context.pos, state)? {
                 return Err(Refusal::Denied);

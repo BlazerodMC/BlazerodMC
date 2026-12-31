@@ -456,6 +456,12 @@ mod tests {
                 Tag::Compound(entity) if entity.get("id") == Some(&id) => Some(entity),
                 _ => None,
             });
+            // What vanilla no longer reads is not written.
+            for entity in all {
+                if let Tag::Compound(entity) = entity {
+                    assert_eq!(entity.get("ArmorItems"), None);
+                }
+            }
             of_kind
                 .map(|entity| keys.iter().map(|key| entity.get(key).cloned()).collect())
                 .collect::<Vec<Vec<_>>>()

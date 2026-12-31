@@ -55,6 +55,13 @@ impl Game {
             }
             return;
         }
+        // So is a jukebox, of one disc.
+        if self.holds_disc(target).is_some() {
+            if self.disc_in(target, &one) {
+                self.take_drawn(pos, slot, &stack);
+            }
+            return;
+        }
         // One which waits for its map keeps what it was to be given.
         let Ok(reach) = self.reach(target, facing.opposite()) else {
             return;

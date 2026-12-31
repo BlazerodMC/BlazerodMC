@@ -7,7 +7,7 @@
 | ITM-0003 | Item `ArrowItem`: arrow | world/item/ArrowItem.java | #67 | todo | | |
 | ITM-0004 | Item `BannerItem`: white_banner, orange_banner, magenta_banner, light_blue_banner, yellow_banner, lime_banner (+10) | world/item/BannerItem.java | #67 | wip | #946 | game::place::banner_tests (missing: a stack with block_state is not placed, can_place_on is not read) |
 | ITM-0005 | Item `BlockItem`: stone, granite, polished_granite, diorite, polished_diorite, andesite (+1057) | world/item/BlockItem.java | #67 | wip | #894 | every_block_item_is_placed_as_vanilla_places_it (missing: a stack with block_state is not placed, can_place_on is not read) |
-| ITM-0006 | Item `BoatItem`: oak_boat, oak_chest_boat, spruce_boat, spruce_chest_boat, birch_boat, birch_chest_boat (+16) | world/item/BoatItem.java | #67 | todo | | |
+| ITM-0006 | Item `BoatItem`: oak_boat, oak_chest_boat, spruce_boat, spruce_chest_boat, birch_boat, birch_chest_boat (+16) | world/item/BoatItem.java | #67 | wip | | `game::boats::tests::a_boat_is_not_set_into_another_nor_from_within_one` (missing: chest boats, flowing water is not aimed at) |
 | ITM-0007 | Item `BoneMealItem`: bone_meal | world/item/BoneMealItem.java | #67 | wip | #894 | (missing: no fungi, mushrooms, moss, nylium or grass flowers) |
 | ITM-0008 | Item `BottleItem`: glass_bottle | world/item/BottleItem.java | #67 | wip | #894 | (missing: no dragon's breath) |
 | ITM-0009 | Item `BowItem`: bow | world/item/BowItem.java | #67 | done | #1040 | `a_drawn_bow_spends_an_arrow_wears_and_shoots`, `power_makes_an_arrow_hurt_more_and_punch_throw_further` |
@@ -130,7 +130,7 @@
 | ITM-0126 | `interact_animation` component | reports/registries.json (data_component_type) | #78 | todo | | |
 | ITM-0127 | `item_model` component | reports/registries.json (data_component_type) | #78 | todo | | |
 | ITM-0128 | `item_name` component | reports/registries.json (data_component_type) | #78 | todo | | |
-| ITM-0129 | `jukebox_playable` component | reports/registries.json (data_component_type) | #78 | todo | | |
+| ITM-0129 | `jukebox_playable` component | reports/registries.json (data_component_type) | #78 | done | #1157 | game::jukebox::tests::what_plays_is_what_the_component_says |
 | ITM-0130 | `kinetic_weapon` component | reports/registries.json (data_component_type) | #79 | done | | `game::combat::tests::charge::a_stored_charge_which_the_codec_refuses_leaves_that_of_the_item` |
 | ITM-0131 | `llama/variant` component | reports/registries.json (data_component_type) | #79 | todo | | |
 | ITM-0132 | `lock` component | reports/registries.json (data_component_type) | #79 | wip | #894 | (missing: the predicate of a lock is not evaluated, so a locked container opens for no item) |
@@ -451,7 +451,7 @@
 | ITM-0447 | block_entity_data applied only if the type is identical; types reserved for operators | world/item/BlockItem.java updateCustomBlockEntityTag | #92 | todo | | |
 | ITM-0448 | Destruction of a container item (shulker box) on the ground: contents ejected | world/item/BlockItem.java onDestroyed | #92 | todo | | |
 | ITM-0449 | placed_block advancement trigger on placement | world/item/BlockItem.java place | #93 | todo | | |
-| ITM-0450 | Boat placement by ray (fluids included), refused if player is in an entity box or collision | world/item/BoatItem.java use | #93 | todo | | |
+| ITM-0450 | Boat placement by ray (fluids included), refused if player is in an entity box or collision | world/item/BoatItem.java use | #93 | wip | | `game::boats::tests::a_boat_is_not_set_into_another_nor_from_within_one` (missing: chest boats, flowing water is not aimed at) |
 | ITM-0451 | Bone meal on crop: consumed even if growth fails by chance | world/item/BoneMealItem.java growCrop | #93 | todo | | |
 | ITM-0452 | Bone meal underwater: seagrass and corals in warm biomes over 128 attempts | world/item/BoneMealItem.java growWaterPlant | #93 | todo | | |
 | ITM-0453 | Glass bottle: pick up dragon's breath from a cloud (radius reduced by 0.5) or water from a source | world/item/BottleItem.java use | #93 | wip | #894 | (missing: no dragon's breath) |
@@ -508,7 +508,7 @@
 | ITM-0504 | Minecart placed on a rail, refused if collision (experimental movement) | world/item/MinecartItem.java useOn | #96 | todo | | |
 | ITM-0505 | Scaffolding: extension in the targeted direction, max distance 7 | world/item/ScaffoldingBlockItem.java updatePlacementContext | #96 | wip | #1102 | `game::place::scaffolding_tests` (missing: a click from inside the block while sneaking, the message at the build limit) |
 | ITM-0506 | Blocks placed on water (lily pad) by aiming at the source | world/item/PlaceOnFluidBlockItem.java use | #96 | wip #988 | | `game::place::water_plant_tests` |
-| ITM-0507 | Powder snow bucket: places a block and returns the bucket | world/item/SolidBucketItem.java useOn | #96 | todo | | |
+| ITM-0507 | Powder snow bucket: places a block and returns the bucket | world/item/SolidBucketItem.java useOn | #96 | done | | `game::snacks::tests`, `game::dispensers::tool_tests` |
 | ITM-0508 | Shears: stop plant growth | world/item/ShearsItem.java useOn | #96 | todo | | |
 | ITM-0509 | Shears: special mining speeds and wear except on fire | world/item/ShearsItem.java createToolProperties | #96 | todo | | |
 | ITM-0510 | Water potion on dirt: turns it into mud | world/item/PotionItem.java useOn | #176 | done | #1036 | `water_from_any_potion_bottle_makes_mud_and_leaves_what_it_leaves` |
@@ -522,7 +522,7 @@
 | ITM-0518 | Opening of the book screen by the server | world/item/WritableBookItem.java use | #96 | todo | | |
 | ITM-0519 | can_break/can_place_on predicates with block entity NBT and cache of the last tested block | world/item/AdventureModePredicate.java test | #92 | todo | | |
 | ITM-0520 | Filling a container: stack converted, surplus into the inventory or dropped, creative without duplicate | world/item/ItemUtils.java createFilledResult | #95 | todo | | |
-| ITM-0521 | Jukebox playback: song duration, event every 20 ticks, automatic stop | world/item/JukeboxSongPlayer.java tick | #95 | todo | | |
+| ITM-0521 | Jukebox playback: song duration, event every 20 ticks, automatic stop | world/item/JukeboxSongPlayer.java tick | #95 | done | #1157 | game::jukebox::tests::a_song_stops_a_second_after_its_end_and_the_disc_stays, notes_rise_every_second |
 | ITM-0522 | Min/max attack reach per weapon, creative and mob variants, hitbox margin | world/item/component/AttackRange.java isInRange | #96 | wip | | `game::combat::tests::the_reach_is_that_of_the_attribute_with_three_blocks_of_leeway` (missing: creatures do not read their variant of the range) |
 | ITM-0523 | Blocking: reduction according to horizontal angle and damage type (base + factor) | world/item/component/BlocksAttacks.java resolveBlockedDamage | #97 | done | | `game::combat::tests::shield::a_shield_stops_nothing_from_behind_or_before_its_delay` |
 | ITM-0524 | Blocking active after a delay (block_delay_seconds) | world/item/component/BlocksAttacks.java blockDelayTicks | #97 | done | | `game::combat::tests::shield::a_shield_stops_nothing_from_behind_or_before_its_delay` |

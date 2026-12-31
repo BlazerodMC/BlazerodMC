@@ -559,3 +559,15 @@ fn a_corner_is_cut_by_an_open_door_and_not_by_a_shut_one() {
     assert_eq!(found[1], [1, 0, 1], "{found:?}");
     assert_eq!(found, way_through(&world, [0, 0, 0], [3, 0, 3], false));
 }
+
+/// The way of one which swims up starts at the top of the water, that of another one where
+/// it is.
+#[test]
+fn only_one_which_swims_up_is_followed_from_the_surface() {
+    let pool = world(&[([0, 0, 0], Block::WATER), ([0, 1, 0], Block::WATER)]);
+    let at = [0.5, 0.2, 0.5];
+    let cow = Mob::new(&crate::mob::COW, 1, 2, at);
+    assert_eq!(cow.surface(&pool, 0.8), [0.5, 2.0, 0.5]);
+    let zombie = Mob::new(&ZOMBIE, 2, 3, at);
+    assert_eq!(zombie.surface(&pool, 0.8), [0.5, 0.0, 0.5]);
+}

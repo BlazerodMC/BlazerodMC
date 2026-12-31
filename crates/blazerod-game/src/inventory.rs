@@ -18,8 +18,8 @@ use blazerod_protocol::{Encode, Error, List, MAX_FRAME_LENGTH, VarInt};
 
 use crate::game::{Out, encoded};
 use crate::player::{codec_int, identifier};
-pub(crate) use creative::Originals;
 pub use creative::{Creative, Refusal, creative_stack};
+pub(crate) use creative::{Originals, data_components, data_stack};
 pub(crate) use menu::BUILD_BUDGET;
 use menu::Drag;
 #[cfg(test)]

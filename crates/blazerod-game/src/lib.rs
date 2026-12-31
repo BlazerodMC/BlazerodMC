@@ -6,7 +6,9 @@
 
 pub mod arrow;
 pub mod block;
+mod block_data;
 mod block_entity;
+pub mod boat;
 pub mod bobber;
 pub mod body;
 pub mod bolt;
@@ -44,6 +46,7 @@ pub mod loot;
 pub mod map;
 pub mod mirror;
 pub mod mob;
+mod ominous_item;
 pub mod player;
 pub mod player_chunks;
 mod post_processing;

@@ -1,11 +1,12 @@
-use blazerod_data::{Block, SoundEvent};
-use blazerod_nbt::Tag;
+use blazerod_data::{Block, MobEffect, SoundEvent};
+use blazerod_nbt::{Compound, Tag};
 use blazerod_protocol::BlockPos;
 use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::serverbound::Direction;
 
 use super::*;
 use crate::chunk_packet::{block_entities, spawner_update};
+use crate::effect::Instance;
 use crate::entities::Entity;
 use crate::game::entity_files::EntityJob;
 use crate::game::mobs::tests::run;
@@ -634,7 +635,7 @@ fn a_won_fight_opens_the_shutter_rewards_and_cools_down() {
     until(&mut game, |game| items(game) > 0);
     assert_eq!(game.time - offset - start, 60);
     assert_eq!(items(&game), 1);
-    assert_eq!(events(&mut game, id), [REWARDED]);
+    assert_eq!(events(&mut game, id), [3014]);
     assert_eq!(found(&game), 0);
     assert_eq!(data(&game).ejecting.as_deref(), Some(DIRT));
     let cooling = TrialSpawnerState::Cooldown;
@@ -650,6 +651,43 @@ fn a_won_fight_opens_the_shutter_rewards_and_cools_down() {
     );
     // And it can be fought again.
     until(&mut game, |game| data(game).total == 1);
+}
+
+#[test]
+fn the_table_of_a_fight_is_not_drawn_anew() {
+    let (mut game, _) = won(200);
+    game.chunks.write_worker(AT, false, |entry| {
+        let mut data = Data::read(entry);
+        data.ejecting = Some("minecraft:blocks/stone".into());
+        data.write(entry);
+    });
+    until(&mut game, |game| items(game) > 0);
+    let live = game.entities.store.live();
+    let lying: Vec<_> = live
+        .filter_map(|entry| match &entry.entity {
+            Entity::Item(item) => Some(item.stack.kind.item),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(lying, [blazerod_data::Item::COBBLESTONE]);
+}
+
+#[test]
+fn one_woken_from_its_cooldown_counts_its_creatures_from_none() {
+    let (mut game, id) = won(400);
+    let start = data(&game).cooldown_ends_at - 400;
+    let offset = game.time - start;
+    reached(&mut game, TrialSpawnerState::Cooldown, offset, start);
+    let uuid = game.players[&id].uuid;
+    game.chunks.write_worker(AT, false, |entry| {
+        let mut data = Data::read(entry);
+        data.players.push(uuid);
+        (data.total, data.spawns_at) = (5, 1_000_000);
+        data.write(entry);
+    });
+    ticks(&mut game, 1);
+    assert_eq!(state(&game), ACTIVE);
+    assert_eq!((data(&game).total, data(&game).spawns_at), (0, 0));
 }
 
 #[test]
@@ -739,3 +777,200 @@ fn only_an_operators_egg_gives_its_entity_data() {
         }
     }
 }
+
+/// Gives `id` the omen, of `amplifier`.
+fn omen(game: &mut Game, id: i32, effect: MobEffect, amplifier: u8) {
+    assert!(game.add_effect(id, effect, Instance::new(100_000, amplifier)));
+}
+
+fn ominous(game: &Game) -> bool {
+    let block = game.chunks.block_state(AT[0], AT[1], AT[2]).unwrap();
+    block.get(properties::OMINOUS) == Some(true)
+}
+
+fn held(game: &Game, id: i32, effect: MobEffect) -> Option<i32> {
+    let effects = &game.players[&id].player.effects;
+    effects.get(effect).map(|i| i.duration)
+}
+
+#[test]
+fn a_bad_omen_in_sight_makes_it_ominous() {
+    let (mut game, id) = spawner(GameType::Survival);
+    ticks(&mut game, 1);
+    stand(&mut game, id, [5.5, FLOOR, 2.5]);
+    omen(&mut game, id, MobEffect::BAD_OMEN, 1);
+    game.take_out(id);
+    let sent = until_looked(&mut game, id);
+    assert!(ominous(&game));
+    assert_eq!(state(&game), ACTIVE);
+    assert_eq!(found(&game), 1);
+    assert_eq!(held(&game, id, MobEffect::BAD_OMEN), None);
+    let left = held(&game, id, MobEffect::TRIAL_OMEN).unwrap();
+    assert!((35_979..=36_000).contains(&left), "{left}");
+    let eyes = game.players[&id].eyes().map(|c| c.floor() as i32);
+    let at = |[x, y, z]: [i32; 3]| BlockPos { x, y, z };
+    assert_eq!(sent.0, vec![(at(eyes), 0), (at(AT), 1)]);
+    assert_eq!(sent.1, Vec::<i32>::new());
+}
+
+/// Ticks until the spawner has looked once, and what `id` was told of omens and detections.
+fn until_looked(game: &mut Game, id: i32) -> (Vec<(BlockPos, i32)>, Vec<i32>) {
+    let (mut omens_told, mut detected) = (Vec::new(), Vec::new());
+    for _ in 0..20 {
+        game.tick();
+        for packet in packets(game, id) {
+            let Clientbound::LevelEvent(event) = packet else {
+                continue;
+            };
+            match event.event {
+                OMINOUS_EVENT => omens_told.push((event.position, event.data)),
+                DETECTED | 3019 => detected.push(event.data),
+                _ => (),
+            }
+        }
+    }
+    (omens_told, detected)
+}
+
+#[test]
+fn a_trial_omen_is_taken_before_another_s_bad_omen() {
+    let (mut game, id) = spawner(GameType::Survival);
+    let other = crate::game::tests::join(&mut game, 7);
+    game.players.get_mut(&other).unwrap().player.game_mode = GameType::Survival;
+    ticks(&mut game, 1);
+    stand(&mut game, id, [5.5, FLOOR, 2.5]);
+    stand(&mut game, other, [2.5, FLOOR, 5.5]);
+    omen(&mut game, id, MobEffect::BAD_OMEN, 0);
+    omen(&mut game, other, MobEffect::TRIAL_OMEN, 0);
+    ticks(&mut game, 20);
+    assert!(ominous(&game));
+    assert!(held(&game, id, MobEffect::BAD_OMEN).is_some());
+    assert_eq!(held(&game, id, MobEffect::TRIAL_OMEN), None);
+    assert!(held(&game, other, MobEffect::TRIAL_OMEN).unwrap() > 90_000);
+}
+
+#[test]
+fn of_two_bad_omens_the_last_in_sight_is_taken() {
+    let (mut game, id) = spawner(GameType::Survival);
+    let other = crate::game::tests::join(&mut game, 7);
+    game.players.get_mut(&other).unwrap().player.game_mode = GameType::Survival;
+    ticks(&mut game, 1);
+    stand(&mut game, id, [5.5, FLOOR, 2.5]);
+    stand(&mut game, other, [2.5, FLOOR, 5.5]);
+    omen(&mut game, id, MobEffect::BAD_OMEN, 0);
+    omen(&mut game, other, MobEffect::BAD_OMEN, 0);
+    ticks(&mut game, 20);
+    assert!(ominous(&game));
+    assert!(held(&game, id, MobEffect::BAD_OMEN).is_some());
+    assert!(held(&game, other, MobEffect::TRIAL_OMEN).is_some());
+}
+
+#[test]
+fn an_omen_out_of_sight_changes_nothing() {
+    let (mut game, id) = spawner(GameType::Survival);
+    for y in 0..3 {
+        let wall = [4, AT[1] + y, 2];
+        assert!(
+            game.chunks
+                .change_block(wall, Block::STONE.default_state(), UPDATE_ALL)
+        );
+    }
+    stand(&mut game, id, [5.5, FLOOR, 2.5]);
+    omen(&mut game, id, MobEffect::BAD_OMEN, 0);
+    ticks(&mut game, 45);
+    assert!(!ominous(&game));
+    assert!(held(&game, id, MobEffect::BAD_OMEN).is_some());
+}
+
+/// An ominous config with `potentials` of its own, and its own pause between creatures.
+fn ominous_config(game: &mut Game, potentials: bool) {
+    let mut config = Compound::new();
+    config.insert("ticks_between_spawn", Tag::Int(70));
+    if potentials {
+        let mut entity = Compound::new();
+        entity.insert("id", Tag::String("minecraft:skeleton".into()));
+        let mut data = Compound::new();
+        data.insert("entity", Tag::Compound(entity));
+        let mut potential = Compound::new();
+        potential.insert("data", Tag::Compound(data));
+        potential.insert("weight", Tag::Int(1));
+        config.insert(
+            "spawn_potentials",
+            Tag::List(vec![Tag::Compound(potential)]),
+        );
+    }
+    game.chunks.write_worker(AT, false, |entry| {
+        entry.insert("ominous_config", Tag::Compound(config));
+    });
+}
+
+#[test]
+fn a_fight_which_turns_ominous_starts_again() {
+    for potentials in [false, true] {
+        let (mut game, id) = spawner(GameType::Survival);
+        ominous_config(&mut game, potentials);
+        ticks(&mut game, 1);
+        stand(&mut game, id, [5.5, FLOOR, 2.5]);
+        ticks(&mut game, 150);
+        let before = data(&game);
+        assert!(!before.mobs.is_empty());
+        assert!(before.total > 0);
+        let fought = before.mobs.clone();
+        omen(&mut game, id, MobEffect::BAD_OMEN, 0);
+        packets(&mut game, id);
+        let mut flames = 0;
+        while !ominous(&game) {
+            game.tick();
+            let flame = |packet: &Clientbound| matches!(packet, Clientbound::LevelEvent(e) if e.event == SPAWNED[1]);
+            flames += packets(&mut game, id).iter().filter(|p| flame(p)).count();
+        }
+        assert_eq!(flames, fought.len());
+        assert!(
+            fought
+                .iter()
+                .all(|&u| game.entities.store.by_uuid(u).is_none())
+        );
+        let after = data(&game);
+        assert_eq!(after.total, 0);
+        assert!(after.mobs.is_empty());
+        let now = game.time;
+        assert_eq!(after.spawns_at - now, 70);
+        assert_eq!(after.cooldown_ends_at - now, 160);
+        assert_eq!(after.next.is_none(), potentials);
+    }
+}
+
+#[test]
+fn only_an_omen_wakes_one_cooling_down() {
+    for omened in [false, true] {
+        let (mut game, id) = won(36_000);
+        stand(&mut game, id, [5.5, FLOOR, 2.5]);
+        let start = game.time;
+        reached(&mut game, TrialSpawnerState::Cooldown, 200, start);
+        if omened {
+            omen(&mut game, id, MobEffect::TRIAL_OMEN, 0);
+        }
+        ticks(&mut game, 20);
+        assert_eq!(ominous(&game), omened);
+        let cooling = state(&game) == TrialSpawnerState::Cooldown;
+        assert_eq!(cooling, !omened);
+        assert_eq!(found(&game), usize::from(omened));
+    }
+}
+
+#[test]
+fn an_ominous_one_cooling_down_takes_no_omen() {
+    let (mut game, id) = won(36_000);
+    let start = game.time;
+    reached(&mut game, TrialSpawnerState::Cooldown, 200, start);
+    let block = game.chunks.block_state(AT[0], AT[1], AT[2]).unwrap();
+    let block = block.set(properties::OMINOUS, true).unwrap();
+    assert!(game.chunks.change_block(AT, block, UPDATE_ALL));
+    stand(&mut game, id, [5.5, FLOOR, 2.5]);
+    omen(&mut game, id, MobEffect::BAD_OMEN, 0);
+    ticks(&mut game, 45);
+    assert_eq!(state(&game), TrialSpawnerState::Cooldown);
+    assert!(held(&game, id, MobEffect::BAD_OMEN).is_some());
+}
+
+mod items;

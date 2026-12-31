@@ -366,6 +366,40 @@ fn an_observer_which_watches_a_sapling_pulses_when_it_grows() {
     assert!(game.chunks.awaits_tick(observer, Block::OBSERVER));
 }
 
+/// The tree updates the shapes beside it, where a crop asks for a light of 8
+/// (`CropBlock.canSurvive`): a lit one stays, a dark one goes.
+#[test]
+fn a_tree_grown_beside_a_crop_leaves_it_in_the_light() {
+    let [x, y, z] = AT;
+    let beside = [x + 1, y, z];
+    for (light, stays) in [(None, true), (Some(7), false), (Some(8), true)] {
+        let (mut game, _) = world_of(GameType::Creative, &[]);
+        let sapling = Block::OAK_SAPLING.default_state();
+        let sapling = sapling.set(properties::STAGE, 1).expect("a stage");
+        set(&mut game, AT, sapling);
+        set(
+            &mut game,
+            [x + 1, y - 1, z],
+            Block::FARMLAND.default_state(),
+        );
+        set(&mut game, beside, Block::WHEAT.default_state());
+        if let Some(light) = light {
+            let pos = ChunkPos { x: 0, z: 0 };
+            let mut lit = (**game.chunks.get(pos).expect("loaded")).clone();
+            let layers = Arc::make_mut(&mut lit.light);
+            layers.sky[1] = SectionLight::Uniform(light);
+            layers.block[1] = SectionLight::Uniform(0);
+            game.chunks.lit(pos, Ok(Arc::new(lit)), true, false);
+        }
+        game.loot.level = LegacyRandom::new(1);
+        game.advance_sapling(AT, sapling);
+        let there = game.chunks.block_state(x, y, z).expect("loaded");
+        assert_eq!(there.block(), Block::OAK_LOG);
+        let crop = game.chunks.block_state(x + 1, y, z).expect("loaded");
+        assert_eq!(crop.block() == Block::WHEAT, stays, "{light:?}");
+    }
+}
+
 #[test]
 fn a_sapling_reads_the_light_above_it() {
     let (mut game, _) = world_of(GameType::Creative, &[]);

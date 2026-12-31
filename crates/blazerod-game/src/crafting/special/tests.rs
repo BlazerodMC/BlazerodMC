@@ -94,3 +94,51 @@ fn a_repair_writes_the_damage_of_an_item_which_has_none_of_its_own() {
     assert_eq!(made.component("damage"), Some(&Tag::Int(0)));
     assert_eq!(made.component("max_damage"), Some(&Tag::Int(10)));
 }
+
+/// What the grid of these items makes, three wide.
+fn of_items(items: &[Item]) -> Option<Stack> {
+    let mut slots: Vec<Slot> = items
+        .iter()
+        .map(|&item| Slot::Stack(Stack::plain(item, 1)))
+        .collect();
+    slots.resize(9, Slot::Empty);
+    craft_with(3, &slots, &[]).map(|made| made.result())
+}
+
+#[test]
+fn a_firework_takes_no_more_of_each_part_than_it_can_hold() {
+    let rocket = |fuel: usize| {
+        let mut grid = vec![Item::PAPER];
+        grid.extend(std::iter::repeat_n(Item::GUNPOWDER, fuel));
+        of_items(&grid)
+    };
+    assert!(rocket(3).is_some());
+    assert!(rocket(4).is_none());
+
+    let star = [Item::GUNPOWDER, Item::RED_DYE];
+    let with = |more: &[Item]| of_items(&[&star[..], more].concat());
+    assert!(with(&[Item::GLOWSTONE_DUST]).is_some());
+    assert!(with(&[Item::GLOWSTONE_DUST; 2]).is_none());
+    assert!(with(&[Item::FIRE_CHARGE]).is_some());
+    assert!(with(&[Item::FIRE_CHARGE, Item::FEATHER]).is_none());
+    // A star alone has no colour to fade to.
+    assert!(of_items(&[Item::FIREWORK_STAR]).is_none());
+    assert!(of_items(&[Item::FIREWORK_STAR, Item::RED_DYE]).is_some());
+}
+
+/// What a tick may build is bounded by what is copied: the stars of a rocket are.
+#[test]
+fn a_rocket_weighs_what_the_stars_it_copies_weigh() {
+    let heavy = read(
+        "{id:'minecraft:firework_star',components:{'minecraft:firework_explosion':{shape:'star',colors:[1,2,3]}}}",
+    );
+    assert!(heavy.kind.weight > 0);
+    let grid = [Item::PAPER, Item::GUNPOWDER].map(|item| Slot::Stack(Stack::plain(item, 1)));
+    let slots = [
+        &grid[..],
+        &[Slot::Stack(heavy.clone()), Slot::Stack(heavy.clone())],
+    ]
+    .concat();
+    let made = craft_with(2, &slots, &[]).unwrap();
+    assert_eq!(made.weight(), 2 * heavy.kind.weight);
+}

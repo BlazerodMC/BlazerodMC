@@ -15,6 +15,9 @@ const UP: i32 = 1;
 impl Mob {
     /// A hit took: the latest one says whether to run.
     pub(crate) fn remember_hit(&mut self, frightening: bool) {
+        // A villager panics at any hurt (`VillagerPanicTrigger`), not only at those of
+        // `panic_causes`: so does one in a wall, who leaves it.
+        let frightening = frightening || self.villager();
         // The tick of the hit counts as none.
         self.fear = if frightening { REMEMBERED + 1 } else { 0 };
     }

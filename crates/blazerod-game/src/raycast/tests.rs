@@ -36,6 +36,7 @@ fn lines_meet_what_vanillas_meet() {
                     |Hit {
                          pos: [x, y, z],
                          face,
+                         ..
                      }| format!("{x} {y} {z} {}", face as u8),
                 );
                 assert_eq!(ours, words[8..].join(" "), "{line}");
