@@ -3,6 +3,7 @@
 //! The data of a missing system (command tree) only has its empty form: content is rejected, on
 //! encoding as on reading.
 
+use crate::Rest;
 use super::item::{ItemStack, decode_item};
 use super::types::{GlobalPos, Vec3, bit_flags};
 use crate::BlockPos;
@@ -385,6 +386,15 @@ impl<'a> Decode<'a> for RecipeEntries {
             count: count as i32,
             bytes,
         })
+    }
+}
+
+packet! {
+    /// `ClientboundPlaceGhostRecipePacket`: the recipe to show in the grid of the window, as
+    /// a `RecipeDisplay`, when items are missing.
+    pub struct PlaceGhostRecipe<'a> {
+        pub container_id: VarInt,
+        pub display: Rest<'a, 1_048_576>,
     }
 }
 

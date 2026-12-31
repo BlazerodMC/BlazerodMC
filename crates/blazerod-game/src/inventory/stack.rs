@@ -30,6 +30,9 @@ pub struct Kind {
     pub max: i32,
     /// `isStackable`: stackable, and not damaged.
     pub stackable: bool,
+    /// `Inventory.isUsableForCrafting`: a recipe of the book takes it. Neither damaged,
+    /// enchanted nor renamed.
+    pub(crate) plain: bool,
     /// The `slot` of `equippable`, if a player can wear it.
     pub equips: Option<String>,
     /// Carries the curse of binding.
@@ -242,6 +245,7 @@ impl Kind {
         let mut vanishes = false;
         let mut bundle = defaults.bundle;
         let mut map = None;
+        let (mut enchanted, mut named) = (false, false);
         let read = super::bounds::cut(&raw);
         if let Some(components) = read.as_ref().or_else(|| components_of(&raw)) {
             for (key, value) in components.iter() {
@@ -267,8 +271,12 @@ impl Kind {
                     "minecraft:enchantments" => {
                         bound = value.is_some_and(|v| has_enchantment(v, BINDING));
                         vanishes = value.is_some_and(|v| has_enchantment(v, VANISHING));
+                        enchanted = value.is_some_and(
+                            |v| matches!(v, Tag::Compound(levels) if !levels.is_empty()),
+                        );
                     }
                     "minecraft:bundle_contents" => bundle = !removed,
+                    "minecraft:custom_name" => named = !removed,
                     "minecraft:map_id" => map = value.and_then(codec_int),
                     _ => {}
                 }
@@ -285,6 +293,7 @@ impl Kind {
             read,
             max,
             stackable: max > 1 && !damaged,
+            plain: !damaged && !enchanted && !named,
             equips,
             bound,
             vanishes,

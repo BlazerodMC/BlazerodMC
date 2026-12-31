@@ -318,6 +318,16 @@ pub(crate) fn stack(item: Item, count: i32, components: Option<&Tag>) -> Stack {
     Stack::new(item, count, raw)
 }
 
+/// Whether the grid makes the recipe `name`, whatever an earlier one would.
+#[must_use]
+pub(crate) fn makes(name: &str, width: usize, slots: &[Slot]) -> bool {
+    let Some(grid) = Grid::new(width, slots) else {
+        return false;
+    };
+    let recipe = CRAFTING.iter().find(|recipe| recipe.name == name);
+    recipe.is_some_and(|recipe| matches(recipe, &grid).is_some())
+}
+
 /// The recipe of the `slots` grid, laid out row by row over `width` columns. `None` if nothing
 /// matches or if the matching recipe gives nothing.
 #[must_use]
