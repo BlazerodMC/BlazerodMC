@@ -709,6 +709,7 @@ impl Reader<'_> {
             "minecraft:entity_properties" => &["type", "entity", "predicate"],
             "minecraft:location_check" => &["type", "predicate", "offsetY"],
             "minecraft:inverted" => &["type", "term"],
+            "minecraft:damage_source_properties" => &["type", "predicate"],
             "minecraft:all_of" | "minecraft:any_of" => &["type", "terms"],
             _ => return Err(format!("unsupported condition `{kind}`")),
         };
@@ -764,6 +765,7 @@ impl Reader<'_> {
                     .map_err(|_| "unsupported entity predicate".to_owned())?
             }
             "minecraft:location_check" => location_check(&object)?,
+            "minecraft:damage_source_properties" => killed_by_frog(object.need("predicate")?)?,
             "minecraft:inverted" => {
                 Condition::Inverted(Box::new(self.condition(object.need("term")?, depth)?))
             }
@@ -785,6 +787,18 @@ fn entity_predicate(entity: &str, predicate: &Json) -> Result<Condition> {
         Object::new(predicate, &["minecraft:type_specific/fishing_hook"])?;
         return match Object::new(hook, &["in_open_water"])?.need("in_open_water")? {
             Json::Bool(true) => Ok(Condition::OpenWater),
+            _ => Err(unsupported()),
+        };
+    }
+    if entity == "this"
+        && let Some(cube) = predicate.get("minecraft:type_specific/cube_mob")
+    {
+        Object::new(predicate, &["minecraft:type_specific/cube_mob"])?;
+        return match Object::new(cube, &["size"])?.need("size")? {
+            Json::Number(size) => {
+                let size = size.parse().map_err(|_| unsupported())?;
+                Ok(Condition::CubeSize(size))
+            }
             _ => Err(unsupported()),
         };
     }
@@ -843,6 +857,17 @@ fn entity_predicate(entity: &str, predicate: &Json) -> Result<Condition> {
             Ok(Condition::AttackerEnchanted(names.clone()))
         }
         _ => Err(unsupported()),
+    }
+}
+
+/// The one predicate on a damage source which is handled: a frog's, and there is none.
+fn killed_by_frog(predicate: &Json) -> Result<Condition> {
+    let kind = predicate
+        .get("source_entity")
+        .and_then(|source| source.get("minecraft:entity_type"));
+    match kind {
+        Some(Json::String(kind)) if kind == "minecraft:frog" => Ok(Condition::Never),
+        _ => Err("unsupported condition `minecraft:damage_source_properties`".to_owned()),
     }
 }
 
