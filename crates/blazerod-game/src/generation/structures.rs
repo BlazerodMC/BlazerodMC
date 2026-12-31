@@ -385,6 +385,9 @@ mod tests {
         );
         assert_ne!(locate(100, &|at| (at == source).then(Compound::new)), found);
         assert_eq!(locate(3, &|_| Some(Compound::new())), None);
+        // Nor does its own saved chunk, when its terrain is what is missing.
+        let kept = generator.new_structures(source, &|_| Some(Compound::new()));
+        assert_eq!(kept, own);
         // What another chunk holds says nothing of this village.
         assert!(refers(&|at| (at != source).then(Compound::new)));
     }

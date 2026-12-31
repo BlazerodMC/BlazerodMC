@@ -162,6 +162,7 @@ fn a_hurt_villager_runs_from_who_hurt_it() {
     assert!(flights(&mob, &seen(&world, &players, &[])).is_empty());
     mob.remember_hit(true);
     mob.hurt_by(9);
+    mob.brain.hurt_by = Some(9);
     let spots = flights(&mob, &seen(&world, &players, &[]));
     assert!(spots.iter().all(|[_, z]| *z >= 0.0), "{spots:?}");
     assert!(spots.iter().any(|[x, z]| x.hypot(*z) > 8.0));

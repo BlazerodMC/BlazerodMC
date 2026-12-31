@@ -429,7 +429,7 @@ fn write(
         if let Some(held) = held.filter(|_| written.loot_container()) {
             let seed = random.next_long();
             // The loot table of a container of a template, if it has one.
-            if held.starts_with("minecraft:chests/") {
+            if !held.is_empty() {
                 region.set_loot(pos, Loot { table: held, seed });
             }
         }
@@ -519,6 +519,7 @@ mod tests {
 
     use super::*;
     use crate::region::ProtoChunk;
+    use crate::structure::piece::shipwreck::PLACER;
 
     /// Those of a chest of any kind, whose list is vanilla's.
     #[test]
@@ -546,6 +547,49 @@ mod tests {
         ] {
             assert!(!loot(name), "{name}");
         }
+    }
+
+    /// Any table of a container of a template is kept, with a seed drawn for each; a
+    /// container with none draws its seed all the same.
+    #[test]
+    fn a_container_of_a_template_keeps_its_loot_table() {
+        let (_, template) = TEMPLATES.iter().next().unwrap();
+        let tables = [
+            (Block::CHEST, "minecraft:chests/a"),
+            (Block::DISPENSER, "minecraft:dispensers/a"),
+            (Block::DECORATED_POT, "minecraft:pots/a"),
+            (Block::BARREL, ""),
+        ];
+        let blocks = tables
+            .iter()
+            .enumerate()
+            .map(|(x, &(block, held))| pool::Placed {
+                at: [0; 3],
+                pos: [x as i32, 10, 1],
+                state: block.default_state(),
+                held: Some(held),
+            });
+        let bounds = BoundingBox {
+            min: [0, 0, 0],
+            max: [15, 63, 15],
+        };
+        let mut chunks = std::array::from_fn(air_chunk);
+        let mut region = Region::new(&mut chunks);
+        let mut random = LegacyRandom::new(5);
+        let blocks = blocks.collect();
+        PLACER.place_processed(&mut region, template, blocks, bounds, false, &mut random);
+        let mut drawn = LegacyRandom::new(5);
+        for (x, (_, held)) in tables.iter().enumerate() {
+            let seed = drawn.next_long();
+            let found = chunks[4].loot.get(&[x as i32, 10, 1]);
+            let expected = (!held.is_empty()).then_some((*held, seed));
+            assert_eq!(
+                found.map(|loot| (loot.table, loot.seed)),
+                expected,
+                "{held}"
+            );
+        }
+        assert_eq!(random.next_long(), drawn.next_long());
     }
 
     fn air_chunk(i: usize) -> ProtoChunk {
