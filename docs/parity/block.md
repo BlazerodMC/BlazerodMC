@@ -226,7 +226,7 @@
 | BLK-0222 | Block `TestInstanceBlock`: test_instance_block | world/level/block/TestInstanceBlock.java | #64 | todo | | |
 | BLK-0223 | Block `TintedGlassBlock`: tinted_glass | world/level/block/TintedGlassBlock.java | #64 | done | #894 | every_block_item_is_placed_as_vanilla_places_it |
 | BLK-0224 | Block `TintedParticleLeavesBlock`: oak_leaves, birch_leaves, jungle_leaves, acacia_leaves, dark_oak_leaves | world/level/block/TintedParticleLeavesBlock.java | #64 | done | #627 | distances_follow_the_log_as_it_goes_and_comes_back, leaves_too_far_decay_and_drop |
-| BLK-0225 | Block `TntBlock`: tnt | world/level/block/TntBlock.java | #64 | wip | #990 | `a_signal_lights_it_and_it_goes_after_its_fuse`, `flint_and_steel_and_fire_charges_light_it`, `fire_eats_it_without_lighting_it_with_the_rule_off` (missing: a TNT marked unstable is not lit by breaking it) |
+| BLK-0225 | Block `TntBlock`: tnt | world/level/block/TntBlock.java | #64 | done | #1097 | `a_signal_lights_it_and_it_goes_after_its_fuse`, `flint_and_steel_and_fire_charges_light_it`, `fire_eats_it_without_lighting_it_with_the_rule_off`, `an_unstable_tnt_is_lit_by_who_breaks_it` |
 | BLK-0226 | Block `TorchBlock`: torch, soul_torch, copper_torch | world/level/block/TorchBlock.java | #64 | done | #894 | neighbour_updates_match_vanilla, every_block_item_is_placed_as_vanilla_places_it |
 | BLK-0227 | Block `TorchflowerCropBlock`: torchflower_crop | world/level/block/TorchflowerCropBlock.java | #64 | wip | #527, #556 | plants_hold_and_break_as_vanilla_says, plants_are_placed_as_vanilla_places_them, growing_blocks_tick_at_random_as_vanilla_does (missing: a ravager does not trample it) |
 | BLK-0228 | Block `TransparentBlock`: glass | world/level/block/TransparentBlock.java | #65 | done | #894 | every_block_item_is_placed_as_vanilla_places_it |
@@ -516,7 +516,7 @@
 | BLK-0512 | Fire charge: lights, or projectile from a dispenser | world/item/FireChargeItem.java useOn | #111 | todo | | |
 | BLK-0513 | Bone meal: growing fertilizable blocks, consumption | world/item/BoneMealItem.java growCrop | #111 | todo | | |
 | BLK-0514 | Bone meal underwater: seagrass and corals depending on the biome | world/item/BoneMealItem.java growWaterPlant | #111 | todo | | |
-| BLK-0515 | Spawn egg on a spawner: changes the mob | world/item/SpawnEggItem.java useOn | #112 | done | #985 | `an_egg_sets_what_a_spawner_spawns`, `an_operators_egg_gives_a_spawner_its_data` |
+| BLK-0515 | Spawn egg on a spawner: changes the mob | world/item/SpawnEggItem.java useOn | #112 | done | #985 | `an_egg_sets_what_a_spawner_spawns`, `an_operators_egg_gives_a_spawner_its_data`, `a_spawner_which_does_not_work_takes_no_egg` |
 | BLK-0516 | Water bottle on dirt: mud | world/item/PotionItem.java useOn | #112 | done | #1036 | `water_from_any_potion_bottle_makes_mud_and_leaves_what_it_leaves` |
 | BLK-0517 | Shears: stopping the growth of a plant, wear when mining | world/item/ShearsItem.java useOn | #112 | todo | | |
 | BLK-0518 | Dye, ink, glow ink and wax on a sign | world/item/SignApplicator.java tryApplyToSign | #112 | done | #866 | game::signs::tests::dyes_ink_and_wax_change_a_sign_and_are_used_up |

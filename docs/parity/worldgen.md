@@ -69,9 +69,9 @@
 | GEN-0065 | `fossil` feature | reports/registries.json (worldgen/feature_type) | #196 | wip | | `fossils_match_vanilla` (of the processors only those vanilla's fossils use; no data pack templates) |
 | GEN-0066 | `freeze_top_layer` feature | reports/registries.json (worldgen/feature_type) | #196 | done | | `freezing_matches_vanilla` |
 | GEN-0067 | `geode` feature | reports/registries.json (worldgen/feature_type) | #196 | done | | `geodes_match_vanilla` |
-| GEN-0068 | `huge_brown_mushroom` feature | reports/registries.json (worldgen/feature_type) | #196 | todo | | |
+| GEN-0068 | `huge_brown_mushroom` feature | reports/registries.json (worldgen/feature_type) | #196 | done | | `tree::huge_mushrooms_match_vanilla`, `tree::hostile_mushrooms_are_refused`, `tree::a_huge_mushroom_counts_the_work_of_its_widest_cap` |
 | GEN-0069 | `huge_fungus` feature | reports/registries.json (worldgen/feature_type) | #197 | todo | | |
-| GEN-0070 | `huge_red_mushroom` feature | reports/registries.json (worldgen/feature_type) | #197 | todo | | |
+| GEN-0070 | `huge_red_mushroom` feature | reports/registries.json (worldgen/feature_type) | #197 | done | | `tree::huge_mushrooms_match_vanilla`, `tree::hostile_mushrooms_are_refused`, `tree::a_huge_mushroom_counts_the_work_of_its_widest_cap` |
 | GEN-0071 | `iceberg` feature | reports/registries.json (worldgen/feature_type) | #197 | done | | `icebergs_and_blue_ice_match_vanilla` |
 | GEN-0072 | `lake` feature | reports/registries.json (worldgen/feature_type) | #197 | done | | `lakes_match_vanilla` |
 | GEN-0073 | `large_speleothem` feature | reports/registries.json (worldgen/feature_type) | #197 | done | | `large_speleothems_match_vanilla` |

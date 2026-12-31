@@ -114,7 +114,7 @@
 | NET-0110 | Clientbound play packet `open_screen` | reports/packets.json | #48 | done | #487 | `crafting::a_pickaxe_is_made_from_logs` |
 | NET-0111 | Clientbound play packet `open_sign_editor` | reports/packets.json | #48 | done | #866 | game::signs::tests::placing_a_sign_opens_the_editor_of_its_front, the_editor_and_the_data_are_written_as_vanilla_writes_them |
 | NET-0112 | Clientbound play packet `ping` | reports/packets.json | #48 | done | #320 | `play::common_packets_use_play_ids` |
-| NET-0113 | Clientbound play packet `place_ghost_recipe` | reports/packets.json | #48 | done | #PR3 | `recipe_book_packets_match_vanilla` |
+| NET-0113 | Clientbound play packet `place_ghost_recipe` | reports/packets.json | #48 | done | #1045 | `recipe_book_packets_match_vanilla` |
 | NET-0114 | Clientbound play packet `player_abilities` | reports/packets.json | #48 | done | #320 | `play::entry_packets_match_vanilla` |
 | NET-0115 | Clientbound play packet `player_chat` | reports/packets.json | #48 | todo | | |
 | NET-0116 | Clientbound play packet `player_combat_end` | reports/packets.json | #48 | todo | | |
@@ -151,7 +151,7 @@
 | NET-0147 | Clientbound play packet `set_camera` | reports/packets.json | #50 | todo | | |
 | NET-0148 | Clientbound play packet `set_chunk_cache_center` | reports/packets.json | #50 | done | #320 | `play::entry_packets_match_vanilla` |
 | NET-0149 | Clientbound play packet `set_chunk_cache_radius` | reports/packets.json | #50 | todo | | |
-| NET-0150 | Clientbound play packet `set_cursor_item` | reports/packets.json | #50 | todo | | |
+| NET-0150 | Clientbound play packet `set_cursor_item` | reports/packets.json | #50 | done | #1066 | `game::window::sync_tests::only_what_was_guessed_wrong_is_sent` |
 | NET-0151 | Clientbound play packet `set_default_spawn_position` | reports/packets.json | #50 | done | #320 | `play::entry_packets_match_vanilla` |
 | NET-0152 | Clientbound play packet `set_display_objective` | reports/packets.json | #50 | done | #1042 | `play::the_scoreboard_packets_have_vanillas_bytes` |
 | NET-0153 | Clientbound play packet `set_entity_data` | reports/packets.json | #50 | todo | | |
@@ -233,7 +233,7 @@
 | NET-0229 | Serverbound play packet `pick_item_from_block` | reports/packets.json | #53 | todo | | |
 | NET-0230 | Serverbound play packet `pick_item_from_entity` | reports/packets.json | #53 | todo | | |
 | NET-0231 | Serverbound play packet `ping_request` | reports/packets.json | #53 | done | #321 | `play_serverbound::serverbound_packets_match_vanilla` |
-| NET-0232 | Serverbound play packet `place_recipe` | reports/packets.json | #53 | done | #PR3 | `recipe_book_packets_match_vanilla` |
+| NET-0232 | Serverbound play packet `place_recipe` | reports/packets.json | #53 | done | #1045 | `recipe_book_packets_match_vanilla` |
 | NET-0233 | Serverbound play packet `player_abilities` | reports/packets.json | #53 | done | #321 | `play_serverbound::serverbound_packets_match_vanilla` |
 | NET-0234 | Serverbound play packet `player_action` | reports/packets.json | #53 | todo | | |
 | NET-0235 | Serverbound play packet `player_command` | reports/packets.json | #53 | done | #321 | `play_serverbound::serverbound_packets_match_vanilla` |
