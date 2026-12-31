@@ -23,6 +23,7 @@ mod path;
 mod species;
 mod target;
 mod walk;
+mod wool;
 
 use std::ops::{Deref, DerefMut};
 
@@ -34,8 +35,9 @@ use blazerod_worldgen::mth;
 use blazerod_worldgen::random::{LegacyRandom, RandomSource};
 
 pub(crate) use species::Voice;
-pub use species::{COW, Category, PIG, Species, Variants, ZOMBIE};
+pub use species::{COW, Category, PIG, SHEEP, Species, Variants, ZOMBIE};
 pub(crate) use species::{SPECIES, SpawnRule};
+pub(crate) use wool::{Graze, drawn_color};
 
 use crate::body::{Body, cell, state_at};
 use crate::collision::{BlockView, Collider};
@@ -114,6 +116,10 @@ pub struct Mob {
     /// What it was heard to do in the last tick, for the game to send.
     pub(crate) noises: Vec<noise::Noise>,
     stride: noise::Stride,
+    /// The colour and the shearing of a sheep, as the byte players are told.
+    wool: u8,
+    /// What the last tick asks about the grass it eats.
+    pub(crate) graze: Option<wool::Graze>,
     /// The ticks for which the last hit of a player still counts for them.
     player_memory: u32,
     pub(crate) ai: goals::Ai,
@@ -215,7 +221,7 @@ fn met_water(world: &impl BlockView, body: &Body, from: [f64; 3]) -> bool {
 }
 
 /// Whether the block tag `tag` holds `block`.
-fn tagged(block: Block, tag: &str) -> bool {
+pub(crate) fn tagged(block: Block, tag: &str) -> bool {
     #[cfg(test)]
     tests::BY_NAME.with(|times| times.set(times.get() + 1));
     TAGS.iter()
@@ -283,6 +289,8 @@ impl Mob {
             harms: Vec::new(),
             noises: Vec::new(),
             stride: noise::Stride::default(),
+            wool: 0,
+            graze: None,
             ai: goals::Ai::new(uuid as i64),
             hunt: target::Hunt::default(),
             bow: bow::Bow::default(),
@@ -622,7 +630,7 @@ impl Mob {
             self.body.step_on(world, false);
         }
         if !self.dead() {
-            self.touch(world);
+            self.touch(world, from);
         }
         let moved = [0, 2].map(|a| (self.position[a] - from[a]).powi(2));
         self.turn_body(moved[0] + moved[1] > f64::from(2.500_000_3e-7_f32));

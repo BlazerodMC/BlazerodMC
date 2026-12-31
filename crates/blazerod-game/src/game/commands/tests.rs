@@ -2003,6 +2003,7 @@ fn find(game: &mut Game, from: Option<i32>, line: &str) -> Vec<i32> {
         player: from,
         entity: from,
         looking: [0.0; 2],
+        anchored: false,
         forked: false,
         name: Text::literal("test"),
         informs_admins: false,

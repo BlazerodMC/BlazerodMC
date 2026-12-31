@@ -47,6 +47,7 @@ impl Game {
             luck,
             this_entity: player.is_some(),
             on_fire: false,
+            wool: None,
             killed_by_player: false,
             baby: false,
             unfound_map: !self.found_target(pos),

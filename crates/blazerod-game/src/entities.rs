@@ -513,6 +513,8 @@ pub(crate) struct Store {
     entries: Vec<Entry>,
     /// How many places are of entities gone.
     gone: usize,
+    /// A pass of the tick holds places of the entries, so that none may move.
+    ticking: bool,
     /// Those of the entities present.
     uuids: HashSet<u128>,
     columns: HashMap<[i32; 2], Column>,
@@ -746,6 +748,10 @@ impl Store {
 
     /// Moves the entity at `at` to the section it is now in.
     pub(crate) fn reindex(&mut self, at: usize, ticking: &impl Fn([i32; 2]) -> bool) {
+        // One which was removed is filed nowhere any more, and stays so.
+        if self.entries[at].gone {
+            return;
+        }
         self.follow_block(at);
         let to = section(self.entries[at].entity.body().position);
         if self.entries[at].section != to {
@@ -823,6 +829,7 @@ impl Store {
     pub(crate) fn begin_tick(&mut self) -> Pass {
         // Lets the merging of items pass over the sections where nothing has room.
         self.refresh_smallest();
+        self.ticking = true;
         Pass {
             order: self.tick_order(),
             next: 0,
@@ -931,6 +938,7 @@ impl Store {
                 pass.gone.push(entity.id());
             }
         }
+        self.ticking = false;
         None
     }
 
@@ -958,7 +966,8 @@ impl Store {
             Self::leave(&mut self.columns, section, key, |at| !entries[at].gone);
         }
         self.drop_blocks_of_few();
-        if self.gone * 2 > self.entries.len() {
+        // During a pass what goes keeps its place; the removal which follows it closes the gaps.
+        if !self.ticking && self.gone * 2 > self.entries.len() {
             self.compact();
         }
     }

@@ -11,7 +11,7 @@ use serde_json::Value;
 
 use crate::{
     Result,
-    recipes::{material_count, trimmed},
+    recipes::{Items, material_count, trimmed},
 };
 
 /// `Recipe.isSpecial`: what the book never holds.
@@ -320,8 +320,17 @@ impl Names<'_> {
     }
 
     /// `PlacementInfo.ingredients`: what the client counts to say whether it can be made.
-    fn requirements(&self, kind: &str, recipe: &Value) -> Result<Out> {
-        let wanted: Vec<&Value> = match kind {
+    fn requirements(&self, wanted: &[&Value]) -> Result<Out> {
+        let mut out = Out(vec![1]);
+        out.var_int(wanted.len());
+        for ingredient in wanted {
+            self.holders(&mut out, ingredient)?;
+        }
+        Ok(out)
+    }
+
+    fn wanted<'a>(kind: &str, recipe: &'a Value) -> Result<Vec<&'a Value>> {
+        Ok(match kind {
             "minecraft:crafting_shaped" => trimmed(recipe)?.2.into_iter().flatten().collect(),
             "minecraft:crafting_shapeless" => {
                 let list = recipe["ingredients"].as_array().ok_or("list expected")?;
@@ -346,13 +355,7 @@ impl Names<'_> {
                     .collect()
             }
             _ => vec![&recipe["ingredient"]],
-        };
-        let mut out = Out(vec![1]);
-        out.var_int(wanted.len());
-        for ingredient in wanted {
-            self.holders(&mut out, ingredient)?;
-        }
-        Ok(out)
+        })
     }
 }
 
@@ -397,11 +400,16 @@ pub fn generate(
         tags: &synced["tags"]["minecraft:item"],
         patterns: patterns.ok_or("name expected")?,
     };
+    let items = Items {
+        names: &registries["minecraft:item"],
+        tags: names.tags,
+    };
     let recipes = datapack["recipe"].as_object().ok_or("registry expected")?;
     let sorted: BTreeMap<&String, &Value> = recipes.iter().collect();
     let mut groups = HashMap::new();
     let mut code = String::from("pub static BOOK: &[BookRecipe] = &[\n");
     let mut first = 0;
+    let mut book = Vec::new();
     for (name, json) in sorted {
         let recipe: Value = serde_json::from_str(json.as_str().ok_or("JSON expected")?)?;
         let kind = recipe["type"].as_str().ok_or("type expected")?;
@@ -417,8 +425,10 @@ pub fn generate(
             _ => 0,
         };
         let category = names.id("minecraft:recipe_book_category", &category(kind, &recipe))?;
-        let requirements = names.requirements(kind, &recipe)?;
+        let wanted = Names::wanted(kind, &recipe)?;
+        let requirements = names.requirements(&wanted)?;
         let displays = names.displays(kind, &recipe)?;
+        book.push(name);
         let count = displays.len();
         let notification = recipe["show_notification"].as_bool() != Some(false);
         writeln!(
@@ -426,15 +436,43 @@ pub fn generate(
             "BookRecipe {{ name: {name:?}, notification: {notification}, first_display: {first}, \
              displays: &["
         )?;
+        // What stands before the group is the display alone, which the ghost recipe shows.
+        let shown: Vec<usize> = displays.iter().map(|entry| entry.0.len()).collect();
         for mut entry in displays {
             entry.var_int(group);
             entry.var_int(category);
             entry.0.extend_from_slice(&requirements.0);
             writeln!(code, "&{:?},", entry.0)?;
         }
+        let station = match kind {
+            "minecraft:smelting"
+            | "minecraft:blasting"
+            | "minecraft:smoking"
+            | "minecraft:campfire_cooking" => "Cooking",
+            kind if kind.starts_with("minecraft:crafting_") => "Crafting",
+            _ => "Other",
+        };
+        let pattern = if kind == "minecraft:crafting_shaped" {
+            let (width, height, cells) = trimmed(&recipe)?;
+            let mut filled = 0_u16;
+            for (cell, _) in cells.iter().enumerate().filter(|(_, c)| c.is_some()) {
+                filled |= 1 << cell;
+            }
+            format!("Some(({width}, {height}, {filled}))")
+        } else {
+            "None".to_owned()
+        };
+        writeln!(
+            code,
+            "], shown: &{shown:?}, station: Station::{station}, pattern: {pattern}, ingredients: &["
+        )?;
+        for ingredient in wanted {
+            writeln!(code, "&{:?},", items.ids(ingredient)?)?;
+        }
         writeln!(code, "] }},")?;
         first = u16::try_from(usize::from(first) + count)?;
     }
     writeln!(code, "];")?;
+    code += &crate::unlocks::generate(datapack, &items, &book)?;
     Ok(code)
 }

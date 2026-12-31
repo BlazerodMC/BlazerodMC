@@ -63,6 +63,9 @@ impl Game {
             self.swing_arm_of_all(id, offhand);
             return;
         }
+        if self.tend_wool(id, target, offhand, &stack) {
+            return;
+        }
         let Some(playing) = self.players.get_mut(&id) else {
             return;
         };

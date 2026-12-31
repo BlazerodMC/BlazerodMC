@@ -28,6 +28,8 @@ pub(crate) enum Harm {
     Fall(f64, BlockState),
     /// A fire block, with its damage.
     Fire(f32),
+    /// A block which hurts what stands on it or in it: the damage type and the damage.
+    Block(&'static str, f32),
     Lava,
     /// Poison, instant damage and wither which act on this tick.
     Magic(f32),
@@ -102,23 +104,50 @@ impl Mob {
         }
     }
 
-    /// After it has moved: the fire and the lava it is in.
-    pub(super) fn touch(&mut self, world: &impl BlockView) {
+    /// After it has moved, from `from`: the block stood on, then those it is in.
+    pub(super) fn touch(&mut self, world: &impl BlockView, from: [f64; 3]) {
+        if self.body.on_ground
+            && state_at(world, self.body.on_pos(world, 0.2)).block() == Block::MAGMA_BLOCK
+        {
+            self.harms.push(Harm::Block("minecraft:hot_floor", 1.0));
+        }
         let bounds = self.body.bounds();
         let first = cell(bounds.min.map(|c| c + 1.0e-5));
         let last = cell(bounds.max.map(|c| c - 1.0e-5));
         let mut fire: Option<f32> = None;
+        let mut campfire: Option<f32> = None;
+        let (mut cactus, mut berries, mut cauldron) = (false, false, false);
         for x in first[0]..=last[0] {
             for y in first[1]..=last[1] {
                 for z in first[2]..=last[2] {
-                    let damage = match state_at(world, [x, y, z]).block() {
-                        Block::FIRE => 1.0,
-                        Block::SOUL_FIRE => 2.0,
-                        _ => continue,
-                    };
-                    fire = Some(fire.map_or(damage, |most| most.max(damage)));
+                    let state = state_at(world, [x, y, z]);
+                    let has = |name, value| state.properties().any(|p| p == (name, value));
+                    match state.block() {
+                        Block::FIRE => fire = fire.or(Some(1.0)),
+                        Block::SOUL_FIRE => fire = Some(2.0),
+                        Block::CAMPFIRE if has("lit", "true") => campfire = campfire.or(Some(1.0)),
+                        Block::SOUL_CAMPFIRE if has("lit", "true") => campfire = Some(2.0),
+                        Block::CACTUS => cactus = true,
+                        Block::SWEET_BERRY_BUSH => berries |= !has("age", "0"),
+                        Block::LAVA_CAULDRON => cauldron = true,
+                        _ => {}
+                    }
                 }
             }
+        }
+        if cactus {
+            self.harms.push(Harm::Block("minecraft:cactus", 1.0));
+        }
+        // A grown bush pricks what moves in it.
+        let walked = [0, 2]
+            .iter()
+            .any(|&axis| (self.position[axis] - from[axis]).abs() >= 0.003);
+        if berries && walked {
+            self.harms
+                .push(Harm::Block("minecraft:sweet_berry_bush", 1.0));
+        }
+        if let Some(damage) = campfire {
+            self.harms.push(Harm::Block("minecraft:campfire", damage));
         }
         if let Some(damage) = fire {
             // `BaseFireBlock.fireIgnite`.
@@ -130,7 +159,7 @@ impl Mob {
             }
             self.harms.push(Harm::Fire(damage));
         }
-        if fluid_heights(world, &self.body)[1] > 0.0 {
+        if cauldron || fluid_heights(world, &self.body)[1] > 0.0 {
             self.ignite(LAVA_IGNITES);
             self.harms.push(Harm::Lava);
         }

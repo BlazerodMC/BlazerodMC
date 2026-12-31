@@ -46,6 +46,7 @@ mod particle;
 mod random;
 mod recipe;
 mod rotate;
+mod scoreboard;
 mod selector;
 mod setblock;
 mod settings;
@@ -131,6 +132,8 @@ struct Source {
     at: Option<[f64; 3]>,
     /// The pitch and yaw it runs with, when `at` is given.
     looking: [f32; 2],
+    /// `execute anchored eyes`.
+    anchored: bool,
     /// A step of `execute` forked: errors are told to nobody.
     forked: bool,
     /// Told nothing of what comes of it (`CommandSource.NULL`).
@@ -147,6 +150,7 @@ enum Action {
     Effect(effect::Effect),
     Execute(execute::Step),
     Experience(experience::Asked),
+    Scoreboard(scoreboard::Asked),
     Fill(fill::Mode),
     Clone(clone::Copying),
     Enchant,
@@ -302,6 +306,7 @@ static TREE: LazyLock<Tree<Action>> = LazyLock::new(|| {
     tree.require(say, 2);
     let message = tree.argument(say, "message", ArgumentType::Message);
     tree.executes(message, Action::Say);
+    scoreboard::register(&mut tree, root);
     let seed = tree.literal(root, "seed");
     tree.require(seed, 2);
     tree.executes(seed, Action::Seed);
@@ -488,6 +493,7 @@ impl Game {
             muted: false,
             entity: None,
             looking: [0.0; 2],
+            anchored: false,
             forked: false,
         };
         let mut output = ConsoleOutput::default();
@@ -509,6 +515,7 @@ impl Game {
             muted: false,
             entity: None,
             looking: [0.0; 2],
+            anchored: false,
             forked: false,
         };
         let mut output = ConsoleOutput {
@@ -536,6 +543,7 @@ impl Game {
             muted: true,
             entity: Some(id),
             looking: [0.0; 2],
+            anchored: false,
             forked: false,
         };
         let command = command.strip_prefix('/').unwrap_or(command);
@@ -566,6 +574,7 @@ impl Game {
             muted: false,
             entity: Some(id),
             looking: [0.0; 2],
+            anchored: false,
             forked: false,
         };
         let mut output = ConsoleOutput::default();
@@ -911,6 +920,9 @@ impl Game {
                 }
             }
             Some(Action::Whitelist(action)) => self.whitelist_command(source, *action, output),
+            Some(Action::Scoreboard(asked)) => {
+                self.scoreboard_command(source, *asked, &stage.arguments, output);
+            }
             Some(Action::Execute(step)) => {
                 self.condition_command(source, *step, &stage.arguments, output);
             }
