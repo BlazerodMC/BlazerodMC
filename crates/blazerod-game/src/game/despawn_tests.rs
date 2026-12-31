@@ -79,5 +79,5 @@ fn a_creature_too_far_to_tick_counts_against_the_caps() {
     game.tick();
     let total = game.entities.store.census().total;
     // One of each category.
-    assert_eq!(total, [1, 1]);
+    assert_eq!(total, [1, 1, 0]);
 }
