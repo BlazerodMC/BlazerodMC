@@ -475,14 +475,14 @@ impl Game {
         turned
     }
 
-    /// `findPlayerWithOminousEffect` and `applyOminous`: a trial omen is taken before a bad
-    /// one, which becomes a trial omen.
+    /// `findPlayerWithOminousEffect` and `applyOminous`: the first trial omen is taken before
+    /// the last bad one, which becomes a trial omen.
     fn take_omen(&mut self, pos: [i32; 3], in_sight: &[i32], data: &mut Data) -> bool {
-        let has = |effect| {
-            let holds = |id: &&i32| self.players[*id].player.effects.get(effect).is_some();
-            in_sight.iter().find(holds).copied()
-        };
-        let Some(id) = has(MobEffect::TRIAL_OMEN).or_else(|| has(MobEffect::BAD_OMEN)) else {
+        let holds = |id: &i32, effect| self.players[id].player.effects.get(effect).is_some();
+        let trial = in_sight.iter().find(|id| holds(id, MobEffect::TRIAL_OMEN));
+        let mut late = in_sight.iter().rev();
+        let bad = || late.find(|id| holds(id, MobEffect::BAD_OMEN));
+        let Some(&id) = trial.or_else(bad) else {
             return false;
         };
         let playing = &self.players[&id];
