@@ -9,14 +9,31 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Scanner;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.function.Predicate;
 import net.minecraft.SharedConstants;
+import net.minecraft.commands.Commands;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
+import net.minecraft.core.LayeredRegistryAccess;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.Bootstrap;
+import net.minecraft.server.RegistryLayer;
+import net.minecraft.server.WorldLoader;
+import net.minecraft.server.packs.repository.ServerPacksSource;
+import net.minecraft.server.permissions.PermissionSet;
+import net.minecraft.util.Unit;
+import net.minecraft.util.Util;
+import net.minecraft.world.level.LevelHeightAccessor;
+import net.minecraft.world.level.WorldDataConfiguration;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.Biomes;
+import net.minecraft.world.level.biome.FixedBiomeSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
@@ -31,9 +48,12 @@ import net.minecraft.world.level.levelgen.LegacyRandomSource;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 import net.minecraft.world.level.levelgen.NoiseSettings;
+import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.WorldgenRandom;
 import net.minecraft.world.level.levelgen.XoroshiroRandomSource;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.structure.BuiltinStructures;
+import net.minecraft.world.level.levelgen.structure.SinglePieceStructure;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePiecesBuilder;
@@ -48,7 +68,8 @@ import net.minecraft.world.level.levelgen.structure.structures.StrongholdStructu
  *
  * <pre>java -cp ... StructureVectors.java &lt;mode&gt; &lt; cases</pre>
  *
- * A case is `seed chunkX chunkZ`. The mode `stronghold-layout` also takes the sea level and the
+ * A case is `seed chunkX chunkZ`. The mode `temple-starts` says whether a jungle temple and
+ * whether a desert pyramid would start there, by the heights of the ground alone. The mode `stronghold-layout` also takes the sea level and the
  * floor of the world, and prints a line a piece. `stronghold` and `jungle_temple` print
  * what was written: blocks (`b`), fluid ticks (`t`), marks (`m`), containers with their
  * loot (`c`), spawners (`s`) and what the piece saves afterwards (`p`).
@@ -183,11 +204,59 @@ public class StructureVectors {
         return line.toString();
     }
 
+    /** The registries of the vanilla datapack, as a server loads them. */
+    static RegistryAccess registries() throws Exception {
+        var repository = ServerPacksSource.createVanillaTrustedRepository();
+        var packs = new WorldLoader.PackConfig(repository, WorldDataConfiguration.DEFAULT, false, true);
+        var config = new WorldLoader.InitConfig(packs, Commands.CommandSelection.DEDICATED, PermissionSet.NO_PERMISSIONS);
+        LayeredRegistryAccess<RegistryLayer> layers = Util.<LayeredRegistryAccess<RegistryLayer>>blockUntilDone(
+            executor -> WorldLoader.load(
+                config,
+                context -> new WorldLoader.DataLoadOutput<>(Unit.INSTANCE, context.datapackDimensions()),
+                (resources, managers, found, cookie) -> found,
+                Util.backgroundExecutor(),
+                executor)).get();
+        return layers.compositeAccess();
+    }
+
+    /** Whether a temple of one piece would start in each chunk, its biome aside. */
+    static void starts(Scanner in, PrintStream out) throws Exception {
+        RegistryAccess access = registries();
+        var settings = access.lookupOrThrow(Registries.NOISE_SETTINGS).getOrThrow(NoiseGeneratorSettings.OVERWORLD);
+        // Any biome will do: the ground alone decides.
+        var biome = access.lookupOrThrow(Registries.BIOME).getOrThrow(Biomes.JUNGLE);
+        var generator = new NoiseBasedChunkGenerator(new FixedBiomeSource(biome), settings);
+        Predicate<Holder<Biome>> any = found -> true;
+        var height = LevelHeightAccessor.create(MIN_Y, HEIGHT);
+        Method find = SinglePieceStructure.class.getDeclaredMethod("findGenerationPoint", Structure.GenerationContext.class);
+        find.setAccessible(true);
+        while (in.hasNextLong()) {
+            long seed = in.nextLong();
+            var pos = new ChunkPos(in.nextInt(), in.nextInt());
+            var noises = RandomState.createForGenerator(access.lookupOrThrow(Registries.NOISE), seed, generator, height);
+            var context = (Structure.GenerationContext) make(Structure.GenerationContext.class,
+                "chunkGenerator", generator, "randomState", noises, "heightAccessor", height,
+                "random", new WorldgenRandom(new LegacyRandomSource(0L)), "seed", seed, "chunkPos", pos,
+                "biomeSource", generator.getBiomeSource(), "validBiome", any);
+            var line = new StringBuilder("case " + seed + " " + pos.x() + " " + pos.z());
+            for (var key : List.of(BuiltinStructures.JUNGLE_TEMPLE, BuiltinStructures.DESERT_PYRAMID)) {
+                var structure = access.lookupOrThrow(Registries.STRUCTURE).getOrThrow(key).value();
+                line.append(((Optional<?>) find.invoke(structure, context)).isPresent() ? " 1" : " 0");
+            }
+            out.println(line);
+        }
+    }
+
     public static void main(String[] args) throws Exception {
         var out = new PrintStream(new java.io.FileOutputStream(java.io.FileDescriptor.out), false, "UTF-8");
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
         String mode = args[0];
+        if (mode.equals("temple-starts")) {
+            starts(new Scanner(System.in), out);
+            out.flush();
+            return;
+        }
         temple = mode.equals("jungle_temple");
         Field unsafe = sun.misc.Unsafe.class.getDeclaredField("theUnsafe");
         unsafe.setAccessible(true);

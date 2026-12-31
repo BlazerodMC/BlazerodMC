@@ -6,22 +6,24 @@
 use std::{
     collections::{BTreeSet, HashMap},
     fmt::Write as _,
+    num::NonZeroUsize,
     path::Path,
     sync::Arc,
 };
 
-use blazerod_data::{Block, BlockState};
+use blazerod_data::{Block, BlockState, synced::WORLDGEN_BIOME};
 use blazerod_nbt::{Compound, Tag};
 use blazerod_world::{ChunkPos, chunk::Chunk, section::Section};
 use blazerod_worldgen::{
+    biome::BiomeSource,
     density::Registries,
     random::{LegacyRandom, Random, WorldgenRandom, XoroshiroRandom},
     region::{ProtoChunk, Region},
     structure::{
-        Piece, Start, StructureType,
+        Piece, Start, StructureType, Structures,
         nbt::{read_start, write_start},
     },
-    terrain::Terrain,
+    terrain::{Biome, Terrain},
 };
 
 const CASES: &str = include_str!("data/jungle_temple_blocks.txt");
@@ -186,19 +188,19 @@ fn written(terrain: &Terrain, seed: i64, chunk: [i32; 2]) -> Vec<String> {
     lines
 }
 
-fn terrain() -> Terrain {
+fn terrain_of(seed: i64) -> Terrain {
     let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/generated");
     let text = std::fs::read_to_string(path.join("datapack_entries.json"))
         .expect("run `cargo xtask vanilla`");
     let registries = Registries::from_entries(&serde_json::from_str(&text).unwrap()).unwrap();
-    Terrain::new(&registries, "overworld", 0, -64, 384).unwrap()
+    Terrain::new(&registries, "overworld", seed, -64, 384).unwrap()
 }
 
 /// Every block, tick, mark, chest and dispenser with its seed, and what the piece saves,
 /// of temples facing each way.
 #[test]
 fn jungle_temples_are_written_as_vanilla_writes_them() {
-    let terrain = terrain();
+    let terrain = terrain_of(0);
     let mut faced = BTreeSet::new();
     for line in CASES.lines() {
         let words: Vec<&str> = line.split(' ').collect();
@@ -214,4 +216,72 @@ fn jungle_temples_are_written_as_vanilla_writes_them() {
         assert_eq!(format!("{digest:016x}"), words[4], "{line}");
     }
     assert_eq!(faced.len(), 4, "{faced:?}");
+}
+
+/// Chunks of the seed 1, and whether `JungleTempleStructure` finds a place there when any
+/// biome will do (`StructureVectors.java temple-starts`): it refuses a corner of the temple
+/// under the sea. Some are refused for a desert pyramid, whose corners are others, and the
+/// other way round.
+const STARTS: [([i32; 2], bool); 24] = [
+    ([6, 96], false),
+    ([-246, 132], false),
+    ([294, 114], false),
+    ([-93, 51], false),
+    ([159, 240], false),
+    ([-300, -228], true),
+    ([-57, 141], true),
+    ([51, 15], true),
+    ([285, 177], true),
+    ([249, -75], true),
+    ([186, -165], true),
+    ([-300, -84], false),
+    ([6, 222], false),
+    ([60, 204], false),
+    ([195, 168], false),
+    ([285, 123], false),
+    ([-210, -120], false),
+    ([123, -201], false),
+    ([-300, -300], false),
+    ([-300, -255], true),
+    ([-201, -237], true),
+    ([-138, 150], true),
+    ([-39, -147], true),
+    ([69, 258], true),
+];
+
+#[test]
+fn a_jungle_temple_starts_where_no_corner_is_under_the_sea() {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/generated");
+    let text = std::fs::read_to_string(path.join("datapack_entries.json"))
+        .expect("run `cargo xtask vanilla`");
+    let mut entries: serde_json::Value = serde_json::from_str(&text).unwrap();
+    let set = serde_json::json!({
+        "structures": [{"structure": "minecraft:jungle_pyramid", "weight": 1}],
+        "placement": {"type": "minecraft:random_spread",
+            "salt": 0, "spacing": 1, "separation": 0},
+    });
+    entries["worldgen/structure_set"] = serde_json::json!({"test:temple": set.to_string()});
+    let registries = Registries::from_entries(&entries).unwrap();
+    let biomes: Vec<Biome> = WORLDGEN_BIOME
+        .registry
+        .entries
+        .iter()
+        .map(|&name| Biome {
+            name: name.to_owned(),
+            temperature: 0.0,
+            frozen: false,
+        })
+        .collect();
+    let mut structures = Structures::load(&registries, &biomes).unwrap();
+    for structure in &mut structures.structures {
+        structure.written = true;
+    }
+    let source = serde_json::json!({"type": "minecraft:fixed", "biome": "minecraft:jungle"});
+    let source = BiomeSource::from_json(&registries, &source, &biomes).unwrap();
+    let terrain = terrain_of(1);
+    let state = terrain.structures(structures, &source, [0, 0], NonZeroUsize::MIN);
+    for (chunk, starts) in STARTS {
+        let found = terrain.structure_starts(&state, &source, chunk);
+        assert_eq!(found.len(), usize::from(starts), "{chunk:?}");
+    }
 }
