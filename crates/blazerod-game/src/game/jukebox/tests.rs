@@ -337,6 +337,12 @@ fn a_second_disc_clicked_stays_in_the_hand() {
 #[test]
 fn a_full_one_takes_nothing_from_a_hopper_or_a_dropper() {
     let (mut game, _) = playing_13();
+    // The song is over, so that the jukebox locks no hopper.
+    game.chunks.write_worker(AT, false, |entry| {
+        entry.insert("ticks_since_song_started", Tag::Long(178 * 20 + 20));
+    });
+    run(&mut game, 2);
+    assert!(!game.chunks.song_playing(AT));
     let above = [AT[0], Y + 1, AT[2]];
     set(&mut game, above, Block::HOPPER);
     assert!(
@@ -439,4 +445,14 @@ fn a_comparator_reads_the_disc_and_wire_beside_it_gets_fifteen() {
     run(&mut game, 4);
     assert_eq!(game.chunks.comparator_output(comparator), 0);
     assert_eq!(power(&game), Some(0));
+}
+
+#[test]
+fn who_sneaks_with_a_disc_puts_none_in() {
+    let (mut game, id) = jukebox(GameType::Survival);
+    give(&mut game, id, "{id:\"minecraft:music_disc_13\",count:1}");
+    let playing = game.players.get_mut(&id).unwrap();
+    playing.body.data.set_flag(SHIFT, true);
+    click(&mut game, id, false);
+    assert!(!has_record(&game));
 }

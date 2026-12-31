@@ -224,8 +224,11 @@ impl Game {
         if playing.player.health <= 0.0 || playing.player.sleeping.is_some() {
             return;
         }
+        self.get_off(id);
+        let Some(playing) = self.players.get_mut(&id) else {
+            return;
+        };
         (playing.player.position, playing.player.fall_distance) = (to, 0.0);
-        playing.dismounted();
         playing.teleport_relatively(to, [0.0; 2], Relatives(KEEPS_ITS_LOOK));
         playing.body.moved = true;
         self.hurt(id, "minecraft:ender_pearl", PEARL_DAMAGE);

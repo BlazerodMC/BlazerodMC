@@ -60,14 +60,38 @@ impl Playing {
     pub(super) fn riding(&self) -> Option<i32> {
         self.vehicle
     }
-
-    /// Off what they sit in: the vehicle notices at its next look at its seats.
-    pub(super) fn dismounted(&mut self) {
-        self.vehicle = None;
-    }
 }
 
 impl Game {
+    /// `stopRiding`: out of the seat, if in one, which the one who leaves it is told of at once
+    /// (`ServerPlayer.removeVehicle`), before being put anywhere else.
+    pub(super) fn get_off(&mut self, id: i32) {
+        let Some(playing) = self.players.get_mut(&id) else {
+            return;
+        };
+        let Some(vehicle) = playing.vehicle.take() else {
+            return;
+        };
+        if let Some(boat) = self.entities.store.get_mut::<Boat>(vehicle) {
+            boat.riders.retain(|&rider| rider != id);
+            boat.riders_changed = true;
+            playing.out.extend(encoded(&passengers(boat)).ok());
+            // Nobody left to pull the oars.
+            if boat.riders.is_empty() && boat.paddles != [false; 2] {
+                boat.paddles = [false; 2];
+                boat.dirty = true;
+            }
+        }
+    }
+
+    /// Where a rider is saved: on top of what they sit in, as their seat may be in the ground.
+    /// Vanilla saves the vehicle with them, which is not done yet.
+    pub(super) fn ashore(&self, id: i32) -> Option<[f64; 3]> {
+        let boat = self.boats().get(self.players.get(&id)?.riding()?)?;
+        let [x, _, z] = boat.position;
+        Some([x, boat.body.bounds().max[1], z])
+    }
+
     /// `AbstractBoat.interact`: a seat for who uses the boat without sneaking.
     pub(super) fn board(&mut self, id: i32, target: i32) {
         let Some(playing) = self.players.get(&id) else {
@@ -94,6 +118,7 @@ impl Game {
         {
             return;
         }
+        self.get_off(id);
         let Some(boat) = self.entities.store.get_mut::<Boat>(target) else {
             return;
         };
@@ -144,36 +169,15 @@ impl Game {
                 _ => self.dismount(id, vehicle),
             }
         }
-        // Those who got off some other way, or left the game, give their seat up.
-        let players = &self.players;
-        for entry in self.entities.store.live_mut() {
-            let crate::entities::Entity::Boat(boat) = &mut entry.entity else {
-                continue;
-            };
-            let (id, before) = (boat.id, boat.riders.len());
-            boat.riders.retain(|rider| {
-                players
-                    .get(rider)
-                    .is_some_and(|playing| playing.riding() == Some(id))
-            });
-            boat.riders_changed |= boat.riders.len() != before;
-            if boat.riders.is_empty() && boat.paddles != [false; 2] {
-                boat.paddles = [false; 2];
-                boat.dirty = true;
-            }
-        }
     }
 
-    /// `stopRiding`: off, and set down beside what was ridden.
+    /// Off, and set down beside what was ridden.
     fn dismount(&mut self, id: i32, vehicle: i32) {
-        let Some(at) = self.beside(id, vehicle) else {
-            if let Some(playing) = self.players.get_mut(&id) {
-                playing.dismounted();
-            }
-            return;
-        };
-        if let Some(playing) = self.players.get_mut(&id) {
-            playing.dismounted();
+        let at = self.beside(id, vehicle);
+        self.get_off(id);
+        if let Some(at) = at
+            && let Some(playing) = self.players.get_mut(&id)
+        {
             playing.player.position = at;
             playing.teleport();
         }

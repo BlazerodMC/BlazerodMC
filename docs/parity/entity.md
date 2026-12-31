@@ -149,7 +149,7 @@
 | ENT-0145 | `tropical_fish` entity | reports/registries.json (entity_type) | #127 | todo | | |
 | ENT-0146 | `turtle` entity | reports/registries.json (entity_type) | #127 | todo | | |
 | ENT-0147 | `vex` entity | reports/registries.json (entity_type) | #127 | todo | | |
-| ENT-0148 | `villager` entity | reports/registries.json (entity_type) | #127 | wip | #1092, #1114, #1129, #1147 | `mob::villager::tests::a_saved_villager_is_written_back_with_nothing_lost`, `game::mobs::villager_tests::a_jobless_one_shakes_its_head_at_the_main_hand_for_two_seconds` `game::mobs::attack::tests::villager::a_villager_flees_a_zombie`, `mob::brain::tests::it_stays_in_panic_while_the_one_who_hurt_it_is_within_six_blocks` (lacks: the schedule of the day, doors, jobs, trading, breeding, gossip) |
+| ENT-0148 | `villager` entity | reports/registries.json (entity_type) | #127 | wip | #1092, #1114, #1129, #1147, #1165 | `mob::villager::tests::a_saved_villager_is_written_back_with_nothing_lost`, `game::mobs::villager_tests::a_jobless_one_shakes_its_head_at_the_main_hand_for_two_seconds` `game::mobs::attack::tests::villager::a_villager_flees_a_zombie`, `mob::brain::tests::it_stays_in_panic_while_the_one_who_hurt_it_is_within_six_blocks` (lacks: the schedule of the day, jobs, trading, breeding, gossip) |
 | ENT-0149 | `vindicator` entity | reports/registries.json (entity_type) | #127 | todo | | |
 | ENT-0150 | `wandering_trader` entity | reports/registries.json (entity_type) | #127 | todo | | |
 | ENT-0151 | `warden` entity | reports/registries.json (entity_type) | #127 | todo | | |
@@ -317,9 +317,9 @@
 | ENT-0313 | Ground and air physics: block friction, friction and drag attributes, levitation | world/entity/LivingEntity.java travelInAir | #134 | wip | | `mob::effects::tests::levitation_lifts_and_slow_falling_holds_back_without_a_fall_adding_up` (missing: the friction and drag attributes are not read) |
 | ENT-0314 | Water physics: slowdown, water efficiency, dolphin's grace, floating | world/entity/LivingEntity.java travelInWater | #134 | todo | | |
 | ENT-0315 | Lava physics and exiting a fluid against a ledge | world/entity/LivingEntity.java travelInLava | #134 | todo | | |
-| ENT-0316 | Elytra physics (lift, dive, climb) | world/entity/LivingEntity.java updateFallFlyingMovement | #134 | todo | | |
-| ENT-0317 | Elytra: horizontal collision at high speed deals damage | world/entity/LivingEntity.java handleFallFlyingCollisions | #134 | todo | | |
-| ENT-0318 | Elytra: flight conditions, wear every 20 ticks, ELYTRA_GLIDE event, stop | world/entity/LivingEntity.java updateFallFlying | #134 | todo | | |
+| ENT-0316 | Elytra physics (lift, dive, climb) | world/entity/LivingEntity.java updateFallFlyingMovement | #134 | done | #1164 | `game::gliding::tests` |
+| ENT-0317 | Elytra: horizontal collision at high speed deals damage | world/entity/LivingEntity.java handleFallFlyingCollisions | #134 | done | #1164 | `game::gliding::tests::a_wall_hurts_by_the_speed_lost_on_it` |
+| ENT-0318 | Elytra: flight conditions, wear every 20 ticks, ELYTRA_GLIDE event, stop | world/entity/LivingEntity.java updateFallFlying | #134 | wip | #1164 | `game::gliding::tests` (missing: no `elytra_glide` game event) |
 | ENT-0319 | Ladders and climbable blocks (including trapdoors): clamped speed, slide held when sneaking | world/entity/LivingEntity.java handleOnClimbable | #134 | todo | | |
 | ENT-0320 | Jump: strength, effect bonus, sprint momentum, 10-tick delay, jumping in fluids | world/entity/LivingEntity.java jumpFromGround | #134 | todo | | |
 | ENT-0321 | Player-controlled mount: input, speed, 1-block step up | world/entity/LivingEntity.java travelRidden | #134 | todo | | |
@@ -437,7 +437,7 @@
 | ENT-0433 | Vehicles: health by accumulated damage, destruction > 40, instant in creative, item dropped with name | world/entity/vehicle/VehicleEntity.java hurtServer | #179 | wip | | `game::boats::tests::a_blow_shakes_a_boat_and_enough_of_them_give_it_back` (missing: arrows, fire and cactus do not harm a boat) |
 | ENT-0434 | Vehicles: mob explosions ignored without mob_griefing, entity_drops gamerule | world/entity/vehicle/VehicleEntity.java ignoreExplosion | #179 | todo | | |
 | ENT-0435 | Boat: states (water, underwater, ground, air) and buoyancy | world/entity/vehicle/boat/AbstractBoat.java floatBoat | #179 | todo | | |
-| ENT-0436 | Boat: control by the driver and synced paddles, sounds | world/entity/vehicle/boat/AbstractBoat.java controlBoat | #179 | todo | | |
+| ENT-0436 | Boat: control by the driver and synced paddles, sounds | world/entity/vehicle/boat/AbstractBoat.java controlBoat | #179 | wip | | `game::riding::steering::tests::the_boat_goes_where_who_steers_takes_it_and_they_with_it`, `a_boat_is_not_taken_into_a_wall`, `the_oars_show_while_somebody_steers` (missing: paddle sounds, the kick for a floating vehicle) |
 | ENT-0437 | Boat: ground friction according to blocks (ice) and fall | world/entity/vehicle/boat/AbstractBoat.java getGroundFriction | #179 | todo | | |
 | ENT-0438 | Boat: ejection after 60 ticks underwater | world/entity/vehicle/boat/AbstractBoat.java tick | #179 | todo | | |
 | ENT-0439 | Boat: automatic boarding of nearby entities, 2 seats (1 with chest) | world/entity/vehicle/boat/AbstractBoat.java tick | #179 | wip | | `game::riding::tests::a_second_sits_behind_the_first_and_a_third_finds_no_seat` (missing: creatures which get in, chest boats) |

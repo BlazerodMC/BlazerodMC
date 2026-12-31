@@ -49,6 +49,7 @@ mod blocks;
 mod boats;
 mod bolts;
 mod bone_meal;
+mod bookshelves;
 pub(crate) mod border;
 mod breaking;
 mod breathing;
@@ -86,6 +87,7 @@ mod equipping;
 mod expel;
 mod explosion;
 mod fishing;
+mod gliding;
 mod lectern;
 pub use explosion::Interaction;
 mod experience;
@@ -422,6 +424,9 @@ struct Playing {
     drenched: bool,
     /// The spin attack of Riptide under way.
     spin: Option<arrows::Spin>,
+    /// The ticks spent gliding, and what a wall did during this one.
+    glide_ticks: i32,
+    crashed: Option<f32>,
     /// The hand of a loaded crossbow just used, for [`Game::shoot_crossbow`].
     shoots: Option<bool>,
     /// The hand of a snowball or an egg just thrown, for [`Game::throw_item`].
@@ -651,7 +656,11 @@ impl Playing {
             }
             Input::Command(command) => {
                 if self.client_loaded() {
-                    self.body.command(command);
+                    if command == PlayerCommandAction::StartFallFlying {
+                        self.start_gliding();
+                    } else {
+                        self.body.command(command);
+                    }
                     self.acted();
                 }
             }
@@ -948,10 +957,18 @@ impl Game {
     /// A copy of each player in the world (`PlayerList.saveAll`), with their UUID and name, to
     /// write it outside the tick ([`Player::save`]).
     pub fn save_players(&mut self) -> impl Iterator<Item = (u128, String, Box<Player>)> {
-        self.players.values_mut().map(|playing| {
+        let ashore: BTreeMap<i32, [f64; 3]> = self
+            .players
+            .keys()
+            .filter_map(|&id| Some((id, self.ashore(id)?)))
+            .collect();
+        self.players.iter_mut().map(move |(id, playing)| {
             // Saved `Motion`: the velocity the server keeps.
             playing.player.motion = playing.body.velocity;
-            let player = playing.player.clone();
+            let mut player = playing.player.clone();
+            if let Some(&at) = ashore.get(id) {
+                player.position = at;
+            }
             (playing.uuid, playing.name.clone(), player)
         })
     }
@@ -1143,6 +1160,8 @@ impl Game {
             looses: None,
             drenched: false,
             spin: None,
+            glide_ticks: 0,
+            crashed: None,
             shoots: None,
             throws: None,
             unfolds: None,
@@ -1651,6 +1670,7 @@ impl Game {
         self.pick_up_items();
         self.pick_up_orbs();
         self.pick_up_arrows();
+        self.tick_gliding();
         let turn = self.turn;
         for (&id, playing) in &mut self.players {
             // `doTick`, then `updatePlayerPose`.
@@ -1674,6 +1694,7 @@ impl Game {
             playing.show_stuck_arrows();
             playing.charge_tick();
         }
+        self.crash_gliders();
         self.tick_sleepers();
         self.tick_hazards();
         self.tick_effects();
@@ -1722,7 +1743,12 @@ impl Game {
     pub fn leave(&mut self, id: i32) -> Option<(u128, Box<Player>)> {
         // `ServerPlayer.disconnect`.
         self.wake(id, true);
+        let ashore = self.ashore(id);
+        self.get_off(id);
         let mut playing = self.players.remove(&id)?;
+        if let Some(at) = ashore {
+            playing.player.position = at;
+        }
         self.listed.retain(|&other| other != id);
         playing.chunks.leave();
         if !playing.death.buried {

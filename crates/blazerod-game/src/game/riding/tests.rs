@@ -1,10 +1,13 @@
-use blazerod_data::{Block, EntityType};
+use blazerod_data::{Block, EntityType, Item};
 use blazerod_protocol::play::Clientbound;
+use blazerod_protocol::play::serverbound::PlayerCommandAction;
 
 use crate::boat::Boat;
 use crate::game::mobs::tests::{ready, received, run};
+use crate::game::sleeping::tests::{bedroom, click};
 use crate::game::tests::{advance, join};
 use crate::game::{Game, Input, Out};
+use crate::inventory::{Slot, Stack};
 use crate::world_change::UPDATE_ALL;
 
 /// A boat two blocks south of a player in survival, who looks south.
@@ -27,7 +30,9 @@ pub(super) fn accept(game: &mut Game, player: i32) {
         position: game.players[&player].player.position,
         rotation: [0.0; 2],
     };
-    game.input(player, accept).unwrap();
+    if game.players[&player].awaits_teleport() {
+        game.input(player, accept).unwrap();
+    }
     game.input(player, Input::Loaded).unwrap();
 }
 
@@ -148,7 +153,9 @@ fn a_boat_which_breaks_and_a_command_put_their_riders_off() {
     game.tick();
     assert_eq!(game.players[&player].riding(), None);
     assert_eq!(game.players[&player].player.position[2], -3.5);
-    assert_eq!(seats(&mut game, player), [(boat_id, vec![])]);
+    // Told at once, then with what else is new of the boat.
+    let empty = (boat_id, vec![]);
+    assert_eq!(seats(&mut game, player), [empty.clone(), empty]);
 }
 
 #[test]
@@ -319,4 +326,115 @@ fn on_a_raft_one_sits_high_and_the_seat_turns_with_the_boat() {
         (behind[0] - ahead[0] - 0.8).abs() < 1.0e-4,
         "{ahead:?} {behind:?}"
     );
+}
+
+/// Whether the rider is told of the empty seats before being put elsewhere.
+fn told_first_of_the_seat(game: &mut Game, player: i32) -> bool {
+    let told = told(game, player, |packet| match packet {
+        Clientbound::SetPassengers(seats) => Some(seats.passengers.0.is_empty()),
+        Clientbound::PlayerPosition(_) => Some(false),
+        _ => None,
+    });
+    told.first() == Some(&true) && told.contains(&false)
+}
+
+#[test]
+fn one_who_gets_off_is_told_of_it_before_being_put_elsewhere() {
+    let (mut game, player, boat_id, floor) = beside_a_boat();
+    for command in [None, Some(format!("tp @a 0.5 {floor} -3.5"))] {
+        accept(&mut game, player);
+        game.input(player, Input::Sneak(false)).unwrap();
+        run(&mut game, &format!("tp @a 0.5 {floor} 0.5"));
+        accept(&mut game, player);
+        use_it(&mut game, player, boat_id);
+        assert_eq!(game.players[&player].riding(), Some(boat_id));
+        accept(&mut game, player);
+        game.take_out(player);
+        match command {
+            Some(command) => drop(run(&mut game, &command)),
+            None => {
+                game.input(player, Input::Sneak(true)).unwrap();
+                game.tick();
+            }
+        }
+        assert!(told_first_of_the_seat(&mut game, player));
+    }
+}
+
+#[test]
+fn who_goes_to_bed_or_respawns_leaves_the_boat() {
+    let (mut game, player) = bedroom(Block::RED_BED);
+    accept(&mut game, player);
+    let [x, y, z] = game.players[&player].player.position;
+    run(&mut game, &format!("summon oak_boat {x} {y} {}", z + 1.5));
+    game.tick();
+    let boat_id = game.boats().iter().next().unwrap().id;
+    use_it(&mut game, player, boat_id);
+    accept(&mut game, player);
+    game.tick();
+    assert_eq!(game.players[&player].riding(), Some(boat_id));
+    click(&mut game, player);
+    let in_bed = game.players[&player].player.position;
+    game.tick();
+    assert_eq!(game.players[&player].riding(), None);
+    assert_eq!(game.players[&player].player.position, in_bed);
+    assert!(boat(&game, boat_id).riders.is_empty());
+
+    // Killed and back before the next look at the seats.
+    let (mut game, player, boat_id, _) = beside_a_boat();
+    use_it(&mut game, player, boat_id);
+    game.players.get_mut(&player).unwrap().player.health = 0.0;
+    game.input(player, Input::ClientCommand(0)).unwrap();
+    for _ in 0..3 {
+        advance(&mut game);
+    }
+    assert_eq!(game.players[&player].player.health, 20.0);
+    assert_eq!(game.players[&player].riding(), None);
+    assert!(boat(&game, boat_id).riders.is_empty());
+}
+
+#[test]
+fn a_rider_is_saved_on_top_of_their_boat() {
+    let (mut game, player, boat_id, floor) = beside_a_boat();
+    use_it(&mut game, player, boat_id);
+    game.tick();
+    let top = [0.5, floor + 0.5625, 2.5];
+    let saved: Vec<[f64; 3]> = game.save_players().map(|(_, _, p)| p.position).collect();
+    assert_eq!(saved, [top]);
+    let (_, left) = game.leave(player).unwrap();
+    assert_eq!(left.position, top);
+    assert!(boat(&game, boat_id).riders.is_empty());
+}
+
+#[test]
+fn a_rider_neither_begins_nor_keeps_gliding() {
+    let (mut game, player, boat_id, _) = beside_a_boat();
+    let slots = &mut game.players.get_mut(&player).unwrap().player;
+    slots.inventory_mut().slots[38] = Slot::Stack(Stack::plain(Item::ELYTRA, 1));
+    let ask = || Input::Command(PlayerCommandAction::StartFallFlying);
+    // Gliding, then getting in.
+    game.players.get_mut(&player).unwrap().player.on_ground = false;
+    game.input(player, ask()).unwrap();
+    assert!(game.players[&player].gliding());
+    use_it(&mut game, player, boat_id);
+    accept(&mut game, player);
+    game.tick();
+    assert!(!game.players[&player].gliding());
+    // Seated, asking.
+    game.players.get_mut(&player).unwrap().player.on_ground = false;
+    game.input(player, ask()).unwrap();
+    assert!(!game.players[&player].gliding());
+}
+
+#[test]
+fn one_who_takes_another_boat_leaves_the_first() {
+    let (mut game, player, boat_id, floor) = beside_a_boat();
+    run(&mut game, &format!("summon spruce_boat 2.5 {floor} 0.5"));
+    game.tick();
+    let other = game.boats().iter().find(|b| b.id != boat_id).unwrap().id;
+    use_it(&mut game, player, boat_id);
+    accept(&mut game, player);
+    use_it(&mut game, player, other);
+    assert_eq!(game.players[&player].riding(), Some(other));
+    assert!(boat(&game, boat_id).riders.is_empty());
 }

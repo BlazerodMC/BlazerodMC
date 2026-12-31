@@ -28,6 +28,8 @@ pub(crate) struct Kin {
     pub(crate) grown: bool,
     pub(crate) in_love: bool,
     pub(crate) panicking: bool,
+    /// The cell it leaves and the one it goes to, if it walks.
+    pub(crate) going: Option<[[i32; 3]; 2]>,
 }
 
 impl Kin {
@@ -42,6 +44,7 @@ impl Kin {
             grown: mob.age >= 0,
             in_love: mob.love > 0,
             panicking: mob.panicking(),
+            going: mob.walk.going(),
         }
     }
 }

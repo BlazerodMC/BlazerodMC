@@ -345,6 +345,7 @@ impl LoadedChunks {
         }
         all.mark(pos);
         self.changed_container(chunk_of(pos));
+        self.book_moved(pos, slot);
         self.contents_changed(pos);
         true
     }

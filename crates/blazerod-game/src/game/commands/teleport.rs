@@ -259,6 +259,8 @@ impl Game {
             let kept = |axis: usize, v: f64| if to.relative[axis] { v } else { 0.0 };
             [kept(0, x), 0.0, kept(2, z)]
         };
+        // `teleportTo` gets off.
+        self.get_off(id);
         if let Some(playing) = self.players.get_mut(&id) {
             let player = &mut playing.player;
             player.position = place(player.position);
@@ -267,8 +269,6 @@ impl Game {
             player.on_ground = true;
             let velocity = keep(playing.body.velocity);
             let [yaw, pitch] = [turn[1], turn[0]];
-            // `teleportTo` gets off.
-            playing.dismounted();
             playing.teleport_relatively(change, [yaw, pitch], Relatives(relatives));
             playing.body.velocity = velocity;
             playing.body.moved = true;
