@@ -495,6 +495,11 @@ impl Playing {
         Ok(())
     }
 
+    /// Whether the client has yet to accept a teleport: what it says of where it is counts not.
+    pub(super) fn awaits_teleport(&self) -> bool {
+        self.travel.teleport.awaiting.is_some()
+    }
+
     /// The teleport a client is to accept, for tests.
     #[cfg(test)]
     pub(super) fn teleport_id(&self) -> i32 {

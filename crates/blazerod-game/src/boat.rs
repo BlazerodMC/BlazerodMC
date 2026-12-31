@@ -39,6 +39,10 @@ pub struct Boat {
     /// Who sits in it, the first of them first, and whether that has changed. Not saved.
     pub(crate) riders: Vec<i32>,
     pub(crate) riders_changed: bool,
+    /// The oars in the water, left and right.
+    pub(crate) paddles: [bool; 2],
+    /// Where it was as the tick began: what a steerer may go is measured from here.
+    pub(crate) tick_start: [f64; 3],
     /// The entry it was read from, for what is not held here.
     saved: Option<Box<Compound>>,
 }
@@ -74,6 +78,8 @@ impl Boat {
             removed: false,
             riders: Vec::new(),
             riders_changed: false,
+            paddles: [false; 2],
+            tick_start: [0.0; 3],
             saved: None,
         }
     }
@@ -96,6 +102,7 @@ impl Boat {
 
     /// The shake dies down, and a point of the knocks is forgotten each tick.
     pub(crate) fn tick(&mut self) {
+        self.tick_start = self.body.position;
         if self.shake > 0 {
             self.shake -= 1;
             self.dirty = true;

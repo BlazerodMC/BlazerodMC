@@ -856,6 +856,17 @@ packet! {
 }
 
 packet! {
+    /// `ClientboundMoveVehiclePacket`: where a vehicle is, for the client which steers it wrong.
+    pub struct MoveVehicle {
+        pub x: f64,
+        pub y: f64,
+        pub z: f64,
+        pub y_rot: f32,
+        pub x_rot: f32,
+    }
+}
+
+packet! {
     /// `ClientboundRemoveEntitiesPacket`.
     pub struct RemoveEntities {
         pub entity_ids: List<VarInt>,

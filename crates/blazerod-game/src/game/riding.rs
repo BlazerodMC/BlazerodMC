@@ -105,6 +105,7 @@ impl Game {
             false => boat.riders.push(id),
         }
         boat.riders_changed = true;
+        boat.tick_start = boat.position;
         let at = seat(boat, id);
         if let Some(playing) = self.players.get_mut(&id) {
             playing.player.position = at;
@@ -134,6 +135,8 @@ impl Game {
                 Some(boat) if !off => {
                     let at = seat(boat, id);
                     if let Some(playing) = self.players.get_mut(&id) {
+                        // The chunks around them, and who sees them, follow.
+                        playing.body.moved |= playing.player.position != at;
                         playing.player.position = at;
                         playing.player.fall_distance = 0.0;
                     }
@@ -154,6 +157,10 @@ impl Game {
                     .is_some_and(|playing| playing.riding() == Some(id))
             });
             boat.riders_changed |= boat.riders.len() != before;
+            if boat.riders.is_empty() && boat.paddles != [false; 2] {
+                boat.paddles = [false; 2];
+                boat.dirty = true;
+            }
         }
     }
 
@@ -248,6 +255,8 @@ impl Game {
         encoded(&passengers(boat)).ok()
     }
 }
+
+mod steering;
 
 #[cfg(test)]
 mod tests;
