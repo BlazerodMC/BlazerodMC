@@ -36,36 +36,36 @@ fn mob(game: &Game, id: i32) -> Mob {
     game.mobs().get(id).unwrap().clone()
 }
 
-/// The effect of the next potion thrown at the player, who holds `already`.
+/// The splash potion in flight, by name.
+fn flask(game: &Game) -> Option<String> {
+    let flask = game
+        .thrown()
+        .iter()
+        .find(|thrown| thrown.kind == EntityType::SPLASH_POTION)?;
+    let contents = crate::game::potions::potion_contents(&flask.stack);
+    let names = [
+        "minecraft:slowness",
+        "minecraft:poison",
+        "minecraft:weakness",
+        "minecraft:harming",
+    ];
+    let potion = contents.potion.expect("a potion");
+    let name = names
+        .into_iter()
+        .find(|name| blazerod_data::Potion::from_name(name) == Some(potion));
+    Some(name.expect("one of the four").to_owned())
+}
+
+/// What a witch standing `south` blocks from a player under `already` throws at them.
 fn thrown_at(south: f64, already: &[MobEffect]) -> String {
     let (mut game, player) = ready();
     for &effect in already {
         game.add_effect(player, effect, Instance::new(10_000, 0));
     }
-    witch(&mut game, player, south);
-    for _ in 0..200 {
-        game.tick();
-        game.players.get_mut(&player).unwrap().player.health = 20.0;
-        let flask = game
-            .thrown()
-            .iter()
-            .find(|thrown| thrown.kind == EntityType::SPLASH_POTION);
-        if let Some(flask) = flask {
-            let contents = crate::game::potions::potion_contents(&flask.stack);
-            let names = [
-                "minecraft:slowness",
-                "minecraft:poison",
-                "minecraft:weakness",
-                "minecraft:harming",
-            ];
-            let potion = contents.potion.expect("a potion");
-            let name = names
-                .into_iter()
-                .find(|name| blazerod_data::Potion::from_name(name) == Some(potion));
-            return name.expect("one of the four").to_owned();
-        }
-    }
-    panic!("nothing thrown");
+    // Asked for the throw itself: one which walks first has closed an unknown distance.
+    let id = witch(&mut game, player, south);
+    game.throw_potion(id, player);
+    flask(&game).expect("a potion in flight")
 }
 
 #[test]
@@ -74,6 +74,18 @@ fn a_witch_throws_what_its_target_lacks() {
     assert_eq!(thrown_at(6.0, &[]), "minecraft:poison");
     let poisoned = [MobEffect::POISON];
     assert_eq!(thrown_at(6.0, &poisoned), "minecraft:harming");
+}
+
+#[test]
+fn a_witch_goes_for_a_player_and_throws() {
+    let (mut game, player) = ready();
+    witch(&mut game, player, 6.0);
+    let thrown = (0..400).any(|_| {
+        game.tick();
+        game.players.get_mut(&player).unwrap().player.health = 20.0;
+        flask(&game).is_some()
+    });
+    assert!(thrown);
 }
 
 #[test]

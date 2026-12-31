@@ -74,7 +74,7 @@ impl Game {
     }
 
     /// The potion for the state the target is in, lobbed at where it is going.
-    fn throw_potion(&mut self, id: i32, player: i32) {
+    pub(super) fn throw_potion(&mut self, id: i32, player: i32) {
         let Some(playing) = self.players.get(&player) else {
             return;
         };
