@@ -95,21 +95,21 @@ fn a_spider_walks_through_a_gap_of_two_without_climbing() {
         .player
         .position
         .map(|c| c.floor() as i32);
-    for east in (-24..=24).filter(|east| !(3..=4).contains(east)) {
+    for east in (-24..=24).filter(|east| !(0..=1).contains(east)) {
         for up in 0..3 {
             let pos = [x + east, y + up, z + 4];
             game.chunks
                 .change_block(pos, Block::STONE.default_state(), UPDATE_ALL);
         }
     }
-    let id = summon(&mut game, player, "spider", 10.0, "");
-    // On the ground first: in the air no way is looked for, and it would walk straight on.
-    watch(&mut game, player, id, 5);
-    game.entities
-        .store
-        .get_mut::<Mob>(id)
-        .unwrap()
-        .hurt_by(player);
+    // Player and spider face the gap: a way at a slant could clip a corner of it.
+    game.players.get_mut(&player).unwrap().player.position[0] = f64::from(x) + 0.9;
+    let id = summon(&mut game, player, "spider", 8.0, "");
+    // Hurt and on the ground from the start: it goes for the player before it can stroll off,
+    // and by a way, which in the air is not looked for.
+    let spider = game.entities.store.get_mut::<Mob>(id).unwrap();
+    spider.on_ground = true;
+    spider.hurt_by(player);
     for _ in 0..200 {
         watch(&mut game, player, id, 1);
         let spider = mob(&game, id);
