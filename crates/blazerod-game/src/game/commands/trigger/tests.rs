@@ -4,7 +4,7 @@ use blazerod_world::save::GameType;
 
 use crate::command::Offer;
 use crate::game::movement::tests::{arrive, world};
-use crate::game::{Game, Out};
+use crate::game::{Game, Input, Out};
 
 /// What the console is told, and the number the line gives back.
 fn run(game: &mut Game, line: &str) -> (Vec<String>, Option<i32>) {
@@ -132,4 +132,27 @@ fn the_server_completes_the_triggers() {
     assert_eq!(game.offered(Offer::AllTriggers), ["t", "u"]);
     run(&mut game, "scoreboard players enable p2 u");
     assert_eq!(game.enabled_triggers(id), ["u"]);
+}
+
+/// `/trigger ` is completed for who types it, through the request of the client.
+#[test]
+fn a_player_who_types_trigger_is_offered_their_own() {
+    let (mut game, id) = flat();
+    run(&mut game, "scoreboard objectives add u trigger");
+    run(&mut game, "scoreboard players enable p2 u");
+    game.take_out(id);
+    let command = "/trigger ".to_owned();
+    let request = Input::Suggest { id: 1, command };
+    game.input(id, request).unwrap();
+    game.answer_suggestions();
+    let told = game.take_out(id);
+    let offered = told.iter().find_map(|out| {
+        let Out::Packet(body) = out else { return None };
+        match Clientbound::decode(body).unwrap() {
+            Clientbound::CommandSuggestions(found) => Some(found.suggestions.0),
+            _ => None,
+        }
+    });
+    let offered: Vec<String> = offered.unwrap().into_iter().map(|one| one.text).collect();
+    assert_eq!(offered, ["u"]);
 }

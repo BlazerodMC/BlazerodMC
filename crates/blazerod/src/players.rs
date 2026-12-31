@@ -40,8 +40,8 @@ use crate::light::{Light, Lit};
 use crate::lists::Lists;
 use crate::locate::{Broken, Locator};
 use crate::storage::{
-    Arrivals, GAME_RULES, RANDOM_SEQUENCES, Storage, WEATHER, WORLD_BORDER, WORLD_CLOCKS, Written,
-    random,
+    Arrivals, GAME_RULES, RANDOM_SEQUENCES, SCOREBOARD, Storage, WEATHER, WORLD_BORDER,
+    WORLD_CLOCKS, Written, random,
 };
 use crate::world::{self, World};
 use blazerod_game::game::Wanted;
@@ -203,17 +203,6 @@ fn load_world_state(
         aside.display()
     );
     Ok(())
-}
-
-/// Whether `scoreboard.dat` holds objectives, or cannot be read to tell. It is only read.
-fn holds_objectives(dir: &WorldDir) -> bool {
-    match dir.load_saved_data(None, "minecraft:scoreboard") {
-        Ok(Some(Tag::Compound(data))) => {
-            matches!(data.get("Objectives"), Some(Tag::List(all)) if !all.is_empty())
-        }
-        Ok(None) => false,
-        _ => true,
-    }
 }
 
 /// `random_sequences.dat`. Unreadable data is set aside, and new sequences start: vanilla starts
@@ -382,12 +371,9 @@ pub fn open(config: &Config, world: &World, lists: Lists) -> io::Result<(Gate, O
     load_world_state(&world.dir, None, WEATHER, "Rain and thunder", |data| {
         game.load_weather(data)
     })?;
-    if holds_objectives(&world.dir) {
-        log::warn!(
-            "This world has a scoreboard, which is not read yet: its file is left as it is, and \
-             the objectives added here are forgotten when the server stops"
-        );
-    }
+    load_world_state(&world.dir, None, SCOREBOARD, "The scoreboard", |data| {
+        game.load_scoreboard(data)
+    })?;
     let rules = command_rules(config, lists.operators());
     players.game.set_command_rules(rules);
     players.game.set_access(Box::new(lists));
@@ -1018,6 +1004,9 @@ impl Players {
         self.storage.save_weather(self.game.weather());
         if let Some(data) = self.game.take_game_rules() {
             self.storage.save_game_rules(data);
+        }
+        if let Some(data) = self.game.take_scoreboard() {
+            self.storage.save_scoreboard(data);
         }
     }
 

@@ -1228,37 +1228,67 @@ fn a_chest_of_a_map_has_its_search_made_when_its_chunk_arrives() {
     std::fs::remove_dir_all(path).unwrap();
 }
 
-/// `scoreboard.dat` is not read yet: nothing writes over it, whatever it holds.
+/// `scoreboard.dat` is read at the start and written only once changed; one which cannot be
+/// read is copied aside before anything takes its place.
 #[test]
-fn the_scoreboard_of_a_world_is_left_as_it_is() {
+fn the_scoreboard_of_a_world_is_read_and_saved() {
     let (dir, world, players, _) = flat("scoreboard-file", "");
-    players.close();
-    let empty = |objectives| {
-        let mut data = blazerod_nbt::Compound::default();
-        data.insert("Objectives", Tag::List(objectives));
-        Tag::Compound(data)
-    };
-    assert!(!super::holds_objectives(&world.dir), "no file");
-    for (data, holds) in [
-        (empty(Vec::new()), false),
-        (empty(vec![Tag::Int(1)]), true),
-        (Tag::Int(1), true),
-    ] {
+    let load = |world: &crate::world::World| {
         world
             .dir
-            .save_saved_data(None, "minecraft:scoreboard", data.clone())
+            .load_saved_data(None, "minecraft:scoreboard")
+            .unwrap()
+    };
+    players.close();
+    assert_eq!(load(&world), None, "nothing changed, nothing written");
+    let mut objective = blazerod_nbt::Compound::default();
+    objective.insert("Name", Tag::String("a".into()));
+    objective.insert("DisplayName", Tag::String("A".into()));
+    let mut data = blazerod_nbt::Compound::default();
+    data.insert("Objectives", Tag::List(vec![Tag::Compound(objective)]));
+    data.insert("of_somebody_else", Tag::Int(7));
+    let data = Tag::Compound(data);
+    let save = |world: &crate::world::World, data: Tag| {
+        world
+            .dir
+            .save_saved_data(None, "minecraft:scoreboard", data)
             .unwrap();
-        assert_eq!(super::holds_objectives(&world.dir), holds, "{data:?}");
-    }
-    let written = empty(vec![Tag::Int(1)]);
-    world
-        .dir
-        .save_saved_data(None, "minecraft:scoreboard", written.clone())
-        .unwrap();
+    };
+    save(&world, data.clone());
     drop(world);
     let (world, players, _) = reopen(&dir, "");
     players.close();
-    let kept = world.dir.load_saved_data(None, "minecraft:scoreboard");
-    assert_eq!(kept.unwrap(), Some(written));
+    assert_eq!(load(&world), Some(data.clone()), "not written again");
+    drop(world);
+    let (world, mut players, _) = reopen(&dir, "");
+    players
+        .game
+        .run_console("scoreboard objectives add b dummy", false);
+    players.close();
+    drop(world);
+    let (world, mut players, _) = reopen(&dir, "");
+    let listed = players
+        .game
+        .run_console("scoreboard objectives list", false);
+    assert_eq!(listed.result, Some(2), "{:?}", listed.lines);
+    players.close();
+    let Some(Tag::Compound(written)) = load(&world) else {
+        panic!("written");
+    };
+    assert_eq!(written.get("of_somebody_else"), Some(&Tag::Int(7)));
+
+    save(&world, Tag::Int(1));
+    drop(world);
+    let (world, players, _) = reopen(&dir, "");
+    players.close();
+    let data_dir = dir.join("world/data/minecraft");
+    let copies = std::fs::read_dir(&data_dir).unwrap().filter_map(Result::ok);
+    let copies = copies.filter(|entry| {
+        let name = entry.file_name();
+        name.to_string_lossy()
+            .starts_with("scoreboard.dat_corrupted")
+    });
+    assert_eq!(copies.count(), 1, "{data_dir:?}");
+    drop(world);
     std::fs::remove_dir_all(dir).unwrap();
 }
