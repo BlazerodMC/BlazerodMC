@@ -42,7 +42,9 @@ impl Game {
                     || mob.bow.shot.is_some()
                     || fuse
                     || !mob.witch.news.is_empty()
+                    || !mob.cube.news.is_empty()
                     || !mob.brain.doors.is_empty()
+                    || mob.brain.rise.is_some()
             })
             .map(|mob| mob.id)
             .collect();
@@ -52,8 +54,10 @@ impl Game {
             };
             let (blow, alarm) = (mob.hunt.blow.take(), mob.hunt.alarm.take());
             let doors = std::mem::take(&mut mob.brain.doors);
+            let rise = mob.brain.rise.take();
             let shot = mob.bow.shot.take();
             let news = std::mem::take(&mut mob.witch.news);
+            let hops = std::mem::take(&mut mob.cube.news);
             let primed = std::mem::take(&mut mob.fuse.primed);
             // One which another's blast has just killed does not blow up.
             if std::mem::take(&mut mob.fuse.blown) && !mob.dead() {
@@ -64,11 +68,17 @@ impl Game {
             for (door, open) in doors {
                 self.mob_door(door, open);
             }
+            if let Some(bed) = rise {
+                self.raise_mob(id, bed);
+            }
             if primed {
                 self.hiss(id);
             }
             for news in news {
                 self.witch_news(id, news);
+            }
+            for hop in hops {
+                self.cube_news(id, hop);
             }
             if let Some(player) = shot {
                 self.shoot_arrow(id, player);
@@ -140,7 +150,7 @@ impl Game {
         let lob = (east * east + south * south).sqrt() * 0.2;
         let aim = [east, target[1] + third - from[1] + lob, south];
         self.last_entity_id += 1;
-        let ammunition = Stack::new(Item::ARROW, 1, Compound::new());
+        let ammunition = ammunition(mob.species.arrow_effect());
         let mut arrow = Arrow::new(self.last_entity_id, uuid, from, ammunition);
         let random = &mut self.entities.random;
         // `setBaseDamageFromMob`.
@@ -179,7 +189,10 @@ impl Game {
                     };
                     let bounds = other.body.bounds();
                     let inside = (0..3).all(|a| bounds.min[a] < max[a] && bounds.max[a] > min[a]);
-                    let free = other.species.kind == kind && other.id != id && !other.dead();
+                    // Those of its class and below: a zombie calls a husk, not the other way.
+                    let alike = other.species.kind == kind
+                        || kind == EntityType::ZOMBIE && other.species.is_zombie();
+                    let free = alike && other.id != id && !other.dead();
                     if inside && free && other.hunt.target.is_none() {
                         other.call(attacker);
                     }
@@ -196,6 +209,16 @@ impl Game {
             Difficulty::Peaceful | Difficulty::Easy => return,
         };
         self.add_effect(player, MobEffect::POISON, Instance::new(seconds * 20, 0));
+    }
+
+    /// `Husk.doHurtTarget`: the hunger which the bare hand of one gives, seven seconds for
+    /// each whole point of the difficulty where it stands.
+    fn hunger_of(&self, kind: EntityType, at: [f64; 3]) -> Option<Instance> {
+        if kind != EntityType::HUSK {
+            return None;
+        }
+        let ticks = 140 * self.effective_difficulty(at) as i32;
+        (ticks > 0).then(|| Instance::new(ticks, 0))
     }
 
     /// A zombie's blow on a villager: the arm swings, the villager is hurt and remembers who
@@ -230,6 +253,9 @@ impl Game {
             them.hurt_by(id);
         }
         self.ignite_for(target, fire_seconds(weapon.as_ref()));
+        if empty_handed && let Some(hunger) = self.hunger_of(by, at) {
+            self.add_mob_effect(target, MobEffect::HUNGER, hunger);
+        }
         let hard = self.effective_difficulty([at[0], at[1].max(f64::from(MIN_Y)), at[2]]);
         if burning
             && empty_handed
@@ -269,7 +295,7 @@ impl Game {
     }
 
     /// The arm swings, the player is hurt, and may catch the fire of the one who struck.
-    fn strike_player(&mut self, id: i32, player: i32) {
+    pub(super) fn strike_player(&mut self, id: i32, player: i32) {
         let Some(mob) = self.mobs().get(id) else {
             return;
         };
@@ -284,9 +310,14 @@ impl Game {
         let knockback = enchanted(weapon.as_ref(), KNOCKBACK, struck, by, knockback) / 2.0;
         let yaw = mob.yaw * (std::f32::consts::PI / 180.0);
         let name = mob_name(mob);
-        self.swing_at(id);
+        let (cube, creeper) = (mob.cube_size().is_some(), mob.creeper());
+        let zombie = mob.species.is_zombie();
+        // A cube has no arm to swing.
+        if !cube {
+            self.swing_at(id);
+        }
         // A creeper's blow hurts nobody: it is there to get close.
-        if self.mobs().get(id).is_some_and(Mob::creeper) {
+        if creeper {
             return;
         }
         let Some(kind) = DAMAGE_TYPE.registry.id("minecraft:mob_attack") else {
@@ -306,6 +337,9 @@ impl Game {
         if !self.damaged_from(player, kind, damage, None, None, placed) {
             return;
         }
+        if cube {
+            self.squelch(id);
+        }
         // `causeExtraKnockback`, then what the weapon does after a blow.
         if knockback > 0.0 {
             let toward = [f64::from(sin(yaw)), f64::from(-cos(yaw))];
@@ -315,7 +349,11 @@ impl Game {
         if venomous {
             self.poison(player);
         }
-        if !burning {
+        if empty_handed && let Some(hunger) = self.hunger_of(by, at) {
+            self.add_effect(player, MobEffect::HUNGER, hunger);
+        }
+        // Only a zombie passes its fire on (`Zombie.doHurtTarget`, which a husk inherits).
+        if !burning || !zombie {
             return;
         }
         let hard = self.effective_difficulty([at[0], at[1].max(f64::from(MIN_Y)), at[2]]);
@@ -326,6 +364,20 @@ impl Game {
             }
         }
     }
+}
+
+/// The arrow a creature shoots, with the effect of its kind.
+fn ammunition(effect: Option<(MobEffect, i32)>) -> Stack {
+    let mut components = Compound::new();
+    if let Some((effect, duration)) = effect {
+        let mut entry = Compound::new();
+        entry.insert("id", Tag::String(effect.name().into()));
+        entry.insert("duration", Tag::Int(duration));
+        let mut contents = Compound::new();
+        contents.insert("custom_effects", Tag::List(vec![Tag::Compound(entry)]));
+        components.insert("minecraft:potion_contents", Tag::Compound(contents));
+    }
+    crate::crafting::stack(Item::ARROW, 1, Some(&Tag::Compound(components)))
 }
 
 /// What a creature holds in its main hand.

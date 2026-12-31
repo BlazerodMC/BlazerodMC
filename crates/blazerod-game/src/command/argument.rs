@@ -8,8 +8,8 @@ use blazerod_data::{
     Attribute, CommandArgumentType, EntityType, MobEffect, POI_KINDS, PoiKind, Registry,
     STRUCTURE_TAGS, WORLDGEN,
 };
+use blazerod_nbt::write_network;
 use blazerod_nbt::{Compound, Tag, snbt};
-use blazerod_nbt::{MAX_DEPTH, write_network};
 use blazerod_protocol::Identifier;
 use blazerod_protocol::commands::{Argument, Bounds, EntityFlags};
 use blazerod_protocol::play::particle::Particle;
@@ -20,9 +20,11 @@ use blazerod_worldgen::mth;
 
 use super::block::{self, BlockInput, BlockPredicate};
 use super::item::{self, ItemInput, ItemPredicate};
+use super::nbt_path::NbtPath;
 use super::particle;
 use super::reader::{Reader, SyntaxError};
 use super::selector::{self, Selector};
+use crate::MAX_KEPT_DEPTH;
 
 const MAX_MESSAGE: usize = 256;
 const RECIPES: &str = "minecraft:recipe";
@@ -134,6 +136,8 @@ pub enum ArgumentType {
     PointOfInterest,
     /// `GameProfileArgument`: a name or a selector of players.
     GameProfile(Offer),
+    /// `NbtPathArgument`.
+    NbtPath,
 }
 
 /// What a [`ArgumentType::GameProfile`] completes.
@@ -225,6 +229,7 @@ pub enum Value {
         asked: String,
         kinds: Vec<&'static PoiKind>,
     },
+    NbtPath(Box<NbtPath>),
 }
 
 /// What [`ArgumentType::Vec2`] reads, to be placed by who runs the command.
@@ -395,7 +400,9 @@ impl ArgumentType {
             Self::Offset => Value::Vec3(vec3(reader, false)?),
             Self::Particle => Value::Particle(Box::new(particle::parse(reader)?)),
             Self::EntityType => Value::EntityType(entity_type(reader)?),
-            Self::Compound => Value::Compound(Box::new(compound(reader, MAX_DEPTH)?)),
+            // An entity's data: the world keeps it.
+            Self::Compound => Value::Compound(Box::new(compound(reader, MAX_KEPT_DEPTH)?)),
+            Self::NbtPath => Value::NbtPath(Box::new(NbtPath::parse(reader)?)),
             Self::Anchor => anchor(reader)?,
             Self::Swizzle => axes(reader)?,
             Self::Operation => operation(reader)?,
@@ -494,6 +501,7 @@ impl ArgumentType {
                     .expect("a constant identifier"),
             ),
             Self::Compound => Argument::Plain(CommandArgumentType::NBT_COMPOUND_TAG),
+            Self::NbtPath => Argument::Plain(CommandArgumentType::NBT_PATH),
             Self::Anchor => Argument::Plain(CommandArgumentType::ENTITY_ANCHOR),
             Self::Swizzle => Argument::Plain(CommandArgumentType::SWIZZLE),
             Self::Operation => Argument::Plain(CommandArgumentType::OPERATION),

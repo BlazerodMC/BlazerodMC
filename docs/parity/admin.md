@@ -39,7 +39,7 @@
 | ADM-0035 | Game rule `players_nether_portal_creative_delay` | reports/registries.json (game_rule) | #218 | todo | | |
 | ADM-0036 | Game rule `players_nether_portal_default_delay` | reports/registries.json (game_rule) | #218 | todo | | |
 | ADM-0037 | Game rule `players_sleeping_percentage` | reports/registries.json (game_rule) | #218 | done | #615 | `game::night::tests::the_share_of_sleepers_needed_leaves_spectators_out`, `players::tests::the_game_starts_with_the_game_rules_of_its_world` |
-| ADM-0038 | Game rule `projectiles_can_break_blocks` | reports/registries.json (game_rule) | #218 | todo | | |
+| ADM-0038 | Game rule `projectiles_can_break_blocks` | reports/registries.json (game_rule) | #218 | done | #1185 | `game::pots::tests::a_projectile_breaks_it_unless_the_rule_or_its_shooter_says_no` |
 | ADM-0039 | Game rule `pvp` | reports/registries.json (game_rule) | #218 | todo | | |
 | ADM-0040 | Game rule `raids` | reports/registries.json (game_rule) | #219 | todo | | |
 | ADM-0041 | Game rule `random_tick_speed` | reports/registries.json (game_rule) | #219 | todo | | |
@@ -233,7 +233,7 @@
 | ADM-0229 | `/clone` command | reports/commands.json | #253 | wip | | `game::commands::clone::tests::a_box_is_copied_whatever_the_order_of_its_corners` (lacks: the other dimensions, the data of a block in a filter; a copied block entity is only sent to clients with its chunk) |
 | ADM-0230 | `/compute` command | reports/commands.json | #253 | todo | | |
 | ADM-0231 | `/damage` command | reports/commands.json | #253 | wip | #880 | `game::commands::damage::tests::a_player_is_hurt_by_the_amount_of_the_type`, `game::commands::damage::tests::what_cannot_be_hurt_is_said_to_be_invulnerable`, `game::commands::damage::tests::the_entities_of_the_source_are_the_cause_and_the_direct_one` (lacks: items on the ground are not hurt; creatures have no armor) |
-| ADM-0232 | `/data` command | reports/commands.json | #253 | todo | | |
+| ADM-0232 | `/data` command | reports/commands.json | #253 | wip | | `game::commands::data::tests` (lacks: `merge`, `modify`, `remove`, `storage`) |
 | ADM-0233 | `/datapack` command | reports/commands.json | #253 | todo | | |
 | ADM-0234 | `/debug` command | reports/commands.json | #253 | todo | | |
 | ADM-0235 | `/defaultgamemode` command | reports/commands.json | #253 | done | #638 | `players::tests::admin::server_settings_apply_at_once_and_save_all_writes_them`, `game::commands::tests::the_packets_are_those_of_vanilla` |
@@ -258,7 +258,7 @@
 | ADM-0254 | `/kick` command | reports/commands.json | #254 | done | #633 | `players::tests::admin::kick_and_bans_put_players_out_and_keep_them_out`, `game::commands::tests::the_packets_are_those_of_vanilla` |
 | ADM-0255 | `/kill` command | reports/commands.json | #254 | done | #638, #959 | game::commands::tests::kill_takes_players_and_items, game::commands::selector::every_entity_tests::every_kind_is_teleported_turned_and_killed |
 | ADM-0256 | `/list` command | reports/commands.json | #254 | done | #638 | `game::commands::tests::list_names_the_players`, `game::commands::tests::the_packets_are_those_of_vanilla` |
-| ADM-0257 | `/locate` command | reports/commands.json | #254 | wip | #785, #807, #1168 | `game::commands::tests::locate_leaves_the_search_and_answers_once_it_is_over`, `game::commands::tests::locate_bounds_the_searches_which_wait_and_refuses_unknown_biomes`, `chunks::tests::a_located_biome_is_the_one_the_chunk_is_generated_with`, `game::commands::tests::locate_of_a_structure_answers_without_a_height`, `generation::structures::tests::a_located_structure_is_started_by_the_chunk_it_is_in`, `game::commands::tests::locate_of_a_point_of_interest_tells_its_column`, `loaded_chunks::poi::tests::a_search_of_locate_takes_the_closest_of_the_loaded_and_the_stored` (lacks: strongholds by their rings, the distance for `execute store`) |
+| ADM-0257 | `/locate` command | reports/commands.json | #254 | wip | #785, #807, #1168 | `game::commands::tests::locate_leaves_the_search_and_answers_once_it_is_over`, `game::commands::tests::locate_bounds_the_searches_which_wait_and_refuses_unknown_biomes`, `chunks::tests::a_located_biome_is_the_one_the_chunk_is_generated_with`, `game::commands::tests::locate_of_a_structure_answers_without_a_height`, `generation::structures::tests::a_located_structure_is_started_by_the_chunk_it_is_in`, `game::commands::tests::locate_of_a_point_of_interest_tells_its_column`, `loaded_chunks::poi::tests::a_search_of_locate_takes_the_closest_of_the_loaded_and_the_stored`, `generation::structures::tests::a_stronghold_is_located_by_its_rings` (lacks: strongholds are held back until compared with a vanilla world, the distance for `execute store`) |
 | ADM-0258 | `/loot` command | reports/commands.json | #254 | todo | | |
 | ADM-0259 | `/me` command | reports/commands.json | #254 | wip | #638 | `game::commands::tests::me_and_msg_send_what_vanilla_sends`, `game::commands::tests::the_packets_are_those_of_vanilla` (lacks: selectors in the message are not replaced by names, ADM-0525) |
 | ADM-0260 | `/msg` command | reports/commands.json | #254 | wip | #638 | `game::commands::tests::me_and_msg_send_what_vanilla_sends`, `game::commands::tests::the_packets_are_those_of_vanilla` (lacks: selectors in the message are not replaced by names, ADM-0525) |
@@ -474,7 +474,7 @@
 | ADM-0470 | Whitelist on, remove and reload kick those not allowed | server/commands/WhitelistCommand.java removePlayers | #251 | done | #626 | `players::tests::admin::op_and_whitelist_change_who_may_do_what_at_once` |
 | ADM-0471 | Worldborder: size 1 to 59999968, bounded center, transition over a duration, unchanged values refused | server/commands/WorldBorderCommand.java setSize | #251 | done | | `game::commands::world_border::tests::what_changes_nothing_or_goes_too_far_is_refused`, `game::commands::world_border::tests::a_size_reached_over_a_time_is_added_to_it` |
 | ADM-0472 | Data: merge, modify (set, merge, append, insert), substring with negative indices, limited NBT depth | server/commands/data/DataCommands.java manipulateData | #251 | todo | | |
-| ADM-0473 | Data get: numeric return depending on the type, only one tag allowed | server/commands/data/DataCommands.java getData | #251 | todo | | |
+| ADM-0473 | Data get: numeric return depending on the type, only one tag allowed | server/commands/data/DataCommands.java getData | #251 | done | | `game::commands::data::tests::data_get_answers_with_a_block_entity_and_what_a_path_leads_to`, `game::commands::data::tests::data_get_says_why_it_cannot_answer` |
 | ADM-0474 | Data on an entity: players not modifiable, UUID preserved | server/commands/data/EntityDataAccessor.java setData | #251 | todo | | |
 | ADM-0475 | Data on a block entity: full reload and update sent to clients | server/commands/data/BlockDataAccessor.java setData | #251 | todo | | |
 | ADM-0476 | Persistent NBT command storage by identifier | server/commands/data/StorageDataAccessor.java setData | #251 | todo | | |

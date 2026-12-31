@@ -14,6 +14,8 @@ use super::{Game, Round, chunk_of, within};
 use crate::block::has_tag;
 use crate::collision::{BlockView, Bounds, Collider, Mover};
 use crate::entities::Entity;
+use crate::game::mobs::biome_tagged;
+use crate::game::weather::sees_sky;
 use crate::mob::{Category, Pack, SPECIES, SpawnRule, Species};
 
 /// How near to a player and to the world spawn nothing appears.
@@ -227,8 +229,42 @@ impl Game {
             Some(SpawnRule::Monster) => {
                 self.dark_enough([x, y, z]) && below.is_some_and(BlockState::valid_spawn)
             }
+            Some(SpawnRule::SurfaceMonster) => {
+                let chunk = ChunkPos {
+                    x: x >> 4,
+                    z: z >> 4,
+                };
+                self.dark_enough([x, y, z])
+                    && below.is_some_and(BlockState::valid_spawn)
+                    && self
+                        .chunks
+                        .get(chunk)
+                        .is_some_and(|c| sees_sky(c, [x, y, z]))
+            }
+            Some(SpawnRule::ColdMonster) => {
+                self.dark_enough([x, y, z])
+                    && below.is_some_and(BlockState::valid_spawn)
+                    && (cold_underground(self.biome_at([x, y, z]))
+                        || self.sky_above_snow([x, y, z]))
+            }
             None => false,
         }
+    }
+
+    /// Whether the sky is seen from `pos`, or from the top of the powder snow it is under.
+    fn sky_above_snow(&self, [x, y, z]: [i32; 3]) -> bool {
+        let snow = |y| {
+            let state = self.chunks.block_state(x, y, z);
+            state.is_some_and(|state| state.block() == Block::POWDER_SNOW)
+        };
+        // Ends at the top of the world at the latest, where no block is.
+        let top = (y + 1..).find(|&above| !snow(above)).unwrap_or(y + 1);
+        let chunk = ChunkPos {
+            x: x >> 4,
+            z: z >> 4,
+        };
+        let chunk = self.chunks.get(chunk);
+        chunk.is_some_and(|chunk| sees_sky(chunk, [x, top - 1, z]))
     }
 
     /// `Monster.isDarkEnoughToSpawn` in the overworld, whose dimension type lets no light of
@@ -330,3 +366,9 @@ pub(in crate::game) fn spawn_bounds(species: &Species, [cx, y, cz]: [f64; 3]) ->
 
 #[cfg(test)]
 mod tests;
+
+/// The biomes where the sky is not asked for (`spawns_cold_variants_underground`).
+pub(in crate::game) fn cold_underground(biome: Option<u16>) -> bool {
+    let tag = "minecraft:spawns_cold_variants_underground";
+    biome.is_some_and(|biome| biome_tagged(biome, tag))
+}

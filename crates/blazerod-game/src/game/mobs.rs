@@ -24,13 +24,16 @@ use crate::entity_data::{
     AIR, EFFECT_AMBIENT, EFFECT_PARTICLES, FLAGS, GLOWING, HEALTH, INVISIBLE,
 };
 use crate::inventory::{Slot, read_slot, wire_stack};
+use crate::mob::convert::{Conversion, Tracker};
 use crate::mob::harm::MAX_AIR;
 use crate::mob::{BABY_AGE, Mob, Pack, Species, drawn_color};
 use crate::player::{ATTRIBUTES, MOST_SENT, every_entry};
 
 pub(in crate::game) mod attack;
+mod beds;
 mod breed;
 mod combat;
+mod cube;
 mod effects;
 mod fowl;
 mod habits;
@@ -55,7 +58,11 @@ const IGNITED: u8 = 18;
 const CLIMBING: u8 = 16;
 /// `Witch.DATA_USING_ITEM`, after what a raider is told.
 const USING_ITEM: u8 = 17;
+/// Whether a bogged has lost its mushrooms.
+const SHEARED: u8 = 16;
 const AGE_LOCKED: u8 = 17;
+/// `AbstractCubeMob.ID_SIZE`, after those two.
+const SIZE: u8 = 18;
 /// `DATA_UNHAPPY_COUNTER`, `DATA_VILLAGER_DATA` and whether it has been settled.
 const UNHAPPY: u8 = 18;
 const VILLAGER_DATA: u8 = 19;
@@ -155,6 +162,8 @@ fn fields(mob: &Mob) -> impl Iterator<Item = Field> {
         )),
         Some((EFFECT_AMBIENT, Boolean(ambient), Boolean(false))),
         Some((MOB_FLAGS, Byte(flags), Byte(0))),
+        mob.cube_size()
+            .map(|size| (SIZE, Int(i32::from(size)), Int(1))),
         mob.species
             .wool
             .then(|| (WOOL, Byte(mob.wool_byte()), Byte(0))),
@@ -168,6 +177,11 @@ fn fields(mob: &Mob) -> impl Iterator<Item = Field> {
             Boolean(false),
         )),
         ages.then_some((AGE_LOCKED, Boolean(mob.age_locked), Boolean(false))),
+        (mob.species.kind == EntityType::BOGGED).then_some((
+            SHEARED,
+            Boolean(mob.shorn()),
+            Boolean(false),
+        )),
     ];
     let villager = mob.villager().then(|| {
         let [kind, profession, level] = mob.villager_data();
@@ -203,7 +217,13 @@ fn fields(mob: &Mob) -> impl Iterator<Item = Field> {
     let variant = variant.into_iter().flatten();
     let fuse = fuse.into_iter().flatten();
     let villager = villager.into_iter().flatten();
+    let conversions = mob.species.conversions().iter().zip(&mob.converting);
+    let shakes = |(conversion, tracker): (&Conversion, &Tracker)| {
+        let under_way = Boolean(tracker.left.is_some());
+        (conversion.field, under_way, Boolean(false))
+    };
     let fields = fields.into_iter().flatten().chain(variant);
+    let fields = fields.chain(conversions.map(shakes));
     fields.chain(fuse).chain(villager)
 }
 
@@ -377,11 +397,17 @@ pub(crate) fn biome_tagged(id: u16, tag: &str) -> bool {
 #[cfg(test)]
 mod animal_tests;
 #[cfg(test)]
+mod cube_tests;
+#[cfg(test)]
 mod goals_tests;
+#[cfg(test)]
+mod husk_tests;
 #[cfg(test)]
 mod kinds_tests;
 #[cfg(test)]
 mod pig_tests;
+#[cfg(test)]
+mod skeleton_kinds_tests;
 #[cfg(test)]
 mod spider_tests;
 #[cfg(test)]

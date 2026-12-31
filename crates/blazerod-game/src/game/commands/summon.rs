@@ -120,3 +120,26 @@ impl Game {
         Ok(name)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use blazerod_world::save::GameType;
+
+    use crate::MAX_KEPT_DEPTH;
+    use crate::game::movement::tests::world;
+
+    /// The world keeps what a summoned entity brings: it is read back from the files.
+    #[test]
+    fn the_data_of_a_summoned_entity_nests_no_deeper_than_the_files_take() {
+        let (mut game, _) = world(GameType::Creative, &[]);
+        // Half of what the files take: far above any data of the game.
+        assert_eq!(MAX_KEPT_DEPTH, 256);
+        for (levels, summoned) in [(MAX_KEPT_DEPTH, true), (MAX_KEPT_DEPTH + 1, false)] {
+            // The data and the `levels - 1` compounds below it.
+            let data = "{a:".repeat(levels - 1) + "{}" + &"}".repeat(levels - 1);
+            let line = format!("summon cow 3 -60 3 {data}");
+            let said = game.run_console(&line, true).lines.join("\n");
+            assert_eq!(said.contains("Summoned"), summoned, "{levels}: {said:.200}");
+        }
+    }
+}

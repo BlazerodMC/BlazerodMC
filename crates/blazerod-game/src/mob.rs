@@ -11,7 +11,9 @@
 mod bow;
 mod brain;
 mod control;
+pub(crate) mod convert;
 mod creeper;
+mod cube;
 mod despawn;
 mod effects;
 pub(crate) mod family;
@@ -40,15 +42,17 @@ use blazerod_protocol::Identifier;
 use blazerod_worldgen::mth;
 use blazerod_worldgen::random::{LegacyRandom, RandomSource};
 
+pub(crate) use cube::CubeNews;
 pub(crate) use fowl::laying_wait;
 pub(crate) use path::opened_by_mobs;
 #[cfg(test)]
 pub(crate) use species::VILLAGER;
 pub(crate) use species::Voice;
 pub use species::{
-    CAVE_SPIDER, CHICKEN, COW, Category, PIG, SHEEP, SPIDER, Species, Variants, WITCH, ZOMBIE,
+    BOGGED, CAVE_SPIDER, CHICKEN, COW, Category, HUSK, PIG, SHEEP, SKELETON, SLIME, SPIDER, STRAY,
+    Species, Variants, WITCH, ZOMBIE,
 };
-pub(crate) use species::{Pack, SPECIES, SpawnRule};
+pub(crate) use species::{Pack, SPECIES, SpawnRule, handle_attributes};
 pub(crate) use witch::{News, potion_components};
 pub(crate) use wool::{Graze, drawn_color};
 
@@ -104,6 +108,8 @@ pub struct Mob {
     pub(crate) others: Vec<Follower>,
     /// A villager's.
     pub(crate) brain: brain::Brain,
+    /// The time of the day, as last ticked.
+    pub(crate) day_time: i64,
     pub(crate) love_cause: Option<u128>,
     /// `ForcedAge`, the age food has taken off a young one, and `forcedAgeTimer`.
     pub(crate) forced_age: i32,
@@ -130,6 +136,8 @@ pub struct Mob {
     /// The flames players see: `fire` as the last tick left it, not as a hit sets it.
     pub(crate) burning: bool,
     pub(crate) effects: Effects,
+    /// How far each of [`Species::conversions`] has come.
+    pub(crate) converting: [convert::Tracker; 2],
     /// What the world did to it in the last tick, for the game to apply.
     pub(crate) harms: Vec<harm::Harm>,
     /// What it was heard to do in the last tick, for the game to send.
@@ -147,6 +155,7 @@ pub struct Mob {
     pub(crate) hunt: target::Hunt,
     pub(crate) bow: bow::Bow,
     pub(crate) witch: witch::Witch,
+    pub(crate) cube: cube::Cube,
     /// Ticks a villager still shakes its head for.
     pub(crate) unhappy: u8,
     pub(crate) fuse: creeper::Fuse,
@@ -299,6 +308,7 @@ impl Mob {
             kin: Vec::new(),
             others: Vec::new(),
             brain: brain::Brain::default(),
+            day_time: 0,
             love_cause: None,
             forced_age: 0,
             growth_shown: 0,
@@ -318,6 +328,7 @@ impl Mob {
             fire: 0,
             burning: false,
             effects: Effects::default(),
+            converting: Default::default(),
             harms: Vec::new(),
             noises: Vec::new(),
             stride: noise::Stride::default(),
@@ -328,6 +339,7 @@ impl Mob {
             hunt: target::Hunt::default(),
             bow: bow::Bow::default(),
             witch: witch::Witch::default(),
+            cube: cube::Cube::default(),
             unhappy: 0,
             fuse: creeper::Fuse::default(),
             control: control::Control::default(),
@@ -350,6 +362,7 @@ impl Mob {
         if species.lays.is_some() {
             mob.egg_time = laying_wait(&mut mob.ai.random);
         }
+        mob.set_size(1);
         mob
     }
 
@@ -371,7 +384,8 @@ impl Mob {
     /// `scale` make them.
     pub(crate) fn dimensions(&self) -> [f32; 3] {
         let size = self.species.size[usize::from(self.baby())];
-        size.map(|by| by * self.scale)
+        let cubes = self.cube_size().map_or(1.0, f32::from);
+        size.map(|by| by * cubes * self.scale)
     }
 
     /// `refreshDimensions`: after anything which changes them.
@@ -645,6 +659,9 @@ impl Mob {
         let [water, lava] = fluid_heights(world, &self.body);
         if !self.dead() {
             self.breathe(world, collider, (water, lava));
+            if !self.no_ai {
+                self.tick_conversions(world);
+            }
         } else if water > 0.0 {
             self.set_fire(self.fire.min(0));
         } else if self.fire > 0 {
@@ -688,7 +705,11 @@ impl Mob {
                 self.tick_brain(&seen, collider);
             }
             self.navigate(&seen);
-            self.steer(world, water > 0.0 || lava > 0.0);
+            if self.cube_size().is_some() {
+                self.hop();
+            } else {
+                self.steer(world, water > 0.0 || lava > 0.0);
+            }
             self.turn_head();
             self.jump(fluids);
             // Kept, so that the next gathering finds its room.
@@ -737,6 +758,17 @@ impl Mob {
             }
         }
         self.pass_love();
+        if self.cube_size().is_some() {
+            let seen = goals::Seen {
+                world,
+                players,
+                others: &[],
+                kin: &[],
+                fluids: (water, lava),
+                min_y,
+            };
+            self.squash(&seen);
+        }
     }
 
     /// `isInWater`, or in powder snow: nothing catches fire from the sun there.

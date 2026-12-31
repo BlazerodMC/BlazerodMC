@@ -119,7 +119,7 @@
 | GEN-0115 | `ocean_ruin` structure type | reports/registries.json (worldgen/structure_type) | #204 | wip |  | `ocean_ruins_are_built_as_vanilla_builds_them`: in the server; no drowned |
 | GEN-0116 | `ruined_portal` structure type | reports/registries.json (worldgen/structure_type) | #204 | wip | | `ruined_portals_are_built_as_vanilla_builds_them`, `ruined_portals_start_where_vanilla_starts_them`: in the server; the nether one has no world |
 | GEN-0117 | `shipwreck` structure type | reports/registries.json (worldgen/structure_type) | #204 | done | | `shipwrecks_start_where_vanilla_starts_them` |
-| GEN-0118 | `stronghold` structure type | reports/registries.json (worldgen/structure_type) | #204 | todo | | |
+| GEN-0118 | `stronghold` structure type | reports/registries.json (worldgen/structure_type) | #204 | wip | | `strongholds_are_written_as_vanilla_writes_them`, `a_stronghold_is_saved_referred_to_and_written`: held back until compared with a vanilla world |
 | GEN-0119 | `swamp_hut` structure type | reports/registries.json (worldgen/structure_type) | #204 | wip | #699 | `a_new_world_has_its_structures`: in the server; no witch or cat |
 | GEN-0120 | `woodland_mansion` structure type | reports/registries.json (worldgen/structure_type) | #204 | todo | | |
 | GEN-0121 | `blackstone_replace` structure processor | reports/registries.json (worldgen/structure_processor) | #204 | done | | `ruined_portals_are_built_as_vanilla_builds_them` |
@@ -481,7 +481,7 @@
 | GEN-0477 | random_spread placement: spacing/separation grid, linear or triangular spread, salt | world/level/levelgen/structure/placement/RandomSpreadStructurePlacement.java getPotentialStructureChunk | #210 | done | #689 | `the_sets_of_vanilla_start_in_the_chunks_of_vanilla`, `other_placements_start_where_those_of_vanilla_do` |
 | GEN-0478 | Structure frequency reduction: default method and 3 legacy methods | world/level/levelgen/structure/placement/AbstractSpreadingStructurePlacement.java FrequencyReductionMethod | #209 | done | #689 | `the_sets_of_vanilla_start_in_the_chunks_of_vanilla`, `other_placements_start_where_those_of_vanilla_do` |
 | GEN-0479 | Exclusion zones between structure sets | world/level/levelgen/structure/placement/AbstractSpreadingStructurePlacement.java isPlacementForbidden | #210 | done | #689 | `the_sets_of_vanilla_start_in_the_chunks_of_vanilla` |
-| GEN-0480 | Concentric rings (strongholds): angles/distances then move toward a preferred biome (radius 112) | world/level/chunk/ChunkGeneratorStructureState.java generateRingPositions | #213 | todo | | |
+| GEN-0480 | Concentric rings (strongholds): angles/distances then move toward a preferred biome (radius 112) | world/level/chunk/ChunkGeneratorStructureState.java generateRingPositions | #213 | done | | `rings_are_where_those_of_vanilla_are` (tests/structure.rs) |
 | GEN-0481 | Asynchronous computation of ring positions, unique per world, with random forked before launching the tasks | world/level/chunk/ChunkGeneratorStructureState.java generatePositions | #213 | todo | | |
 | GEN-0482 | Placement at the origin of the dimension | world/level/levelgen/structure/placement/DimensionOriginStructurePlacement.java isStructureChunk | #210 | todo | | |
 | GEN-0483 | Weighted choice of a structure in a set with fallback to the others on failure | world/level/levelgen/structure/StructureSet.java tryGenerateStartInChunk | #209 | done | #691 | `a_set_asks_its_structures_in_the_order_of_vanilla` |
@@ -562,7 +562,7 @@
 | GEN-0558 | protected, lava_submerged, blackstone_replace and block_ignore processors | world/level/levelgen/structure/templatesystem/ProtectedBlockProcessor.java processBlock | #210 | todo | | |
 | GEN-0559 | Procedural pieces: height adjusted on the first decorated chunk (average or minimum of the ground) then frozen and saved | world/level/levelgen/structure/ScatteredFeaturePiece.java updateAverageGroundHeight | #209 | todo | | |
 | GEN-0560 | Procedural pieces: "already placed" flags (chests, spawners, witch, cat) persisted to avoid duplicates | world/level/levelgen/structure/structures/SwampHutPiece.java postProcess | #210 | todo | | |
-| GEN-0561 | Stronghold: piece weights, imposed piece and regeneration (seed+attempt) until a portal room is obtained | world/level/levelgen/structure/structures/StrongholdStructure.java generatePieces | #210 | todo | | |
+| GEN-0561 | Stronghold: piece weights, imposed piece and regeneration (seed+attempt) until a portal room is obtained | world/level/levelgen/structure/structures/StrongholdStructure.java generatePieces | #210 | wip | | `strongholds_are_laid_as_those_of_vanilla`; held back until compared with a vanilla world |
 | GEN-0562 | Nether fortress: weights and limits of bridge/castle pieces | world/level/levelgen/structure/structures/NetherFortressPieces.java findAndCreateBridgePieceFactory | #210 | todo | | |
 | GEN-0563 | Global vertical adjustment of pieces (below sea level, within a range) | world/level/levelgen/structure/pieces/StructurePiecesBuilder.java moveBelowSeaLevel | #209 | todo | | |
 | GEN-0564 | Desert pyramid post-placement: suspicious sand chosen by random derived from position | world/level/levelgen/structure/structures/DesertPyramidStructure.java afterPlace | #210 | todo | | |

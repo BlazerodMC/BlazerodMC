@@ -714,9 +714,10 @@ fn changes(protos: &[ProtoChunk; 9]) -> (i64, String) {
     (blocks.len() as i64, text)
 }
 
-/// The other jigsaw structures ask for what is not written: they stay off.
+/// The other jigsaw structures ask for what is not written, or are not compared with
+/// vanilla yet: they stay off.
 #[test]
-fn of_the_jigsaw_structures_villages_and_trial_chambers_are_switched_on() {
+fn of_the_jigsaw_structures_those_compared_with_vanilla_are_switched_on() {
     let structures = Structures::load(&registries(), &biomes()).unwrap();
     let on: Vec<&str> = structures
         .structures
@@ -725,9 +726,77 @@ fn of_the_jigsaw_structures_villages_and_trial_chambers_are_switched_on() {
         .map(|structure| structure.name.as_str())
         .collect();
     let villages = ["desert", "plains", "savanna", "snowy", "taiga"];
-    let mut expected = vec!["minecraft:trial_chambers".to_owned()];
+    let mut expected = ["trail_ruins", "trial_chambers"]
+        .map(|name| format!("minecraft:{name}"))
+        .to_vec();
     expected.extend(villages.map(|kind| format!("minecraft:village_{kind}")));
     assert_eq!(on, expected);
+}
+
+/// Where vanilla 26.4.1 puts four trail ruins of two seeds: how many pieces, and the
+/// boxes of the first and of the last, as the chunk of the start saves them.
+#[test]
+fn trail_ruins_start_as_vanillas_do() {
+    type Ends = [[i32; 6]; 2];
+    let ruins: [(i64, [i32; 2], usize, Ends); 4] = [
+        (
+            899,
+            [-9, -22],
+            17,
+            [
+                [-148, 51, -356, -144, 63, -352],
+                [-148, 45, -391, -144, 49, -387],
+            ],
+        ),
+        (
+            899,
+            [240, -10],
+            19,
+            [
+                [3836, 73, -164, 3840, 85, -160],
+                [3833, 71, -196, 3835, 75, -192],
+            ],
+        ),
+        (
+            26,
+            [22, -67],
+            17,
+            [
+                [348, 76, -1072, 352, 88, -1068],
+                [316, 71, -1080, 322, 77, -1074],
+            ],
+        ),
+        (
+            26,
+            [-128, -202],
+            19,
+            [
+                [-2048, 62, -3232, -2042, 74, -3226],
+                [-2047, 58, -3195, -2043, 62, -3191],
+            ],
+        ),
+    ];
+    let registries = registries();
+    for (seed, chunk, count, ends) in ruins {
+        let world = world_of(&registries, seed, "minecraft:trail_ruins", |_| {});
+        let starts = world
+            .terrain
+            .structure_starts(&world.state, &world.source, chunk);
+        let [start] = starts.as_slice() else {
+            panic!("seed {seed} {chunk:?}: {} starts", starts.len());
+        };
+        let bounds = |piece: Option<&Piece>| {
+            let bounds = piece.expect("a piece").bounds;
+            let ([a, b, c], [d, e, f]) = (bounds.min, bounds.max);
+            [a, b, c, d, e, f]
+        };
+        let found = [bounds(start.pieces.first()), bounds(start.pieces.last())];
+        assert_eq!(
+            (start.pieces.len(), found),
+            (count, ends),
+            "seed {seed} {chunk:?}"
+        );
+    }
 }
 
 /// Where vanilla 26.4.1 puts four trial chambers of two seeds: how many pieces, and the

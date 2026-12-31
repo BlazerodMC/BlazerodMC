@@ -1,9 +1,11 @@
 //! A creature as the entity files hold it (`Entity.saveWithoutId` and `load`, then those of
 //! `LivingEntity`, `Mob`, `AgeableMob`, `Animal` and the species).
 
+use blazerod_data::EntityType;
 use blazerod_data::synced::SyncedRegistry;
 use blazerod_nbt::{Compound, Tag};
 
+use super::convert::Tracker;
 use super::{Mob, Species};
 use crate::effect::Effects;
 use crate::item_entity::nbt::{FARTHEST, motion, numbers, rotation, uuid, words};
@@ -107,8 +109,19 @@ impl Mob {
             put("Color", Tag::Byte(self.color() as i8));
             put("Sheared", Tag::Byte(self.shorn().into()));
         }
+        if self.species.kind == EntityType::BOGGED {
+            put("sheared", Tag::Byte(self.shorn().into()));
+        }
+        if let Some(size) = self.cube_size() {
+            put("Size", Tag::Int(i32::from(size) - 1));
+            put("wasOnGround", Tag::Byte(self.cube.was_on_ground.into()));
+        }
         if self.species.young_flag {
             put("IsBaby", Tag::Byte(self.baby().into()));
+        }
+        for (conversion, tracker) in self.species.conversions().iter().zip(&self.converting) {
+            put(conversion.tags[0], Tag::Int(tracker.afflicted));
+            put(conversion.tags[1], Tag::Int(tracker.left.unwrap_or(-1)));
         }
         let looks = self.species.variants.iter().flat_map(|variants| {
             [
@@ -154,6 +167,9 @@ impl Mob {
         [mob.yaw, mob.pitch] = rotation(data.get("Rotation"));
         mob.head_yaw = mob.yaw;
         mob.control.body_yaw = mob.yaw;
+        // Before the file's own attributes, which have the last word.
+        let size = data.get("Size").and_then(Tag::as_int).unwrap_or(0);
+        mob.set_size(size.saturating_add(1));
         // What the file says replaces what is new, and the rest stays.
         // The effects are written from what is held, and not at all once there are none.
         for (key, value) in data.iter().filter(|e| e.0.as_bytes() != b"active_effects") {
@@ -184,6 +200,7 @@ impl Mob {
         mob.left_handed = flag("LeftHanded");
         mob.no_ai = flag("NoAI");
         mob.no_gravity = flag("NoGravity");
+        mob.cube.was_on_ground = flag("wasOnGround");
         if species.category.ages() {
             mob.age_locked = flag("AgeLocked");
             (mob.forced_age, mob.love) = (short("ForcedAge", 0), short("InLove", 0));
@@ -193,6 +210,13 @@ impl Mob {
         if species.young_flag && flag("IsBaby") {
             mob.set_age(-1);
         }
+        for (at, conversion) in species.conversions().iter().enumerate() {
+            let left = short(conversion.tags[1], -1);
+            mob.converting[at] = Tracker {
+                afflicted: short(conversion.tags[0], 0),
+                left: (left != -1).then_some(left),
+            };
+        }
         if let Some(time) = data.get("EggLayTime").and_then(Tag::as_int) {
             mob.egg_time = time;
         }
@@ -201,6 +225,9 @@ impl Mob {
             // Vanilla takes white for a number no colour has.
             mob.set_color(u8::try_from(color).ok().filter(|&c| c < 16).unwrap_or(0));
             mob.set_shorn(flag("Sheared"));
+        }
+        if species.kind == EntityType::BOGGED {
+            mob.set_shorn(flag("sheared"));
         }
         mob.refit();
         // An entry unknown to the registry leaves the default, and is written back as it is.

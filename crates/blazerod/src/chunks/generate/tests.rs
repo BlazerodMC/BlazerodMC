@@ -483,6 +483,38 @@ fn a_new_world_has_its_buried_treasure() {
     server.close();
 }
 
+/// The suspicious gravel of the trail ruins which start in the chunk [-9, -22] of a new
+/// world: its places, loot tables and seeds as the chunk a 26.4.1 server saved has them.
+#[test]
+fn a_new_world_has_the_suspicious_gravel_of_its_trail_ruins() {
+    let chunk = ChunkPos { x: -9, z: -22 };
+    let dir = test_dir("generate-trail-ruins");
+    let noise = noise_of(899);
+    let server = Server::with(noise.clone(), &dir, 3);
+    server.blocks(&[chunk]);
+    server.close();
+    let server = Server::with(noise, &dir, 1);
+    let held = loot(&server.saved(chunk).unwrap());
+    let mut found: Vec<_> = held
+        .iter()
+        .filter(|one| one.table.starts_with("minecraft:archaeology/"))
+        .map(|one| (one.pos, one.table.as_str(), one.seed))
+        .collect();
+    found.sort_unstable();
+    let common = "minecraft:archaeology/trail_ruins_common";
+    let rare = "minecraft:archaeology/trail_ruins_rare";
+    let vanillas = [
+        ([-140, 54, -348], common, -4_710_840_658_559_288_170),
+        ([-139, 53, -351], rare, -6_352_475_520_511_812_934),
+        ([-139, 53, -350], common, -5_341_767_182_105_233_955),
+        ([-138, 54, -352], common, 3_926_665_750_681_529_107),
+        ([-138, 55, -350], rare, 7_892_035_869_024_787_674),
+        ([-136, 54, -349], common, -4_103_199_180_379_745_824),
+    ];
+    assert_eq!(found, vanillas);
+    server.close();
+}
+
 /// A wreck of a new world which starts in the chunk [-17, -13] and, turned, reaches the
 /// one west of it: that one is decorated first and alone, sets the height of the wreck in
 /// the file of its start, and the second run goes on at the same height.

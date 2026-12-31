@@ -353,12 +353,13 @@ impl Game {
                     let hit = arrow.hit.take()?;
                     let trident = arrow.kind == EntityType::TRIDENT;
                     let trident = trident.then(|| arrow.stack.clone());
-                    Some((hit, trident, arrow.burning().then_some(arrow.owner)))
+                    let fire = arrow.burning().then_some(arrow.owner);
+                    Some((hit, trident, fire, arrow.owner))
                 }
                 _ => None,
             })
             .collect();
-        for ((cell, at, face), trident, fire) in hits {
+        for ((cell, at, face), trident, fire, owner) in hits {
             // `TntBlock.onProjectileHit`, then that of campfires and candles.
             if let Some(owner) = fire {
                 self.light_tnt_at(cell, owner);
@@ -373,6 +374,7 @@ impl Game {
             self.chunks.hit_target(cell, at, face, ARROW_ON_TARGET);
             self.chunks.projectile_hit_bell(cell, at, face);
             self.chunks.projectile_hit_leaf(cell);
+            self.shatter_pot(cell, owner);
         }
     }
 

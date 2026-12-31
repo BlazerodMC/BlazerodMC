@@ -28,7 +28,7 @@ pub(super) struct RandomTicks {
     /// The game rule `spread_vines`.
     spread_vines: bool,
     /// `Level.randValue`: the positions have their own generator.
-    position: i32,
+    pub(super) position: i32,
 }
 
 impl RandomTicks {
@@ -43,6 +43,17 @@ impl RandomTicks {
 
     pub(super) fn with_speed(self, speed: u32) -> Self {
         Self { speed, ..self }
+    }
+
+    /// Exchanges what draws the positions of a dimension ([`Game::swap_level`]).
+    pub(super) fn swap_level(&mut self, other: &mut i32) {
+        let Self {
+            position,
+            speed: _,
+            snow_height: _,
+            spread_vines: _,
+        } = self;
+        std::mem::swap(position, other);
     }
 
     /// `Level.getBlockRandomPos` within a section.

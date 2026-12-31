@@ -155,6 +155,7 @@ const PLAYERS: &[(&str, Option<i32>)] = &[
 const ENTITIES: &[(&str, Option<i32>)] = &[
     ("summon cow 3 -60 3 {NoAI:1b}", Some(1)),
     ("summon cow 4 -60 3 {NoAI:1b}", Some(1)),
+    ("data get entity @e[type=cow,limit=1] Pos[1] 2", Some(-120)),
     ("tag @e[type=cow] add a", Some(2)),
     ("tag @e[type=cow] add b", Some(2)),
     ("tag @e[type=cow] list", Some(2)),
@@ -346,6 +347,10 @@ const VANILLA: &[(&str, &str)] = &[
     ),
     ("clone", "CloneCommands: how many blocks"),
     ("damage", "DamageCommand: 1"),
+    (
+        "data",
+        "DataCommands: the number read, or the size of what was read",
+    ),
     (
         "defaultgamemode",
         "DefaultGameModeCommands: how many players force-gamemode changed",

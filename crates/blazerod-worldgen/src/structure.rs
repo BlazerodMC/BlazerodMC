@@ -33,6 +33,7 @@ pub use piece::mineshaft::{Shaft, mineshaft};
 pub use piece::ocean_ruin::{Config as RuinConfig, Ruin};
 pub use piece::ruined_portal::{Config as PortalConfig, Portal, Site};
 pub use piece::shipwreck::Wreck;
+pub use piece::stronghold::{Door, Laid, Room, stronghold};
 pub use piece::{BoundingBox, Facing, Piece, PieceKind};
 pub use placement::{Exclusion, Placement, RandomSpread, Reduction, Rings, Spread, Spreading};
 pub use start::Start;
@@ -120,6 +121,7 @@ impl StructureType {
                 | Self::Shipwreck
                 | Self::OceanRuin
                 | Self::Igloo
+                | Self::Stronghold
         )
     }
 
@@ -143,9 +145,9 @@ pub enum TerrainAdjustment {
     Encapsulate,
 }
 
-/// The jigsaw structures whose pieces are read, and which start nowhere until a comparison
-/// with vanilla has been made.
-const NOT_COMPARED: [&str; 1] = ["minecraft:trail_ruins"];
+/// The structures whose pieces are read, and which start nowhere until a comparison with
+/// vanilla has been made.
+const NOT_COMPARED: [&str; 1] = ["minecraft:stronghold"];
 
 /// A `worldgen/structure`.
 #[derive(Debug)]
@@ -230,9 +232,9 @@ impl Structures {
                 pools.is_ok_and(|pools| pools.can_be_saved())
             };
             structure.jigsaw = structure.jigsaw.take().filter(readable);
-            // The villages and trial chambers: the others ask for what is not written.
-            structure.written |=
-                structure.jigsaw.is_some() && !NOT_COMPARED.contains(&structure.name.as_str());
+            // What is read starts, but for those not yet compared with vanilla.
+            structure.written |= structure.jigsaw.is_some();
+            structure.written &= !NOT_COMPARED.contains(&structure.name.as_str());
         }
         let starts: Vec<&str> = structures
             .iter()

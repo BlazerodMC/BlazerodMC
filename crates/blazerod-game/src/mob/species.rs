@@ -10,27 +10,36 @@ use super::Mob;
 use super::goals::Goal;
 use crate::game::mobs::biome_tagged;
 
+mod bogged;
 mod chicken;
 mod cow;
 mod creeper;
+mod husk;
 mod pig;
 mod sheep;
 mod skeleton;
+mod slime;
 mod spider;
+mod stray;
 mod villager;
 mod witch;
 mod zombie;
 
+pub use bogged::BOGGED;
 pub use chicken::CHICKEN;
 pub use cow::COW;
 pub use creeper::CREEPER;
+pub use husk::HUSK;
 pub use pig::PIG;
 pub use sheep::SHEEP;
 pub use skeleton::SKELETON;
+pub use slime::SLIME;
 pub use spider::{CAVE_SPIDER, SPIDER};
+pub use stray::STRAY;
 pub use villager::VILLAGER;
 pub use witch::WITCH;
 pub use zombie::ZOMBIE;
+pub(crate) use zombie::handle_attributes;
 
 /// `SoundSource`, as the sound packet numbers them.
 const HOSTILE: i32 = 5;
@@ -170,6 +179,11 @@ pub(crate) enum SpawnRule {
     Animal,
     /// `Monster.checkMonsterSpawnRules`, on the ground.
     Monster,
+    /// `Monster.checkSurfaceMonstersSpawnRules`: a monster's, under the open sky.
+    SurfaceMonster,
+    /// `Monster.checkColdVariantSpawnRules`: a monster's, under the open sky or the powder
+    /// snow below it, or anywhere in the biomes which have them underground.
+    ColdMonster,
 }
 
 /// What those of a pack have alike, drawn by the first of them (`SpawnGroupData`).
@@ -238,15 +252,19 @@ pub struct Species {
 }
 
 /// The species the server has.
-pub(crate) const SPECIES: [&Species; 11] = [
+pub(crate) const SPECIES: [&Species; 15] = [
+    &BOGGED,
     &CHICKEN,
     &COW,
     &CREEPER,
+    &HUSK,
     &PIG,
     &SHEEP,
     &SKELETON,
+    &SLIME,
     &SPIDER,
     &CAVE_SPIDER,
+    &STRAY,
     &VILLAGER,
     &WITCH,
     &ZOMBIE,
@@ -256,6 +274,30 @@ impl Species {
     /// Whether it climbs what it walks into (`Spider`), and so does a cave spider.
     pub(crate) fn climbs(&self) -> bool {
         matches!(self.kind, EntityType::SPIDER | EntityType::CAVE_SPIDER)
+    }
+
+    /// The effect its arrows give, and for how long (`getArrow`).
+    pub(crate) fn arrow_effect(&self) -> Option<(MobEffect, i32)> {
+        match self.kind {
+            EntityType::STRAY => Some((MobEffect::SLOWNESS, 600)),
+            EntityType::BOGGED => Some((MobEffect::POISON, 100)),
+            _ => None,
+        }
+    }
+
+    /// The ticks between two of its arrows (`getAttackInterval`), sooner on hard.
+    pub(crate) fn bow_interval(&self, hard: bool) -> i32 {
+        match (self.kind, hard) {
+            (EntityType::BOGGED, false) => 70,
+            (EntityType::BOGGED, true) => 50,
+            (_, false) => 40,
+            (_, true) => 20,
+        }
+    }
+
+    /// Whether it is a `Zombie`, which hunts villagers and calls for help.
+    pub(crate) fn is_zombie(&self) -> bool {
+        matches!(self.kind, EntityType::ZOMBIE | EntityType::HUSK)
     }
 
     /// The species of the entity type named `id`.

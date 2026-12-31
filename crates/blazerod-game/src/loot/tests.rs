@@ -254,7 +254,7 @@ fn the_vanilla_tables_not_handled_yet_are_refused_with_their_reason() {
     let expected = [
         (
             "unsupported condition `minecraft:damage_source_properties`",
-            3,
+            2,
         ),
         ("unsupported decoration `minecraft:ancient_city`", 1),
         ("unsupported entity predicate", 4),
