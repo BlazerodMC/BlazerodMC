@@ -5,6 +5,7 @@
 use blazerod_data::{Block, Item};
 use blazerod_nbt::{Compound, Tag};
 use blazerod_protocol::{BlockPos, Identifier};
+use blazerod_text::Text;
 use blazerod_world::save::{Difficulty, GameType};
 use blazerod_worldgen::random::RandomSource;
 
@@ -216,7 +217,7 @@ impl Game {
         };
         let used = if state.block() == Block::SPAWNER {
             let op = self.commands.operators.contains_key(&who);
-            self.fill_spawner([x, y, z], &stack, op)
+            self.fill_spawner(id, [x, y, z], &stack, op)
         } else {
             let empty = state.collision_shape().is_empty();
             let face = towards(click.face);
@@ -235,14 +236,19 @@ impl Game {
     }
 
     /// The creature which the spawner at `pos` shows and would spawn becomes that of the egg.
-    /// An operator's egg gives it its `entity_data` too.
-    fn fill_spawner(&mut self, pos: [i32; 3], stack: &Stack, op: bool) -> bool {
+    /// An operator's egg gives it its `entity_data` too. With the rule `spawner_blocks_work`
+    /// off, `id` is told so and keeps the egg.
+    fn fill_spawner(&mut self, id: i32, pos: [i32; 3], stack: &Stack, op: bool) -> bool {
         let Some(kind) = egg_type(stack) else {
             return false;
         };
         let banned = self.rules.difficulty == Difficulty::Peaceful
             && Species::of(&kind).is_some_and(|species| !species.peaceful);
         if banned {
+            return false;
+        }
+        if !self.game_rules.values.spawner_blocks_work {
+            self.tell(id, &Text::translatable("advMode.notEnabled.spawner"));
             return false;
         }
         let data = match component(stack, "minecraft:entity_data") {
