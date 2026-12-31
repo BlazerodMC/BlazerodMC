@@ -39,6 +39,7 @@ mod fowl;
 mod habits;
 mod harm;
 mod interact;
+mod silverfish;
 mod witch;
 mod wool;
 

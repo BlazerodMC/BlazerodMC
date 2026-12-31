@@ -579,7 +579,11 @@ impl Game {
             self.die(id);
         }
         // A hit wholly blocked did not land: no sweep, no extra knockback.
-        !blocked || damage > 0.0
+        let landed = !blocked || damage > 0.0;
+        if landed {
+            self.infested_player(id);
+        }
+        landed
     }
 
     /// `Player.playSound`: the others hear it, the client of the player plays its own.

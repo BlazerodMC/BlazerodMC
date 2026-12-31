@@ -577,6 +577,7 @@ impl Game {
                 game_time,
                 targets: &targets,
                 darken,
+                griefing: self.game_rules.values.mob_griefing,
                 peaceful,
                 difficulty: self.rules.difficulty as u8,
                 simulated: &|chunk| ticks(chunks, tickets, chunk),
