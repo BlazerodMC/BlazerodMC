@@ -50,7 +50,7 @@
 <clipPath id="t3"><rect x="218" y="182" width="520" height="14" rx="7.0"/></clipPath>
 <g clip-path="url(#t3)"><rect x="218" y="182" width="520" height="14" fill="#262c36"/>
 <rect x="218.00" y="182" width="225.05" height="14" fill="#d28e05" fill-opacity="1"/>
-<rect x="443.05" y="182" width="92.07" height="14" fill="#d28e05" fill-opacity="0.35"/>
+<rect x="443.05" y="182" width="95.48" height="14" fill="#d28e05" fill-opacity="0.35"/>
 </g>
 <text x="752" y="194" font-size="14" fill="#f0f6fc" font-weight="600">43%</text>
 <text x="860" y="194" font-size="12" fill="#9198a1" text-anchor="end">264 / 610</text>
