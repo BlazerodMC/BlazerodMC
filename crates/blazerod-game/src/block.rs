@@ -59,10 +59,10 @@ pub use blazerod_data::BlockState;
 use crate::collision::{BlockView, Bounds};
 use crate::world_change::MAX_CHUNK;
 pub(crate) use bonemeal::bonemeal;
-pub(crate) use context::is_water_at;
+pub(crate) use concrete::solidified;
 use context::{Context, World};
+pub(crate) use context::{is_water_at, is_water_source};
 pub(crate) use fire::{FireWorld, Surroundings, lava as lava_tick, tick as fire_tick};
-pub(crate) use scaffolding::still_water;
 
 /// `BaseFireBlock.canBePlacedAt` without the portals: the fire which may be lit at `pos`.
 pub(crate) fn fire_at(

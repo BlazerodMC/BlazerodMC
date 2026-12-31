@@ -27,6 +27,7 @@ use crate::{
 use blazerod_data::synced::{TAGS, WORLDGEN_BIOME};
 
 pub use choice::{Attempt, Chosen};
+pub use entities::sheep_color;
 pub use piece::igloo::Igloo;
 pub use piece::mineshaft::{Shaft, mineshaft};
 pub use piece::ocean_ruin::{Config as RuinConfig, Ruin};
@@ -225,6 +226,8 @@ impl Structures {
                 pools.is_ok_and(|pools| pools.can_be_saved())
             };
             structure.jigsaw = structure.jigsaw.take().filter(readable);
+            // The villages: the others ask for what is not written.
+            structure.written |= structure.jigsaw.is_some();
         }
         let starts: Vec<&str> = structures
             .iter()

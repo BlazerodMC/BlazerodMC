@@ -425,6 +425,8 @@ fn grass_stops_spreading_when_the_light_of_the_evening_falls_under_9() {
 #[test]
 fn a_chunk_with_marks_left_is_neither_ticked_at_random_nor_spawned_in() {
     let (mut game, _) = world_of(GameType::Creative, &[]);
+    // The round of spawning looks at no chunk when nothing may spawn.
+    crate::game::tests::wild(&mut game);
     let pos = ChunkPos { x: 0, z: 0 };
     let farmland = Block::FARMLAND.default_state();
     let chunk =

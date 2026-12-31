@@ -21,7 +21,7 @@ use blazerod_worldgen::{
     random::{LegacyRandom, Random, RandomSource, WorldgenRandom, XoroshiroRandom},
     region::{ProtoChunk, Region},
     structure::{
-        Piece, PieceKind, Start, StructureState, StructureType, Structures, alias,
+        Piece, PieceKind, Start, Structure, StructureState, StructureType, Structures, alias,
         jigsaw::{Named, StartHeight},
         layout,
         nbt::{read_start, write_start},
@@ -297,22 +297,47 @@ fn a_start_follows_its_aliases_and_its_drawn_height() {
 }
 
 /// The pools an alias may stand for are read with those of the start, though no jigsaw
-/// names them.
+/// names them, and a structure whose alias stands for what is not written is left
+/// without its pieces.
 #[test]
 fn the_pools_of_the_aliases_are_loaded() {
     let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/generated");
     let text = std::fs::read(path.join("datapack_entries.json")).unwrap();
-    let mut entries: Value = serde_json::from_slice(&text).unwrap();
-    let pool = entries["worldgen/template_pool"]["minecraft:village/plains/town_centers"].clone();
-    entries["worldgen/template_pool"]["test:aliased"] = pool;
-    let village = &mut entries["worldgen/structure"]["minecraft:village_plains"];
-    let mut json: Value = serde_json::from_str(village.as_str().unwrap()).unwrap();
-    json["pool_aliases"] =
-        json!([{"type": "minecraft:direct", "alias": "test:alias", "target": "test:aliased"}]);
-    *village = Value::String(json.to_string());
-    let registries = Registries::from_entries(&entries).unwrap();
-    let structures = Structures::load(&registries, &biomes()).unwrap();
-    assert!(structures.pools.get("test:aliased").is_some());
+    let entries: Value = serde_json::from_slice(&text).unwrap();
+    let start = "minecraft:village/plains/town_centers";
+    // A village whose alias stands for `test:aliased`, a pool of `elements`.
+    let load = |elements: Option<Value>| {
+        let mut entries = entries.clone();
+        let pool = entries["worldgen/template_pool"][start].as_str().unwrap();
+        let mut pool: Value = serde_json::from_str(pool).unwrap();
+        if let Some(elements) = elements {
+            pool["elements"] = elements;
+        }
+        entries["worldgen/template_pool"]["test:aliased"] = Value::String(pool.to_string());
+        let village = &mut entries["worldgen/structure"]["minecraft:village_plains"];
+        let mut json: Value = serde_json::from_str(village.as_str().unwrap()).unwrap();
+        json["pool_aliases"] = json!([
+            {"type": "minecraft:direct", "alias": "test:alias", "target": "test:aliased"}]);
+        *village = Value::String(json.to_string());
+        let registries = Registries::from_entries(&entries).unwrap();
+        Structures::load(&registries, &biomes()).unwrap()
+    };
+    let plains = |structures: &Structures| {
+        let named = |one: &&Structure| one.name == "minecraft:village_plains";
+        structures
+            .structures
+            .iter()
+            .find(named)
+            .unwrap()
+            .jigsaw
+            .is_some()
+    };
+    let read = load(None);
+    assert!(read.pools.get("test:aliased").is_some() && plains(&read));
+    let unwritten = json!([{"weight": 1, "element": {
+        "element_type": "minecraft:list_pool_element", "projection": "rigid", "elements": []}}]);
+    let left = load(Some(unwritten));
+    assert!(!plains(&left));
 }
 
 /// The pieces of a structure which leaves water alone take none of what is there.
@@ -627,4 +652,18 @@ fn changes(protos: &[ProtoChunk; 9]) -> (i64, String) {
         writeln!(text, "L {x} {y} {z} {} {}", loot.table, loot.seed).unwrap();
     }
     (blocks.len() as i64, text)
+}
+
+/// The other jigsaw structures ask for what is not written: they stay off.
+#[test]
+fn of_the_jigsaw_structures_the_villages_are_switched_on() {
+    let structures = Structures::load(&registries(), &biomes()).unwrap();
+    let on: Vec<&str> = structures
+        .structures
+        .iter()
+        .filter(|structure| structure.written && structure.kind == StructureType::Jigsaw)
+        .map(|structure| structure.name.as_str())
+        .collect();
+    let villages = ["desert", "plains", "savanna", "snowy", "taiga"];
+    assert_eq!(on, villages.map(|kind| format!("minecraft:village_{kind}")));
 }

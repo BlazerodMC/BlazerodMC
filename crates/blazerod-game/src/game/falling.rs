@@ -11,9 +11,11 @@ use blazerod_worldgen::random::RandomSource;
 use super::Game;
 use super::damage::{Placed, Through};
 use super::window::anvil::{is_anvil, worn};
+use crate::block;
 use crate::body::cell;
 use crate::collision::{BlockView, Bounds};
 use crate::falling::{FallingBlock, is_free};
+use crate::loaded_chunks::Fallen;
 use crate::world_change::UPDATE_ALL;
 
 /// `DATA_START_POS`, the first of the entity's own.
@@ -22,6 +24,9 @@ const DATA_START_POS: u8 = 8;
 const LANDING: [f64; 3] = [0.7, -0.5, 0.7];
 /// `LevelEvent` of an anvil which is set down, and of one which breaks.
 const ANVIL_LANDS: i32 = 1031;
+/// The level event of a block which breaks into its pieces.
+const BLOCK_BROKEN: i32 = 2001;
+const BLOCK_BROKEN_MUTE: i32 = 2014;
 const ANVIL_BREAKS: i32 = 1029;
 
 /// What the clients are told of it besides its spawn packet.
@@ -45,18 +50,42 @@ fn gives_way(current: BlockState) -> bool {
     }
 }
 
+/// The `LevelEvent` of one which breaks where it lands (`onBrokenAfterFall`).
+fn broken_sound(block: Block) -> Option<i32> {
+    match block {
+        Block::POINTED_DRIPSTONE => Some(1045),
+        Block::SULFUR_SPIKE => Some(1052),
+        Block::ICICLE => Some(1055),
+        _ => is_anvil(block).then_some(ANVIL_BREAKS),
+    }
+}
+
 impl Game {
-    /// The entity of `state`, which leaves the cell `pos` (`FallingBlockEntity.fall`).
-    pub(super) fn spawn_falling(&mut self, pos: [i32; 3], state: BlockState) {
+    /// The entities of the blocks which have left their cells.
+    pub(super) fn spawn_fallen(&mut self) {
+        for fallen in std::mem::take(&mut self.chunks.fallen) {
+            self.spawn_falling(fallen);
+        }
+    }
+
+    /// The entity of one (`FallingBlockEntity.fall`).
+    fn spawn_falling(&mut self, fallen: Fallen) {
+        let Fallen { pos, state, hurts } = fallen;
         let [x, y, z] = pos.map(f64::from);
         let uuid = self.random_uuid();
         self.last_entity_id += 1;
         let at = [x + 0.5, y, z + 0.5];
+        // Its water stays behind.
+        let state = state.set(properties::WATERLOGGED, false).unwrap_or(state);
         let mut block = FallingBlock::new(self.last_entity_id, uuid, at, state);
         // `AnvilBlock.falling`.
-        if state.block().class() == "AnvilBlock" {
-            block.hurts = Some((2.0, 40));
-        }
+        block.hurts = if state.block().class() == "AnvilBlock" {
+            Some((2.0, 40))
+        } else {
+            hurts
+        };
+        // Suspicious sand and gravel never stand again (`disableDrop`).
+        block.cancel_drop = state.block().shape_update() == "BrushableBlock";
         self.add_entity(block);
     }
 
@@ -67,9 +96,11 @@ impl Game {
             return;
         };
         let (position, on_ground) = (block.position, block.on_ground);
+        let in_water = block.in_water;
+        let landed = on_ground || in_water.is_some();
         let fallen = std::mem::take(&mut block.fall_distance);
         let (drops, silent) = (block.drop_item, block.silent());
-        if on_ground {
+        if landed {
             block.velocity = [0, 1, 2].map(|a| block.velocity[a] * LANDING[a]);
         }
         // What it was before it landed is what it drops.
@@ -83,31 +114,48 @@ impl Game {
         };
         let (state, cancelled) = (block.state, block.cancel_drop);
         let anvil = state.block().class() == "AnvilBlock" && !silent;
-        let pos = cell(position);
+        let sound = broken_sound(state.block()).filter(|_| !silent);
+        let pos = in_water.unwrap_or_else(|| cell(position));
         let [x, y, z] = pos;
         let current = self.chunks.block_state(x, y, z);
-        if on_ground && current.is_some_and(|current| current.block() == Block::MOVING_PISTON) {
+        if landed && current.is_some_and(|current| current.block() == Block::MOVING_PISTON) {
             // It waits for the block which moves to arrive.
             if let Some(block) = self.entities.store.at_mut::<FallingBlock>(at) {
                 block.slow_down();
             }
             return;
         }
-        if on_ground && cancelled {
+        if landed && cancelled {
             if let Some(block) = self.entities.store.at_mut::<FallingBlock>(at) {
                 block.removed = true;
             }
-            if anvil {
-                self.level_event(ANVIL_BREAKS, pos, 0);
+            if let Some(sound) = sound {
+                self.level_event(sound, pos, 0);
+            }
+            if state.block().shape_update() == "BrushableBlock" {
+                // Its pieces fly from its middle, without a sound if it is silent.
+                let event = if silent {
+                    BLOCK_BROKEN_MUTE
+                } else {
+                    BLOCK_BROKEN
+                };
+                let [x, y, z] = position;
+                let middle = cell([x, y + 0.49, z]);
+                self.level_event(event, middle, i32::from(state.id()));
             }
             return;
         }
         let below = self.chunks.block_state(x, y - 1, z);
         let held = below.is_some_and(|below| !is_free(below));
-        let stays = on_ground && held && current.is_some_and(gives_way);
+        // A stalactite has nothing to hang from on a floor.
+        let holds = |heights| block::can_survive(&self.chunks, heights, pos, state);
+        let survives = self.chunks.heights(pos).is_none_or(holds);
+        // Water which holds concrete powder back is as good as a floor.
+        let held = on_ground && held || in_water.is_some();
+        let stays = held && current.is_some_and(gives_way) && survives;
         let stays = stays && crate::block::holds_where_it_lands(&self.chunks, pos, state);
         // `FallingBlockEntity.tick`: a block which takes water and lands in a source has it.
-        let state = match current.is_some_and(crate::block::still_water) {
+        let state = match current.is_some_and(block::is_water_source) {
             true => state.set(properties::WATERLOGGED, true).unwrap_or(state),
             false => state,
         };
@@ -115,6 +163,13 @@ impl Game {
             block.removed = true;
         }
         if stays && self.chunks.change_block(pos, state, UPDATE_ALL) {
+            if let Some((replaced, heights)) = current.zip(self.chunks.heights(pos))
+                && let Some(hard) =
+                    block::solidified(&self.chunks, heights, pos, replaced, state.block())
+            {
+                self.chunks
+                    .change_block(pos, hard.default_state(), UPDATE_ALL);
+            }
             if anvil {
                 self.level_event(ANVIL_LANDS, pos, 0);
             }
@@ -122,8 +177,8 @@ impl Game {
         }
         if drops && self.game_rules.values.entity_drops {
             // Not one which is given up in the air.
-            if anvil && on_ground {
-                self.level_event(ANVIL_BREAKS, pos, 0);
+            if let Some(sound) = sound.filter(|_| landed) {
+                self.level_event(sound, pos, 0);
             }
             self.drop_block_item(position, fell);
         }
@@ -169,6 +224,8 @@ impl Game {
     ) {
         let kind = if is_anvil(block) {
             "minecraft:falling_anvil"
+        } else if block.survival() == "SpeleothemBlock" {
+            "minecraft:falling_stalactite"
         } else {
             "minecraft:falling_block"
         };
