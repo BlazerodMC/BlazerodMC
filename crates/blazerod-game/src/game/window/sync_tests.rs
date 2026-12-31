@@ -1,7 +1,7 @@
 //! What is sent of a menu which changes: the slot alone, nothing after a close, and each menu's
 //! own `stateId`.
 
-use blazerod_data::{Block, Item};
+use blazerod_data::{Block, DataComponentType, Item};
 use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::item::{HashedItem, HashedStack};
 use blazerod_protocol::play::serverbound::ContainerInput;
@@ -51,16 +51,21 @@ fn click(
     carried: i32,
 ) -> Vec<String> {
     let changed = changed.iter().map(|&(slot, count)| (slot, planks(count)));
+    let seen = Seen {
+        state_id,
+        changed: changed.collect(),
+        carried: planks(carried),
+    };
+    claim(game, id, slot, input, seen)
+}
+
+fn claim(game: &mut Game, id: i32, slot: i16, input: ContainerInput, seen: Seen) -> Vec<String> {
     let input = Input::Click {
         container: window(game, id),
         slot,
         button: 0,
         input,
-        seen: Box::new(Seen {
-            state_id,
-            changed: changed.collect(),
-            carried: planks(carried),
-        }),
+        seen: Box::new(seen),
     };
     game.input(id, input).unwrap();
     game.tick();
@@ -272,4 +277,37 @@ fn a_use_of_the_hand_in_the_air_is_answered_by_the_whole_content() {
         game.tick();
         assert_eq!(sent(&mut game, id), ["content 0 2"], "{held}");
     }
+}
+
+/// The five planks land in slot 0: a claim which differs in any way from them is put right.
+#[test]
+fn a_claim_wrong_in_its_item_count_or_components_is_put_right() {
+    let other = |change: &dyn Fn(&mut HashedItem)| {
+        let mut claim = planks(5).unwrap();
+        change(&mut claim);
+        Some(claim)
+    };
+    let wrong = [
+        planks(0),
+        planks(4),
+        other(&|claim| claim.item = Item::STONE),
+        other(&|claim| claim.added.0.push((DataComponentType::MAX_STACK_SIZE, 0))),
+    ];
+    for guess in wrong {
+        let (mut game, id) = looking();
+        let seen = Seen {
+            state_id: 1,
+            changed: vec![(54, planks(0)), (0, guess)],
+            carried: planks(0),
+        };
+        let found = claim(&mut game, id, 54, ContainerInput::QuickMove, seen);
+        assert_eq!(found, ["slot 1 2 0 5"]);
+    }
+}
+
+#[test]
+fn a_cursor_guessed_empty_is_sent_with_what_it_holds() {
+    let (mut game, id) = looking();
+    let found = click(&mut game, id, 54, ContainerInput::Pickup, 1, &[(54, 0)], 0);
+    assert_eq!(found, ["cursor 5"]);
 }
