@@ -31,7 +31,7 @@ mod attack;
 mod breed;
 mod combat;
 mod effects;
-pub(in crate::game) mod fowl;
+mod fowl;
 mod habits;
 mod harm;
 mod interact;
@@ -311,6 +311,8 @@ pub(crate) fn biome_tagged(id: u16, tag: &str) -> bool {
         .any(|(name, ids)| *name == tag && ids.contains(&id))
 }
 
+#[cfg(test)]
+mod animal_tests;
 #[cfg(test)]
 mod goals_tests;
 #[cfg(test)]

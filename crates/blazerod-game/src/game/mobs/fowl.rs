@@ -1,12 +1,13 @@
 //! What a bird asks of the game: the egg it lays, and the chicks of the ones which are thrown.
 
 use blazerod_data::synced::CHICKEN_VARIANT;
-use blazerod_data::{EntityType, Item, SoundEvent};
+use blazerod_data::{Item, SoundEvent};
 use blazerod_nbt::Tag;
 use blazerod_worldgen::random::RandomSource;
 
 use super::super::Game;
 use super::super::drops::DEFAULT_PICKUP_DELAY;
+use super::super::entities::ticks;
 use super::super::movement::View;
 use crate::entities::Entity;
 use crate::inventory::Stack;
@@ -23,6 +24,11 @@ impl Game {
             .mobs()
             .iter()
             .filter(|mob| mob.due_to_lay())
+            // One which does not tick waits.
+            .filter(|mob| {
+                let chunk = [0, 2].map(|a| (mob.position[a].floor() as i32) >> 4);
+                ticks(&self.chunks, &self.tickets, chunk)
+            })
             .map(|mob| mob.id)
             .collect();
         for id in due {
@@ -94,7 +100,13 @@ impl Game {
 fn look_of(egg: &Stack) -> Option<u16> {
     let rank = |name: &str| CHICKEN_VARIANT.registry.id(name);
     match egg.patch("chicken/variant") {
-        Some(Some(Tag::String(name))) => rank(&name.to_string_lossy()),
+        Some(Some(Tag::String(name))) => {
+            let name = name.to_string_lossy();
+            match name.contains(':') {
+                true => rank(&name),
+                false => rank(&format!("minecraft:{name}")),
+            }
+        }
         Some(_) => None,
         None => rank(match egg.kind.item {
             Item::BROWN_EGG => "minecraft:warm",
@@ -103,9 +115,6 @@ fn look_of(egg: &Stack) -> Option<u16> {
         }),
     }
 }
-
-/// The kind of the thrown entity which hatches.
-pub(in crate::game) const HATCHING: EntityType = EntityType::EGG;
 
 #[cfg(test)]
 mod tests;

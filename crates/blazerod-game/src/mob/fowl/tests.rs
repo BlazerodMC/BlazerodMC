@@ -76,3 +76,21 @@ fn a_bird_falls_slower_and_a_cow_does_not() {
 fn chicken_on_floor() -> Mob {
     chicken(9)
 }
+
+/// A file may say it is due: a chick, a jockey and the dead still lay nothing, and the dead
+/// count no more.
+#[test]
+fn an_egg_due_by_its_file_is_not_laid_by_a_chick_or_a_jockey() {
+    let mut mob = chicken(3);
+    mob.egg_time = 0;
+    assert!(mob.due_to_lay());
+    mob.set_age(-24_000);
+    assert!(!mob.due_to_lay());
+    mob.set_age(0);
+    mob.set_tag("IsChickenJockey", Tag::Byte(1));
+    assert!(!mob.due_to_lay());
+    let mut dead = chicken(3);
+    (dead.health, dead.egg_time) = (0.0, 100);
+    dead.tick(&Floor, &mut Collider::default(), &[], -64);
+    assert_eq!(dead.egg_time, 100);
+}

@@ -175,3 +175,43 @@ fn a_chick_is_moved_out_of_the_wall() {
         chick.position
     );
 }
+
+/// Eggs which break on the ground, as thrown ones do: some hatch, in the look they say.
+#[test]
+fn a_thrown_egg_hatches_now_and_then_in_the_look_it_says() {
+    for (stack, look) in [
+        ("id:\"minecraft:blue_egg\"", "minecraft:cold"),
+        (
+            "id:\"minecraft:egg\",components:{\"minecraft:chicken/variant\":\"warm\"}",
+            "minecraft:warm",
+        ),
+    ] {
+        let (mut game, player, _) = chicken("{NoAI:1b}");
+        run(&mut game, "kill @e[type=chicken]");
+        for _ in 0..30 {
+            game.tick();
+        }
+        game.entities.random = LegacyRandom::new(5);
+        let [x, y, z] = game.players[&player].player.position;
+        for _ in 0..40 {
+            let line = format!(
+                "summon egg {x} {} {} {{Item:{{{stack},count:1}}}}",
+                y + 1.0,
+                z + 6.0
+            );
+            run(&mut game, &line);
+        }
+        for _ in 0..40 {
+            game.tick();
+            game.take_out(player);
+        }
+        let born: Vec<&Mob> = game.mobs().iter().filter(|mob| !mob.dead()).collect();
+        assert!((1..20).contains(&born.len()), "{}", born.len());
+        let rank = CHICKEN_VARIANT.registry.id(look).unwrap();
+        assert!(
+            born.iter()
+                .all(|chick| chick.baby() && chick.variant == rank),
+            "{look}"
+        );
+    }
+}

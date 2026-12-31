@@ -17,7 +17,6 @@ use super::Game;
 use super::damage::Through;
 use super::eating::PLAYERS_SOURCE;
 use super::equipment::for_others;
-use super::mobs::fowl::HATCHING;
 use crate::arrow::{along_look, spread};
 use crate::block::redstone::OTHER_ON_TARGET;
 use crate::entities::{Entity, Of};
@@ -176,7 +175,7 @@ impl Game {
             } else if let Struck::Entity(target) = struck {
                 self.hit_by_thrown(&hit, target);
             }
-            if hit.kind == HATCHING {
+            if hit.kind == EntityType::EGG {
                 self.hatch(&hit.stack, hit.position, hit.yaw);
             }
             if is_potion(hit.kind) || hit.kind == EntityType::EXPERIENCE_BOTTLE {
