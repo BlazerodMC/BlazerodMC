@@ -262,3 +262,98 @@ fn the_other_operators_hear_of_changes_only() {
         assert_eq!(game.take_out(two).iter().any(told), heard, "{line}");
     }
 }
+
+/// `#a` with 7 and `#b` with -2 in `o`.
+fn two_scores() -> Game {
+    let (mut game, _) = world(GameType::Creative, &[]);
+    game.tick();
+    for line in [
+        "objectives add o dummy",
+        "players set #a o 7",
+        "players set #b o -2",
+    ] {
+        game.run_console(&format!("scoreboard {line}"), false);
+    }
+    game
+}
+
+fn value_of(game: &mut Game, holder: &str) -> Option<i32> {
+    let line = format!("scoreboard players get {holder} o");
+    game.run_console(&line, false).result
+}
+
+#[test]
+fn an_operation_combines_two_scores_as_java_does() {
+    for (operation, left, right) in [
+        ("=", -2, -2),
+        ("+=", 5, -2),
+        ("-=", 9, -2),
+        ("*=", -14, -2),
+        // Rounded down, and the remainder has the sign of the divisor.
+        ("/=", -4, -2),
+        ("%=", -1, -2),
+        ("<", -2, -2),
+        (">", 7, -2),
+        ("><", -2, 7),
+    ] {
+        let mut game = two_scores();
+        let line = format!("scoreboard players operation #a o {operation} #b o");
+        let done = game.run_console(&line, false);
+        assert_eq!(done.result, Some(left), "{operation}: {:?}", done.lines);
+        assert_eq!(value_of(&mut game, "#a"), Some(left), "{operation}");
+        assert_eq!(value_of(&mut game, "#b"), Some(right), "{operation}");
+    }
+}
+
+/// The ends of `int` wrap, and a zero divisor stops the line where it is.
+#[test]
+fn an_operation_at_the_ends_of_int_and_by_zero() {
+    let mut game = two_scores();
+    let run = |game: &mut Game, line: &str| {
+        game.run_console(&format!("scoreboard players {line}"), false)
+    };
+    run(&mut game, "set #a o -2147483648");
+    run(&mut game, "set #b o -1");
+    for (operation, expected) in [("/=", i32::MIN), ("%=", 0), ("*=", 0), ("-=", 1)] {
+        let done = run(&mut game, &format!("operation #a o {operation} #b o"));
+        assert_eq!(done.result, Some(expected), "{operation}: {:?}", done.lines);
+    }
+    for operation in ["/=", "%="] {
+        let line = format!("operation #a o {operation} #none o");
+        let failed = run(&mut game, &line);
+        let message = english_message("arguments.operation.div0", &[]);
+        assert_eq!(failed.lines, [format!("System chat: {message}")]);
+        assert_eq!(failed.result, None);
+    }
+    // The score which was only read is there from then on.
+    assert_eq!(value_of(&mut game, "#none"), Some(0));
+    assert_eq!(value_of(&mut game, "#a"), Some(1));
+    let wrong = run(&mut game, "operation #a o ^= #b o");
+    let message = english_message("arguments.operation.invalid", &[]);
+    assert!(wrong.lines[0].contains(&message), "{:?}", wrong.lines);
+}
+
+/// Each target takes every source in turn; one alone is named.
+#[test]
+fn an_operation_over_several_holders() {
+    let mut game = two_scores();
+    let run = |game: &mut Game, line: &str| {
+        game.run_console(&format!("scoreboard players {line}"), false)
+    };
+    let done = run(&mut game, "operation * o += * o");
+    // `#a` is 7+7-2 = 12, then `#b` is -2+12 = 10, which it adds to itself.
+    assert_eq!(done.result, Some(32), "{:?}", done.lines);
+    let told = english_message(
+        "commands.scoreboard.players.operation.success.multiple",
+        &["[o]", "2"],
+    );
+    assert_eq!(done.lines, [format!("System chat: {told}")]);
+    assert_eq!(value_of(&mut game, "#b"), Some(20));
+    let done = run(&mut game, "operation #new o += * o");
+    assert_eq!(done.result, Some(32));
+    let told = english_message(
+        "commands.scoreboard.players.operation.success.single",
+        &["[o]", "#new", "32"],
+    );
+    assert_eq!(done.lines, [format!("System chat: {told}")]);
+}
