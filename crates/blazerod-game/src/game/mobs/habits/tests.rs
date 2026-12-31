@@ -402,7 +402,7 @@ fn a_dim_day_does_not_burn() {
     });
     assert!(late.is_some());
     for _ in 0..20_000 {
-        game.mob_habits();
+        game.burn_monsters();
         assert!(mob(&game, id).fire <= 0);
     }
 }
@@ -428,7 +428,7 @@ fn lamps_at_night_do_not_burn() {
         }
     }
     for _ in 0..200 {
-        game.mob_habits();
+        game.burn_monsters();
         assert!(mob(&game, id).fire <= 0);
     }
 }
@@ -507,7 +507,7 @@ fn a_zombie_in_the_rain_does_not_burn() {
     put(&mut game, feet, Block::OAK_SLAB);
     assert!(!game.is_raining_at(feet));
     for _ in 0..400 {
-        game.mob_habits();
+        game.burn_monsters();
         assert!(mob(&game, id).fire <= 0);
     }
 }
@@ -554,7 +554,7 @@ fn a_zombie_in_water_does_not_burn() {
     }
     // The sun alone, without the tick of the zombie, which would put it out.
     for _ in 0..400 {
-        game.mob_habits();
+        game.burn_monsters();
         assert!(mob(&game, id).fire <= 0);
     }
 }
@@ -690,7 +690,7 @@ fn a_zombie_in_powder_snow_does_not_burn() {
     let feet = mob(&game, id).position.map(|c| c.floor() as i32);
     put(&mut game, feet, Block::POWDER_SNOW);
     for _ in 0..400 {
-        game.mob_habits();
+        game.burn_monsters();
         assert!(mob(&game, id).fire <= 0);
     }
 }
@@ -784,7 +784,7 @@ fn a_zombie_which_does_not_tick_does_not_catch_fire() {
         game.mobs().iter().last().unwrap().id
     });
     for _ in 0..600 {
-        game.mob_habits();
+        game.burn_monsters();
     }
     assert!(mob(&game, near).fire > 0);
     assert_eq!(mob(&game, far).fire, 0);

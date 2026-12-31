@@ -17,7 +17,7 @@ use blazerod_text::{Color, Text};
 use blazerod_world::save::GameType;
 use blazerod_worldgen::mth::{cos, sin};
 use blazerod_worldgen::random::RandomSource;
-use enchanted::{DAMAGE, KNOCKBACK, SMASH_PER_BLOCK, enchanted, fire_seconds};
+use enchanted::{DAMAGE, KNOCKBACK, SMASH_PER_BLOCK, enchanted};
 
 use super::arrows;
 use super::{Game, Playing};
@@ -493,7 +493,7 @@ impl Game {
         if let Some(amount) = weapon.and_then(weapon_damage) {
             self.damage_item(id, slot, amount);
         }
-        self.ignite_for(target, fire_seconds(weapon));
+        self.after_blow(target, weapon);
         self.damage_indicator(target, health);
         // `causeFoodExhaustion`.
         if let Some(playing) = self.players.get_mut(&id)

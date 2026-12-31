@@ -31,6 +31,7 @@ fn seen<'a>(world: &'a World, players: &'a [Follower]) -> Seen<'a, World> {
     Seen {
         world,
         players,
+        others: &[],
         kin: &[],
         fluids: (0.0, 0.0),
         min_y: -64,

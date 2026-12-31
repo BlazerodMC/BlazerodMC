@@ -115,7 +115,7 @@ fn a_bamboo_sapling_and_stalk_follow_their_neighbours() {
 }
 
 #[test]
-fn scaffolding_measures_its_distance_again_and_is_kept_when_it_would_fall() {
+fn scaffolding_measures_its_distance_again_and_falls_when_nothing_holds_it() {
     let distances = |game: &Game| {
         let at = |x| game.chunks.block_state(x, Y + 1, 5).unwrap();
         [5, 6, 7].map(|x| {
@@ -140,12 +140,12 @@ fn scaffolding_measures_its_distance_again_and_is_kept_when_it_would_fall() {
         (Some(2), Some(true)),
     ];
     assert_eq!(distances(&game), expected);
-    // Unsupported already: it would fall as an entity, which there is not.
+    // Unsupported already: it leaves its cell as a falling block.
     let edits = [([5, Y + 1, 5], scaffolding(7))];
     let (mut game, _) = world_of(GameType::Survival, &edits);
     change(&mut game, [6, Y + 1, 5], Block::STONE);
     game.tick();
     game.tick();
     let left = game.chunks.block_state(5, Y + 1, 5).unwrap();
-    assert_eq!(left, scaffolding(7));
+    assert!(left.air());
 }

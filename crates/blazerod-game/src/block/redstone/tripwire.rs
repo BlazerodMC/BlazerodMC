@@ -83,6 +83,12 @@ impl LoadedChunks {
         let mut wires = [None; REACH];
         for (distance, kept) in wires.iter_mut().enumerate().skip(1) {
             let Some(mut wire) = self.at(step(pos, ahead, distance)) else {
+                // Not loaded, where vanilla would load it: nothing is known of the line, which
+                // is left as it is and looked at again.
+                if !destroyed {
+                    self.schedule_tick(pos, state.block(), RECHECK, NORMAL_PRIORITY);
+                    return;
+                }
                 break;
             };
             if wire.block() == Block::TRIPWIRE_HOOK {
