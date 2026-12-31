@@ -1,10 +1,12 @@
 //! `execute` (`ExecuteCommand`): the steps which change who runs a command and from where, and
 //! the running of the chain they make. The conditions of `if` and `unless` are in [`condition`].
 
+use super::rotate::{Stance, toward};
 use super::{Action, ConsoleOutput, Source};
 use crate::command::{ArgumentType, NodeId, Stage, Tree, Value};
-use crate::game::Game;
+use crate::game::{Game, OVERWORLD};
 use blazerod_protocol::commands::EntityFlags;
+use blazerod_text::Text;
 pub(super) use condition::Condition;
 
 mod condition;
@@ -23,6 +25,13 @@ pub(super) enum Step {
     At,
     Positioned,
     PositionedAs,
+    Rotated,
+    RotatedAs,
+    Facing,
+    FacingEntity,
+    Align,
+    Anchored,
+    In,
     /// `if`, or `unless` when not.
     If(Condition, bool),
 }
@@ -51,6 +60,31 @@ pub(super) fn register(tree: &mut Tree<Action>, root: NodeId) {
     let positioned_as = tree.literal(positioned, "as");
     let targets = tree.argument(positioned_as, "targets", entities);
     tree.fork(targets, execute, Action::Execute(Step::PositionedAs));
+    let one = |tree: &mut Tree<Action>, node, step| {
+        tree.redirect(node, execute, Some(Action::Execute(step)));
+    };
+    let rotated = tree.literal(execute, "rotated");
+    let rot = tree.argument(rotated, "rot", ArgumentType::Rotation);
+    one(tree, rot, Step::Rotated);
+    let rotated_as = tree.literal(rotated, "as");
+    let targets = tree.argument(rotated_as, "targets", entities);
+    tree.fork(targets, execute, Action::Execute(Step::RotatedAs));
+    let facing = tree.literal(execute, "facing");
+    let entity = tree.literal(facing, "entity");
+    let targets = tree.argument(entity, "targets", entities);
+    let anchor = tree.argument(targets, "anchor", ArgumentType::Anchor);
+    tree.fork(anchor, execute, Action::Execute(Step::FacingEntity));
+    let pos = tree.argument(facing, "pos", ArgumentType::Vec3);
+    one(tree, pos, Step::Facing);
+    for (name, argument, kind, step) in [
+        ("align", "axes", ArgumentType::Swizzle, Step::Align),
+        ("anchored", "anchor", ArgumentType::Anchor, Step::Anchored),
+        ("in", "dimension", ArgumentType::Dimension, Step::In),
+    ] {
+        let literal = tree.literal(execute, name);
+        let argument = tree.argument(literal, argument, kind);
+        one(tree, argument, step);
+    }
 }
 
 impl Game {
@@ -102,37 +136,38 @@ impl Game {
         output: &mut ConsoleOutput,
     ) -> Vec<Source> {
         if let Step::If(condition, expected) = step {
+            // `if` forks: an error is told to nobody.
             return match self.holds(source, condition, arguments) {
                 Ok(count) if count.is_some() == expected => vec![source.clone()],
-                Ok(_) => Vec::new(),
+                _ => Vec::new(),
+            };
+        }
+        // Where `source` stands is pinned before the entity which it took it from changes.
+        let stance = self.stance(source);
+        let pinned = Source {
+            at: Some(stance.position),
+            looking: stance.rotation,
+            ..source.clone()
+        };
+        let targets = arguments.iter().find_map(|(_, value)| match value {
+            Value::Selector(selector) => Some(selector),
+            _ => None,
+        });
+        let Some(targets) = targets else {
+            let value = arguments.last().map(|(_, value)| value);
+            return match self.moved(pinned, &stance, step, value) {
+                Ok(made) => vec![made],
                 Err(error) => {
                     self.fail(source, error, output);
                     Vec::new()
                 }
             };
-        }
-        let targets = match arguments.last() {
-            Some((_, Value::Selector(selector))) => self.find_entities(source, selector),
-            Some((_, Value::Vec3(position))) => {
-                let stance = self.stance(source);
-                let position = position.place(stance.position, stance.rotation);
-                return vec![Source {
-                    at: Some(position),
-                    looking: stance.rotation,
-                    ..source.clone()
-                }];
-            }
-            _ => return Vec::new(),
         };
-        // Where `source` stands is pinned before the entity which it took it from changes.
-        let stance = self.stance(source);
+        let eyes = matches!(arguments.last(), Some((_, Value::Anchor(true))));
+        let targets = self.find_entities(source, targets);
         let made = targets.into_iter().filter_map(|id| {
             let turned = self.turned(id)?;
-            let mut made = Source {
-                at: Some(stance.position),
-                looking: stance.rotation,
-                ..source.clone()
-            };
+            let mut made = pinned.clone();
             match step {
                 Step::As => {
                     made.entity = Some(id);
@@ -143,13 +178,71 @@ impl Game {
                     made.looking = turned.rotation;
                 }
                 Step::PositionedAs => made.at = Some(turned.position),
-                Step::Positioned | Step::If(..) => {}
+                Step::RotatedAs => made.looking = turned.rotation,
+                Step::FacingEntity => {
+                    let up = if eyes { turned.eyes } else { 0.0 };
+                    let [x, y, z] = turned.position;
+                    made.looking = toward(stance.anchor, [x, y + up, z]);
+                }
+                _ => return None,
             }
             Some(made)
         });
         made.collect()
     }
+
+    /// The one source which a step without targets makes of `source`.
+    fn moved(
+        &self,
+        mut source: Source,
+        stance: &Stance,
+        step: Step,
+        value: Option<&Value>,
+    ) -> Result<Source, Text> {
+        match (step, value) {
+            (Step::Positioned, Some(&Value::Vec3(position))) => {
+                source.at = Some(stance.place(position));
+                // `positioned` counts from the feet again.
+                source.anchored = false;
+            }
+            (Step::Rotated, Some(&Value::Rotation([yaw, pitch]))) => {
+                let turned = |(relative, value): (bool, f64), now: f32| {
+                    let value = if relative {
+                        value + f64::from(now)
+                    } else {
+                        value
+                    };
+                    #[allow(clippy::cast_possible_truncation)]
+                    let value = value as f32;
+                    value
+                };
+                let [now_pitch, now_yaw] = stance.rotation;
+                source.looking = [turned(pitch, now_pitch), turned(yaw, now_yaw)];
+            }
+            (Step::Facing, Some(&Value::Vec3(point))) => {
+                source.looking = toward(stance.anchor, stance.place(point));
+            }
+            (Step::Align, Some(&Value::Axes(named))) => {
+                source.at = Some(std::array::from_fn(|axis| {
+                    let at = stance.position[axis];
+                    if named[axis] { at.floor() } else { at }
+                }));
+            }
+            (Step::Anchored, Some(&Value::Anchor(eyes))) => source.anchored = eyes,
+            (Step::In, Some(Value::Dimension(id))) => {
+                // The overworld is the only level served.
+                if id != OVERWORLD {
+                    return Err(Text::translatable("argument.dimension.invalid").arg(id.clone()));
+                }
+            }
+            _ => {}
+        }
+        Ok(source)
+    }
 }
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod steps_tests;
