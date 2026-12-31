@@ -11,6 +11,7 @@ use crate::game::entity_files::EntityJob;
 use crate::game::mobs::tests::run;
 use crate::game::movement::tests::{FLOOR, packets, world};
 use crate::game::place::Click;
+use crate::game::place::tests::give;
 use blazerod_world::ChunkPos;
 
 const AT: [i32; 3] = [2, FLOOR as i32 + 1, 2];
@@ -547,4 +548,41 @@ fn a_spawn_egg_says_what_it_makes_and_ends_its_fight() {
             .iter()
             .any(|mob| mob.species.kind.name() == "minecraft:skeleton")
     );
+}
+
+#[test]
+fn only_an_operators_egg_gives_its_entity_data() {
+    for operator in [false, true] {
+        let (mut game, id) = spawner(GameType::Creative);
+        let who = game.players[&id].uuid;
+        if operator {
+            game.commands.operators.insert(who, 2);
+        }
+        let mut data = Compound::new();
+        data.insert("id", Tag::String("minecraft:zombie".into()));
+        data.insert("IsBaby", Tag::Byte(1));
+        let data = vec![("minecraft:entity_data", Tag::Compound(data))];
+        give(&mut game, id, 0, "minecraft:zombie_spawn_egg", 1, data);
+        let click = Click {
+            pos: BlockPos {
+                x: AT[0],
+                y: AT[1],
+                z: AT[2],
+            },
+            face: Direction::West,
+            cursor: [0.0, 0.5, 0.5],
+            offhand: false,
+        };
+        assert!(game.egg_on_block(id, click, 0));
+        let entry = game.chunks.worker_entry(AT).unwrap();
+        for ominous in [false, true] {
+            let potentials = trial_spawner::potentials(entry, ominous);
+            let Some(Tag::Compound(entity)) = potentials[0].1.get("entity") else {
+                panic!("{potentials:?}");
+            };
+            let baby = operator.then_some(&Tag::Byte(1));
+            assert_eq!(entity.get("IsBaby"), baby, "{operator}");
+            assert_eq!(entity.len(), 1 + usize::from(operator));
+        }
+    }
 }
