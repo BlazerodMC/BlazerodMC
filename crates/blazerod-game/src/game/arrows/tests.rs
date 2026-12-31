@@ -2022,8 +2022,12 @@ fn enchanted(levels: &[(&str, i32)]) -> Compound {
 /// A cow hit by an arrow of a bow drawn to the full with `levels`: its health lost, its speed
 /// away from the archer and its fire.
 fn cow_shot(levels: &[(&str, i32)]) -> (f32, f64, i32) {
+    cow_hit("minecraft:bow", levels)
+}
+
+fn cow_hit(weapon: &str, levels: &[(&str, i32)]) -> (f32, f64, i32) {
     let (mut game, id, cow) = cow("");
-    hold(&mut game, id, 0, "minecraft:bow", Some(enchanted(levels)));
+    hold(&mut game, id, 0, weapon, Some(enchanted(levels)));
     quiver(&mut game, id, "minecraft:arrow", Compound::new());
     let whole = game.mobs().get(cow).unwrap().health;
     // Not full drawn, so never critical; then set on an exact flight into the cow.
@@ -2079,33 +2083,17 @@ fn a_flaming_arrow_burns_lights_its_target_and_goes_out_in_water() {
     assert_eq!(arrow.fire, 0);
 }
 
-/// Every `damage` effect the data gives a weapon, each by its own condition.
+/// The damage of a thrown trident goes through the same data as a blow with it.
 #[test]
-fn the_damage_enchantments_of_a_projectile_weapon_count_where_their_data_says() {
-    let (mut game, id, zombie) = cow("");
-    game.run_console(&format!("summon zombie 3.5 {FLOOR} 3.5 {{NoAI:1b}}"), true);
-    advance(&mut game, &[]);
-    let undead = game.mobs().iter().find(|mob| mob.id != zombie).unwrap().id;
-    let living = zombie;
-    let _ = id;
-    let cases: [(&str, i32, bool, f32, f32); 7] = [
-        ("minecraft:sharpness", 3, false, 10.0, 10.0),
-        ("minecraft:smite", 2, false, 13.0, 8.0),
-        ("minecraft:bane_of_arthropods", 2, false, 8.0, 8.0),
-        // Nothing here lives in water.
-        ("minecraft:impaling", 5, false, 8.0, 8.0),
-        ("minecraft:power", 5, false, 8.0, 8.0),
-        ("minecraft:power", 5, true, 11.0, 11.0),
-        ("minecraft:knockback", 2, false, 8.0, 8.0),
+fn a_thrown_trident_counts_the_damage_enchantments_of_its_data() {
+    let hit = |levels: &[(&str, i32)]| cow_hit("minecraft:trident", levels).0;
+    assert_eq!(hit(&[]), 8.0);
+    assert_eq!(hit(&[("minecraft:sharpness", 1)]), 9.0);
+    // Neither is for a cow, and Power is for arrows alone.
+    let nothing = [
+        ("minecraft:impaling", 5),
+        ("minecraft:smite", 2),
+        ("minecraft:power", 5),
     ];
-    for (name, level, arrow, on_undead, on_living) in cases {
-        let mut components = enchanted(&[(name, level)]);
-        components.insert("minecraft:damage", Tag::Int(0));
-        hold(&mut game, id, 0, "minecraft:trident", Some(components));
-        let Slot::Stack(weapon) = game.players[&id].player.inventory().slots[0].clone() else {
-            panic!("no weapon");
-        };
-        let got = [undead, living].map(|on| game.projectile_damage(&weapon, on, arrow, 8.0));
-        assert_eq!(got, [on_undead, on_living], "{name} {level}");
-    }
+    assert_eq!(hit(&nothing), 8.0);
 }

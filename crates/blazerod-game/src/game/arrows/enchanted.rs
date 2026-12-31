@@ -1,84 +1,16 @@
-//! What the enchantments of a weapon do where its projectile arrives: their damage
-//! (`EnchantmentHelper.modifyDamage`), Flame and Punch (`AbstractArrow.onHitEntity`).
-
-use blazerod_data::EntityType;
-use blazerod_data::synced::TAGS;
+//! What a projectile does to whom it meets besides its harm: the fire of Flame and the push of
+//! Punch (`AbstractArrow.onHitEntity`).
 
 use crate::arrow::Arrow;
 use crate::entities::Of;
 use crate::game::Game;
-use crate::inventory::Stack;
 use crate::mob::Mob;
 use crate::player::index_of;
-use crate::tool;
 
 /// The ticks of fire a burning arrow gives: 5 seconds.
 const SETS_ALIGHT: i32 = 100;
 
-/// The level of Punch of the weapon `arrow` left.
-pub(super) fn punch_of(arrow: &Arrow) -> i32 {
-    tool::enchantment(arrow.weapon.as_ref(), "minecraft:punch")
-}
-
-/// Whether the type `kind` is in the entity tag `tag`.
-fn of_tag(kind: EntityType, tag: &str) -> bool {
-    TAGS.iter()
-        .filter(|registry| registry.registry == EntityType::REGISTRY.name)
-        .flat_map(|registry| registry.tags)
-        .any(|(name, ids)| *name == tag && ids.contains(&kind.id()))
-}
-
 impl Game {
-    /// What the `damage` effects of the enchantments of `weapon` make of `base` against
-    /// `target`, hit by its projectile: an arrow or not (`data/minecraft/enchantment`).
-    pub(in crate::game) fn projectile_damage(
-        &self,
-        weapon: &Stack,
-        target: i32,
-        arrow: bool,
-        base: f32,
-    ) -> f32 {
-        let kind = match self.players.contains_key(&target) {
-            true => Some(EntityType::PLAYER),
-            false => self.mobs().get(target).map(|mob| mob.species.kind),
-        };
-        let sensitive = |tag: &str| kind.is_some_and(|kind| of_tag(kind, tag));
-        // Each adds `first` at its first level and `each` at every further one.
-        let effects = [
-            ("minecraft:sharpness", true, 1.0, 0.5),
-            (
-                "minecraft:smite",
-                sensitive("minecraft:sensitive_to_smite"),
-                2.5,
-                2.5,
-            ),
-            (
-                "minecraft:bane_of_arthropods",
-                sensitive("minecraft:sensitive_to_bane_of_arthropods"),
-                2.5,
-                2.5,
-            ),
-            (
-                "minecraft:impaling",
-                sensitive("minecraft:sensitive_to_impaling"),
-                2.5,
-                2.5,
-            ),
-            // `direct_attacker` in `#arrows`.
-            ("minecraft:power", arrow, 1.0, 0.5),
-        ];
-        effects
-            .into_iter()
-            .filter(|&(_, applies, _, _)| applies)
-            .fold(
-                base,
-                |damage, (name, _, first, each)| match tool::enchantment(Some(weapon), name) {
-                    0 => damage,
-                    level => damage + (first + each * (level - 1) as f32),
-                },
-            )
-    }
-
     /// Sets `target` alight and tells the fire it had.
     pub(super) fn set_ablaze(&mut self, target: i32) -> Option<i32> {
         if let Some(playing) = self.players.get_mut(&target) {
@@ -100,11 +32,12 @@ impl Game {
         }
     }
 
-    /// `doKnockback`: Punch pushes `target` on along the flight, 0.6 a level, and up a little.
-    pub(super) fn punch_back(&mut self, target: i32, [vx, _, vz]: [f64; 3], level: i32) {
+    /// `doKnockback`: what the weapon adds to the knockback pushes `target` on along the
+    /// flight, 0.6 a point, and up a little.
+    pub(super) fn punch_back(&mut self, target: i32, [vx, _, vz]: [f64; 3], knockback: f32) {
         let length = (vx * vx + vz * vz).sqrt();
         let resisted = |resistance: f64| {
-            let strength = f64::from(level as f32) * 0.6 * (1.0 - resistance).max(0.0);
+            let strength = f64::from(knockback) * 0.6 * (1.0 - resistance).max(0.0);
             // `Vec3.normalize` has no direction for what hardly moves.
             (length >= f64::from(1.0e-5_f32) && strength > 0.0)
                 .then_some([vx / length * strength, vz / length * strength])

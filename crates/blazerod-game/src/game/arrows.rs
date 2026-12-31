@@ -14,6 +14,7 @@ use blazerod_text::Text;
 use blazerod_world::save::GameType;
 use blazerod_worldgen::random::RandomSource;
 
+use super::combat::enchanted::{DAMAGE, KNOCKBACK, enchanted};
 use super::damage::Through;
 use super::eating::{HELD_UP, PLAYERS_SOURCE};
 use super::entities::MIN_Y;
@@ -159,8 +160,6 @@ impl Playing {
         self.stop_using();
     }
 }
-
-use enchanted::punch_of;
 
 impl Game {
     /// The arrows, in ID order.
@@ -380,12 +379,14 @@ impl Game {
         let hit = arrow.hit_sound();
         let (kind_of_arrow, stack, glow) = (arrow.kind, arrow.stack.clone(), arrow.glow);
         let name = arrow.kind.name().replace("minecraft:", "entity.minecraft.");
-        let (burns, punch) = (arrow.fire > 0, punch_of(arrow));
+        let burns = arrow.fire > 0;
+        let (struck, weapon) = (self.kind_of(target), arrow.weapon.as_ref());
+        let punch = enchanted(weapon, KNOCKBACK, struck, kind_of_arrow, 0.0);
         // Through a `float` as soon as there is a weapon.
         let base = match &arrow.weapon {
             Some(weapon) => {
                 let base = arrow.base_damage as f32;
-                f64::from(self.projectile_damage(weapon, target, true, base))
+                f64::from(enchanted(Some(weapon), DAMAGE, struck, kind_of_arrow, base))
             }
             None => arrow.base_damage,
         };
@@ -425,7 +426,7 @@ impl Game {
         if let Some(playing) = struck {
             playing.damage.arrows = playing.damage.arrows.saturating_add(1);
         }
-        if punch > 0 {
+        if punch > 0.0 {
             self.punch_back(target, velocity, punch);
         }
         for (effect, instance) in potions::on_arrow(kind_of_arrow, &stack, glow) {

@@ -10,6 +10,7 @@ use blazerod_text::Text;
 use super::NEUTRAL_SOURCE;
 use crate::arrow::{Arrow, Pickup, TRIDENT_TURN};
 use crate::game::Game;
+use crate::game::combat::enchanted::{DAMAGE, enchanted};
 use crate::game::damage::Through;
 use crate::game::eating::{PLAYERS_SOURCE, about_to_break};
 use crate::game::entities::MIN_Y;
@@ -99,7 +100,8 @@ impl Game {
         let stack = trident.stack.clone();
         let (at, velocity, owner) = (trident.position, trident.velocity, trident.owner);
         let base = trident.damage(0.0, &mut self.entities.random) as f32;
-        let damage = self.projectile_damage(&stack, target, false, base);
+        let struck = self.kind_of(target);
+        let damage = enchanted(Some(&stack), DAMAGE, struck, EntityType::TRIDENT, base);
         let mut owners = self.players.iter();
         let shooter = owners
             .find(|(_, playing)| Some(playing.uuid) == owner)
