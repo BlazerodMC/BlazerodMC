@@ -177,6 +177,29 @@ impl WorldDir {
         file::save(&directory, &format!("{name}-"), &data, &main, backup)
     }
 
+    fn advancements_path(&self, uuid: u128) -> PathBuf {
+        let directory = self.root.join("players").join("advancements");
+        directory.join(format!("{}.json", hyphenated(uuid)))
+    }
+
+    /// The file of the advancements of a player as written, `None` if there is none.
+    pub fn load_advancements(&self, uuid: u128) -> Result<Option<String>, Error> {
+        match fs::read_to_string(self.advancements_path(uuid)) {
+            Ok(text) => Ok(Some(text)),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
+            Err(error) => Err(error.into()),
+        }
+    }
+
+    /// Vanilla rewrites the file in place; here a temporary file replaces it with one rename.
+    pub fn save_advancements(&self, uuid: u128, text: &str) -> Result<(), Error> {
+        let path = self.advancements_path(uuid);
+        fs::create_dir_all(path.parent().unwrap_or(&self.root))?;
+        let temporary = path.with_extension("json.tmp");
+        fs::write(&temporary, text)?;
+        Ok(file::replace(&path, &temporary, None, true)?)
+    }
+
     /// `<world>/data` for the server, `<dimension>/data` otherwise.
     fn saved_data_path(&self, dimension: Option<&str>, id: &str) -> Result<PathBuf, Error> {
         let base = match dimension {

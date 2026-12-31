@@ -32,7 +32,7 @@ mod files;
 mod usercache;
 
 /// `BanListEntry.DATE_FORMAT`.
-const DATE_FORMAT: &str = "%Y-%m-%d %H:%M:%S %z";
+pub(crate) const DATE_FORMAT: &str = "%Y-%m-%d %H:%M:%S %z";
 /// The lists of servers older than UUIDs, which vanilla converts.
 const OLD_FILES: [&str; 4] = [
     "banned-players.txt",

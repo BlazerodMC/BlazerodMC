@@ -12,6 +12,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
+use blazerod_game::advancements::Advancements;
 use blazerod_game::game::{LEVELS, OVERWORLD};
 use blazerod_game::map::{COUNTER, file_id};
 use blazerod_game::player::{JoinRules, Player};
@@ -146,7 +147,15 @@ impl Save {
 
     fn write(&self, dir: &WorldDir) -> Result<(), blazerod_world::Error> {
         match self {
-            Self::Player { uuid, player, .. } => dir.save_player(*uuid, player.save(*uuid)),
+            Self::Player { uuid, player, .. } => {
+                dir.save_player(*uuid, player.save(*uuid))?;
+                let date = |when| chrono::DateTime::<chrono::Local>::from(when);
+                let date = |when| date(when).format(crate::lists::DATE_FORMAT).to_string();
+                match player.advancements.write(date) {
+                    Some(text) => dir.save_advancements(*uuid, &text),
+                    None => Ok(()),
+                }
+            }
             Self::Level(level) => dir.save_level(level),
             Self::Sequences(data) => dir.save_saved_data(None, RANDOM_SEQUENCES, data.clone()),
             Self::Clocks(data) => dir.save_saved_data(None, WORLD_CLOCKS, data.clone()),
@@ -576,7 +585,12 @@ impl Files {
     fn load(&self, uuid: u128) -> Loaded {
         self.fault("load");
         match self.unwritten.get(&Key::Player(uuid)) {
-            Some(Save::Player { player, .. }) => self.arrivals.join(Some(player.save(uuid))),
+            // What waits to be written is newer than what the files hold.
+            Some(Save::Player { player, .. }) => {
+                let (mut joined, search) = self.arrivals.join(Some(player.save(uuid)))?;
+                joined.advancements = player.advancements.clone();
+                Ok((joined, search))
+            }
             _ => self.arrivals.load(uuid),
         }
     }
@@ -723,10 +737,25 @@ impl Arrivals {
     /// `PrepareSpawnTask` and `ServerPlayer.load`. It writes nothing.
     fn load(&self, uuid: u128) -> Loaded {
         match self.dir.load_player(uuid) {
-            Ok(loaded) => self.join(loaded.value),
+            Ok(loaded) => {
+                let (mut player, search) = self.join(loaded.value)?;
+                player.advancements = Arc::new(self.advancements(uuid));
+                Ok((player, search))
+            }
             Err(error) => {
                 log::error!("Failed to load player data: {error}");
                 Err(Refusal::Unreadable)
+            }
+        }
+    }
+
+    /// The advancements its own file holds, none without one.
+    fn advancements(&self, uuid: u128) -> Advancements {
+        match self.dir.load_advancements(uuid) {
+            Ok(text) => text.map_or_else(Advancements::default, |text| Advancements::read(&text)),
+            Err(error) => {
+                log::error!("Failed to read the advancements of a player: {error}");
+                Advancements::unreadable()
             }
         }
     }

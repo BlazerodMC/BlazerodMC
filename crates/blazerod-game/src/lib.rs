@@ -4,6 +4,7 @@
 
 #![forbid(unsafe_code)]
 
+pub mod advancements;
 pub mod arrow;
 pub mod block;
 mod block_data;
