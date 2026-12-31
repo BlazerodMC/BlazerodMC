@@ -11,6 +11,7 @@ use blazerod_protocol::{BlockPos, List, VarInt, VarLong};
 use blazerod_world::ChunkPos;
 use blazerod_worldgen::random::RandomSource;
 
+use super::buttons;
 use super::place::BLOCKS_SOURCE;
 use super::plates::Weighing;
 use super::{Game, Out, Playing, encoded};
@@ -74,6 +75,21 @@ impl Game {
             if tick.kind == Block::FIRE {
                 self.tick_fire(tick.pos);
                 continue;
+            }
+            // A button which an arrow holds asks again later.
+            if buttons::answers_arrows(tick.kind) {
+                let [x, y, z] = tick.pos;
+                let there = self.chunks.block_state(x, y, z);
+                if let Some(state) = there.filter(|state| state.block() == tick.kind)
+                    && self.held_by_arrow(tick.pos, state)
+                    && let Some(again) = tick.kind.opening().and_then(|kind| kind.press_ticks)
+                {
+                    self.chunks.has_run(&tick);
+                    let priority = blazerod_world::ticks::NORMAL_PRIORITY;
+                    self.chunks
+                        .schedule_tick(tick.pos, tick.kind, again.into(), priority);
+                    continue;
+                }
             }
             if tick.kind.opening().is_some_and(|kind| kind.plate.is_some()) {
                 self.chunks.has_run(&tick);
