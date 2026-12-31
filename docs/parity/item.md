@@ -66,7 +66,7 @@
 | ITM-0062 | Item `StandingAndWallBlockItem`: torch, soul_torch, copper_torch, tube_coral_fan, brain_coral_fan, bubble_coral_fan (+27) | world/item/StandingAndWallBlockItem.java | #69 | wip | #894 | every_block_item_is_placed_as_vanilla_places_it (missing: a stack with block_state is not placed, can_place_on is not read) |
 | ITM-0063 | Item `TippedArrowItem`: tipped_arrow | world/item/TippedArrowItem.java | #69 | done | | `game::arrows::tests::a_tipped_arrow_gives_an_eighth_of_its_effects` |
 | ITM-0064 | Item `TridentItem`: trident | world/item/TridentItem.java | #69 | done | #941 | game::arrows::tests::a_trident_let_go_after_ten_ticks_is_thrown_worn_by_one, game::arrows::tests::a_trident_about_to_break_or_with_riptide_is_not_drawn |
-| ITM-0065 | Item `WindChargeItem`: wind_charge | world/item/WindChargeItem.java | #69 | todo | | |
+| ITM-0065 | Item `WindChargeItem`: wind_charge | world/item/WindChargeItem.java | #69 | done | | `game::wind::tests::a_charge_thrown_flies_straight_and_cools_the_hand_down` |
 | ITM-0066 | Item `WritableBookItem`: writable_book | world/item/WritableBookItem.java | #69 | todo | | |
 | ITM-0067 | Item `WrittenBookItem`: written_book | world/item/WrittenBookItem.java | #69 | todo | | |
 | ITM-0068 | `additional_trade_cost` component | reports/registries.json (data_component_type) | #76 | todo | | |
@@ -489,7 +489,7 @@
 | ITM-0485 | Snowball throw | world/item/SnowballItem.java use | #96 | done | | `game::thrown::tests::a_snowball_is_thrown_from_below_the_eyes_with_its_sound_and_one_is_spent` |
 | ITM-0486 | Egg throw | world/item/EggItem.java use | #93 | done | #849 | game::thrown::tests::every_egg_is_thrown_and_looks_as_itself |
 | ITM-0487 | Ice ball throw | world/item/IceBallItem.java use | #94 | todo | | |
-| ITM-0488 | Wind charge throw by player and dispenser | world/item/WindChargeItem.java use | #96 | todo | | |
+| ITM-0488 | Wind charge throw by player and dispenser | world/item/WindChargeItem.java use | #96 | wip | | `game::wind::tests::a_charge_thrown_flies_straight_and_cools_the_hand_down` (missing: the dispenser) |
 | ITM-0489 | Bottle o' enchanting throw (angle -20°, speed 0.7) | world/item/ExperienceBottleItem.java use | #94 | done | | `game::thrown::tests::a_bottle_of_experience_breaks_into_orbs` |
 | ITM-0490 | Splash potion throw | world/item/SplashPotionItem.java use | #96 | done | | `game::thrown::splash::tests::a_thrown_potion_is_raised_slow_and_heavy` |
 | ITM-0491 | Lingering potion throw (cloud) | world/item/LingeringPotionItem.java createPotion | #95 | done | | `game::cloud::tests::a_cloud_is_left_with_the_numbers_of_a_lingering_potion` |

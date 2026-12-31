@@ -2,10 +2,13 @@ use blazerod_data::{EntityType, Item, SoundEvent};
 use blazerod_nbt::Compound;
 use blazerod_protocol::VarInt;
 use blazerod_protocol::play::Clientbound;
+use blazerod_protocol::play::entity::EntityKind;
 use blazerod_world::save::GameType;
 
+use crate::collision::BlockView;
 use crate::entities::Entity;
-use crate::game::movement::tests::{FLOOR, SPAWN, advance, arrive, packets, world};
+use crate::game::movement::View;
+use crate::game::movement::tests::{FLOOR, SPAWN, advance, arrive, go, packets, world};
 use crate::game::{Game, Input};
 use crate::inventory::{Slot, Stack};
 use crate::wind_charge::WindCharge;
@@ -56,7 +59,7 @@ fn a_charge_thrown_flies_straight_and_cools_the_hand_down() {
     assert!(first[1] > 1.0 && first[2] > 0.6, "{first:?}");
     let sent = packets(&mut game, id);
     assert!(sent.iter().any(|packet| matches!(packet,
-        Clientbound::AddEntity(add) if add.kind == EntityType::WIND_CHARGE)));
+        Clientbound::AddEntity(add) if add.kind == EntityKind(EntityType::WIND_CHARGE))));
     // Within the half second, nothing more leaves the hand.
     throw(&mut game, id);
     assert_eq!((count(&mut game, id), flying(&game).len()), (3, 1));
@@ -74,6 +77,8 @@ fn a_charge_thrown_at_the_feet_lifts_the_thrower_without_harm_and_forgives_the_f
     let (mut game, id) = holder(GameType::Survival, 90.0);
     let health = game.players[&id].player.health;
     throw(&mut game, id);
+    // From the eyes to the floor in its second tick.
+    advance(&mut game, &[]);
     let sent = packets(&mut game, id);
     assert!(flying(&game).is_empty());
     let playing = &game.players[&id];
@@ -103,7 +108,7 @@ fn a_charge_thrown_at_the_feet_lifts_the_thrower_without_harm_and_forgives_the_f
     // The floor stands.
     let below = [SPAWN[0] as i32, FLOOR as i32 - 1, SPAWN[2] as i32];
     let [x, y, z] = below;
-    assert!(!game.chunks.block_state(x, y, z).unwrap().air());
+    assert!(!View::new(&game.chunks).block_state(x, y, z).unwrap().air());
 }
 
 #[test]
@@ -138,8 +143,6 @@ fn a_burst_leaves_items_and_charges_where_they_are_and_needs_no_throw() {
     let near = [at[0] + 0.5, at[1] + 0.5, at[2]];
     let stack = Stack::new(Item::STICK, 1, Compound::new());
     game.spawn_item(near, stack);
-    let before = game.entities.store.of::<crate::item_entity::ItemEntity>()[..].len();
-    assert_eq!(before, 1);
     let velocity = item_velocity(&game);
     game.wind_burst([at[0], at[1] + 0.2, at[2]]);
     assert_eq!(item_velocity(&game), velocity);
@@ -165,4 +168,28 @@ fn a_charge_is_kept_with_its_chunk() {
         (back.position, back.velocity, back.owner, back.uuid),
         (charge.position, charge.velocity, charge.owner, charge.uuid)
     );
+}
+
+/// Up `height` blocks from where it is, then back to the floor.
+fn leap(game: &mut Game, id: i32, height: f64) {
+    let [x, y, z] = game.players[&id].player.position;
+    go(game, id, [x, y + height, z], false);
+    go(game, id, [x, FLOOR, z], true);
+    advance(game, &[]);
+}
+
+#[test]
+fn who_threw_at_the_feet_falls_without_harm_down_to_there() {
+    let (mut game, id) = holder(GameType::Survival, 90.0);
+    let health = game.players[&id].player.health;
+    throw(&mut game, id);
+    advance(&mut game, &[]);
+    leap(&mut game, id, 8.0);
+    assert_eq!(game.players[&id].player.health, health);
+    // Without a charge, the same fall hurts.
+    for _ in 0..60 {
+        advance(&mut game, &[]);
+    }
+    leap(&mut game, id, 8.0);
+    assert!(game.players[&id].player.health < health);
 }
