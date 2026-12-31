@@ -3,7 +3,7 @@
 //!
 //! A player floats when their last accepted movement did not go down, they were standing on
 //! nothing, and no block surrounds their box or the space just below. Neither creative nor
-//! spectator players float. Levitation, elytra, trident, sleeping and riding are not simulated yet.
+//! spectator players float. Levitation, trident, sleeping and riding are not simulated yet.
 
 use std::time::{Duration, Instant};
 
@@ -105,7 +105,8 @@ impl Playing {
             && !stood
             && self.player.game_mode != GameType::Spectator
             && !self.player.abilities.may_fly
-            // Nor in the spin of Riptide, which carries them up.
+            // Nor on wings, nor in the spin of Riptide, which carries them up.
+            && !self.gliding()
             && self.spin.is_none()
             && only_air(&View::new(terrain.chunks), bounds.min, bounds.max);
     }

@@ -1,15 +1,17 @@
 use std::time::Instant;
 
-use blazerod_data::{Block, Item};
-use blazerod_nbt::{Compound, Tag};
+use blazerod_data::{Block, DataComponentType, Item};
+use blazerod_nbt::{Compound, MAX_DEPTH, Tag, read_named, write_named};
 use blazerod_protocol::play::Clientbound;
+use blazerod_protocol::play::item::UntrustedStack;
+use blazerod_protocol::{Encode, VarInt};
 use blazerod_world::ChunkPos;
 use blazerod_world::save::GameType;
 use blazerod_world::saved_chunk::{self, Dimension};
 
 use crate::chunk_packet::encode_level_chunk;
 use crate::game::movement::tests::{FLOOR, world};
-use crate::inventory::{Slot, Stack};
+use crate::inventory::{Creative, Inventory, Originals, Slot, Stack, creative_stack};
 use crate::loaded_chunks::{LoadedChunk, LoadedChunks};
 use crate::world_change::UPDATE_ALL;
 
@@ -449,4 +451,69 @@ fn held_containers_lit_bench() {
         }
         println!("{count} lit: tick {tick:?}, written {:?}", written / 20);
     }
+}
+
+/// The deepest stack a creative client may bring, in a shulker box in a barrel: the chunk is
+/// written and read back. It was not, and the whole chunk was then generated anew.
+#[test]
+fn the_deepest_stack_of_a_client_leaves_its_chunk_readable() {
+    let (mut game, _) = world(GameType::Survival, &[]);
+    let stick = Item::from_name("minecraft:stick").unwrap();
+    // The deepest `custom_data` which the creative slot takes.
+    let taken = (1..MAX_DEPTH).rev().find_map(|below| {
+        let mut data = vec![10];
+        for _ in 0..below {
+            data.extend([10, 0, 0]);
+        }
+        data.resize(data.len() + below + 1, 0);
+        let mut bytes = Vec::new();
+        VarInt(DataComponentType::CUSTOM_DATA.id().into())
+            .encode(&mut bytes)
+            .unwrap();
+        VarInt(data.len() as i32).encode(&mut bytes).unwrap();
+        bytes.extend(data);
+        let asked = creative_stack(&UntrustedStack {
+            count: 1,
+            item: stick,
+            added: 1,
+            removed: 0,
+            components: &bytes,
+        });
+        let Ok(Creative::Set(Some(stack))) = asked else {
+            return None;
+        };
+        let mut inventory = Inventory::read(&Compound::new());
+        let mut originals = Originals::default();
+        let set = inventory.creative_set(36, Some(stack.clone()), 0, &mut originals);
+        set.then_some(stack)
+    });
+    let stack = taken.expect("a stack");
+    // As a shulker box holds it.
+    let mut slot = Compound::new();
+    slot.insert("slot", Tag::Int(0));
+    slot.insert("item", Tag::Compound(stack.entry()));
+    let mut components = Compound::new();
+    components.insert("minecraft:container", Tag::List(vec![Tag::Compound(slot)]));
+    let mut shulker = Compound::new();
+    shulker.insert("Slot", Tag::Byte(0));
+    shulker.insert("id", Tag::String("minecraft:shulker_box".into()));
+    shulker.insert("count", Tag::Int(1));
+    shulker.insert("components", Tag::Compound(components));
+    let chunks = &mut game.chunks;
+    set(chunks, Block::BARREL);
+    let mut entity = entry(chunks).unwrap().clone();
+    entity.insert("Items", Tag::List(vec![Tag::Compound(shulker)]));
+    chunks.fill_container(AT, entity);
+    let written = chunks.take_changed(Instant::now());
+    let barrel = written.iter().find(|c| c.chunk.pos() == POS).unwrap();
+    let chunk = &barrel.chunk;
+    let dimension = Dimension {
+        min_y: chunk.min_y(),
+        height: chunk.sections().len() as u16 * 16,
+        sky_light: true,
+        biomes: &blazerod_data::synced::WORLDGEN_BIOME.registry,
+    };
+    let mut bytes = Vec::new();
+    write_named(&barrel.saved().unwrap().write(&dimension), &mut bytes);
+    assert!(read_named(&bytes, u64::MAX).is_ok());
 }

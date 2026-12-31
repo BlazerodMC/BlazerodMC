@@ -445,11 +445,12 @@ impl Reader<'_> {
                 let item = Item::from_name(&name);
                 Gives::Item(item.ok_or_else(|| format!("unknown item `{name}`"))?)
             } else if kind == "minecraft:loot_table" {
-                // A table written in place has no name to find.
-                let value = string(object.need("value")?);
-                let named =
-                    value.map_err(|_| "unsupported entry `minecraft:loot_table`".to_owned())?;
-                Gives::Table(Box::new(self.nested(&identifier(named)?)?))
+                // Named, or written in its place.
+                let table = match object.need("value")? {
+                    written @ Json::Object(_) => self.body(written)?,
+                    named => self.nested(&identifier(string(named)?)?)?,
+                };
+                Gives::Table(Box::new(table))
             } else {
                 Gives::Nothing
             };
@@ -528,6 +529,7 @@ impl Reader<'_> {
             "minecraft:apply_bonus" => &["enchantment", "formula", "parameters"],
             "minecraft:sequence" => &["functions"],
             "minecraft:set_potion" => &["id"],
+            "minecraft:set_components" => &["components"],
             "minecraft:set_damage" => &["damage", "add"],
             "minecraft:set_ominous_bottle_amplifier" => &["amplifier"],
             "minecraft:set_enchantments" => &["enchantments", "add"],
@@ -580,6 +582,11 @@ impl Reader<'_> {
                     min: float(count.need("min")?)?,
                     max: float(count.need("max")?)?,
                 }
+            }
+            "minecraft:set_components" => {
+                let set = Object::new(object.need("components")?, &["minecraft:trim"])?;
+                let trim = Object::new(set.need("minecraft:trim")?, &["material", "pattern"])?;
+                Action::SetTrim(name(trim.need("material")?)?, name(trim.need("pattern")?)?)
             }
             "minecraft:set_potion" => {
                 let id = name(object.need("id")?)?;
