@@ -317,9 +317,9 @@
 | ENT-0313 | Ground and air physics: block friction, friction and drag attributes, levitation | world/entity/LivingEntity.java travelInAir | #134 | wip | | `mob::effects::tests::levitation_lifts_and_slow_falling_holds_back_without_a_fall_adding_up` (missing: the friction and drag attributes are not read) |
 | ENT-0314 | Water physics: slowdown, water efficiency, dolphin's grace, floating | world/entity/LivingEntity.java travelInWater | #134 | todo | | |
 | ENT-0315 | Lava physics and exiting a fluid against a ledge | world/entity/LivingEntity.java travelInLava | #134 | todo | | |
-| ENT-0316 | Elytra physics (lift, dive, climb) | world/entity/LivingEntity.java updateFallFlyingMovement | #134 | todo | | |
-| ENT-0317 | Elytra: horizontal collision at high speed deals damage | world/entity/LivingEntity.java handleFallFlyingCollisions | #134 | todo | | |
-| ENT-0318 | Elytra: flight conditions, wear every 20 ticks, ELYTRA_GLIDE event, stop | world/entity/LivingEntity.java updateFallFlying | #134 | todo | | |
+| ENT-0316 | Elytra physics (lift, dive, climb) | world/entity/LivingEntity.java updateFallFlyingMovement | #134 | done | #1164 | `game::gliding::tests` |
+| ENT-0317 | Elytra: horizontal collision at high speed deals damage | world/entity/LivingEntity.java handleFallFlyingCollisions | #134 | done | #1164 | `game::gliding::tests::a_wall_hurts_by_the_speed_lost_on_it` |
+| ENT-0318 | Elytra: flight conditions, wear every 20 ticks, ELYTRA_GLIDE event, stop | world/entity/LivingEntity.java updateFallFlying | #134 | wip | #1164 | `game::gliding::tests` (missing: no `elytra_glide` game event) |
 | ENT-0319 | Ladders and climbable blocks (including trapdoors): clamped speed, slide held when sneaking | world/entity/LivingEntity.java handleOnClimbable | #134 | todo | | |
 | ENT-0320 | Jump: strength, effect bonus, sprint momentum, 10-tick delay, jumping in fluids | world/entity/LivingEntity.java jumpFromGround | #134 | todo | | |
 | ENT-0321 | Player-controlled mount: input, speed, 1-block step up | world/entity/LivingEntity.java travelRidden | #134 | todo | | |
