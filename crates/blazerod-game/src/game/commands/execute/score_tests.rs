@@ -1,5 +1,6 @@
 //! `if score`, `unless score` and `store ... score`, through the commands as typed.
 
+use blazerod_nbt::Tag;
 use blazerod_text::english_message;
 use blazerod_world::save::GameType;
 
@@ -156,6 +157,10 @@ fn nothing_is_stored_when_nothing_runs() {
         "execute store result score #r e if score #a o matches 4 run say hi",
     );
     run(&mut game, "execute store result score #r e run nonsense");
+    // The search of `locate` answers later: nothing is stored.
+    let locate = "execute store success score #r e run locate biome minecraft:plains";
+    run(&mut game, locate);
+    assert_eq!(game.take_locate_jobs().len(), 1);
     assert_eq!(score(&mut game, "#r", "e"), Some(8));
 }
 
@@ -198,4 +203,32 @@ fn a_store_which_cannot_be_written_is_refused_or_dropped() {
     );
     assert_eq!(run(&mut game, "scoreboard objectives list"), Some(1));
     assert_eq!(score(&mut game, "#r", "e"), None);
+}
+
+/// What the game counts, such as the health of a vanilla world, is not for a store to write.
+#[test]
+fn a_store_leaves_what_the_game_counts() {
+    let mut game = scene();
+    run(&mut game, "scoreboard players set #r e 8");
+    let mut data = game.take_scoreboard().unwrap();
+    let Tag::Compound(all) = &mut data else {
+        panic!("{data:?}");
+    };
+    let Some(Tag::List(objectives)) = all.get("Objectives") else {
+        panic!("no objectives");
+    };
+    let mut objectives = objectives.clone();
+    for objective in &mut objectives {
+        let Tag::Compound(objective) = objective else {
+            panic!("{objective:?}");
+        };
+        if objective.get("Name") == Some(&Tag::String("e".into())) {
+            objective.insert("CriteriaName", Tag::String("health".into()));
+        }
+    }
+    all.insert("Objectives", Tag::List(objectives));
+    assert!(game.load_scoreboard(&data));
+    let line = "execute store result score #r e run scoreboard players get #b o";
+    assert_eq!(run(&mut game, line), Some(5));
+    assert_eq!(score(&mut game, "#r", "e"), Some(8));
 }
