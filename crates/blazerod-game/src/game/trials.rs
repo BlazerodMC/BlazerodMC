@@ -110,7 +110,7 @@ impl Game {
         if was == TrialSpawnerState::Cooldown
             && entry.get("current_mobs").is_none()
             && entry.get("registered_players").is_none()
-            && self.time < Data::read(entry).cooldown_ends_at
+            && self.time < trial_spawner::cooldown_ends_at(entry)
         {
             return;
         }
