@@ -178,8 +178,9 @@ fn two_paintings_never_share_a_place_nor_one_with_a_frame_of_its_way() {
 #[test]
 fn a_painting_item_keeps_the_picture_it_names() {
     let (mut game, id) = before(GameType::Survival, 2, 2);
+    // As a saved or a creative stack names it.
     let named = Tag::String("minecraft:kebab".into());
-    let components = vec![("minecraft:painting_variant", named)];
+    let components = vec![("minecraft:painting/variant", named)];
     give(&mut game, id, 0, "minecraft:painting", 3, components);
     hang(&mut game, id);
     assert_eq!(paintings(&game)[0].painting, Canvas::named("kebab"));
