@@ -84,6 +84,9 @@ impl Game {
         if stack.kind.item == blazerod_data::Item::FISHING_ROD {
             return self.use_rod(id, offhand);
         }
+        if stack.kind.item == blazerod_data::Item::FIREWORK_ROCKET {
+            return self.rocket_in_glide(id, slot);
+        }
         let Some(kind) = kind_of(stack.kind.item) else {
             return;
         };

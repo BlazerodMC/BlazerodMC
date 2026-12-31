@@ -1,7 +1,11 @@
+use crate::game::dispensers::tests::stack;
+use crate::rocket::Rocket;
 use blazerod_data::Item;
 use blazerod_nbt::{Compound, Tag};
+use blazerod_protocol::BlockPos;
 use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::entity::{EntityValue, Pose};
+use blazerod_protocol::play::serverbound::Direction;
 use blazerod_protocol::play::serverbound::PlayerCommandAction;
 use blazerod_world::save::GameType;
 
@@ -246,4 +250,145 @@ fn a_glider_is_not_kicked_for_floating() {
         assert!(!out.iter().any(|p| matches!(p, Clientbound::Disconnect(_))));
     }
     assert!(game.players[&id].gliding());
+}
+
+/// Puts `count` rockets in a hand of the player, of one blast if asked.
+fn rockets(game: &mut Game, id: i32, offhand: bool, count: i32, blasts: bool) {
+    let blast = if blasts {
+        ",components:{fireworks:{explosions:[{shape:'star',colors:[1]}]}}"
+    } else {
+        ""
+    };
+    let text = format!("{{id:'firework_rocket',count:1{blast}}}");
+    let playing = game.players.get_mut(&id).unwrap();
+    let slot = playing.hand_slot(offhand);
+    playing.player.inventory_mut().slots[slot] = Slot::Stack(stack(&text).with_count(count));
+}
+
+fn light(game: &mut Game, id: i32, offhand: bool) {
+    let input = Input::UseItem {
+        sequence: 1,
+        offhand,
+        rotation: [0.0, 0.0],
+    };
+    game.input(id, input).unwrap();
+    advance(game, &[]);
+}
+
+fn lit(game: &Game) -> Vec<&Rocket> {
+    game.entities.store.of::<Rocket>().iter().collect()
+}
+
+fn hand_count(game: &mut Game, id: i32) -> i32 {
+    let playing = game.players.get_mut(&id).unwrap();
+    playing.held(false).map_or(0, |one| one.count)
+}
+
+/// Where the rocket is from the player.
+fn aside(game: &Game, id: i32) -> [f64; 3] {
+    let at = game.players[&id].player.position;
+    let rocket = lit(game)[0].position;
+    std::array::from_fn(|a| rocket[a] - at[a])
+}
+
+#[test]
+fn a_rocket_used_in_a_glide_pushes_and_stays_with_the_glider() {
+    let (mut game, id) = flyer();
+    ask(&mut game, id);
+    rockets(&mut game, id, false, 3, false);
+    packets(&mut game, id);
+    light(&mut game, id, false);
+    run(&mut game, 2);
+    assert_eq!(hand_count(&mut game, id), 2);
+    let speed = game.players[&id].body.velocity[2];
+    assert!(speed > 1.2, "{speed}");
+    assert_eq!(lit(&game).len(), 1);
+    assert!(close(aside(&game, id), [-0.492_404, 0.0, 0.086_824]));
+    let rocket = lit(&game)[0].id;
+    let sent = packets(&mut game, id);
+    assert!(sent.iter().any(|packet| matches!(packet,
+        Clientbound::SetEntityData(data) if data.entity_id == rocket
+            && data.values.contains(&(9, EntityValue::OptionalUnsignedInt(Some(id)))))));
+    // The client pushes itself: it is told no velocity.
+    assert!(!sent.iter().any(|packet| matches!(packet,
+        Clientbound::SetEntityMotion(motion) if motion.entity_id == id)));
+    // It follows a player put elsewhere.
+    game.players.get_mut(&id).unwrap().player.position[0] += 3.0;
+    run(&mut game, 1);
+    assert!(close(aside(&game, id), [-0.492_404, 0.0, 0.086_824]));
+    // Once on the ground it pushes no more, and goes on following.
+    game.players.get_mut(&id).unwrap().player.on_ground = true;
+    run(&mut game, 1);
+    let speed = game.players[&id].body.velocity[2];
+    run(&mut game, 1);
+    assert!(game.players[&id].body.velocity[2] < speed);
+    assert!(close(aside(&game, id), [0.0; 3]));
+}
+
+#[test]
+fn a_rocket_in_the_other_hand_alone_is_held_on_that_side() {
+    let (mut game, id) = flyer();
+    ask(&mut game, id);
+    rockets(&mut game, id, true, 2, false);
+    light(&mut game, id, true);
+    run(&mut game, 1);
+    assert!(close(aside(&game, id), [0.492_404, 0.0, 0.086_824]));
+}
+
+#[test]
+fn a_rocket_pushes_nobody_who_does_not_glide_and_a_block_launches_none() {
+    let (mut game, id) = flyer();
+    rockets(&mut game, id, false, 3, false);
+    light(&mut game, id, false);
+    assert_eq!((lit(&game).len(), hand_count(&mut game, id)), (0, 3));
+    // In a glide, the use on a block is left to the use of the item.
+    ask(&mut game, id);
+    let [x, y, z] = [0, FLOOR as i32 + 59, 0];
+    game.run_console(&format!("setblock {x} {y} {z} stone"), true);
+    let input = Input::UseItemOn {
+        position: BlockPos { x, y, z },
+        face: Direction::Up,
+        cursor: [0.5, 1.0, 0.5],
+        sequence: 2,
+        offhand: false,
+    };
+    game.input(id, input).unwrap();
+    advance(&mut game, &[]);
+    assert_eq!((lit(&game).len(), hand_count(&mut game, id)), (0, 3));
+}
+
+#[test]
+fn a_rocket_with_a_blast_hurts_the_glider_in_full_when_its_time_is_over() {
+    let (mut game, id) = flyer();
+    ask(&mut game, id);
+    rockets(&mut game, id, false, 1, true);
+    light(&mut game, id, false);
+    // The last of the stack still pushes.
+    assert_eq!((lit(&game).len(), hand_count(&mut game, id)), (1, 0));
+    let before = game.players[&id].player.health;
+    run(&mut game, 40);
+    assert!(lit(&game).is_empty());
+    assert_eq!(before - game.players[&id].player.health, 7.0);
+}
+
+#[test]
+fn a_rocket_lets_go_of_a_dead_glider() {
+    let (mut game, id) = flyer();
+    ask(&mut game, id);
+    rockets(&mut game, id, false, 1, false);
+    light(&mut game, id, false);
+    game.players.get_mut(&id).unwrap().player.health = 0.0;
+    run(&mut game, 1);
+    assert_eq!(lit(&game)[0].attached, Some(0));
+}
+
+#[test]
+fn a_creative_glider_keeps_the_rockets() {
+    let (mut game, id) = flyer();
+    ask(&mut game, id);
+    let playing = game.players.get_mut(&id).unwrap();
+    playing.player.abilities.instabuild = true;
+    rockets(&mut game, id, false, 3, false);
+    light(&mut game, id, false);
+    assert_eq!((lit(&game).len(), hand_count(&mut game, id)), (1, 3));
 }
