@@ -21,7 +21,8 @@ use crate::common::client::{
 const NOTCH: u128 = 0xb50a_d385_829d_3141_a216_7e7d_7539_ba7f;
 /// The offline UUID of `jeb_`.
 const JEB: u128 = 0xa762_f560_4fce_3236_812a_b80e_fff0_b62b;
-const SETTINGS: &str = "online-mode=false\nview-distance=2";
+/// Peaceful: it is midnight, and a zombie which comes keeps the players awake or kills them.
+const SETTINGS: &str = "online-mode=false\nview-distance=2\ndifficulty=peaceful";
 /// The first free cell above the flat floor.
 const Y: i32 = -60;
 /// Where the beds are: far from the world spawn, so that nobody comes back there by chance.
