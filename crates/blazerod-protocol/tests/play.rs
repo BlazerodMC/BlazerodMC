@@ -526,3 +526,36 @@ fn the_damage_event_matches_vanilla() {
         }),
     );
 }
+
+#[test]
+fn the_scoreboard_packets_have_vanillas_bytes() {
+    let name = McString("a".into());
+    let text = [8, 0, 1, b'b'];
+    check(
+        "6d016100080001620000",
+        Clientbound::SetObjective(SetObjective {
+            name: name.clone(),
+            change: 0,
+            shown: Some(ShownObjective {
+                display: RawNbt(&text),
+                render: VarInt(0),
+                has_format: false,
+            }),
+        }),
+    );
+    check(
+        "6d016101",
+        Clientbound::SetObjective(SetObjective {
+            name: name.clone(),
+            change: 1,
+            shown: None,
+        }),
+    );
+    check(
+        "65010161",
+        Clientbound::SetDisplayObjective(SetDisplayObjective {
+            slot: VarInt(1),
+            objective: name,
+        }),
+    );
+}
