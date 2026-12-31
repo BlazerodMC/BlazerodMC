@@ -654,3 +654,42 @@ fn a_worn_anvil_which_cannot_stand_drops_as_it_fell() {
     run(&mut game, 100);
     assert_eq!(dropped(&game), [(item(Block::ANVIL), 1)]);
 }
+
+#[test]
+fn concrete_powder_hardens_in_the_first_water_it_meets() {
+    // From low, and so fast that it could cross a cell in one tick.
+    for height in [8, 60] {
+        let mut game = flat();
+        for y in 0..4 {
+            set(&mut game, [0, Y + y, 0], Block::WATER);
+        }
+        set(&mut game, [0, Y + height, 0], Block::WHITE_CONCRETE_POWDER);
+        run(&mut game, 100);
+        assert_eq!(at(&game, [0, Y + 3, 0]), Block::WHITE_CONCRETE, "{height}");
+        assert_eq!(at(&game, [0, Y + 2, 0]), Block::WATER, "{height}");
+        assert!(falling(&game).is_empty());
+    }
+}
+
+#[test]
+fn concrete_powder_hardens_as_it_lands_beside_water() {
+    let mut game = flat();
+    set(&mut game, [1, Y, 0], Block::WATER);
+    set(&mut game, [0, Y + 6, 0], Block::RED_CONCRETE_POWDER);
+    run(&mut game, 40);
+    assert_eq!(at(&game, [0, Y, 0]), Block::RED_CONCRETE);
+}
+
+#[test]
+fn suspicious_blocks_fall_and_break_leaving_nothing() {
+    for block in [Block::SUSPICIOUS_SAND, Block::SUSPICIOUS_GRAVEL] {
+        let mut game = flat();
+        set(&mut game, [0, Y + 5, 0], block);
+        run(&mut game, 3);
+        assert_eq!(falling(&game).len(), 1, "{}", block.name());
+        run(&mut game, 40);
+        assert!(falling(&game).is_empty());
+        assert_eq!(at(&game, [0, Y, 0]), Block::AIR);
+        assert!(dropped(&game).is_empty());
+    }
+}

@@ -5,7 +5,7 @@ mod nbt;
 
 use std::ops::{Deref, DerefMut};
 
-use blazerod_data::{Block, BlockState};
+use blazerod_data::{Block, BlockState, Fluid};
 use blazerod_nbt::Compound;
 
 use crate::block::{has_tag, is_water_at};
@@ -45,6 +45,8 @@ pub struct FallingBlock {
     /// It has crossed water, after which it hurts nothing: nobody asks again whether it is in
     /// it, as its entity has no tick of fluids.
     wet: bool,
+    /// The cell of water it sticks in, which only concrete powder does.
+    pub(crate) in_water: Option<[i32; 3]>,
     /// The entry it was read from, for what is not held here.
     saved: Option<Box<Compound>>,
 }
@@ -68,7 +70,10 @@ const CROSSED: i32 = 8;
 
 /// Whether `block` falls when nothing holds it (`FallingBlock` and its kin).
 pub(crate) fn falls(block: Block) -> bool {
-    matches!(block.shape_update(), "FallingBlock" | "ConcretePowderBlock")
+    matches!(
+        block.shape_update(),
+        "FallingBlock" | "ConcretePowderBlock" | "BrushableBlock"
+    )
 }
 
 /// The ticks `block` waits before it falls (`getDelayAfterPlace`).
@@ -99,6 +104,7 @@ impl FallingBlock {
             hurts: None,
             cancel_drop: false,
             wet: false,
+            in_water: None,
             saved: None,
         }
     }
@@ -126,12 +132,40 @@ impl FallingBlock {
         let y = cell(self.position)[1];
         let outside = y <= *heights.start() || y > *heights.end();
         let lost = self.time > LIFETIME || self.time > LIFETIME_OUTSIDE && outside;
-        if self.on_ground || lost {
+        self.in_water = self.water_met(world, above);
+        if self.on_ground || lost || self.in_water.is_some() {
             return true;
         }
         self.pass_through(world, above);
         self.slow_down();
         false
+    }
+
+    /// The water which holds concrete powder back: what it is in, or when it is too fast to
+    /// stop in each cell, the first source on the way down from `above`.
+    fn water_met(&self, world: &impl BlockView, above: f64) -> Option<[i32; 3]> {
+        if self.state.block().shape_update() != "ConcretePowderBlock" {
+            return None;
+        }
+        let [x, y, z] = cell(self.position);
+        let wet = |y| world.block_state(x, y, z).filter(|s| is_water_at(*s));
+        if self.velocity.iter().map(|v| v * v).sum::<f64>() > 1.0 {
+            let top = above.floor() as i32;
+            let first = (y..=top.min(y.saturating_add(CROSSED))).rev().find(|&at| {
+                // A source fills 8/9 of its cell, all of it under more water.
+                let surface = f64::from(at)
+                    + if wet(at + 1).is_some() {
+                        1.0
+                    } else {
+                        8.0 / 9.0
+                    };
+                wet(at).is_some_and(|s| s.fluid() == Fluid::WATER) && self.position[1] < surface
+            });
+            if let Some(at) = first {
+                return Some([x, at, z]);
+            }
+        }
+        wet(y).map(|_| [x, y, z])
     }
 
     /// What the cells crossed on the way down from `above` do to the fall which goes on

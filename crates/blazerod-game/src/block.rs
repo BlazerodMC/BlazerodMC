@@ -58,6 +58,7 @@ pub use blazerod_data::BlockState;
 use crate::collision::{BlockView, Bounds};
 use crate::world_change::MAX_CHUNK;
 pub(crate) use bonemeal::bonemeal;
+pub(crate) use concrete::solidified;
 use context::Context;
 pub(crate) use context::is_water_at;
 pub(crate) use fire::{FireWorld, Surroundings, lava as lava_tick, tick as fire_tick};
