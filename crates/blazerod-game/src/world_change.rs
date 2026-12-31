@@ -301,6 +301,7 @@ impl LoadedChunks {
             let delay = tick_delay(state);
             self.schedule_tick(pos, state.block(), delay, NORMAL_PRIORITY);
         }
+        self.coral_asks_tick(pos, state);
         if let Some(fluid) = asked_by_shape(state, towards, next) {
             let delay = self.fluid_rules.tick_delay(fluid);
             self.schedule_fluid_tick(pos, fluid, delay);
@@ -483,6 +484,7 @@ impl LoadedChunks {
             let delay = tick_delay(current);
             self.schedule_tick(update.pos, current.block(), delay, NORMAL_PRIORITY);
         }
+        self.coral_asks_tick(update.pos, current);
         if let Some(fluid) = asked_by_shape(current, update.towards, update.next) {
             let delay = self.fluid_rules.tick_delay(fluid);
             self.schedule_fluid_tick(update.pos, fluid, delay);

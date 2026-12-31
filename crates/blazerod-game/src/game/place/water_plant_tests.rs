@@ -359,3 +359,25 @@ fn bone_meal_grows_a_big_dripleaf_into_a_small_one() {
     assert_eq!(state(&game, CELL).block(), Block::BIG_DRIPLEAF_STEM);
     assert_eq!(held(&game, id, 0), 2);
 }
+
+#[test]
+fn a_coral_block_a_player_places_dies_out_of_water() {
+    let (mut game, id) = builder(GameType::Survival, "minecraft:tube_coral_block", &[]);
+    click_face(&mut game, id, UNDER, Direction::Up);
+    assert_eq!(state(&game, CELL).block(), Block::TUBE_CORAL_BLOCK);
+    for _ in 0..101 {
+        game.tick();
+    }
+    assert_eq!(state(&game, CELL).block(), Block::DEAD_TUBE_CORAL_BLOCK);
+}
+
+#[test]
+fn a_coral_fan_on_a_wall_faces_away_from_it() {
+    let wall = [2, Y, 2];
+    let (mut game, id) = builder(GameType::Survival, "minecraft:tube_coral_fan", &[]);
+    set(&mut game, wall, Block::STONE.default_state());
+    click_face(&mut game, id, wall, Direction::West);
+    let fan = state(&game, [1, Y, 2]);
+    assert_eq!(fan.block(), Block::TUBE_CORAL_WALL_FAN);
+    assert_eq!(fan.get(properties::FACING), Some(properties::Facing::West));
+}

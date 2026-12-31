@@ -959,6 +959,23 @@ impl LoadedChunks {
         &mut self.unpopulated
     }
 
+    /// The entities which the generation of `pos` wrote, which its file no longer keeps.
+    pub(crate) fn take_entities(&mut self, pos: ChunkPos) -> Vec<Compound> {
+        let Some(Some((Ok(chunk), _))) = self.chunks.get_mut(&pos) else {
+            return Vec::new();
+        };
+        if !chunk.saved().is_some_and(SavedChunk::keeps_entities) {
+            return Vec::new();
+        }
+        let Some(saved) = &mut Arc::make_mut(chunk).saved else {
+            return Vec::new();
+        };
+        let entities = saved.take_entities();
+        touch(chunk);
+        self.mark_changed(pos);
+        entities
+    }
+
     /// The first animals of `pos` have been made: it is written as `full`.
     pub(crate) fn set_populated(&mut self, pos: ChunkPos) {
         let Some(Some((Ok(chunk), _))) = self.chunks.get_mut(&pos) else {

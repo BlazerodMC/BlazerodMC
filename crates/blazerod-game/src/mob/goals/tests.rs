@@ -33,6 +33,7 @@ fn world(block: Block, depth: i32) -> World {
 
 /// A cow which strolls nowhere, so that only its looks are seen.
 static STILL: Species = Species {
+    lays: None,
     wool: false,
     goals: &[
         (0, Goal::Float),

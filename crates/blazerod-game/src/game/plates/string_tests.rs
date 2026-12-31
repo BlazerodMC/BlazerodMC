@@ -10,11 +10,11 @@ use crate::game::Game;
 use crate::game::breaking::tests::{dig, hold};
 use crate::game::movement::tests::{FLOOR, packets, world};
 use crate::game::place::tests::{builder, click_face, give};
-use blazerod_protocol::play::serverbound::Direction as Face;
 use crate::inventory::Stack;
 use crate::world_change::UPDATE_ALL;
 use blazerod_protocol::BlockPos;
 use blazerod_protocol::play::Clientbound;
+use blazerod_protocol::play::serverbound::Direction as Face;
 use blazerod_protocol::play::serverbound::PlayerActionKind as Kind;
 
 const Y: i32 = FLOOR as i32;
@@ -340,7 +340,10 @@ fn a_player_strings_two_posts() {
     }
     assert_eq!(string(&game).get(properties::EAST), Some(true));
     let placed = game.chunks.block_state(3, Y, 2).expect("a chunk");
-    assert_eq!(placed.get(properties::FACING), Some(properties::Facing::West));
+    assert_eq!(
+        placed.get(properties::FACING),
+        Some(properties::Facing::West)
+    );
 }
 
 #[test]

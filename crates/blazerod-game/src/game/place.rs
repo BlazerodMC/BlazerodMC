@@ -516,6 +516,10 @@ impl Game {
             self.chunks
                 .check_hooks(placed.pos, state, false, false, None);
         }
+        // `CoralBlock.getStateForPlacement`: the full blocks ask for their tick as they are placed.
+        if placed.state.block().class() == "CoralBlock" {
+            self.chunks.coral_asks_tick(placed.pos, placed.state);
+        }
         if placed.state.block() == blazerod_data::Block::DECORATED_POT {
             // The item's own `pot_decorations`: four bricks, which vanilla writes too.
             let mut sherds = Compound::new();

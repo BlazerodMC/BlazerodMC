@@ -81,7 +81,7 @@ impl LoadedChunks {
         let [mut attached, mut powered] = [!destroyed, false];
         let mut receiver = 0;
         let mut wires = [None; REACH];
-        for distance in 1..REACH {
+        for (distance, kept) in wires.iter_mut().enumerate().skip(1) {
             let Some(mut wire) = self.at(step(pos, ahead, distance)) else {
                 break;
             };
@@ -101,7 +101,7 @@ impl LoadedChunks {
             }
             let armed = !is(wire, properties::DISARMED);
             powered |= armed && is(wire, properties::POWERED);
-            wires[distance] = Some(wire);
+            *kept = Some(wire);
             if asked.is_some() {
                 self.schedule_tick(pos, state.block(), RECHECK, NORMAL_PRIORITY);
                 attached &= armed;
