@@ -24,6 +24,7 @@ use crate::entity_data::{
     AIR, EFFECT_AMBIENT, EFFECT_PARTICLES, FLAGS, GLOWING, HEALTH, INVISIBLE,
 };
 use crate::inventory::{Slot, read_slot, wire_stack};
+use crate::mob::convert::{Conversion, Tracker};
 use crate::mob::harm::MAX_AIR;
 use crate::mob::{BABY_AGE, Mob, Pack, Species, drawn_color};
 use crate::player::{ATTRIBUTES, MOST_SENT, every_entry};
@@ -203,7 +204,13 @@ fn fields(mob: &Mob) -> impl Iterator<Item = Field> {
     let variant = variant.into_iter().flatten();
     let fuse = fuse.into_iter().flatten();
     let villager = villager.into_iter().flatten();
+    let conversions = mob.species.conversions().iter().zip(&mob.converting);
+    let shakes = |(conversion, tracker): (&Conversion, &Tracker)| {
+        let under_way = Boolean(tracker.left.is_some());
+        (conversion.field, under_way, Boolean(false))
+    };
     let fields = fields.into_iter().flatten().chain(variant);
+    let fields = fields.chain(conversions.map(shakes));
     fields.chain(fuse).chain(villager)
 }
 
@@ -378,6 +385,8 @@ pub(crate) fn biome_tagged(id: u16, tag: &str) -> bool {
 mod animal_tests;
 #[cfg(test)]
 mod goals_tests;
+#[cfg(test)]
+mod husk_tests;
 #[cfg(test)]
 mod kinds_tests;
 #[cfg(test)]

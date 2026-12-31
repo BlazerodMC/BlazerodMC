@@ -72,7 +72,7 @@
 | ENT-0068 | `hoglin` entity | reports/registries.json (entity_type) | #123 | todo | | |
 | ENT-0069 | `hopper_minecart` entity | reports/registries.json (entity_type) | #123 | todo | | |
 | ENT-0070 | `horse` entity | reports/registries.json (entity_type) | #123 | todo | | |
-| ENT-0071 | `husk` entity | reports/registries.json (entity_type) | #124 | todo | | |
+| ENT-0071 | `husk` entity | reports/registries.json (entity_type) | #1187 | wip | no camel husk riders, no reinforcements | `its_bare_hand_makes_hungry`, `it_does_not_burn_in_the_sun` |
 | ENT-0072 | `ice_ball` entity | reports/registries.json (entity_type) | #124 | todo | | |
 | ENT-0073 | `illusioner` entity | reports/registries.json (entity_type) | #124 | todo | | |
 | ENT-0074 | `interaction` entity | reports/registries.json (entity_type) | #124 | todo | | |
@@ -572,7 +572,7 @@
 | ENT-0568 | Sulfur cube: archetype according to the swallowed block, fuse/explosion, bounce/physical push, shearable, bucket | world/entity/monster/cubemob/SulfurCube.java equipItem/tickFuse | #139 | todo | | |
 | ENT-0569 | Villager killed by a zombie converted into a zombie villager (50% normal, 100% hard), trade data kept | world/entity/monster/zombie/Zombie.java convertVillagerToZombieVillager | #140 | todo | | |
 | ENT-0570 | Submerged zombie converts into drowned (delay then conversion) | world/entity/monster/zombie/Zombie.java convertsInWater | #140 | todo | | |
-| ENT-0571 | Submerged husk converts into zombie; bare-hand hit gives hunger according to difficulty | world/entity/monster/zombie/Husk.java doHurtTarget | #140 | todo | | |
+| ENT-0571 | Submerged husk converts into zombie; bare-hand hit gives hunger according to difficulty | world/entity/monster/zombie/Husk.java doHurtTarget | #1187 | done | | `a_husk_long_under_water_shakes_then_is_a_zombie`, `powder_snow_makes_a_zombie_too_unless_dressed_warm`, `its_bare_hand_makes_hungry` |
 | ENT-0572 | Zombie/drowned/husk frozen in powder snow converted into frostbite | world/entity/monster/zombie/Zombie.java convertsWhenFreezing | #140 | todo | | |
 | ENT-0573 | Zombie villager curing: weakness + golden apple, 3600-6000 ticks, sped up near beds/bars | world/entity/monster/zombie/ZombieVillager.java mobInteract/getConversionProgress | #140 | todo | | |
 | ENT-0574 | End of curing: villager restored (profession, offers, gossips), reputation, nausea | world/entity/monster/zombie/ZombieVillager.java finishConversion | #140 | todo | | |
