@@ -20,6 +20,7 @@ pub(crate) mod harm;
 pub(crate) mod love;
 pub(crate) mod nbt;
 mod noise;
+mod others;
 mod panic;
 mod path;
 mod species;
@@ -38,6 +39,8 @@ use blazerod_worldgen::mth;
 use blazerod_worldgen::random::{LegacyRandom, RandomSource};
 
 pub(crate) use fowl::laying_wait;
+#[cfg(test)]
+pub(crate) use species::VILLAGER;
 pub(crate) use species::Voice;
 pub use species::{
     CAVE_SPIDER, CHICKEN, COW, Category, PIG, SHEEP, SPIDER, Species, Variants, ZOMBIE,
@@ -93,6 +96,8 @@ pub struct Mob {
     pub(crate) bred_with: Option<i32>,
     /// Those of its species around it, gathered before its tick.
     pub(crate) kin: Vec<family::Kin>,
+    /// The creatures of another kind it minds.
+    pub(crate) others: Vec<Follower>,
     pub(crate) love_cause: Option<u128>,
     /// `ForcedAge`, the age food has taken off a young one, and `forcedAgeTimer`.
     pub(crate) forced_age: i32,
@@ -285,6 +290,7 @@ impl Mob {
             love: 0,
             bred_with: None,
             kin: Vec::new(),
+            others: Vec::new(),
             love_cause: None,
             forced_age: 0,
             growth_shown: 0,
@@ -524,8 +530,15 @@ impl Mob {
 
     /// The hit of `LivingEntity.hurtServer` on the health: whether it was a full one, `None` for
     /// what does nothing. `forced` is a hit which the cooldown does not soften (the tag
-    /// `bypasses_cooldown`), `pierces` one which no armor softens. Absorption is not there.
-    pub(crate) fn hurt(&mut self, damage: f32, forced: bool, pierces: bool) -> Option<bool> {
+    /// `bypasses_cooldown`), `pierces` one which no armor softens, `weapon` what Breach takes
+    /// from the armor (see [`after_armor`]). Absorption is not there.
+    pub(crate) fn hurt(
+        &mut self,
+        damage: f32,
+        forced: bool,
+        pierces: bool,
+        weapon: f32,
+    ) -> Option<bool> {
         if self.dead() {
             return None;
         }
@@ -551,7 +564,7 @@ impl Mob {
             taken
         } else {
             let toughness = self.value("minecraft:armor_toughness", 0.0, [0.0, 20.0]) as f32;
-            after_armor(taken, armor, toughness)
+            after_armor(taken, armor, toughness, weapon)
         };
         self.love = 0;
         self.set_health(self.health - taken);
@@ -640,9 +653,11 @@ impl Mob {
         if !self.no_ai && !self.dead() {
             let fluids = (water, lava);
             let kin = std::mem::take(&mut self.kin);
+            let others = std::mem::take(&mut self.others);
             let seen = goals::Seen {
                 world,
                 players,
+                others: &others,
                 kin: &kin,
                 fluids,
                 min_y,
@@ -655,6 +670,7 @@ impl Mob {
             self.jump(fluids);
             // Kept, so that the next gathering finds its room.
             self.kin = kin;
+            self.others = others;
         }
         if self.dead() {
             self.walk.forward = 0.0;

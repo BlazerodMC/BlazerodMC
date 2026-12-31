@@ -75,6 +75,11 @@ impl Mob {
         clip_colliders(seen.world, eyes, [x, y + player.eye_height, z]).is_none()
     }
 
+    /// Who hurt it last.
+    pub(crate) fn attacker(&self) -> Option<i32> {
+        self.hunt.attacker.map(|(id, _)| id)
+    }
+
     /// `FOLLOW_RANGE` of its attributes.
     pub(super) fn follow_range(&self) -> f64 {
         self.value(
@@ -86,7 +91,7 @@ impl Mob {
 
     pub(super) fn target_of<V: BlockView>(&self, seen: &Seen<V>) -> Option<Follower> {
         let id = self.hunt.target?;
-        let mut players = seen.players.iter().copied();
+        let mut players = seen.players.iter().chain(seen.others).copied();
         players.find(|player| player.id == id && player.attackable)
     }
 
@@ -116,6 +121,8 @@ impl Mob {
                 .filter(|player| squared(self.position, player.position) <= range * range);
             match kept {
                 None => self.forget(),
+                // A villager is not lost for being out of sight (`mustSee` false).
+                Some(player) if seen.others.iter().any(|one| one.id == player.id) => {}
                 Some(player) if self.sees(&player, seen) => self.hunt.unseen = 0,
                 Some(_) => {
                     self.hunt.unseen += 1;
@@ -152,7 +159,10 @@ impl Mob {
             }
         }
         // One who was called still looks, and what it sees takes over.
-        if self.hunt.target.is_some() && !self.hunt.called {
+        // A player comes before the villager it is after.
+        let target = self.hunt.target;
+        let other = seen.others.iter().any(|one| Some(one.id) == target);
+        if target.is_some() && !self.hunt.called && !other {
             return;
         }
         // A spider looks for nobody in the light (`SpiderTargetGoal`).
@@ -160,29 +170,38 @@ impl Mob {
         if self.species.goals.iter().any(shy) && self.in_light(seen) {
             return;
         }
-        // One chance in five (`reducedTickDelay(10)`).
-        if self.ai.random.next_int_bounded(5) != 0 {
-            return;
-        }
-        let range = self.follow_range();
-        let [x, y, z] = self.position;
-        let eyes = [x, y + self.eye_height(), z];
-        let found = seen
-            .players
-            .iter()
-            .filter(|player| player.attackable)
-            .filter(|player| {
-                let far = (range * player.visibility).max(NEVER_UNSEEN);
-                squared(self.position, player.position) <= far * far
-            })
-            .filter(|player| self.sees(player, seen))
-            .map(|player| (squared(eyes, player.position), player.id))
-            .min_by(|a, b| a.0.total_cmp(&b.0));
-        if let Some((_, id)) = found {
+        let found = self.pick(seen, seen.players).or_else(|| {
+            // Villagers are asked for after players, with a chance of their own.
+            let free = self.hunt.target.is_none() && !seen.others.is_empty();
+            free.then(|| self.pick(seen, seen.others)).flatten()
+        });
+        if let Some(id) = found {
             self.hunt.target = Some(id);
             self.hunt.called = false;
             self.hunt.unseen = 0;
         }
+    }
+
+    /// `NearestAttackableTargetGoal`: one chance in five (`reducedTickDelay(10)`), then the
+    /// nearest of `among` which it sees within its range.
+    fn pick<V: BlockView>(&mut self, seen: &Seen<V>, among: &[Follower]) -> Option<i32> {
+        if self.ai.random.next_int_bounded(5) != 0 {
+            return None;
+        }
+        let range = self.follow_range();
+        let [x, y, z] = self.position;
+        let eyes = [x, y + self.eye_height(), z];
+        among
+            .iter()
+            .filter(|one| one.attackable)
+            .filter(|one| {
+                let far = (range * one.visibility).max(NEVER_UNSEEN);
+                squared(self.position, one.position) <= far * far
+            })
+            .filter(|one| self.sees(one, seen))
+            .map(|one| (squared(eyes, one.position), one.id))
+            .min_by(|a, b| a.0.total_cmp(&b.0))
+            .map(|(_, id)| id)
     }
 
     /// `isWithinMeleeAttackRange`: its box, grown sideways, meets that of the player.

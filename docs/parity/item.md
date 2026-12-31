@@ -277,8 +277,8 @@
 | ITM-0273 | `awkward` potion | reports/registries.json (potion) | #175 | done | #822 | `brewing::tests::recipes_are_those_of_vanilla`, `game::eating::tests::potions::a_potion_gives_its_effects_and_leaves_its_bottle` |
 | ITM-0274 | `fire_resistance` potion | reports/registries.json (potion) | #175 | done | #822 | `brewing::tests::recipes_are_those_of_vanilla`, `game::eating::tests::potions::a_potion_gives_its_effects_and_leaves_its_bottle` |
 | ITM-0275 | `freezing` potion | reports/registries.json (potion) | #175 | wip | #822 | `brewing::tests::recipes_are_those_of_vanilla`, `game::eating::tests::potions::a_potion_gives_its_effects_and_leaves_its_bottle` (missing: creatures do not freeze) |
-| ITM-0276 | `harming` potion | reports/registries.json (potion) | #175 | wip | #822 | `brewing::tests::recipes_are_those_of_vanilla`, `game::eating::tests::potions::a_potion_gives_its_effects_and_leaves_its_bottle` (missing: not inverted on the undead) |
-| ITM-0277 | `healing` potion | reports/registries.json (potion) | #175 | wip | #822 | `brewing::tests::recipes_are_those_of_vanilla`, `game::eating::tests::potions::a_potion_gives_its_effects_and_leaves_its_bottle` (missing: not inverted on the undead) |
+| ITM-0276 | `harming` potion | reports/registries.json (potion) | #175 | done | #1106 | `brewing::tests::recipes_are_those_of_vanilla`, `game::eating::tests::potions::a_potion_gives_its_effects_and_leaves_its_bottle`, `mob::effects::tests::instant_effects_are_the_reverse_for_the_undead`, `the_undead_are_harmed_by_healing_and_healed_by_harm`, `a_tipped_arrow_of_healing_harms_the_undead` |
+| ITM-0277 | `healing` potion | reports/registries.json (potion) | #175 | done | #1106 | `brewing::tests::recipes_are_those_of_vanilla`, `game::eating::tests::potions::a_potion_gives_its_effects_and_leaves_its_bottle`, `mob::effects::tests::instant_effects_are_the_reverse_for_the_undead`, `the_undead_are_harmed_by_healing_and_healed_by_harm`, `a_tipped_arrow_of_healing_harms_the_undead` |
 | ITM-0278 | `infested` potion | reports/registries.json (potion) | #175 | wip | #822 | `brewing::tests::recipes_are_those_of_vanilla`, `game::eating::tests::potions::a_potion_gives_its_effects_and_leaves_its_bottle` (missing: its effect does nothing yet) |
 | ITM-0279 | `invisibility` potion | reports/registries.json (potion) | #175 | done | #822, #849, #861 | brewing::tests::recipes_are_those_of_vanilla, game::eating::tests::potions::a_potion_gives_its_effects_and_leaves_its_bottle |
 | ITM-0280 | `leaping` potion | reports/registries.json (potion) | #175 | done | #822 | `brewing::tests::recipes_are_those_of_vanilla`, `game::eating::tests::potions::a_potion_gives_its_effects_and_leaves_its_bottle` |
@@ -305,8 +305,8 @@
 | ITM-0301 | `slow_falling` potion | reports/registries.json (potion) | #176 | done | #822 | `brewing::tests::recipes_are_those_of_vanilla`, `game::eating::tests::potions::a_potion_gives_its_effects_and_leaves_its_bottle` |
 | ITM-0302 | `slowness` potion | reports/registries.json (potion) | #176 | done | #822 | `brewing::tests::recipes_are_those_of_vanilla`, `game::eating::tests::potions::a_potion_gives_its_effects_and_leaves_its_bottle` |
 | ITM-0303 | `strength` potion | reports/registries.json (potion) | #176 | done | #822, #849, #861 | brewing::tests::recipes_are_those_of_vanilla, game::eating::tests::potions::a_potion_gives_its_effects_and_leaves_its_bottle |
-| ITM-0304 | `strong_harming` potion | reports/registries.json (potion) | #176 | wip | #822 | `brewing::tests::recipes_are_those_of_vanilla`, `game::eating::tests::potions::a_potion_gives_its_effects_and_leaves_its_bottle` (missing: not inverted on the undead) |
-| ITM-0305 | `strong_healing` potion | reports/registries.json (potion) | #176 | wip | #822 | `brewing::tests::recipes_are_those_of_vanilla`, `game::eating::tests::potions::a_potion_gives_its_effects_and_leaves_its_bottle` (missing: not inverted on the undead) |
+| ITM-0304 | `strong_harming` potion | reports/registries.json (potion) | #176 | done | #1106 | `brewing::tests::recipes_are_those_of_vanilla`, `game::eating::tests::potions::a_potion_gives_its_effects_and_leaves_its_bottle`, `mob::effects::tests::instant_effects_are_the_reverse_for_the_undead`, `the_undead_are_harmed_by_healing_and_healed_by_harm`, `a_tipped_arrow_of_healing_harms_the_undead` |
+| ITM-0305 | `strong_healing` potion | reports/registries.json (potion) | #176 | done | #1106 | `brewing::tests::recipes_are_those_of_vanilla`, `game::eating::tests::potions::a_potion_gives_its_effects_and_leaves_its_bottle`, `mob::effects::tests::instant_effects_are_the_reverse_for_the_undead`, `the_undead_are_harmed_by_healing_and_healed_by_harm`, `a_tipped_arrow_of_healing_harms_the_undead` |
 | ITM-0306 | `strong_leaping` potion | reports/registries.json (potion) | #176 | done | #822 | `brewing::tests::recipes_are_those_of_vanilla`, `game::eating::tests::potions::a_potion_gives_its_effects_and_leaves_its_bottle` |
 | ITM-0307 | `strong_poison` potion | reports/registries.json (potion) | #176 | done | #822 | `brewing::tests::recipes_are_those_of_vanilla`, `game::eating::tests::potions::a_potion_gives_its_effects_and_leaves_its_bottle` |
 | ITM-0308 | `strong_regeneration` potion | reports/registries.json (potion) | #176 | done | #822 | `brewing::tests::recipes_are_those_of_vanilla`, `game::eating::tests::potions::a_potion_gives_its_effects_and_leaves_its_bottle` |
@@ -363,10 +363,10 @@
 | ITM-0359 | `village_snowy` map marker | reports/registries.json (map_decoration_type) | #92 | todo | | |
 | ITM-0360 | `village_taiga` map marker | reports/registries.json (map_decoration_type) | #92 | todo | | |
 | ITM-0361 | `aqua_affinity` enchantment | data/minecraft/enchantment/aqua_affinity.json | #142 | done | #894 | game::breaking::tests::the_speed_follows_the_enchantments_the_water_and_the_ground |
-| ITM-0362 | `bane_of_arthropods` enchantment | data/minecraft/enchantment/bane_of_arthropods.json | #142 | todo | | |
+| ITM-0362 | `bane_of_arthropods` enchantment | data/minecraft/enchantment/bane_of_arthropods.json | #142 | done | #1101 | `bane_of_arthropods_slows_what_it_strikes` |
 | ITM-0363 | `binding_curse` enchantment | data/minecraft/enchantment/binding_curse.json | #142 | done | #894 | inventory::menu::tests::a_binding_curse_holds_the_armor_outside_creative |
 | ITM-0364 | `blast_protection` enchantment | data/minecraft/enchantment/blast_protection.json | #142 | todo | | |
-| ITM-0365 | `breach` enchantment | data/minecraft/enchantment/breach.json | #142 | todo | | |
+| ITM-0365 | `breach` enchantment | data/minecraft/enchantment/breach.json | #142 | done | #1101 | `breach_weakens_the_armor_of_a_player_and_of_a_creature`, `breach_of_a_creature_and_of_what_shot_an_arrow` |
 | ITM-0366 | `channeling` enchantment (a rod it strikes is not powered yet) | data/minecraft/enchantment/channeling.json | #142 | wip | | `game::bolts::tests::channeling_calls_a_bolt_on_who_is_hurt_under_the_sky_in_a_thunderstorm` |
 | ITM-0367 | `density` enchantment | data/minecraft/enchantment/density.json | #142 | done | #1031 | `what_smite_and_density_add` |
 | ITM-0368 | `depth_strider` enchantment | data/minecraft/enchantment/depth_strider.json | #142 | todo | | |
@@ -568,16 +568,16 @@
 | ITM-0564 | Recipe lookup with a cache of the last one used | world/item/crafting/RecipeManager.java getRecipeFor | #99 | todo | | |
 | ITM-0565 | Shaped recipe: trimmed pattern, mirrored test, exact size match | world/item/crafting/ShapedRecipePattern.java matches | #99 | todo | | |
 | ITM-0566 | Shapeless recipe: exact number of ingredients | world/item/crafting/ShapelessRecipe.java matches | #99 | todo | | |
-| ITM-0567 | Repair by combination: durabilities + 5%, only curses kept | world/item/crafting/RepairItemRecipe.java assemble | #99 | todo | | |
-| ITM-0568 | Signed book copying: allowed generations, original kept | world/item/crafting/BookCloningRecipe.java getRemainingItems | #99 | todo | | |
-| ITM-0569 | Map extension up to scale 4 | world/item/crafting/MapExtendingRecipe.java matches | #99 | todo | | |
-| ITM-0570 | Armor dyeing: color mixing | world/item/crafting/DyeRecipe.java assemble | #99 | todo | | |
+| ITM-0567 | Repair by combination: durabilities + 5%, only curses kept | world/item/crafting/RepairItemRecipe.java assemble | #99 | done | #1108 | `crafting::special::tests::each_grid_makes_what_vanilla_makes_and_leaves_what_it_leaves` |
+| ITM-0568 | Signed book copying: allowed generations, original kept | world/item/crafting/BookCloningRecipe.java getRemainingItems | #99 | done | #1108 | `crafting::special::tests::each_grid_makes_what_vanilla_makes_and_leaves_what_it_leaves` |
+| ITM-0569 | Map extension up to scale 4 | world/item/crafting/MapExtendingRecipe.java matches | #99 | done | #1108 | `crafting::special::tests::each_grid_makes_what_vanilla_makes_and_leaves_what_it_leaves` |
+| ITM-0570 | Armor dyeing: color mixing | world/item/crafting/DyeRecipe.java assemble | #99 | done | #1108 | `crafting::special::tests::each_grid_makes_what_vanilla_makes_and_leaves_what_it_leaves` |
 | ITM-0571 | Rocket: 1 to 3 gunpowder (duration) plus stars | world/item/crafting/FireworkRocketRecipe.java assemble | #99 | todo | | |
 | ITM-0572 | Firework star: shape, colors, trail, twinkle | world/item/crafting/FireworkStarRecipe.java assemble | #99 | todo | | |
 | ITM-0573 | Star: fade colors added | world/item/crafting/FireworkStarFadeRecipe.java assemble | #99 | todo | | |
-| ITM-0574 | Decorated pot from 4 sherds in a cross | world/item/crafting/DecoratedPotRecipe.java assemble | #99 | todo | | |
-| ITM-0575 | Shield decorated with a banner (shield without pattern) | world/item/crafting/ShieldDecorationRecipe.java assemble | #99 | todo | | |
-| ITM-0576 | Banner duplication (max 6 patterns, same color) | world/item/crafting/BannerDuplicateRecipe.java matches | #99 | todo | | |
+| ITM-0574 | Decorated pot from 4 sherds in a cross | world/item/crafting/DecoratedPotRecipe.java assemble | #99 | done | #1108 | `crafting::special::tests::each_grid_makes_what_vanilla_makes_and_leaves_what_it_leaves` |
+| ITM-0575 | Shield decorated with a banner (shield without pattern) | world/item/crafting/ShieldDecorationRecipe.java assemble | #99 | done | #1108 | `crafting::special::tests::each_grid_makes_what_vanilla_makes_and_leaves_what_it_leaves` |
+| ITM-0576 | Banner duplication (max 6 patterns, same color) | world/item/crafting/BannerDuplicateRecipe.java matches | #99 | done | #1108 | `crafting::special::tests::each_grid_makes_what_vanilla_makes_and_leaves_what_it_leaves` |
 | ITM-0577 | Tipped arrows from a potion surrounded by 8 items | world/item/crafting/ImbueRecipe.java assemble | #99 | done | | `crafting::tests::arrows_around_a_lingering_potion_take_its_potion` |
 | ITM-0578 | Transmutation keeping components, variable material count | world/item/crafting/TransmuteRecipe.java matches | #99 | todo | | |
 | ITM-0579 | Armor trim at the smithing table, refused if identical | world/item/crafting/SmithingTrimRecipe.java applyTrim | #99 | done | #760 | `inventory::menu::smithing::tests::every_result_is_what_vanilla_assembles`, `game::window::smithing_tests::a_trim_is_made_once_and_the_same_one_is_an_error` |
@@ -619,7 +619,7 @@
 | ITM-0615 | custom_data: NBT or SNBT, component removed if empty, partial comparison for predicates | world/item/component/CustomData.java update | #97 | todo | | |
 | ITM-0616 | Item immune to the listed damage types (e.g. fire) | world/item/component/DamageResistant.java isResistantTo | #97 | todo | | |
 | ITM-0617 | Debug stick: property remembered per block, unknown property rejected | world/item/component/DebugStickState.java withProperty | #97 | todo | | |
-| ITM-0618 | Dye mixing: RGB average renormalized by the average intensity | world/item/component/DyedItemColor.java applyDyes | #97 | todo | | |
+| ITM-0618 | Dye mixing: RGB average renormalized by the average intensity | world/item/component/DyedItemColor.java applyDyes | #97 | done | #1108 | `crafting::special::tests::each_grid_makes_what_vanilla_makes_and_leaves_what_it_leaves` |
 | ITM-0619 | Rocket: flight duration as unsigned byte, 256 explosions max | world/item/component/Fireworks.java Fireworks | #97 | todo | | |
 | ITM-0620 | Rocket tooltip: consecutive identical stars grouped | world/item/component/Fireworks.java addToTooltip | #97 | todo | | |
 | ITM-0621 | Attribute computation: add_value, multiplied_base, multiplied_total in list order | world/item/component/ItemAttributeModifiers.java compute | #97 | todo | | |

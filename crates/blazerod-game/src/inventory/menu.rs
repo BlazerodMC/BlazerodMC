@@ -318,7 +318,11 @@ impl Inventory {
                 if let Some(stack) = self.slot_at(menu).and_then(|slot| self.movable(slot)) {
                     let mut stack = stack.clone();
                     // `safeClone` of the result: a new map of its own, nothing used up.
-                    if self.slot_at(menu) == Some(GRIDS[crafting::CARTOGRAPHY].result) {
+                    let drawn = [crafting::CARTOGRAPHY, crafting::TABLE];
+                    if drawn
+                        .map(|grid| Some(GRIDS[grid].result))
+                        .contains(&self.slot_at(menu))
+                    {
                         stack = self.draw_up(stack);
                     }
                     self.cursor = Some(stack.with_count(stack.kind.max));

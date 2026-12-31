@@ -595,7 +595,7 @@ fn equipment_gives_the_attributes_and_the_damage_of_vanilla() {
                 true => dealt * HELMET_KEEPS,
                 false => dealt,
             };
-            let damage = armor_absorbed(&player, kind, damage);
+            let damage = armor_absorbed(&player, kind, damage, 0.0);
             let damage = magic_absorbed(&player, kind, damage);
             assert_eq!(damage.to_bits(), left.to_bits(), "{hit}: {line}");
         }

@@ -301,6 +301,10 @@ impl LoadedChunks {
                 self.change_block(pos, quiet, UPDATE_CLIENTS | UPDATE_KNOWN_SHAPE);
             }
         }
+        // `ScaffoldingBlock.onPlace`: it looks at what holds it a tick later.
+        if state.block() == Block::SCAFFOLDING {
+            self.schedule_tick(pos, state.block(), 1, NORMAL_PRIORITY);
+        }
         // `TripWireBlock.onPlace`.
         if state.block() == Block::TRIPWIRE && old.block() != Block::TRIPWIRE {
             self.string_changes(pos, state);

@@ -34,6 +34,7 @@ fn dry(world: &World) -> Seen<'_, World> {
     Seen {
         world,
         players: &[],
+        others: &[],
         kin: &[],
         fluids: (0.0, 0.0),
         min_y: -64,
@@ -209,6 +210,7 @@ fn a_cow_swims_to_a_bank_and_climbs_out() {
     let mut collider = Collider::default();
     for tick in 0..200 {
         let seen = Seen {
+            others: &[],
             kin: &[],
             fluids: super::super::fluid_heights(&pool, &mob.body).into(),
             ..dry(&pool)
@@ -251,7 +253,7 @@ fn a_cow_which_gets_nowhere_gives_its_way_up() {
 fn a_hit_counts_as_action_again() {
     let mut mob = cow();
     mob.idle = 500;
-    mob.hurt(1.0, false, false);
+    mob.hurt(1.0, false, false, 0.0);
     assert_eq!(mob.idle, 0);
 }
 
@@ -314,6 +316,7 @@ fn a_swimming_cow_cuts_a_corner_as_from_the_surface() {
     mob.body.position = [1.1, -1.5, 0.5];
     mob.walk.way = vec![[0, 0, 0], [1, 0, 0]];
     let seen = Seen {
+        others: &[],
         kin: &[],
         fluids: (1.4, 0.0),
         ..dry(&pool)
@@ -581,6 +584,7 @@ fn a_cow_in_water_looks_farther_for_a_bank() {
     let floor = world(Block::STONE);
     let mut mob = cow();
     let seen = Seen {
+        others: &[],
         kin: &[],
         fluids: (1.0, 0.0),
         ..dry(&floor)
@@ -598,6 +602,7 @@ fn a_cow_in_lava_looks_for_a_way() {
     let mut mob = cow();
     mob.on_ground = false;
     let seen = Seen {
+        others: &[],
         kin: &[],
         fluids: (0.0, 1.0),
         ..dry(&floor)
@@ -737,6 +742,7 @@ impl BlockView for Shaded {
 fn a_monster_strolls_to_the_dark_and_an_animal_to_the_light() {
     let shaded = Shaded(world(Block::STONE));
     let seen = Seen {
+        others: &[],
         kin: &[],
         world: &shaded,
         players: &[],

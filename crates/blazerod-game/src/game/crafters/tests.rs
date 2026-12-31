@@ -355,3 +355,41 @@ fn a_crafter_with_loot_of_its_own_draws_it_to_craft() {
     assert!(entry(&mut game).get("LootTable").is_none());
     assert!(!holds(&mut game, AT).is_empty());
 }
+
+/// The special recipes are those of the table: two worn pickaxes make one.
+#[test]
+fn a_crafter_repairs_two_worn_tools() {
+    let (mut game, _) = crafter(&[]);
+    let mut slots = game.chunks.container(AT).expect("container").to_vec();
+    for (slot, damage) in [(0, 40), (1, 50)] {
+        slots[slot] = Slot::Stack(Stack::plain(Item::WOODEN_PICKAXE, 1).damaged(damage));
+    }
+    game.chunks.set_container(AT, &slots);
+    put(&mut game, WEST, Block::REDSTONE_BLOCK);
+    ticks(&mut game, 4);
+    let made: Vec<_> = game.items().iter().map(|item| &item.stack).collect();
+    assert_eq!(made.len(), 1);
+    // 59 of each: 19 and 9 left, and 2 of the 59.
+    assert_eq!(made[0].durability(), Some((29, 59)));
+    assert_eq!(holds(&mut game, AT), []);
+}
+
+/// A map is drawn up as it comes out, with an id of its own.
+#[test]
+fn a_crafter_extends_a_map() {
+    let (mut game, _) = crafter(&[]);
+    let old = game.maps.create([0.0, 0.0]);
+    let map = Stack::plain(Item::FILLED_MAP, 1).with_component("map_id", Some(Tag::Int(old)));
+    let mut slots = vec![Slot::Stack(Stack::plain(Item::PAPER, 1)); 9];
+    slots[4] = Slot::Stack(map);
+    game.chunks.set_container(AT, &slots);
+    put(&mut game, WEST, Block::REDSTONE_BLOCK);
+    ticks(&mut game, 4);
+    let made: Vec<_> = game.items().iter().map(|item| item.stack.clone()).collect();
+    assert_eq!(made.len(), 1);
+    let new = made[0].kind.map.expect("a map");
+    assert_ne!(new, old);
+    assert_eq!(made[0].component("map_post_processing"), None);
+    assert_eq!(game.maps.data(new).map(|data| data.scale), Some(1));
+    assert_eq!(game.maps.data(old).map(|data| data.scale), Some(0));
+}

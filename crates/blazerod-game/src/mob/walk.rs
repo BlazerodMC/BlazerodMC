@@ -90,6 +90,17 @@ impl Mob {
         [across, up]: [i32; 2],
         land: bool,
     ) -> Option<[f64; 3]> {
+        self.spot_away(seen, [across, up], land, None)
+    }
+
+    /// [`Self::random_spot`] which, given `threat`, takes no cell towards it.
+    pub(super) fn spot_away<V: BlockView>(
+        &mut self,
+        seen: &Seen<V>,
+        [across, up]: [i32; 2],
+        land: bool,
+        threat: Option<[f64; 3]>,
+    ) -> Option<[f64; 3]> {
         let mut best = None;
         let mut most = f32::NEG_INFINITY;
         for _ in 0..10 {
@@ -98,6 +109,13 @@ impl Mob {
             let mut at = cell(std::array::from_fn(|a| {
                 f64::from(drawn[a]) + self.position[a]
             }));
+            let towards = threat.is_some_and(|[x, _, z]| {
+                let [from_x, from_z] = [self.position[0] - x, self.position[2] - z];
+                f64::from(drawn[0]) * from_x + f64::from(drawn[2]) * from_z < 0.0
+            });
+            if towards {
+                continue;
+            }
             let [x, y, z] = at;
             if y < seen.min_y || !state_at(seen.world, [x, y - 1, z]).solid_render() {
                 continue;
