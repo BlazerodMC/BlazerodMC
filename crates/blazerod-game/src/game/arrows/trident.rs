@@ -1,6 +1,6 @@
 //! The thrown trident (`TridentItem`, `ThrownTrident`): an arrow in flight and in the ground, but
-//! it hits one body for the same harm at any speed, turns off it and stays in the world. No
-//! impaling yet.
+//! it hits one body for the same harm at any speed, turns off it and stays in the world. Its
+//! enchantments are those of the trident itself.
 
 use blazerod_data::synced::DAMAGE_TYPE;
 use blazerod_data::{EntityType, Item, SoundEvent};
@@ -10,6 +10,7 @@ use blazerod_text::Text;
 use super::NEUTRAL_SOURCE;
 use crate::arrow::{Arrow, Pickup, TRIDENT_TURN};
 use crate::game::Game;
+use crate::game::combat::enchanted::{DAMAGE, enchanted};
 use crate::game::damage::Through;
 use crate::game::eating::{PLAYERS_SOURCE, about_to_break};
 use crate::game::entities::MIN_Y;
@@ -98,7 +99,9 @@ impl Game {
         trident.dealt = true;
         let stack = trident.stack.clone();
         let (at, velocity, owner) = (trident.position, trident.velocity, trident.owner);
-        let damage = trident.damage(&mut self.entities.random) as f32;
+        let base = trident.damage(0.0, &mut self.entities.random) as f32;
+        let struck = self.kind_of(target);
+        let damage = enchanted(Some(&stack), DAMAGE, struck, EntityType::TRIDENT, base);
         let mut owners = self.players.iter();
         let shooter = owners
             .find(|(_, playing)| Some(playing.uuid) == owner)
