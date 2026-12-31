@@ -9,7 +9,7 @@ use blazerod_world::saved_chunk::SavedChunk;
 
 use super::*;
 use crate::entities::Entity;
-use crate::game::tests::{game_with, join};
+use crate::game::tests::{game_with, join, wild};
 use crate::loaded_chunks::LoadedChunk;
 
 /// A game on grassy plains whose chunks were read at `status`, 8 chunks seen, after `ticks`.
@@ -55,6 +55,7 @@ fn ground_with(
     let mut game = game_with(|rules| rules.view_distance = 8);
     // A world of noise terrain: a flat one gets no first animals.
     game.set_noise_terrain(63);
+    wild(&mut game);
     game.game_rules.values.spawn_mobs = mobs;
     join(&mut game, 1);
     for _ in 0..ticks {
