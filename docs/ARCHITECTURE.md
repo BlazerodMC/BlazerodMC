@@ -360,6 +360,8 @@ What the chunk file keeps of a block entity (`SavedChunk::block_entity`) is read
 
 **Temporary difference from vanilla:** a block whose contents cannot all be given cannot be broken, and the client gets it back: a loot table which is not drawn (one the server refuses, or in a dispenser, dropper, hopper, crafter or cracked pot), an item which cannot be read, bees which would come out of a hive broken without silk touch. It lasts until every loot table and container is handled and bees exist.
 
+**Jukeboxes** (`game/jukebox.rs`, `loaded_chunks/jukeboxes.rs`). The disc and the age of its song are in the block entity, which ticks with the vaults: a song is on while the age is there. It gives 15 while it is, so it locks a hopper under it, and a comparator reads its disc.
+
 ## A right click on a block
 
 `game/prediction.rs` checks the packet (sequence, reach, clicked point) and queues the two blocks

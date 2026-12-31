@@ -120,7 +120,7 @@
 | BLK-0116 | Block `InfestedRotatedPillarBlock`: infested_deepslate | world/level/block/InfestedRotatedPillarBlock.java | #60 | todo | | |
 | BLK-0117 | Block `IronBarsBlock`: iron_bars, waxed_copper_bars, waxed_exposed_copper_bars, waxed_weathered_copper_bars, waxed_oxidized_copper_bars, glass_pane | world/level/block/IronBarsBlock.java | #60 | done | #894 | neighbour_updates_match_vanilla, every_block_item_is_placed_as_vanilla_places_it |
 | BLK-0118 | Block `JigsawBlock`: jigsaw | world/level/block/JigsawBlock.java | #60 | todo | | |
-| BLK-0119 | Block `JukeboxBlock`: jukebox | world/level/block/JukeboxBlock.java | #60 | wip | #900 | every_block_item_is_placed_as_vanilla_places_it (missing: no disc is put in or played) |
+| BLK-0119 | Block `JukeboxBlock`: jukebox | world/level/block/JukeboxBlock.java | #60 | done | #PRNUM | game::jukebox::tests |
 | BLK-0120 | Block `KelpBlock`: kelp | world/level/block/KelpBlock.java | #60 | done | #974 | game::place::plant_tests, kelp_vines_crystals_and_chorus_grow_at_random_as_vanilla_does, bone_meal_grows_as_vanilla_does |
 | BLK-0121 | Block `KelpPlantBlock`: kelp_plant | world/level/block/KelpPlantBlock.java | #60 | done | #974 | game::place::plant_tests, kelp_vines_crystals_and_chorus_grow_at_random_as_vanilla_does, bone_meal_grows_as_vanilla_does |
 | BLK-0122 | Block `LadderBlock`: ladder | world/level/block/LadderBlock.java | #60 | done | #894 | neighbour_updates_match_vanilla, every_block_item_is_placed_as_vanilla_places_it |
@@ -303,7 +303,7 @@
 | BLK-0299 | Block entity `hanging_sign` | reports/registries.json (block_entity_type) | #183 | done | #866 | game::signs::tests::a_hanging_sign_goes_under_another_and_beside_its_plank, chunk_packet::tests |
 | BLK-0300 | Block entity `hopper` | reports/registries.json (block_entity_type) | #183 | done | #907 | a_hopper_reads_its_wait_from_its_entry |
 | BLK-0301 | Block entity `jigsaw` | reports/registries.json (block_entity_type) | #183 | todo | | |
-| BLK-0302 | Block entity `jukebox` | reports/registries.json (block_entity_type) | #183 | todo | | |
+| BLK-0302 | Block entity `jukebox` | reports/registries.json (block_entity_type) | #183 | done | #PRNUM | game::jukebox::tests::a_saved_jukebox_goes_on_with_its_song |
 | BLK-0303 | Block entity `lectern` | reports/registries.json (block_entity_type) | #183 | todo | | |
 | BLK-0304 | Block entity `mob_spawner` | reports/registries.json (block_entity_type) | #183 | wip | | `its_count_down_is_written_and_a_removed_block_takes_it_away` |
 | BLK-0305 | Block entity `piston` | reports/registries.json (block_entity_type) | #183 | done | #862 | block::redstone::tests::pistons::pistons_as_in_vanilla |
@@ -383,7 +383,7 @@
 | BLK-0379 | Beehive: stored bees, durations, honey and exit conditions | world/level/block/entity/BeehiveBlockEntity.java tickOccupants | #184 | todo | | |
 | BLK-0380 | Beehive: harvesting, smoke and aggressive bees | world/level/block/BeehiveBlock.java angerNearbyBees | #113 | todo | | |
 | BLK-0381 | Bell: alert and highlighting of raiders | world/level/block/entity/BellBlockEntity.java updateEntities | #184 | todo | | |
-| BLK-0382 | Jukebox: playback and signal | world/level/block/entity/JukeboxBlockEntity.java tickWithRecord | #185 | todo | | |
+| BLK-0382 | Jukebox: playback and signal | world/level/block/entity/JukeboxBlockEntity.java tickWithRecord | #185 | done | #PRNUM | game::jukebox::tests::a_disc_put_in_plays_and_gives_its_signals |
 | BLK-0383 | Jukebox: playlist and looping | world/level/block/entity/JukeboxBlockEntity.java advancePlaylist | #185 | todo | | |
 | BLK-0384 | Lectern: page, pulse and comparator signal | world/level/block/entity/LecternBlockEntity.java setPage | #185 | todo | | |
 | BLK-0385 | Signs: editing, editor lock and filtering | world/level/block/entity/SignBlockEntity.java updateSignText | #185 | wip | #866 | game::signs::tests::what_is_typed_is_kept_and_shown_to_all, an_editor_closes_on_who_goes_and_on_a_block_which_changes (missing: no filtering) |

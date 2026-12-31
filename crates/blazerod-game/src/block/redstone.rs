@@ -23,8 +23,8 @@ mod torch;
 mod tripwire;
 mod wire;
 use crate::collision::BlockView;
-use crate::loaded_chunks::STOP_MUSIC;
 use crate::loaded_chunks::LoadedChunks;
+use crate::loaded_chunks::STOP_MUSIC;
 use crate::world_change::{UPDATE_ALL, UPDATE_CLIENTS, UPDATE_KNOWN_SHAPE};
 pub(crate) use analog::has_analog;
 pub(crate) use diode::{holds_diode, locked};
@@ -68,8 +68,8 @@ fn unknown_source(state: BlockState) -> bool {
         || keeps_its_power(state)
         || is_hook(state)
         || state.block() == Block::JUKEBOX;
-    let quiet = state.get(properties::POWERED) == Some(false)
-        || state.get(properties::POWER) == Some(0);
+    let quiet =
+        state.get(properties::POWERED) == Some(false) || state.get(properties::POWER) == Some(0);
     state.signal_source() && !known && !quiet
 }
 

@@ -151,12 +151,12 @@ fn a_double_chest_is_read_whole_and_gives_nothing_when_it_cannot_open() {
 #[test]
 fn what_cannot_be_read_leaves_the_comparator_as_it_is() {
     let mut circuit = comparator();
-    let jukebox = |has| state(Block::JUKEBOX, &[("has_record", has)]);
     circuit.set(BEHIND, Block::REDSTONE_BLOCK.default_state());
     assert_eq!(given(&mut circuit), 15);
-    circuit.set(BEHIND, jukebox("true"));
+    // What a sculk sensor gives a comparator is not known here.
+    circuit.set(BEHIND, Block::SCULK_SENSOR.default_state());
     assert_eq!(given(&mut circuit), 15);
-    circuit.set(BEHIND, jukebox("false"));
+    circuit.set(BEHIND, Block::JUKEBOX.default_state());
     assert_eq!(given(&mut circuit), 0);
 }
 

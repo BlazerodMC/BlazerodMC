@@ -4,12 +4,13 @@
 use blazerod_data::{Block, ParticleType};
 use blazerod_protocol::BlockPos;
 use blazerod_world::save::GameType;
+use blazerod_worldgen::random::RandomSource;
 
 use super::Game;
 use super::place::{Click, asks_the_block, clicks_the_block};
+use crate::collision::BlockView;
 use crate::inventory::{OFFHAND, Slot, Stack};
 use crate::loaded_chunks::song_of;
-use crate::collision::BlockView;
 
 /// Where a note rises, above the middle of the block's floor.
 const NOTE_HEIGHT: f64 = 1.2;

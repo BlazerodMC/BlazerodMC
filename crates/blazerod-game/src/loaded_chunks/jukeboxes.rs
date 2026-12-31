@@ -21,7 +21,7 @@ const PADDING: i64 = 20;
 /// song of the music disc it is.
 pub(crate) fn song_of(stack: &Stack) -> Option<u16> {
     let name = match stack.patch("jukebox_playable") {
-        Some(Some(Tag::String(name))) => name.to_string_lossy().into_owned(),
+        Some(Some(Tag::String(name))) => name.to_string_lossy(),
         Some(_) => return None,
         None => stack
             .kind
@@ -71,8 +71,8 @@ impl LoadedChunks {
 
     /// What a comparator reads of the disc, whether its song still plays or not.
     pub(crate) fn record_signal(&self, pos: [i32; 3]) -> u8 {
-        let song = self.record(pos).and_then(|stack| song_of(&stack));
-        song.and_then(song).map_or(0, |(_, output)| output)
+        let id = self.record(pos).and_then(|stack| song_of(&stack));
+        id.and_then(song).map_or(0, |(_, output)| output)
     }
 
     /// `setTheItem`: the disc of the jukebox at `pos` is now `disc`, none if `None`.

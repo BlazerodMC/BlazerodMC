@@ -37,9 +37,9 @@ mod pistons;
 pub(crate) mod spawners;
 mod workers;
 
-pub(crate) use jukeboxes::{STOP as STOP_MUSIC, song_of};
 pub(crate) use containers::News;
 pub(crate) use containers::chunk_of;
+pub(crate) use jukeboxes::{STOP as STOP_MUSIC, song_of};
 pub(crate) use pistons::Moving;
 
 /// Between two handovers to writing of the same chunk, outside a full save
