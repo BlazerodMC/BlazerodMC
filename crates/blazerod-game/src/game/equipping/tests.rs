@@ -67,6 +67,7 @@ fn click(game: &mut Game, id: i32, slot: i16, input: ContainerInput) {
         slot,
         button: 0,
         input,
+        seen: Default::default(),
     };
     game.input(id, input).unwrap();
 }
@@ -223,6 +224,7 @@ fn press(game: &mut Game, id: i32, slot: i16, button: i8, input: ContainerInput)
         slot,
         button,
         input,
+        seen: Default::default(),
     };
     game.input(id, input).unwrap();
 }
