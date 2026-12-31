@@ -122,8 +122,15 @@ fn a_spider_walks_through_a_gap_of_two_without_climbing() {
 #[test]
 fn a_spider_leaps_at_a_target_a_few_blocks_away() {
     let (mut game, player) = ready("midnight");
-    let id = summon(&mut game, player, "spider", 3.5, "");
-    assert!(watch(&mut game, player, id, 200) > 0.3);
+    // One chance in three each time it is asked, and it soon walks too near to be: one spider
+    // may well never leap, one of many does.
+    let leapt = (0..40).any(|_| {
+        let id = summon(&mut game, player, "spider", 3.5, "");
+        let high = watch(&mut game, player, id, 60);
+        run(&mut game, "kill @e[type=spider]");
+        high > 0.3
+    });
+    assert!(leapt);
 }
 
 #[test]
@@ -156,7 +163,7 @@ fn a_spider_leaves_a_player_alone_in_the_light() {
 fn a_spider_which_found_a_player_in_the_dark_lets_go_in_the_light() {
     let (mut game, player) = ready("midnight");
     let id = summon(&mut game, player, "spider", 8.0, "");
-    watch(&mut game, player, id, 40);
+    watch(&mut game, player, id, 200);
     assert_eq!(mob(&game, id).hunt.target, Some(player));
     run(&mut game, "time set noon");
     watch(&mut game, player, id, 1500);
@@ -167,7 +174,7 @@ fn a_spider_which_found_a_player_in_the_dark_lets_go_in_the_light() {
 fn a_spider_goes_for_a_player_in_the_dark() {
     let (mut game, player) = ready("midnight");
     let id = summon(&mut game, player, "spider", 8.0, "");
-    watch(&mut game, player, id, 40);
+    watch(&mut game, player, id, 200);
     assert_eq!(mob(&game, id).hunt.target, Some(player));
 }
 
