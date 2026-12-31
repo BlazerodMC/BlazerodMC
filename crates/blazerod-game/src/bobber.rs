@@ -11,6 +11,7 @@ use crate::arrow::{Target, clear_of_owner, facing, lerp_rotation, margin_of};
 use crate::body::{Body, cell, state_at};
 use crate::collision::{BlockView, Bounds, Collider};
 use crate::entities::described::kept;
+use crate::fluid::current;
 use crate::mob::surface;
 use crate::raycast::{clip_including_border, enter_box};
 
@@ -124,6 +125,11 @@ impl Bobber {
         min_y: i32,
         targets: &[Target],
     ) {
+        // Water which runs carries it (`Entity.updateFluidInteraction`).
+        let push = current(world, self.bounds(), self.velocity);
+        for (v, by) in self.velocity.iter_mut().zip(push) {
+            *v += by;
+        }
         self.ticks = self.ticks.wrapping_add(1);
         self.left_owner = self.left_owner
             || clear_of_owner(Some(self.owner), self.bounds(), self.velocity, targets);

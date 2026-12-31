@@ -173,8 +173,8 @@ impl Game {
     /// Where a bobber sits on `target`, four fifths up it, if it is still there.
     fn held_at(&self, target: i32) -> Option<[f64; 3]> {
         let (mut at, height) = if let Some(them) = self.players.get(&target) {
-            let alive = them.player.health > 0.0;
-            alive.then(|| (them.player.position, f64::from(them.size().height)))?
+            let there = them.player.health > 0.0 && them.player.game_mode != GameType::Spectator;
+            there.then(|| (them.player.position, f64::from(them.size().height)))?
         } else if let Some(mob) = self.mobs().get(target) {
             (!mob.dead()).then(|| (mob.position, mob.height()))?
         } else {

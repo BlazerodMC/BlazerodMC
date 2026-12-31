@@ -4,7 +4,7 @@ use blazerod_protocol::play::Clientbound;
 use super::*;
 use crate::game::Input;
 use crate::game::breaking::tests::hold;
-use crate::game::movement::tests::{FLOOR, advance, packets, world};
+use crate::game::movement::tests::{FLOOR, advance, arrive, packets, world};
 use crate::inventory::{Slot, Stack};
 
 /// A player with a rod in hand, looking south and down at `pitch`.
@@ -37,6 +37,15 @@ fn run(game: &mut Game, ticks: usize) {
 
 fn bobber(game: &Game) -> Option<&Bobber> {
     game.entities.store.of::<Bobber>().iter().next()
+}
+
+/// Puts the hook just short of `at`, flying into it: the spread of a cast is not what is
+/// tested.
+fn aim(game: &mut Game, at: [f64; 3]) {
+    let number = bobber(game).expect("cast").id;
+    let hook = game.entities.store.get_mut::<Bobber>(number).unwrap();
+    hook.position = [at[0], at[1], at[2] - 0.5];
+    hook.velocity = [0.0, 0.0, 0.3];
 }
 
 fn wear(game: &Game, id: i32) -> i32 {
@@ -101,7 +110,8 @@ fn a_hooked_creature_and_item_are_pulled_to_the_angler() {
     advance(&mut game, &[]);
     let cow = game.mobs().iter().next().unwrap().id;
     cast(&mut game, id);
-    run(&mut game, 15);
+    aim(&mut game, [0.5, FLOOR + 0.7, 3.5]);
+    run(&mut game, 5);
     let one = bobber(&game).expect("out");
     assert_eq!(one.hooked, Some(cow));
     let on = game.mobs().get(cow).unwrap().position;
@@ -119,7 +129,8 @@ fn a_hooked_creature_and_item_are_pulled_to_the_angler() {
     item.pickup_delay = 32767;
     game.add_entity(item);
     cast(&mut game, id);
-    run(&mut game, 15);
+    aim(&mut game, [0.5, FLOOR + 0.1, 3.0]);
+    run(&mut game, 5);
     assert_eq!(bobber(&game).expect("out").hooked, Some(dropped));
     cast(&mut game, id);
     let item = game.entities.store.get::<ItemEntity>(dropped).unwrap();
@@ -147,4 +158,42 @@ fn a_bobber_goes_without_its_rod_its_angler_or_its_line() {
     game.players.get_mut(&id).unwrap().player.health = 0.0;
     game.tend_bobbers();
     assert!(bobber(&game).is_none());
+}
+
+#[test]
+fn running_water_carries_a_bobber() {
+    let (mut game, id) = angler(0.0);
+    let y = FLOOR as i32;
+    // A gutter of stone with a source at its head.
+    game.run_console(&format!("fill -1 {y} 1 -1 {y} 11 stone"), true);
+    game.run_console(&format!("fill 1 {y} 1 1 {y} 11 stone"), true);
+    game.run_console(&format!("setblock 0 {y} 1 stone"), true);
+    game.run_console(&format!("setblock 0 {y} 2 water"), true);
+    run(&mut game, 80);
+    cast(&mut game, id);
+    let number = bobber(&game).expect("cast").id;
+    let hook = game.entities.store.get_mut::<Bobber>(number).unwrap();
+    hook.position = [0.5, FLOOR + 0.3, 3.5];
+    hook.velocity = [0.0; 3];
+    run(&mut game, 40);
+    let z = bobber(&game).expect("out").position[2];
+    assert!(z > 4.0, "{z}");
+}
+
+#[test]
+fn a_hooked_player_who_turns_spectator_is_let_go() {
+    let (mut game, id) = angler(0.0);
+    let friend = arrive(&mut game, GameType::Survival, 2);
+    advance(&mut game, &[]);
+    game.players.get_mut(&friend).unwrap().player.position = [0.5, FLOOR, 3.5];
+    cast(&mut game, id);
+    aim(&mut game, [0.5, FLOOR + 1.0, 3.2]);
+    run(&mut game, 5);
+    assert_eq!(bobber(&game).expect("out").hooked, Some(friend));
+    let them = game.players.get_mut(&friend).unwrap();
+    them.player.game_mode = GameType::Spectator;
+    run(&mut game, 1);
+    assert_eq!(bobber(&game).expect("out").hooked, None);
+    cast(&mut game, id);
+    assert!(wear(&game, id) < 5);
 }
