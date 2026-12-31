@@ -597,12 +597,21 @@ fn a_stalactite_falls_whole_and_its_tip_hits_by_its_length() {
 /// 6 for each block but the first at least: 12 after three blocks.
 #[test]
 fn a_falling_stalactite_hurts_and_breaks_into_its_item() {
-    for block in [Block::POINTED_DRIPSTONE, Block::SULFUR_SPIKE, Block::ICICLE] {
+    let breaking = [
+        (Block::POINTED_DRIPSTONE, 1045),
+        (Block::SULFUR_SPIKE, 1052),
+        (Block::ICICLE, 1055),
+    ];
+    for (block, sound) in breaking {
         let (mut game, id) = under();
         let_go(&mut game, block, Y + 3, 1);
         assert_eq!(land(&mut game, id), 8.0, "{}", block.name());
         assert_eq!(at(&game, [0, Y, 0]), Block::AIR);
         assert_eq!(dropped(&game), [(item(block), 1)]);
+        let heard = packets(&mut game, id)
+            .into_iter()
+            .any(|packet| matches!(packet, Clientbound::LevelEvent(event) if event.event == sound));
+        assert!(heard, "{}", block.name());
     }
 }
 
@@ -634,7 +643,7 @@ fn an_anvil_does_40_at_most() {
 #[test]
 fn a_block_which_cancels_its_drop_leaves_nothing() {
     let mut game = flat();
-    let data = "{BlockState:{Name:\"minecraft:sand\"},CancelDrop:1b}";
+    let data = "{BlockState:{id:\"minecraft:sand\"},CancelDrop:1b}";
     game.run_console(
         &format!("summon falling_block 0.5 {} 0.5 {data}", Y + 3),
         true,
@@ -653,4 +662,41 @@ fn a_worn_anvil_which_cannot_stand_drops_as_it_fell() {
     set(&mut game, [0, Y + 25, 0], Block::ANVIL);
     run(&mut game, 100);
     assert_eq!(dropped(&game), [(item(Block::ANVIL), 1)]);
+}
+
+#[test]
+fn a_waterlogged_stalactite_falls_dry() {
+    let mut game = flat();
+    set(&mut game, [0, Y + 9, 0], Block::STONE);
+    let down = properties::VerticalDirection::Down;
+    let piece = Block::POINTED_DRIPSTONE.default_state();
+    let piece = piece.set(properties::VERTICAL_DIRECTION, down);
+    let piece = piece.and_then(|piece| piece.set(properties::WATERLOGGED, true));
+    set_state(&mut game, [0, Y + 8, 0], piece.expect("a wet stalactite"));
+    set(&mut game, [0, Y + 9, 0], Block::AIR);
+    run(&mut game, 2);
+    let fallen = falling(&game);
+    assert_eq!(fallen.len(), 1);
+    assert_eq!(fallen[0].state.get(properties::WATERLOGGED), Some(false));
+}
+
+#[test]
+fn what_is_set_down_in_a_source_holds_its_water() {
+    let mut game = flat();
+    set(&mut game, [0, Y, 0], Block::WATER);
+    let data = "{BlockState:{id:\"minecraft:oak_slab\"}}";
+    game.run_console(
+        &format!("summon falling_block 0.5 {} 0.5 {data}", Y + 3),
+        true,
+    );
+    run(&mut game, 30);
+    let state = game.chunks.block_state(0, Y, 0).expect("loaded");
+    assert_eq!(
+        state.block(),
+        Block::OAK_SLAB,
+        "{:?} {:?}",
+        dropped(&game),
+        falling(&game).len()
+    );
+    assert_eq!(state.get(properties::WATERLOGGED), Some(true));
 }

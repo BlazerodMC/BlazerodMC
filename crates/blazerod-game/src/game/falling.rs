@@ -2,7 +2,7 @@
 //! (`FallingBlockEntity`).
 
 use blazerod_data::synced::DAMAGE_TYPE;
-use blazerod_data::{Block, BlockState, Item, properties};
+use blazerod_data::{Block, BlockState, Fluid, Item, properties};
 use blazerod_protocol::BlockPos;
 use blazerod_protocol::play::entity::EntityValue;
 use blazerod_world::save::GameType;
@@ -72,6 +72,8 @@ impl Game {
         let uuid = self.random_uuid();
         self.last_entity_id += 1;
         let at = [x + 0.5, y, z + 0.5];
+        // Its water stays behind.
+        let state = state.set(properties::WATERLOGGED, false).unwrap_or(state);
         let mut block = FallingBlock::new(self.last_entity_id, uuid, at, state);
         // `AnvilBlock.falling`.
         block.hurts = if state.block().class() == "AnvilBlock" {
@@ -134,7 +136,14 @@ impl Game {
         if let Some(block) = self.entities.store.at_mut::<FallingBlock>(at) {
             block.removed = true;
         }
-        if stays && self.chunks.change_block(pos, state, UPDATE_ALL) {
+        // Set down in a source, it holds that water.
+        let source = current.is_some_and(|current| current.fluid() == Fluid::WATER);
+        let wet = state.set(properties::WATERLOGGED, true).filter(|_| source);
+        if stays
+            && self
+                .chunks
+                .change_block(pos, wet.unwrap_or(state), UPDATE_ALL)
+        {
             if anvil {
                 self.level_event(ANVIL_LANDS, pos, 0);
             }
