@@ -269,6 +269,7 @@ impl Game {
                 velocity: hit.velocity,
                 name: Text::translatable(name),
                 knocks: hit.kind == EntityType::SNOWBALL && item_tagged(hit.stack.kind.item, tag),
+                pierces: false,
             };
             self.damaged_by(target, cause, 0.0, shooter, Some(through));
         } else {

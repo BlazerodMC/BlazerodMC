@@ -332,6 +332,8 @@ pub(super) struct Through {
     pub(super) name: Text,
     /// Its weapon item knocks players back even with no damage.
     pub(super) knocks: bool,
+    /// An arrow of Piercing, which no shield stops.
+    pub(super) pierces: bool,
 }
 
 impl Game {
@@ -430,7 +432,11 @@ impl Game {
         let at = placed.at.or(at).or(from.as_ref().map(|from| from.2));
         // `blockUsingItem` is not for a projectile: it pushes and disables nothing.
         let striker = attacker.filter(|_| direct.is_none());
-        let block = self.block(id, kind, damage.max(0.0), striker, at);
+        let pierces = direct.as_ref().is_some_and(|through| through.pierces);
+        let block = match pierces {
+            true => None,
+            false => self.block(id, kind, damage.max(0.0), striker, at),
+        };
         let blocked = block.is_some();
         let damage = damage - block.as_ref().map_or(0.0, |block| block.stopped);
         let Some(playing) = self.players.get_mut(&id) else {

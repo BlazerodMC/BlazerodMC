@@ -2120,3 +2120,59 @@ fn a_flaming_arrow_lights_tnt() {
         .block();
     assert_eq!(left, blazerod_data::Block::AIR);
 }
+
+/// The archer loads a crossbow of `levels` and shoots it.
+fn crossbow_shot(game: &mut Game, id: i32, levels: &[(&str, i32)]) {
+    hold(game, id, 0, "minecraft:crossbow", Some(enchanted(levels)));
+    quiver(game, id, "minecraft:arrow", Compound::new());
+    shoot(game, id, 30);
+    draw(game, id);
+}
+
+/// `stepMoveAndHit`: through as many bodies as its level, it stops in the next.
+#[test]
+fn a_piercing_arrow_goes_through_and_stops_in_one_more() {
+    for (level, struck, left) in [(1, 2, 0), (4, 3, 1)] {
+        let (mut game, id, _) = duel(GameType::Creative);
+        for z in [3.0, 4.2, 6.5] {
+            game.run_console(&format!("summon cow 0.5 {FLOOR} {z:?} {{NoAI:1b}}"), true);
+        }
+        let cows: Vec<i32> = game.mobs().iter().map(|mob| mob.id).collect();
+        assert_eq!(cows.len(), 3);
+        crossbow_shot(&mut game, id, &[("minecraft:piercing", level)]);
+        let arrow = game.arrows().iter().next().expect("shot");
+        let told = (9, EntityValue::Byte(level as i8));
+        assert!(super::data(arrow).contains(&told));
+        assert_eq!(
+            arrow.save().get("PierceLevel"),
+            Some(&Tag::Byte(level as i8))
+        );
+        place(&mut game, [0.5, FLOOR + 0.8, 1.0], [0.0, 0.0, 3.0]);
+        run(&mut game, 4);
+        let hurt = cows.iter().filter(|&&cow| {
+            let cow = game.mobs().get(cow);
+            cow.is_none_or(|cow| cow.health < 10.0)
+        });
+        assert_eq!(
+            (hurt.count(), game.arrows().len()),
+            (struck, left),
+            "{level}"
+        );
+    }
+}
+
+#[test]
+fn a_shield_does_not_stop_a_piercing_arrow() {
+    let (mut game, id, other) = duel(GameType::Survival);
+    hold(&mut game, other, 0, "minecraft:shield", None);
+    let input = Input::UseItem {
+        sequence: 1,
+        offhand: false,
+        rotation: [180.0, 0.0],
+    };
+    game.input(other, input).unwrap();
+    run(&mut game, 10);
+    crossbow_shot(&mut game, id, &[("minecraft:piercing", 1)]);
+    run(&mut game, 5);
+    assert!(health(&game, other) < 20.0);
+}

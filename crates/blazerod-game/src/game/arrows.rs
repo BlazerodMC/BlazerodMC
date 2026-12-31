@@ -40,6 +40,8 @@ const NO_PHYSICS: i8 = 2;
 const CRITICAL: i8 = 1;
 /// `AbstractArrow.IN_GROUND`, after the pierce level.
 const DATA_IN_GROUND: u8 = 10;
+/// `PIERCE_LEVEL`.
+const DATA_PIERCE: u8 = 9;
 /// `Arrow.ID_EFFECT_COLOR`.
 const DATA_COLOR: u8 = 11;
 /// The ticks after which a tipped arrow in the ground is a plain one, and the entity event then.
@@ -67,8 +69,11 @@ pub(super) fn data(arrow: &Arrow) -> Vec<(u8, EntityValue<'static>)> {
     let loyalty = Some(arrow.loyalty()).filter(|&level| level > 0);
     let loyalty = loyalty.map(|level| (DATA_LOYALTY, EntityValue::Byte(level)));
     let burns = (arrow.fire > 0).then_some((DATA_SHARED, EntityValue::Byte(1)));
+    let pierces = (arrow.pierce > 0).then_some(arrow.pierce as i8);
+    let pierces = pierces.map(|level| (DATA_PIERCE, EntityValue::Byte(level)));
     flags
         .into_iter()
+        .chain(pierces)
         .chain(burns)
         .chain(stuck)
         .chain(color)
@@ -359,27 +364,67 @@ impl Game {
         if self.arrows().is_empty() {
             return;
         }
-        let met: Vec<(i32, i32)> = self
+        let met: Vec<(i32, Vec<(i32, [f64; 3])>)> = self
             .entities
             .store
             .live_mut()
             .filter_map(|entry| match &mut entry.entity {
-                Entity::Arrow(arrow) => Some((arrow.id, arrow.met.take()?)),
+                Entity::Arrow(arrow) if !arrow.met.is_empty() => {
+                    Some((arrow.id, std::mem::take(&mut arrow.met)))
+                }
                 _ => None,
             })
             .collect();
-        for (arrow, target) in met {
-            self.strike(arrow, target);
+        for (arrow, hits) in met {
+            self.strike_in_turn(arrow, &hits);
         }
     }
 
-    fn strike(&mut self, arrow_id: i32, target: i32) {
-        let Some(arrow) = self.entities.store.get::<Arrow>(arrow_id) else {
+    /// The hits of one tick of an arrow (`stepMoveAndHit`): one which pierces goes on to the
+    /// next, and past them all to the end of its way.
+    fn strike_in_turn(&mut self, arrow_id: i32, hits: &[(i32, [f64; 3])]) {
+        let Some(from) = self
+            .entities
+            .store
+            .get::<Arrow>(arrow_id)
+            .map(|a| a.position)
+        else {
             return;
         };
-        if arrow.kind == EntityType::TRIDENT {
-            return self.strike_with_trident(arrow_id, target);
+        for &(target, at) in hits {
+            let Some(arrow) = self.entities.store.get_mut::<Arrow>(arrow_id) else {
+                return;
+            };
+            if arrow.pierce > 0 {
+                if arrow.pierced.len() > usize::from(arrow.pierce) {
+                    return self.remove_entities(&[arrow_id]);
+                }
+                arrow.pierced.push(target);
+            }
+            arrow.position = at;
+            if !self.strike(arrow_id, target) {
+                return;
+            }
         }
+        let view = View::new(&self.chunks);
+        let random = &mut self.entities.random;
+        if let Some(arrow) = self.entities.store.get_mut::<Arrow>(arrow_id) {
+            arrow.position = from;
+            let movement = arrow.velocity;
+            arrow.go_on(&view, movement, MIN_Y, random);
+        }
+    }
+
+    /// One hit; whether the arrow goes on through who it met.
+    fn strike(&mut self, arrow_id: i32, target: i32) -> bool {
+        let Some(arrow) = self.entities.store.get::<Arrow>(arrow_id) else {
+            return false;
+        };
+        if arrow.kind == EntityType::TRIDENT {
+            self.strike_with_trident(arrow_id, target);
+            return false;
+        }
+        let pierces = arrow.pierce > 0;
         let (at, velocity) = (arrow.position, arrow.velocity);
         let (owner, pickup, arrow_id_owner) = (arrow.owner, arrow.pickup, arrow.owner_id);
         let hit = arrow.hit_sound();
@@ -397,7 +442,7 @@ impl Game {
             None => arrow.base_damage,
         };
         let Some(arrow) = self.entities.store.get::<Arrow>(arrow_id) else {
-            return;
+            return false;
         };
         let damage = arrow.damage(base, &mut self.entities.random);
         let mut owners = self.players.iter();
@@ -424,6 +469,7 @@ impl Game {
                 velocity,
                 name: Text::translatable(name),
                 knocks: false,
+                pierces,
             });
             let placed = Placed {
                 creature: cause.is_some(),
@@ -436,11 +482,12 @@ impl Game {
             if let Some(fire) = before {
                 self.restore_fire(target, fire);
             }
-            return self.bounce(arrow_id, at, pickup);
+            self.bounce(arrow_id, at, pickup);
+            return false;
         }
         let struck = self.players.get_mut(&target);
         let player_struck = struck.is_some();
-        if let Some(playing) = struck {
+        if let Some(playing) = struck.filter(|_| !pierces) {
             playing.damage.arrows = playing.damage.arrows.saturating_add(1);
         }
         if punch > 0.0 {
@@ -468,7 +515,10 @@ impl Game {
         let pitch = 1.2 / (self.entities.random.next_float() * 0.2 + 0.9);
         let sound = i32::from(hit.id());
         self.play_sound(None, at, sound, NEUTRAL_SOURCE, 1.0, pitch);
-        self.remove_entities(&[arrow_id]);
+        if !pierces {
+            self.remove_entities(&[arrow_id]);
+        }
+        pierces
     }
 
     /// An instant effect acts at once, on the living.

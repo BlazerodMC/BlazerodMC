@@ -264,6 +264,7 @@ fn blame(center: [f64; 3], source: &Source) -> (Option<u16>, Option<Through>, Pl
             velocity: [0.0; 3],
             name: name.clone(),
             knocks: false,
+            pierces: false,
         });
     let placed = Placed {
         creature: source.creature,
