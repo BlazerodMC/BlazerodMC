@@ -102,11 +102,16 @@ pub(crate) fn burst(state: BlockState) -> Option<Used> {
             used(state, 0.0).filter(|_| lower && !powered)
         }
         "TrapDoorBlock" => used(state, 0.0).filter(|_| !powered),
-        // A gate keeps the way it faces.
+        // A gate keeps the way it faces, and tells what is beside it, which a hand does not.
         "FenceGateBlock" => used(state, 0.0).filter(|_| !powered).and_then(|used| {
             let open = !state.get(properties::OPEN)?;
             let state = state.set(properties::OPEN, open)?;
-            Some(Used { state, ..used })
+            let flags = UPDATE_ALL;
+            Some(Used {
+                state,
+                flags,
+                ..used
+            })
         }),
         _ => {
             let candle = matches!(state.block().class(), "CandleBlock" | "CandleCakeBlock");
