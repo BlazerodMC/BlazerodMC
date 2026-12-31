@@ -92,27 +92,43 @@ fn the_crafting_table_is_learned_at_the_first_tick() {
     assert_eq!(added(&mut game, id), [0; 0]);
 }
 
-/// `tick` is earned once: what is taken back does not come back by itself.
+/// An advancement is earned once: what is taken back does not come back, whatever is carried
+/// again, after a join neither.
 #[test]
-fn what_is_taken_back_waits_for_its_item() {
+fn what_is_taken_back_is_not_learned_again() {
     let (mut game, id) = world(GameType::Survival, &[]);
     hold(&mut game, id, "oak_log", 0);
     advance(&mut game, &[]);
     assert!(knows(&game, id, "oak_planks"));
     game.run_console("recipe take p1 *", false);
     game.take_out(id);
-    advance(&mut game, &[]);
-    // A count which changes brings no item, nor does an item which leaves.
-    game.run_console("give p1 oak_log", false);
-    advance(&mut game, &[]);
-    assert_eq!(added(&mut game, id), [0; 0]);
     empty(&mut game, id);
     advance(&mut game, &[]);
-    assert_eq!(added(&mut game, id), [0; 0]);
     hold(&mut game, id, "oak_log", 0);
     advance(&mut game, &[]);
-    assert!(knows(&game, id, "oak_planks"));
+    assert_eq!(added(&mut game, id), [0; 0]);
+    assert!(!knows(&game, id, "oak_planks"));
     assert!(!knows(&game, id, "crafting_table"));
+    let player = Player::clone(&game.players[&id].player);
+    let again = arrive_as(&mut game, player, 2);
+    advance(&mut game, &[]);
+    assert_eq!(learned(&game, again), [""; 0]);
+    // What has not been earned yet still is.
+    game.run_console("give p2 spruce_log", false);
+    advance(&mut game, &[]);
+    assert!(knows(&game, again, "spruce_planks"));
+}
+
+/// `recipe_unlocked`: a recipe given earns its advancement as one found does.
+#[test]
+fn a_recipe_given_and_taken_back_does_not_come_with_its_item() {
+    let (mut game, id) = world(GameType::Survival, &[]);
+    game.run_console("recipe give p1 oak_planks", false);
+    game.run_console("recipe take p1 oak_planks", false);
+    game.take_out(id);
+    hold(&mut game, id, "oak_log", 0);
+    advance(&mut game, &[]);
+    assert!(!knows(&game, id, "oak_planks"));
 }
 
 #[test]

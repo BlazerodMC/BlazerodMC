@@ -127,7 +127,11 @@ impl Game {
         }
         let old = there(self)?;
         let strict = mode == Mode::Strict;
-        if wanted && !self.chunks.place_input(pos, block, write_flags(strict)) {
+        if wanted
+            && !self
+                .chunks
+                .place_input(pos, block, write_flags(strict), &mut None)
+        {
             return Err(failed());
         }
         if !strict {

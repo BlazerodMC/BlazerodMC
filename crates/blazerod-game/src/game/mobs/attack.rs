@@ -2,7 +2,7 @@
 //! (`Mob.doHurtTarget`) and the calls for help (`HurtByTargetGoal.alertOthers`).
 
 use blazerod_data::synced::DAMAGE_TYPE;
-use blazerod_data::{EntityType, Item, MobEffect, SoundEvent};
+use blazerod_data::{EntityType, Item, MobEffect, SoundEvent, properties};
 use blazerod_nbt::{Compound, Tag};
 use blazerod_protocol::VarInt;
 use blazerod_protocol::play::Clientbound;
@@ -14,13 +14,16 @@ use super::super::Game;
 use super::super::combat::enchanted::{DAMAGE, KNOCKBACK, enchanted, fire_seconds};
 use super::super::damage::Placed;
 use super::super::entities::MIN_Y;
+use super::super::place::BLOCKS_SOURCE;
 use crate::arrow::Arrow;
+use crate::block;
+use crate::collision::BlockView;
 use crate::effect::Instance;
 use crate::game::commands::kill::mob_name;
 use crate::game::explosion::Source;
 use crate::game::{Difficulty, Interaction};
 use crate::inventory::{Slot, Stack, read_slot};
-use crate::mob::Mob;
+use crate::mob::{Mob, opened_by_mobs};
 
 /// `getCurrentSwingDuration` of an empty hand.
 const SWING: i32 = 6;
@@ -40,6 +43,7 @@ impl Game {
                     || fuse
                     || !mob.witch.news.is_empty()
                     || !mob.cube.news.is_empty()
+                    || !mob.brain.doors.is_empty()
             })
             .map(|mob| mob.id)
             .collect();
@@ -48,6 +52,7 @@ impl Game {
                 continue;
             };
             let (blow, alarm) = (mob.hunt.blow.take(), mob.hunt.alarm.take());
+            let doors = std::mem::take(&mut mob.brain.doors);
             let shot = mob.bow.shot.take();
             let news = std::mem::take(&mut mob.witch.news);
             let hops = std::mem::take(&mut mob.cube.news);
@@ -57,6 +62,9 @@ impl Game {
                 // It is gone with its blast, so it hisses no more.
                 self.creeper_blast(id);
                 continue;
+            }
+            for (door, open) in doors {
+                self.mob_door(door, open);
             }
             if primed {
                 self.hiss(id);
@@ -235,6 +243,24 @@ impl Game {
         {
             them.ignite(2 * hard as i32 * 20);
         }
+    }
+
+    /// `DoorBlock.setOpen`: a creature opens or shuts the door at `pos`, which all hear.
+    fn mob_door(&mut self, pos @ [x, y, z]: [i32; 3], open: bool) {
+        let state = self.chunks.block_state(x, y, z);
+        // Another may have done it in this tick.
+        let Some(state) = state.filter(|state| {
+            opened_by_mobs(*state) && (state.get(properties::OPEN) == Some(true)) != open
+        }) else {
+            return;
+        };
+        let Some(used) = block::used(state, 0.0) else {
+            return;
+        };
+        self.chunks.write_used(pos, &used);
+        let pitch = self.entities.random.next_float() * 0.1 + 0.9;
+        let at = pos.map(|c| f64::from(c) + 0.5);
+        self.play_sound(None, at, used.sound, BLOCKS_SOURCE, used.volume, pitch);
     }
 
     fn swing_at(&mut self, id: i32) {

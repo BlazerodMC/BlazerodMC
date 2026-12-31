@@ -738,6 +738,45 @@ pub fn has_start(structures: &Compound, name: &str) -> bool {
     child(structures, "starts").is_some_and(|starts| starts.get(name).is_some())
 }
 
+/// Whether `at` is in the start of this structure which the file holds: in one of its
+/// pieces, or else in the box around them all, grown by `margin`.
+#[must_use]
+pub fn start_covers(
+    structures: &Compound,
+    name: &str,
+    at: [i32; 3],
+    by_piece: bool,
+    margin: i32,
+) -> bool {
+    let start = child(structures, "starts").and_then(|starts| child(starts, name));
+    let Some(Tag::List(children)) = start.and_then(|start| start.get("Children")) else {
+        return false;
+    };
+    let mut pieces = children.iter().filter_map(|piece| match piece {
+        Tag::Compound(piece) => bounds(piece.get("BB")),
+        _ => None,
+    });
+    let inside = |found: &BoundingBox, margin: i32| {
+        (0..3).all(|a| {
+            (found.min[a].saturating_sub(margin)..=found.max[a].saturating_add(margin))
+                .contains(&at[a])
+        })
+    };
+    if by_piece {
+        return pieces.any(|piece| inside(&piece, 0));
+    }
+    let Some(mut all) = pieces.next() else {
+        return false;
+    };
+    for piece in pieces {
+        for a in 0..3 {
+            all.min[a] = all.min[a].min(piece.min[a]);
+            all.max[a] = all.max[a].max(piece.max[a]);
+        }
+    }
+    inside(&all, margin)
+}
+
 /// The chunks whose start of this structure reaches `chunk`, those too far to be left
 /// out.
 #[must_use]

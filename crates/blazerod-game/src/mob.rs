@@ -43,6 +43,7 @@ use blazerod_worldgen::random::{LegacyRandom, RandomSource};
 
 pub(crate) use cube::CubeNews;
 pub(crate) use fowl::laying_wait;
+pub(crate) use path::opened_by_mobs;
 #[cfg(test)]
 pub(crate) use species::VILLAGER;
 pub(crate) use species::Voice;

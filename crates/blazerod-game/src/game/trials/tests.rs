@@ -450,6 +450,22 @@ fn a_creature_needs_to_be_in_sight_of_its_spawner() {
 }
 
 #[test]
+fn its_creatures_wear_what_their_spawn_data_gives() {
+    let (mut game, _) = fight(&[(ZOMBIE, 1)]);
+    until(&mut game, |game| state(game) == ACTIVE);
+    let mut next = data(&game).next.unwrap();
+    let mut equipment = Compound::new();
+    let table = "minecraft:blocks/carved_pumpkin";
+    equipment.insert("loot_table", Tag::String(table.into()));
+    next.insert("equipment", Tag::Compound(equipment));
+    game.chunks.write_worker(AT, false, |entry| {
+        entry.insert("spawn_data", Tag::Compound(next));
+    });
+    until(&mut game, |game| data(game).total == 1);
+    assert!(zombies(&game)[0].tag("equipment").is_some());
+}
+
+#[test]
 fn it_waits_for_the_entities_of_its_chunk_before_it_counts_them() {
     let (mut game, _) = fight(&[(ZOMBIE, 1)]);
     until(&mut game, |game| data(game).total == 2);
@@ -635,7 +651,7 @@ fn a_won_fight_opens_the_shutter_rewards_and_cools_down() {
     until(&mut game, |game| items(game) > 0);
     assert_eq!(game.time - offset - start, 60);
     assert_eq!(items(&game), 1);
-    assert_eq!(events(&mut game, id), [REWARDED]);
+    assert_eq!(events(&mut game, id), [3014]);
     assert_eq!(found(&game), 0);
     assert_eq!(data(&game).ejecting.as_deref(), Some(DIRT));
     let cooling = TrialSpawnerState::Cooldown;
@@ -651,6 +667,43 @@ fn a_won_fight_opens_the_shutter_rewards_and_cools_down() {
     );
     // And it can be fought again.
     until(&mut game, |game| data(game).total == 1);
+}
+
+#[test]
+fn the_table_of_a_fight_is_not_drawn_anew() {
+    let (mut game, _) = won(200);
+    game.chunks.write_worker(AT, false, |entry| {
+        let mut data = Data::read(entry);
+        data.ejecting = Some("minecraft:blocks/stone".into());
+        data.write(entry);
+    });
+    until(&mut game, |game| items(game) > 0);
+    let live = game.entities.store.live();
+    let lying: Vec<_> = live
+        .filter_map(|entry| match &entry.entity {
+            Entity::Item(item) => Some(item.stack.kind.item),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(lying, [blazerod_data::Item::COBBLESTONE]);
+}
+
+#[test]
+fn one_woken_from_its_cooldown_counts_its_creatures_from_none() {
+    let (mut game, id) = won(400);
+    let start = data(&game).cooldown_ends_at - 400;
+    let offset = game.time - start;
+    reached(&mut game, TrialSpawnerState::Cooldown, offset, start);
+    let uuid = game.players[&id].uuid;
+    game.chunks.write_worker(AT, false, |entry| {
+        let mut data = Data::read(entry);
+        data.players.push(uuid);
+        (data.total, data.spawns_at) = (5, 1_000_000);
+        data.write(entry);
+    });
+    ticks(&mut game, 1);
+    assert_eq!(state(&game), ACTIVE);
+    assert_eq!((data(&game).total, data(&game).spawns_at), (0, 0));
 }
 
 #[test]
@@ -786,7 +839,7 @@ fn until_looked(game: &mut Game, id: i32) -> (Vec<(BlockPos, i32)>, Vec<i32>) {
                 continue;
             };
             match event.event {
-                OMINOUS_EVENT => omens_told.push((event.position, event.data)),
+                3020 => omens_told.push((event.position, event.data)),
                 DETECTED | 3019 => detected.push(event.data),
                 _ => (),
             }
@@ -826,6 +879,20 @@ fn of_two_bad_omens_the_last_in_sight_is_taken() {
     assert!(ominous(&game));
     assert!(held(&game, id, MobEffect::BAD_OMEN).is_some());
     assert!(held(&game, other, MobEffect::TRIAL_OMEN).is_some());
+}
+
+#[test]
+fn an_ominous_one_in_a_fight_takes_no_second_omen() {
+    let (mut game, id) = spawner(GameType::Survival);
+    ticks(&mut game, 1);
+    let block = game.chunks.block_state(AT[0], AT[1], AT[2]).unwrap();
+    let block = block.set(properties::OMINOUS, true).unwrap();
+    assert!(game.chunks.change_block(AT, block, UPDATE_ALL));
+    stand(&mut game, id, [5.5, FLOOR, 2.5]);
+    omen(&mut game, id, MobEffect::BAD_OMEN, 0);
+    ticks(&mut game, 45);
+    assert_eq!(state(&game), ACTIVE);
+    assert!(held(&game, id, MobEffect::BAD_OMEN).is_some());
 }
 
 #[test]
@@ -935,3 +1002,5 @@ fn an_ominous_one_cooling_down_takes_no_omen() {
     assert_eq!(state(&game), TrialSpawnerState::Cooldown);
     assert!(held(&game, id, MobEffect::BAD_OMEN).is_some());
 }
+
+mod items;

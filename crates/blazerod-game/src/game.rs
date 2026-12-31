@@ -49,6 +49,7 @@ mod blocks;
 mod boats;
 mod bolts;
 mod bone_meal;
+mod bookshelves;
 pub(crate) mod border;
 mod breaking;
 mod breathing;
@@ -86,6 +87,7 @@ mod equipping;
 mod expel;
 mod explosion;
 mod fishing;
+mod gliding;
 mod lectern;
 pub use explosion::Interaction;
 mod experience;
@@ -104,6 +106,7 @@ mod item_harm;
 mod items;
 mod jukebox;
 mod maps;
+mod storms;
 mod tilting;
 mod tnt;
 mod transform;
@@ -127,6 +130,7 @@ mod precipitation;
 mod prediction;
 mod random_ticks;
 mod recipes;
+mod riding;
 mod rockets;
 mod rules;
 mod saplings;
@@ -393,6 +397,8 @@ struct Playing {
     ticks: u32,
     /// `receivedPositionThisTick`: one position per client tick.
     moved_this_tick: bool,
+    /// What they sit in ([`Playing::riding`]).
+    vehicle: Option<i32>,
     /// `lastKnownClientMovement`: how far the latest accepted movement went, nothing after a tick
     /// without one.
     known_movement: [f64; 3],
@@ -411,6 +417,9 @@ struct Playing {
     drenched: bool,
     /// The spin attack of Riptide under way.
     spin: Option<arrows::Spin>,
+    /// The ticks spent gliding, and what a wall did during this one.
+    glide_ticks: i32,
+    crashed: Option<f32>,
     /// The hand of a loaded crossbow just used, for [`Game::shoot_crossbow`].
     shoots: Option<bool>,
     /// The hand of a snowball or an egg just thrown, for [`Game::throw_item`].
@@ -478,6 +487,9 @@ pub struct Game {
     chunks: LoadedChunks,
     tickets: ChunkTickets,
     players: BTreeMap<i32, Playing>,
+    /// Whether storms strike of their own: a test which does not ask for it has no bolt it
+    /// did not make.
+    natural_strikes: bool,
     spawning: spawning::Spawning,
     /// Their IDs in the order of `PlayerList.players` and of the players of the level: by
     /// joining, a respawn moving to the end.
@@ -640,7 +652,11 @@ impl Playing {
             }
             Input::Command(command) => {
                 if self.client_loaded() {
-                    self.body.command(command);
+                    if command == PlayerCommandAction::StartFallFlying {
+                        self.start_gliding();
+                    } else {
+                        self.body.command(command);
+                    }
                     self.acted();
                 }
             }
@@ -862,6 +878,7 @@ impl Game {
             chunks,
             tickets,
             players: BTreeMap::new(),
+            natural_strikes: true,
             spawning: spawning::Spawning::default(),
             listed: Vec::new(),
             commands: CommandRules::default(),
@@ -936,10 +953,18 @@ impl Game {
     /// A copy of each player in the world (`PlayerList.saveAll`), with their UUID and name, to
     /// write it outside the tick ([`Player::save`]).
     pub fn save_players(&mut self) -> impl Iterator<Item = (u128, String, Box<Player>)> {
-        self.players.values_mut().map(|playing| {
+        let ashore: BTreeMap<i32, [f64; 3]> = self
+            .players
+            .keys()
+            .filter_map(|&id| Some((id, self.ashore(id)?)))
+            .collect();
+        self.players.iter_mut().map(move |(id, playing)| {
             // Saved `Motion`: the velocity the server keeps.
             playing.player.motion = playing.body.velocity;
-            let player = playing.player.clone();
+            let mut player = playing.player.clone();
+            if let Some(&at) = ashore.get(id) {
+                player.position = at;
+            }
             (playing.uuid, playing.name.clone(), player)
         })
     }
@@ -1131,11 +1156,14 @@ impl Game {
             looses: None,
             drenched: false,
             spin: None,
+            glide_ticks: 0,
+            crashed: None,
             shoots: None,
             throws: None,
             unfolds: None,
             cooldowns: eating::Cooldowns::new(),
             moved_this_tick: false,
+            vehicle: None,
             known_movement: [0.0; 3],
             tosses: Vec::new(),
             equip_sounds: Vec::new(),
@@ -1596,6 +1624,7 @@ impl Game {
         self.follow_ticking_chunks();
         self.populate_chunks();
         self.live_in_chunks();
+        self.tick_thunder();
         self.spawn_naturally();
         self.tick_random();
         self.tick_mining();
@@ -1613,6 +1642,8 @@ impl Game {
                 .tick(playing.player.game_mode == GameType::Creative);
         }
         self.tend_bobbers();
+        // Before the entities are announced, with who sits in them.
+        self.seat_riders();
         self.tick_entities();
         self.press_plates();
         self.press_buttons();
@@ -1630,6 +1661,7 @@ impl Game {
         self.pick_up_items();
         self.pick_up_orbs();
         self.pick_up_arrows();
+        self.tick_gliding();
         let turn = self.turn;
         for (&id, playing) in &mut self.players {
             // `doTick`, then `updatePlayerPose`.
@@ -1653,6 +1685,7 @@ impl Game {
             playing.show_stuck_arrows();
             playing.charge_tick();
         }
+        self.crash_gliders();
         self.tick_sleepers();
         self.tick_hazards();
         self.tick_effects();
@@ -1701,7 +1734,12 @@ impl Game {
     pub fn leave(&mut self, id: i32) -> Option<(u128, Box<Player>)> {
         // `ServerPlayer.disconnect`.
         self.wake(id, true);
+        let ashore = self.ashore(id);
+        self.get_off(id);
         let mut playing = self.players.remove(&id)?;
+        if let Some(at) = ashore {
+            playing.player.position = at;
+        }
         self.listed.retain(|&other| other != id);
         playing.chunks.leave();
         if !playing.death.buried {

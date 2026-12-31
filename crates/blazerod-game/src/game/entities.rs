@@ -18,6 +18,7 @@ use blazerod_worldgen::random::LegacyRandom;
 use super::boats;
 use super::fishing;
 use super::movement::View;
+use super::riding;
 use super::visibility::{removal, within_reach};
 use super::{
     Game, Out, Playing, arrows, chunk_of, cloud, encoded, entity_files, items, mobs, orbs, rockets,
@@ -111,7 +112,7 @@ fn state(entity: &Entity) -> State {
             Entity::Falling(block) => (0.0, 0.0, 0.0, block.needs_sync),
             Entity::Tnt(tnt) => (0.0, 0.0, 0.0, tnt.needs_sync),
             Entity::Boat(boat) => (boat.yaw, 0.0, 0.0, boat.needs_sync),
-            Entity::Bolt(_) => (0.0, 0.0, 0.0, false),
+            Entity::Bolt(_) | Entity::OminousItem(_) => (0.0, 0.0, 0.0, false),
         }
     );
     State {
@@ -143,6 +144,7 @@ impl Tracked {
             Entity::Tnt(_) => EntityType::TNT,
             Entity::Boat(boat) => boat.kind,
             Entity::Bolt(_) => EntityType::LIGHTNING_BOLT,
+            Entity::OminousItem(_) => EntityType::OMINOUS_ITEM_SPAWNER,
         });
         let interval = kind.update_interval();
         let (mirror, data) = match entity {
@@ -163,6 +165,10 @@ impl Tracked {
                 falling::data(block),
             ),
             Entity::Bolt(_) => (Mirror::new(id, interval, &now), Vec::new()),
+            Entity::OminousItem(spawner) => (
+                Mirror::new(id, interval, &now),
+                items::held(spawner.item.as_ref()),
+            ),
             Entity::Rocket(rocket) => (
                 Mirror::thrown(id, interval, &now, rocket.owner_id),
                 rockets::data(rocket),
@@ -223,6 +229,7 @@ impl Tracked {
             let data = (!self.data.is_empty()).then(|| self.set_data());
             let more = match entity {
                 Entity::Mob(mob) => mobs::after_data(mob),
+                Entity::Boat(boat) if !boat.riders.is_empty() => vec![riding::passengers(boat)],
                 _ => Vec::new(),
             };
             let packets = [Some(bundle()), Some(add), data].into_iter().flatten();
@@ -241,6 +248,7 @@ impl Tracked {
             | Entity::Thrown(_)
             | Entity::Falling(_)
             | Entity::Bolt(_)
+            | Entity::OminousItem(_)
             | Entity::Rocket(_) => self.unsent.then(|| self.data.clone()),
             // Compared with what was last told, so that no change of a creature is forgotten.
             Entity::Mob(mob) => Some(mobs::changes(mob, &self.data)).filter(|now| !now.is_empty()),
@@ -252,6 +260,16 @@ impl Tracked {
             Entity::Boat(boat) => boat.dirty.then(|| boats::data(boat)),
             Entity::Bobber(bobber) => bobber.dirty.then(|| fishing::data(bobber)),
         };
+        // Who sits in it is told at once.
+        if let Entity::Boat(boat) = entity
+            && std::mem::take(&mut boat.riders_changed)
+        {
+            out.push(Update {
+                to_self: false,
+                packet: riding::passengers(boat),
+            });
+            self.appearance = None;
+        }
         let now = state(entity);
         let announced = self.mirror.movement(&now, changed.is_some(), out);
         entity.body_mut().sync_position = false;
@@ -300,7 +318,7 @@ impl Tracked {
             Entity::Falling(block) => block.needs_sync = false,
             Entity::Tnt(tnt) => (tnt.needs_sync, tnt.dirty) = (false, false),
             Entity::Boat(boat) => (boat.needs_sync, boat.dirty) = (false, false),
-            Entity::Bolt(_) => {},
+            Entity::Bolt(_) | Entity::OminousItem(_) => {},
         })
     }
 
@@ -511,6 +529,7 @@ impl Game {
 
         self.bring_back_tridents();
         let followers = self.followers();
+        self.push_gliders();
         let targets = self.targets();
         let (game_time, darken) = (self.time, self.sky_darken());
         let peaceful = self.rules.difficulty == Difficulty::Peaceful;
@@ -542,7 +561,7 @@ impl Game {
             let Some(at) = at else {
                 break;
             };
-            if !self.explode_tnt(at) && !self.rocket_event(at) {
+            if !self.explode_tnt(at) && !self.rocket_event(at) && !self.tick_item_spawner(at) {
                 self.settle_falling(at);
             }
             let (chunks, tickets) = (&self.chunks, &self.tickets);
