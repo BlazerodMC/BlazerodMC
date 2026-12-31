@@ -7,7 +7,7 @@ mod players;
 use super::admin::count;
 use super::{Action, ConsoleOutput, Source, format_list};
 use crate::command::{ArgumentType, NodeId, Tree, Value};
-use crate::game::scoreboard::Objective;
+use crate::game::scoreboard::{Criterion, Objective};
 use crate::game::{Game, SLOTS};
 
 #[derive(Debug, Clone, Copy)]
@@ -88,7 +88,11 @@ impl Game {
                     Some(Value::Component(display)) => (**display).clone(),
                     _ => Text::literal(name.clone()),
                 };
-                self.add_objective(name, display)
+                let criterion = match value(arguments, "criteria") {
+                    Some(Value::String(word)) if word == "trigger" => Criterion::Trigger,
+                    _ => Criterion::Dummy,
+                };
+                self.add_objective(name, display, criterion)
             }
             Asked::Remove => self.remove_named(value(arguments, "objective")),
             Asked::SetDisplay => {
@@ -125,7 +129,12 @@ impl Game {
             .ok_or_else(|| Text::translatable("arguments.objective.notFound").arg(name.to_owned()))
     }
 
-    fn add_objective(&mut self, name: &str, display: Text) -> Result<(Text, i32), Text> {
+    fn add_objective(
+        &mut self,
+        name: &str,
+        display: Text,
+        criterion: Criterion,
+    ) -> Result<(Text, i32), Text> {
         if self.scoreboard.get(name).is_some() {
             let key = "commands.scoreboard.objectives.add.duplicate";
             return Err(Text::translatable(key));
@@ -133,6 +142,7 @@ impl Game {
         let objective = Objective {
             name: name.to_owned(),
             display,
+            criterion,
         };
         let shown = formatted(&objective);
         self.scoreboard.add(objective);

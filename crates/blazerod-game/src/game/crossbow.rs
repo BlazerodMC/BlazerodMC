@@ -192,7 +192,7 @@ impl Game {
             true => Pickup::Allowed,
             false => Pickup::CreativeOnly,
         };
-        arrow.weapon = Some(crossbow.clone());
+        arrow.fired_from(crossbow.clone());
         (arrow.owner, arrow.owner_id) = (Some(owner), id);
         // `getShotPitch`: the arrows beside the first one are higher and lower.
         let pitch = match index {

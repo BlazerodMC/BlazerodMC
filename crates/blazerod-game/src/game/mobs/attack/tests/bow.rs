@@ -300,3 +300,29 @@ fn a_silent_skeleton_shoots_without_a_sound() {
     let sent = packets(&mut game, player);
     assert!(sent.iter().all(|one| !one.contains(&sound)), "{sent:?}");
 }
+
+/// The enchantments of the bow it holds go with its arrow: Flame as it leaves, Power and Punch
+/// where it arrives.
+#[test]
+fn a_skeleton_shoots_with_the_enchantments_of_its_bow() {
+    let (mut game, player) = ready();
+    let id = archer(&mut game, player, [0.0, 5.0]);
+    let plain = shot(&mut game, id, player);
+    assert!(plain.fire <= 0);
+    let [x, y, z] = game.players[&player].player.position;
+    let bow = "{id:\"minecraft:bow\",count:1,components:{\"minecraft:enchantments\":\
+               {\"minecraft:flame\":1,\"minecraft:power\":2}}}";
+    let line = format!(
+        "summon skeleton {x} {y} {} {{NoAI:1b,equipment:{{mainhand:{bow}}}}}",
+        z + 5.0
+    );
+    run(&mut game, &line);
+    let armed = game.mobs().iter().last().unwrap().id;
+    let arrow = shot(&mut game, armed, player);
+    assert_eq!(arrow.fire, 2000);
+    let weapon = arrow.weapon.expect("the bow");
+    assert_eq!(
+        crate::tool::enchantment(Some(&weapon), "minecraft:power"),
+        2
+    );
+}
