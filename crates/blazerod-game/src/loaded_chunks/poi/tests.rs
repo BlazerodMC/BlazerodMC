@@ -1,3 +1,5 @@
+use std::time::Instant;
+
 use blazerod_data::Block;
 use blazerod_world::chunk::Chunk;
 use blazerod_world::light::{ChunkLight, SectionLight};
@@ -129,8 +131,15 @@ fn claims_are_taken_and_given_back_and_their_chunk_is_to_be_written() {
     let mut chunks = world(&[(near, Block::LOOM), (far, Block::LOOM)]);
     let of = chunk_of(near);
     let unsaved = |chunks: &LoadedChunks| chunks.get(of).unwrap().is_unsaved();
+    let queued = |chunks: &mut LoadedChunks| {
+        let changed = chunks.take_changed(Instant::now());
+        let mut positions: Vec<_> = changed.iter().map(|chunk| chunk.chunk.pos()).collect();
+        positions.sort_by_key(|pos| (pos.x, pos.z));
+        positions
+    };
     assert!(!chunks.release_point(near));
     assert!(!unsaved(&chunks));
+    assert_eq!(queued(&mut chunks), []);
 
     let loom = |_: &PoiKind| true;
     let not_near = |_: &PoiKind, at: [i32; 3]| at != near;
@@ -157,7 +166,10 @@ fn claims_are_taken_and_given_back_and_their_chunk_is_to_be_written() {
         2
     );
 
+    // A claim alone has its chunk written, and so does its return.
+    assert_eq!(queued(&mut chunks), [chunk_of(far), of]);
     assert!(chunks.release_point(near));
+    assert_eq!(queued(&mut chunks), [of]);
     assert!(!chunks.release_point(near));
     let free = positions(chunks.points_in_range(with(Occupancy::HasSpace), loom));
     assert_eq!(free, [near]);

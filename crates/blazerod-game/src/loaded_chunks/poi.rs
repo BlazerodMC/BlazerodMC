@@ -83,11 +83,9 @@ impl LoadedChunks {
             .filter_map(move |pos| Some((pos, self.pois_of(pos)?)))
             .flat_map(|(pos, pois)| pois.heights().flat_map(move |y| pois.section(pos, y)));
         let squared = i64::from(radius) * i64::from(radius);
+        // `getInSquare` first in vanilla: the ball lies within the square.
         records.filter(move |&(at, record)| {
-            let square = |axis: usize| at[axis].abs_diff(center[axis]) <= radius.unsigned_abs();
-            square(0)
-                && square(2)
-                && distance_squared(at, center) <= squared
+            distance_squared(at, center) <= squared
                 && occupancy.admits(record)
                 && wanted(record.kind)
         })
@@ -138,30 +136,35 @@ impl LoadedChunks {
         let (at, _) = self
             .points_in_range(around, wanted)
             .find(|&(at, record)| keep(record.kind, at))?;
-        self.claim(at, ChunkPois::take).then_some(at)
+        self.claim(at, Occupancy::HasSpace, ChunkPois::take)
+            .then_some(at)
     }
 
     /// `release`. False if nothing was claimed there.
     pub fn release_point(&mut self, at: [i32; 3]) -> bool {
-        self.claim(at, ChunkPois::release)
+        self.claim(at, Occupancy::IsOccupied, ChunkPois::release)
     }
 
     /// Changes the claims of the record at `at`: its chunk is then to be written.
-    fn claim(&mut self, at: [i32; 3], change: fn(&mut ChunkPois, [i32; 3]) -> bool) -> bool {
+    fn claim(
+        &mut self,
+        at: [i32; 3],
+        of: Occupancy,
+        change: fn(&mut ChunkPois, [i32; 3]) -> bool,
+    ) -> bool {
         let pos = chunk_of(at);
         // A chunk is not copied for what would change nothing.
-        let changes = self
-            .pois_of(pos)
-            .is_some_and(|pois| change(&mut pois.clone(), at));
-        if !changes {
+        if !self.point_at(at).is_some_and(|record| of.admits(record)) {
             return false;
         }
         let Some(Some((Ok(chunk), _))) = self.chunks.get_mut(&pos) else {
             return false;
         };
-        Arc::make_mut(chunk).change_claim(at, change);
-        self.mark_changed(pos);
-        true
+        let changed = Arc::make_mut(chunk).change_claim(at, change);
+        if changed {
+            self.mark_changed(pos);
+        }
+        changed
     }
 
     /// `sectionsToVillage`: how many sections, diagonals counting for one, from `section` to
