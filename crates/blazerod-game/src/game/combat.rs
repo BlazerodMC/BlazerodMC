@@ -26,6 +26,7 @@ use crate::entity_data::SPRINT;
 use crate::inventory::{Slot, Stack};
 use crate::loaded_chunks::LoadedChunks;
 use crate::mirror::lp;
+use crate::mob::Mob;
 use crate::player::{codec_int, identifier, index_of, number};
 
 pub(super) mod enchanted;
@@ -522,6 +523,9 @@ impl Game {
                 playing.body.velocity[0] *= 0.6;
                 playing.body.velocity[2] *= 0.6;
                 playing.body.command(PlayerCommandAction::StopSprinting);
+            } else if let Some(mob) = self.entities.store.get_mut::<Mob>(id) {
+                mob.velocity[0] *= 0.6;
+                mob.velocity[2] *= 0.6;
             }
         }
         if let Some(them) = self.players.get_mut(&target)

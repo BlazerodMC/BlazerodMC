@@ -1248,3 +1248,75 @@ fn a_stab_is_enchanted_too() {
     assert!(sharp > plain + 0.9, "{plain} {sharp}");
     assert!(unlit <= 0 && lit > 0, "{unlit} {lit}");
 }
+
+/// `magicBoost` is added after the multiplier of a critical hit.
+#[test]
+fn a_critical_hit_does_not_multiply_the_bonus() {
+    let (mut game, attacker, victim) = duel();
+    let sword = blade("diamond_sword", "\"minecraft:sharpness\":3");
+    give(&mut game, attacker, 0, &sword);
+    ticks(&mut game, 30);
+    falling(&mut game, attacker);
+    attack(&mut game, attacker, victim);
+    // 7 times 1.5, and 2.
+    assert_eq!(20.0 - health(&game, victim), 12.5);
+}
+
+/// Half of what the weapon gives, and 0.5 for a sprinting hit, after the default knockback.
+#[test]
+fn the_push_of_knockback_is_half_of_its_amount() {
+    for (sprint, level, wanted) in [(false, 2, 1.2), (true, 2, 1.7), (false, 1, 0.7)] {
+        let (mut game, attacker, victim) = duel();
+        let levels = format!("\"minecraft:knockback\":{level}");
+        give(&mut game, attacker, 0, &blade("iron_sword", &levels));
+        ticks(&mut game, 30);
+        if sprint {
+            let start = Input::Command(PlayerCommandAction::StartSprinting);
+            game.input(attacker, start).unwrap();
+        }
+        charged_hit(&mut game, attacker, victim);
+        let thrown = motion(&packets(&mut game, victim), victim)[0];
+        assert!((thrown - wanted).abs() < 0.01, "{sprint} {level} {thrown}");
+    }
+}
+
+/// `causeExtraKnockback` of a creature: its target is thrown and it is slowed.
+#[test]
+fn a_creature_with_knockback_throws_its_target_and_slows_down() {
+    let (mut game, _, victim) = duel();
+    let [x, y, z] = [EAST[0] - 1.0, EAST[1], EAST[2]];
+    let hand = blade("iron_sword", "\"minecraft:knockback\":2");
+    game.run_console(
+        &format!("summon zombie {x:?} {y:?} {z:?} {{NoAI:1b,equipment:{{mainhand:{hand}}}}}"),
+        true,
+    );
+    let zombie = game.mobs().iter().next().unwrap().id;
+    let mob = game.entities.store.get_mut::<Mob>(zombie).unwrap();
+    (mob.yaw, mob.hunt.blow, mob.velocity) = (-90.0, Some(victim), [1.0, 0.0, 1.0]);
+    packets(&mut game, victim);
+    game.mob_attacks();
+    let thrown = motion(&packets(&mut game, victim), victim)[0];
+    assert!((thrown - 1.2).abs() < 0.01, "{thrown}");
+    assert_eq!(game.mobs().get(zombie).unwrap().velocity, [0.6, 0.0, 0.6]);
+}
+
+/// The type of a creature struck is what the requirements are asked about.
+#[test]
+fn smite_counts_in_a_blow_on_the_undead() {
+    let lost = |levels: &str| {
+        let (mut game, attacker, _) = duel();
+        give(&mut game, attacker, 0, &blade("diamond_sword", levels));
+        ticks(&mut game, 30);
+        let [x, y, z] = [EAST[0], EAST[1], EAST[2] + 1.0];
+        game.run_console(
+            &format!("summon zombie {x:?} {y:?} {z:?} {{NoAI:1b}}"),
+            true,
+        );
+        let zombie = game.mobs().iter().next().unwrap().id;
+        let whole = game.mobs().get(zombie).unwrap().health;
+        attack(&mut game, attacker, zombie);
+        whole - game.mobs().get(zombie).unwrap().health
+    };
+    let (plain, smitten) = (lost(""), lost("\"minecraft:smite\":2"));
+    assert!(smitten > plain + 4.0, "{plain} {smitten}");
+}
