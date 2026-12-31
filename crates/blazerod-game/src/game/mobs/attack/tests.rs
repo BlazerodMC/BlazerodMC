@@ -28,8 +28,6 @@ fn ready() -> (Game, i32) {
         game.tick();
     }
     run(&mut game, "time set midnight");
-    // Nothing else comes in the dark.
-    run(&mut game, "gamerule spawn_mobs false");
     run(&mut game, "gamemode survival @a");
     game.take_out(player);
     (game, player)

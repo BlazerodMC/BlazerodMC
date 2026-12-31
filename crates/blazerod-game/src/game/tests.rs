@@ -48,7 +48,7 @@ pub(super) fn game() -> Game {
     game_with(|_| {})
 }
 
-/// [`game`] with rules changed.
+/// [`game`] with rules changed. No creature comes by itself in it: see [`wild`].
 pub(super) fn game_with(change: impl FnOnce(&mut Rules)) -> Game {
     let mut rules = Rules {
         hardcore: false,
@@ -70,7 +70,21 @@ pub(super) fn game_with(change: impl FnOnce(&mut Rules)) -> Game {
         server_data: None,
     };
     change(&mut rules);
-    Game::new(rules, 100)
+    tame(Game::new(rules, 100))
+}
+
+/// No creature comes by itself, so that a test has those it makes and a new species changes
+/// none of its draws; [`wild`] for one which wants them.
+pub(super) fn tame(mut game: Game) -> Game {
+    let rules = &mut game.game_rules.values;
+    (rules.spawn_mobs, rules.spawn_monsters) = (false, false);
+    game
+}
+
+/// Natural spawning on, as in a new world.
+pub(super) fn wild(game: &mut Game) {
+    let rules = &mut game.game_rules.values;
+    (rules.spawn_mobs, rules.spawn_monsters) = (true, true);
 }
 
 fn client(model_customisation: u8) -> ClientInformation<'static> {

@@ -66,6 +66,7 @@ mod cow_bench;
 mod crafters;
 mod crossbow;
 mod damage;
+mod daylight;
 mod death;
 mod dispensers;
 mod drop;
