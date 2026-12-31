@@ -1,0 +1,200 @@
+//! What the kinds in flight say of themselves where they differ from each other and from the
+//! rest. Every place which asks them goes through [`by_flight`]: a new one is a line there, an
+//! implementation here, and its arm where the compiler then asks for one.
+
+use std::ops::DerefMut;
+
+use blazerod_data::EntityType;
+use blazerod_worldgen::random::LegacyRandom;
+
+use crate::arrow::{Arrow, Target};
+use crate::bobber::Bobber;
+use crate::body::Body;
+use crate::collision::{BlockView, Collider};
+use crate::rocket::Rocket;
+use crate::thrown::Thrown;
+
+/// Does `$flies` with an entity in flight, whose kind is a [`Flying`], and else the arm which
+/// is its own.
+macro_rules! by_flight {
+    ($entity:expr, $one:ident => $flies:expr, { $($other:pat => $does:expr,)* }) => {
+        match $entity {
+            $crate::entities::Entity::Arrow($one) => $flies,
+            $crate::entities::Entity::Thrown($one) => $flies,
+            $crate::entities::Entity::Rocket($one) => $flies,
+            $crate::entities::Entity::Bobber($one) => $flies,
+            $($other => $does,)*
+        }
+    };
+}
+pub(crate) use by_flight;
+
+pub(crate) trait Flying: DerefMut<Target = Body> {
+    fn id(&self) -> i32;
+
+    fn flown_type(&self) -> EntityType;
+
+    /// The pitch and the yaw, and whether something pushed it.
+    fn angles(&self) -> ([f32; 2], bool);
+
+    /// The same, to change them: pitch, yaw, pushed.
+    fn steer(&mut self) -> (&mut f32, &mut f32, &mut bool);
+
+    /// The movement along which it looks for whom it meets; `None` when it looks for nobody.
+    fn aim(&self) -> Option<[f64; 3]>;
+
+    /// Whether a blast throws it.
+    fn blown(&self) -> bool {
+        true
+    }
+
+    /// The players have been told of it.
+    fn told(&mut self) {
+        *self.steer().2 = false;
+    }
+
+    /// One tick. True when the game has something to do before the next entity.
+    fn fly(
+        &mut self,
+        world: &impl BlockView,
+        collider: &mut Collider,
+        random: &mut LegacyRandom,
+        min_y: i32,
+        targets: &[Target],
+    ) -> bool;
+}
+
+/// What is read from fields of the same name in every kind.
+macro_rules! fields {
+    () => {
+        fn id(&self) -> i32 {
+            self.id
+        }
+
+        fn angles(&self) -> ([f32; 2], bool) {
+            ([self.pitch, self.yaw], self.needs_sync)
+        }
+
+        fn steer(&mut self) -> (&mut f32, &mut f32, &mut bool) {
+            let Self {
+                pitch,
+                yaw,
+                needs_sync,
+                ..
+            } = self;
+            (pitch, yaw, needs_sync)
+        }
+    };
+}
+
+impl Flying for Arrow {
+    fields!();
+
+    fn flown_type(&self) -> EntityType {
+        self.kind
+    }
+
+    // One which is stuck meets nobody and stays.
+    fn aim(&self) -> Option<[f64; 3]> {
+        (!self.in_ground).then_some(self.velocity)
+    }
+
+    fn blown(&self) -> bool {
+        !self.in_ground
+    }
+
+    fn told(&mut self) {
+        (self.needs_sync, self.dirty) = (false, false);
+    }
+
+    fn fly(
+        &mut self,
+        world: &impl BlockView,
+        collider: &mut Collider,
+        random: &mut LegacyRandom,
+        min_y: i32,
+        targets: &[Target],
+    ) -> bool {
+        self.tick(world, collider, random, min_y, targets);
+        false
+    }
+}
+
+impl Flying for Thrown {
+    fields!();
+
+    fn flown_type(&self) -> EntityType {
+        self.kind
+    }
+
+    fn aim(&self) -> Option<[f64; 3]> {
+        Some(self.next_movement())
+    }
+
+    fn fly(
+        &mut self,
+        world: &impl BlockView,
+        _: &mut Collider,
+        _: &mut LegacyRandom,
+        min_y: i32,
+        targets: &[Target],
+    ) -> bool {
+        self.tick(world, min_y, targets);
+        false
+    }
+}
+
+impl Flying for Rocket {
+    fields!();
+
+    fn flown_type(&self) -> EntityType {
+        EntityType::FIREWORK_ROCKET
+    }
+
+    fn aim(&self) -> Option<[f64; 3]> {
+        Some(self.next_movement())
+    }
+
+    fn fly(
+        &mut self,
+        world: &impl BlockView,
+        collider: &mut Collider,
+        _: &mut LegacyRandom,
+        min_y: i32,
+        targets: &[Target],
+    ) -> bool {
+        self.tick(world, collider, min_y, targets)
+    }
+}
+
+impl Flying for Bobber {
+    fields!();
+
+    fn flown_type(&self) -> EntityType {
+        EntityType::FISHING_BOBBER
+    }
+
+    fn aim(&self) -> Option<[f64; 3]> {
+        (!self.floating && self.hooked.is_none()).then_some(self.velocity)
+    }
+
+    fn blown(&self) -> bool {
+        false
+    }
+
+    fn told(&mut self) {
+        (self.needs_sync, self.dirty) = (false, false);
+    }
+
+    fn fly(
+        &mut self,
+        world: &impl BlockView,
+        collider: &mut Collider,
+        random: &mut LegacyRandom,
+        min_y: i32,
+        targets: &[Target],
+    ) -> bool {
+        self.tick(world, collider, random, min_y, targets);
+        false
+    }
+}

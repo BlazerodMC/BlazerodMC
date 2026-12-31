@@ -59,6 +59,7 @@ fn what_it_keeps_is_read_back_and_the_rest_left_alone() {
         mobs: vec![3, 5],
         total: 6,
         cooldown_ends_at: 1 << 41,
+        ejecting: Some("minecraft:blocks/dirt".to_owned()),
     };
     data.write(&mut entry);
     assert_eq!(Data::read(&entry), data);
@@ -142,4 +143,37 @@ fn the_cooldown_is_half_an_hour_unless_said() {
     };
     assert_eq!(cooldown_length(&Compound::new()), 36000);
     assert_eq!([-1, 0, 7].map(length), [36000, 0, 7]);
+}
+
+#[test]
+fn a_config_without_rewards_gives_those_of_a_trial_chamber() {
+    let chamber = |of| (1, format!("minecraft:spawners/trial_chamber/{of}"));
+    let mut entry = Compound::new();
+    assert_eq!(
+        rewards(&entry, false),
+        [chamber("consumables"), chamber("key")]
+    );
+    let reward = |table: &str, weight: i32| {
+        let mut reward = Compound::new();
+        reward.insert("data", text(table));
+        reward.insert("weight", Tag::Int(weight));
+        Tag::Compound(reward)
+    };
+    let mut config = Compound::new();
+    let list = vec![
+        reward("blocks/dirt", 0),
+        reward("blocks/stone", -1),
+        reward("a:b", 3),
+    ];
+    config.insert("loot_tables_to_eject", Tag::List(list));
+    entry.insert("ominous_config", Tag::Compound(config));
+    let listed = [
+        (0, "minecraft:blocks/dirt".to_owned()),
+        (3, "a:b".to_owned()),
+    ];
+    assert_eq!(rewards(&entry, true), listed);
+    let mut config = Compound::new();
+    config.insert("loot_tables_to_eject", Tag::List(Vec::new()));
+    entry.insert("normal_config", Tag::Compound(config));
+    assert!(rewards(&entry, false).is_empty());
 }

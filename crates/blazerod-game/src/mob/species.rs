@@ -18,6 +18,7 @@ mod sheep;
 mod skeleton;
 mod spider;
 mod villager;
+mod witch;
 mod zombie;
 
 pub use chicken::CHICKEN;
@@ -28,6 +29,7 @@ pub use sheep::SHEEP;
 pub use skeleton::SKELETON;
 pub use spider::{CAVE_SPIDER, SPIDER};
 pub use villager::VILLAGER;
+pub use witch::WITCH;
 pub use zombie::ZOMBIE;
 
 /// `SoundSource`, as the sound packet numbers them.
@@ -236,7 +238,7 @@ pub struct Species {
 }
 
 /// The species the server has.
-pub(crate) const SPECIES: [&Species; 10] = [
+pub(crate) const SPECIES: [&Species; 11] = [
     &CHICKEN,
     &COW,
     &CREEPER,
@@ -246,6 +248,7 @@ pub(crate) const SPECIES: [&Species; 10] = [
     &SPIDER,
     &CAVE_SPIDER,
     &VILLAGER,
+    &WITCH,
     &ZOMBIE,
 ];
 

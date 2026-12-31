@@ -1,7 +1,9 @@
 //! Spawn eggs (`SpawnEggItem`, `SpawnMobDispenseBehavior`): used on a block, on water or lava,
 //! on a creature of their kind, on a spawner, and by a dispenser. Which creatures there are is
-//! [`Species`]; an egg of another kind does nothing and is not used up.
+//! [`Species`]; an egg of another kind does nothing and is not used up, but on a spawner or a
+//! trial spawner, which takes it as vanilla's does.
 
+use blazerod_data::properties::{self, TrialSpawnerState};
 use blazerod_data::{Block, Item};
 use blazerod_nbt::{Compound, Tag};
 use blazerod_protocol::{BlockPos, Identifier};
@@ -19,6 +21,8 @@ use crate::entities::Entity;
 use crate::inventory::{Slot, Stack};
 use crate::mob::{BABY_AGE, Mob, Species};
 use crate::raycast;
+use crate::trial_spawner::override_entity;
+use crate::world_change::UPDATE_ALL;
 
 /// `blockInteractionRange`, which creative widens.
 const RANGE: f64 = 4.5;
@@ -222,7 +226,7 @@ impl Game {
         let Some(state) = self.chunks.block_state(x, y, z) else {
             return false;
         };
-        let used = if state.block() == Block::SPAWNER {
+        let used = if matches!(state.block(), Block::SPAWNER | Block::TRIAL_SPAWNER) {
             let op = self.commands.operators.contains_key(&who);
             self.fill_spawner(id, [x, y, z], &stack, op)
         } else {
@@ -242,7 +246,8 @@ impl Game {
         used
     }
 
-    /// The creature which the spawner at `pos` shows and would spawn becomes that of the egg.
+    /// The creature which the spawner or trial spawner at `pos` shows and would spawn becomes that
+    /// of the egg.
     /// An operator's egg gives it its `entity_data` too. With the rule `spawner_blocks_work`
     /// off, `id` is told so and keeps the egg.
     fn fill_spawner(&mut self, id: i32, pos: [i32; 3], stack: &Stack, op: bool) -> bool {
@@ -262,6 +267,20 @@ impl Game {
             Some(Tag::Compound(data)) if op => Some(data),
             _ => None,
         };
+        let [x, y, z] = pos;
+        if let Some(state) = self.chunks.block_state(x, y, z)
+            && state.block() == Block::TRIAL_SPAWNER
+        {
+            let mut entity = data.cloned().unwrap_or_default();
+            entity.insert("id", Tag::String(kind.as_str().into()));
+            self.chunks
+                .write_worker(pos, true, |entry| override_entity(entry, entity));
+            let inactive = TrialSpawnerState::Inactive;
+            if let Some(new) = state.set(properties::TRIAL_SPAWNER_STATE, inactive) {
+                self.chunks.change_block(pos, new, UPDATE_ALL);
+            }
+            return true;
+        }
         self.chunks.write_spawner(pos, |entry| {
             let mut next = match entry.get("SpawnData") {
                 Some(Tag::Compound(next)) => next.clone(),

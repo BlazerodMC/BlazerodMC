@@ -102,6 +102,7 @@ fn a_splash_and_an_instant_effect_from_the_command_reach_a_cow() {
         id: 0,
         position: [0.0; 3],
         name: "entity.minecraft.splash_potion",
+        owner: None,
     };
     let wither = (MobEffect::WITHER, Instance::new(100, 0));
     game.potion_effect(&cause, &one[0], None, wither.0, wither.1, 1.0);

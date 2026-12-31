@@ -33,9 +33,9 @@ const REFUSAL: i64 = 15;
 /// The ticks between two items shown.
 const SHOWN: i64 = 20;
 /// How high over its bottom the stacks come out: 1.2, less what a throw upwards drops.
-const MOUTH: f64 = 1.2 - 0.125;
+pub(super) const MOUTH: f64 = 1.2 - 0.125;
 /// Three times narrower than a dispenser throws.
-const SPREAD: f64 = 0.017_227_5 * 2.0;
+pub(super) const SPREAD: f64 = 0.017_227_5 * 2.0;
 
 fn phase(state: BlockState) -> VaultState {
     let phase = state.get(properties::VAULT_STATE);
@@ -205,7 +205,7 @@ impl Game {
 
     /// Draws the table `name` for `player`, holding the key. What is only shown is drawn from
     /// the random of the level, not from the sequence of the table.
-    fn reward(
+    pub(super) fn reward(
         &mut self,
         [x, y, z]: [i32; 3],
         name: &str,
@@ -221,21 +221,11 @@ impl Game {
                 playing.player.value(const { index_of("minecraft:luck") }) as f32
             });
         let context = Context {
-            block_state: None,
-            tool: None,
-            through_projectile: false,
-            explosion_radius: None,
             luck,
             this_entity: player.is_some(),
-            on_fire: false,
-            wool: None,
-            chicken: None,
-            killed_by_player: false,
-            baby: false,
-            by_skeleton: false,
-            unfound_map: false,
             above: self.chunks.block_state(x, y + 1, z),
             below: self.chunks.block_state(x, y - 1, z),
+            ..Context::default()
         };
         let random = match table.sequence() {
             Some(sequence) if !shown => {

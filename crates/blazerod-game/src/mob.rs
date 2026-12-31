@@ -28,12 +28,13 @@ mod species;
 mod target;
 mod villager;
 mod walk;
+mod witch;
 mod wool;
 
 use std::ops::{Deref, DerefMut};
 
 use blazerod_data::synced::{SyncedRegistry, TAGS};
-use blazerod_data::{Block, BlockState, Fluid, MobEffect};
+use blazerod_data::{Block, BlockState, EntityType, Fluid, MobEffect};
 use blazerod_nbt::{Compound, Tag};
 use blazerod_protocol::Identifier;
 use blazerod_worldgen::mth;
@@ -44,9 +45,10 @@ pub(crate) use fowl::laying_wait;
 pub(crate) use species::VILLAGER;
 pub(crate) use species::Voice;
 pub use species::{
-    CAVE_SPIDER, CHICKEN, COW, Category, PIG, SHEEP, SPIDER, Species, Variants, ZOMBIE,
+    CAVE_SPIDER, CHICKEN, COW, Category, PIG, SHEEP, SPIDER, Species, Variants, WITCH, ZOMBIE,
 };
 pub(crate) use species::{Pack, SPECIES, SpawnRule};
+pub(crate) use witch::{News, potion_components};
 pub(crate) use wool::{Graze, drawn_color};
 
 use crate::body::{Body, cell, state_at};
@@ -143,6 +145,7 @@ pub struct Mob {
     pub(crate) ai: goals::Ai,
     pub(crate) hunt: target::Hunt,
     pub(crate) bow: bow::Bow,
+    pub(crate) witch: witch::Witch,
     /// Ticks a villager still shakes its head for.
     pub(crate) unhappy: u8,
     pub(crate) fuse: creeper::Fuse,
@@ -323,6 +326,7 @@ impl Mob {
             ai: goals::Ai::new(uuid as i64),
             hunt: target::Hunt::default(),
             bow: bow::Bow::default(),
+            witch: witch::Witch::default(),
             unhappy: 0,
             fuse: creeper::Fuse::default(),
             control: control::Control::default(),
@@ -487,8 +491,14 @@ impl Mob {
     /// What it walks at, as its attributes make it.
     pub(crate) fn movement_speed(&self) -> f64 {
         let range = (self.species.speed, 0.0, 1024.0);
-        let boost = self.young_boost();
-        attribute_with(self.attributes(), "minecraft:movement_speed", range, boost)
+        // `SPEED_MODIFIER_DRINKING`, an amount added: it acts before any proportion, so
+        // swiftness gives nothing back. A witch is never young.
+        let drinking = self.drinks().then(|| Identifier::parse("drinking").ok());
+        let extra = match drinking.flatten() {
+            Some(id) => Some((id, 0, -witch::SLOWED)),
+            None => self.young_boost(),
+        };
+        attribute_with(self.attributes(), "minecraft:movement_speed", range, extra)
     }
 
     /// Changes the list of attributes, and holds the health within the maximum they make.
@@ -535,13 +545,15 @@ impl Mob {
     /// The hit of `LivingEntity.hurtServer` on the health: whether it was a full one, `None` for
     /// what does nothing. `forced` is a hit which the cooldown does not soften (the tag
     /// `bypasses_cooldown`), `pierces` one which no armor softens, `weapon` what Breach takes
-    /// from the armor (see [`after_armor`]). Absorption is not there.
+    /// from the armor (see [`after_armor`]). `share` what its
+    /// magic resistance leaves of it. Absorption is not there.
     pub(crate) fn hurt(
         &mut self,
         damage: f32,
         forced: bool,
         pierces: bool,
         weapon: f32,
+        share: f32,
     ) -> Option<bool> {
         if self.dead() {
             return None;
@@ -571,7 +583,7 @@ impl Mob {
             after_armor(taken, armor, toughness, weapon)
         };
         self.love = 0;
-        self.set_health(self.health - taken);
+        self.set_health(self.health - taken * share);
         Some(full)
     }
 
@@ -653,6 +665,9 @@ impl Mob {
             if speed.abs() < STILL {
                 *speed = 0.0;
             }
+        }
+        if self.species.kind == EntityType::WITCH && !self.dead() {
+            self.sip(world, players);
         }
         if !self.no_ai && !self.dead() {
             let fluids = (water, lava);

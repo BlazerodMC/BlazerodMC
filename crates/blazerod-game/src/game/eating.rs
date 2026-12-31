@@ -274,7 +274,7 @@ impl Playing {
         }
         if stack.kind.item == Item::BOW {
             // `BowItem.use`: nothing to shoot, nothing to draw.
-            let loaded = self.ammunition().is_some();
+            let loaded = self.ammunition(false).is_some();
             if loaded {
                 self.begin_use(offhand, &stack, HELD_UP);
             }

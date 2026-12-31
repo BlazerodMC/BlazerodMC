@@ -177,13 +177,24 @@ pub(crate) fn first_met(
     margin: f64,
     spared: Option<u128>,
 ) -> Option<(i32, [f64; 3])> {
-    let met = targets.iter().filter_map(|target| {
-        if Some(target.uuid) == spared || !target.hittable {
-            return None;
-        }
-        let Bounds { min, max } = target.bounds;
+    let met = targets
+        .iter()
+        .filter(|target| Some(target.uuid) != spared && target.hittable)
+        .map(|target| (target.id, target.bounds));
+    first_along(met, from, to, margin)
+}
+
+/// The first of these boxes on the way `from` a point `to` another, each grown by `margin`, and
+/// where.
+pub(crate) fn first_along(
+    boxes: impl Iterator<Item = (i32, Bounds)>,
+    from: [f64; 3],
+    to: [f64; 3],
+    margin: f64,
+) -> Option<(i32, [f64; 3])> {
+    let met = boxes.filter_map(|(id, Bounds { min, max })| {
         let along = enter_box(min.map(|c| c - margin), max.map(|c| c + margin), from, to)?;
-        Some((target.id, along))
+        Some((id, along))
     });
     let (id, along) = met.min_by(|a, b| a.1.total_cmp(&b.1))?;
     let at = std::array::from_fn(|a| from[a] + along * (to[a] - from[a]));

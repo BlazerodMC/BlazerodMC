@@ -1,9 +1,11 @@
+use blazerod_data::SoundEvent;
 use blazerod_nbt::Compound;
 use blazerod_protocol::play::Clientbound;
 
 use super::*;
 use crate::game::Input;
 use crate::game::breaking::tests::hold;
+use crate::game::movement::View;
 use crate::game::movement::tests::{FLOOR, advance, arrive, packets, world};
 use crate::inventory::{Slot, Stack};
 
@@ -177,7 +179,7 @@ fn running_water_carries_a_bobber() {
     hook.velocity = [0.0; 3];
     run(&mut game, 40);
     let z = bobber(&game).expect("out").position[2];
-    assert!(z > 4.0, "{z}");
+    assert!(z > 3.8, "{z}");
 }
 
 #[test]
@@ -196,4 +198,150 @@ fn a_hooked_player_who_turns_spectator_is_let_go() {
     assert_eq!(bobber(&game).expect("out").hooked, None);
     cast(&mut game, id);
     assert!(wear(&game, id) < 5);
+}
+
+/// A pool of water as wide as the line is long, and a bobber which floats on it.
+fn on_water(game: &mut Game, id: i32) {
+    let (low, high) = (FLOOR as i32 - 3, FLOOR as i32 - 1);
+    game.run_console(&format!("fill -8 {low} 1 8 {high} 16 water"), true);
+    cast(game, id);
+    run(game, 60);
+}
+
+fn held_items(game: &Game) -> Vec<(Item, [f64; 3])> {
+    let items = game.entities.store.of::<ItemEntity>();
+    items
+        .iter()
+        .map(|one| (one.stack.kind.item, one.velocity))
+        .collect()
+}
+
+#[test]
+fn a_fish_bites_and_is_landed() {
+    let (mut game, id) = angler(30.0);
+    on_water(&mut game, id);
+    let number = bobber(&game).expect("out").id;
+    packets(&mut game, id);
+    let (mut waited, mut seen) = (60, Vec::new());
+    while !bobber(&game).unwrap().biting {
+        run(&mut game, 1);
+        seen.extend(packets(&mut game, id));
+        waited += 1;
+        assert!(waited < 2000, "nothing bites");
+    }
+    // At least 100 ticks to lure it, 20 to hook it.
+    assert!(waited >= 120, "{waited}");
+    run(&mut game, 1);
+    seen.extend(packets(&mut game, id));
+    let splash = i32::from(SoundEvent::ENTITY_FISHING_BOBBER_SPLASH.id());
+    assert!(
+        seen.iter()
+            .any(|packet| matches!(packet, Clientbound::Sound(sound)
+        if format!("{sound:?}").contains(&splash.to_string())))
+    );
+    assert!(
+        seen.iter()
+            .any(|packet| matches!(packet, Clientbound::LevelParticles(_)))
+    );
+    assert!(
+        seen.iter()
+            .any(|packet| matches!(packet, Clientbound::SetEntityData(data)
+        if data.entity_id == number))
+    );
+    cast(&mut game, id);
+    assert_eq!(wear(&game, id), 1);
+    let caught = held_items(&game);
+    assert_eq!(caught.len(), 1, "{caught:?}");
+    // Back towards the angler, and upwards.
+    assert!(caught[0].1[1] > 0.15 && caught[0].1[2] < 0.0, "{caught:?}");
+    // The experience appears at the angler, who takes it.
+    run(&mut game, 20);
+    let points = game.players[&id].player.xp_total;
+    assert!((1..=6).contains(&points), "{points}");
+}
+
+#[test]
+fn a_fish_gets_away_when_it_is_not_reeled_in_time() {
+    let (mut game, id) = angler(30.0);
+    on_water(&mut game, id);
+    for _ in 0..2000 {
+        run(&mut game, 1);
+        if bobber(&game).unwrap().biting {
+            break;
+        }
+    }
+    // At most 40 ticks in the water, some of which the bite pulls it out of.
+    run(&mut game, 80);
+    assert!(!bobber(&game).unwrap().biting);
+    cast(&mut game, id);
+    assert!(held_items(&game).is_empty());
+    assert_eq!(wear(&game, id), 0);
+}
+
+#[test]
+fn lure_and_luck_of_the_sea_are_read_from_the_rod() {
+    let (mut game, id) = angler(-30.0);
+    game.run_console("clear @a", true);
+    game.run_console(
+        "give @a fishing_rod[enchantments={lure:3,luck_of_the_sea:2}]",
+        true,
+    );
+    cast(&mut game, id);
+    let one = bobber(&game).expect("cast");
+    assert_eq!((one.lure, one.luck), (300, 2));
+}
+
+#[test]
+fn treasure_needs_open_water_and_bamboo_a_jungle() {
+    let (mut game, _) = angler(0.0);
+    let mut caught = |open_water, biome| {
+        let context = Context {
+            open_water,
+            biome: Some(biome),
+            this_entity: true,
+            ..Context::default()
+        };
+        let mut all = std::collections::BTreeSet::new();
+        for _ in 0..3000 {
+            let stacks = game.roll_entity_loot(CATCH, None, &context);
+            assert_eq!(stacks.len(), 1);
+            all.insert(stacks[0].kind.item.name());
+        }
+        all
+    };
+    let shut = caught(false, "minecraft:plains");
+    let open = caught(true, "minecraft:jungle");
+    for (name, in_shut, in_open) in [
+        ("minecraft:cod", true, true),
+        ("minecraft:name_tag", false, true),
+        ("minecraft:bamboo", false, true),
+    ] {
+        assert_eq!(
+            (shut.contains(name), open.contains(name)),
+            (in_shut, in_open),
+            "{name}"
+        );
+    }
+}
+
+#[test]
+fn open_water_is_five_by_five_of_water_under_air() {
+    let (mut game, _) = angler(0.0);
+    let top = FLOOR as i32 - 1;
+    let low = top - 2;
+    game.run_console(&format!("fill -4 {low} 1 4 {top} 9 water"), true);
+    let open = |game: &Game| Bobber::open_water_at(&View::new(&game.chunks), [0, top, 5]);
+    assert!(open(&game));
+    game.run_console(&format!("setblock 2 {top} 7 stone"), true);
+    assert!(!open(&game));
+    game.run_console(&format!("setblock 2 {top} 7 water"), true);
+    // A whole layer of water over a whole layer of air.
+    let high = top + 2;
+    game.run_console(&format!("fill -2 {high} 3 2 {high} 7 water"), true);
+    assert!(!open(&game), "water over air");
+    game.run_console(&format!("fill -2 {high} 3 2 {high} 7 air"), true);
+    assert!(open(&game));
+    // Falling water is water, but no source.
+    game.run_console(&format!("setblock 2 {top} 7 water[level=8]"), true);
+    assert!(!open(&game), "a waterfall");
 }

@@ -1,6 +1,8 @@
-use blazerod_data::Block;
+use blazerod_data::{Block, SoundEvent};
 use blazerod_nbt::Tag;
+use blazerod_protocol::BlockPos;
 use blazerod_protocol::play::Clientbound;
+use blazerod_protocol::play::serverbound::Direction;
 
 use super::*;
 use crate::chunk_packet::{block_entities, spawner_update};
@@ -8,6 +10,8 @@ use crate::entities::Entity;
 use crate::game::entity_files::EntityJob;
 use crate::game::mobs::tests::run;
 use crate::game::movement::tests::{FLOOR, packets, world};
+use crate::game::place::Click;
+use crate::game::place::tests::give;
 use blazerod_world::ChunkPos;
 
 const AT: [i32; 3] = [2, FLOOR as i32 + 1, 2];
@@ -491,4 +495,247 @@ fn one_left_without_a_creature_is_inactive_again() {
     });
     ticks(&mut game, 20);
     assert_eq!(state(&game), TrialSpawnerState::Inactive);
+}
+
+#[test]
+fn a_spawn_egg_says_what_it_makes_and_ends_its_fight() {
+    let (mut game, id) = spawner(GameType::Survival);
+    stand(&mut game, id, [0.5, FLOOR, 2.5]);
+    until(&mut game, |game| data(game).total == 1);
+    game.chunks.write_worker(AT, false, |entry| {
+        entry.insert("ominous_config", Tag::String(NAMED.into()));
+    });
+    // As a player would: the command, then the click.
+    game.run_console("give @a minecraft:skeleton_spawn_egg 2", true);
+    let click = Click {
+        pos: BlockPos {
+            x: AT[0],
+            y: AT[1],
+            z: AT[2],
+        },
+        face: Direction::West,
+        cursor: [0.0, 0.5, 0.5],
+        offhand: false,
+    };
+    assert!(game.egg_on_block(id, click, 0));
+    assert_eq!(state(&game), TrialSpawnerState::Inactive);
+    let emptied = data(&game);
+    assert_eq!(
+        (emptied.next, emptied.total, emptied.spawns_at),
+        (None, 0, 0)
+    );
+    assert_eq!((emptied.players.len(), emptied.mobs.len()), (0, 0));
+    let entry = game.chunks.worker_entry(AT).unwrap();
+    for ominous in [false, true] {
+        let potentials = trial_spawner::potentials(entry, ominous);
+        let [(1, potential)] = &potentials[..] else {
+            panic!("{potentials:?}");
+        };
+        let creature = trial_spawner::creature(potential).unwrap();
+        assert_eq!(creature.as_str(), "minecraft:skeleton");
+        // The rest of the config stays: this one makes 3 at a time.
+        assert_eq!(Waves::read(entry, ominous).at_once(0), 3);
+    }
+    assert_eq!(entry.get("required_player_range"), Some(&Tag::Int(6)));
+    // The counts are floats in the entry, as vanilla writes them.
+    let Some(Tag::Compound(written)) = entry.get("normal_config") else {
+        panic!("{entry:?}");
+    };
+    assert_eq!(written.get("simultaneous_mobs"), Some(&Tag::Float(3.0)));
+    until(&mut game, |game| data(game).total == 1);
+    assert!(
+        zombies(&game)
+            .iter()
+            .any(|mob| mob.species.kind.name() == "minecraft:skeleton")
+    );
+}
+
+const DIRT: &str = "minecraft:blocks/dirt";
+
+/// The list of one table to eject.
+fn one_reward(table: &str) -> Tag {
+    let mut entry = Compound::new();
+    entry.insert("data", Tag::String(table.into()));
+    entry.insert("weight", Tag::Int(1));
+    Tag::List(vec![Tag::Compound(entry)])
+}
+
+/// The items lying, those of one stack counted each.
+fn items(game: &Game) -> i32 {
+    let live = game.entities.store.live();
+    live.filter_map(|entry| match &entry.entity {
+        Entity::Item(item) => Some(item.stack.count),
+        _ => None,
+    })
+    .sum()
+}
+
+/// A fight just won, whose rewards are `cooldown` ticks of cooldown long: dirt for each.
+fn won(cooldown: i32) -> (Game, i32) {
+    let (mut game, id) = fight(&[(ZOMBIE, 1)]);
+    game.chunks.write_worker(AT, false, |entry| {
+        let Some(Tag::Compound(mut config)) = entry.get("normal_config").cloned() else {
+            panic!("{entry:?}");
+        };
+        config.insert("total_mobs", Tag::Int(1));
+        config.insert("loot_tables_to_eject", one_reward(DIRT));
+        entry.insert("normal_config", Tag::Compound(config));
+        entry.insert("target_cooldown_length", Tag::Int(cooldown));
+    });
+    until(&mut game, |game| data(game).total == 1);
+    run(&mut game, "kill @e[type=zombie]");
+    ticks(&mut game, 1);
+    assert_eq!(state(&game), TrialSpawnerState::WaitingForRewardEjection);
+    // Its own drops are not to be counted.
+    run(&mut game, "kill @e[type=item]");
+    game.take_out(id);
+    (game, id)
+}
+
+/// Ticks until the state is `next`, and how long after the fight was won that tick was.
+fn reached(game: &mut Game, next: TrialSpawnerState, offset: i64, start: i64) -> i64 {
+    until(game, |game| state(game) == next);
+    game.time - offset - start
+}
+
+/// The level events told with no data but those of creatures.
+fn events(game: &mut Game, id: i32) -> Vec<i32> {
+    let told = |packet| match packet {
+        Clientbound::LevelEvent(event) => Some(event.event),
+        _ => None,
+    };
+    packets(game, id).into_iter().filter_map(told).collect()
+}
+
+fn sounds(game: &mut Game, id: i32) -> Vec<i32> {
+    let told = |packet| match packet {
+        Clientbound::Sound(sound) => sound.sound.registered(),
+        _ => None,
+    };
+    let all = packets(game, id).into_iter().filter_map(told);
+    let shutters = [
+        SoundEvent::BLOCK_TRIAL_SPAWNER_OPEN_SHUTTER,
+        SoundEvent::BLOCK_TRIAL_SPAWNER_CLOSE_SHUTTER,
+    ];
+    let shutters = shutters.map(|sound| i32::from(sound.id()));
+    all.filter(|sound| shutters.contains(sound)).collect()
+}
+
+#[test]
+fn a_won_fight_opens_the_shutter_rewards_and_cools_down() {
+    let (mut game, id) = won(100);
+    let start = data(&game).cooldown_ends_at - 100;
+    let offset = game.time - start;
+    let open = i32::from(SoundEvent::BLOCK_TRIAL_SPAWNER_OPEN_SHUTTER.id());
+    let close = i32::from(SoundEvent::BLOCK_TRIAL_SPAWNER_CLOSE_SHUTTER.id());
+    let ejecting = TrialSpawnerState::EjectingReward;
+    assert_eq!(reached(&mut game, ejecting, offset, start), 40);
+    assert_eq!(sounds(&mut game, id), [open]);
+    until(&mut game, |game| items(game) > 0);
+    assert_eq!(game.time - offset - start, 60);
+    assert_eq!(items(&game), 1);
+    assert_eq!(events(&mut game, id), [REWARDED]);
+    assert_eq!(found(&game), 0);
+    assert_eq!(data(&game).ejecting.as_deref(), Some(DIRT));
+    let cooling = TrialSpawnerState::Cooldown;
+    assert_eq!(reached(&mut game, cooling, offset, start), 90);
+    assert_eq!(sounds(&mut game, id), [close]);
+    assert_eq!(data(&game).ejecting, None);
+    assert_eq!(items(&game), 1);
+    assert_eq!(reached(&mut game, WAITING, offset, start), 100);
+    let reset = data(&game);
+    assert_eq!(
+        (reset.total, reset.cooldown_ends_at, reset.next),
+        (0, 0, None)
+    );
+    // And it can be fought again.
+    until(&mut game, |game| data(game).total == 1);
+}
+
+#[test]
+fn each_player_of_a_fight_is_rewarded() {
+    let (mut game, _) = won(200);
+    let start = data(&game).cooldown_ends_at - 200;
+    let offset = game.time - start;
+    game.chunks.write_worker(AT, false, |entry| {
+        let mut data = Data::read(entry);
+        data.players.push(u128::MAX);
+        data.write(entry);
+    });
+    let cooling = TrialSpawnerState::Cooldown;
+    assert_eq!(reached(&mut game, cooling, offset, start), 120);
+    assert_eq!(items(&game), 2);
+}
+
+#[test]
+fn one_cooling_down_is_ominous_no_more_and_fights_those_it_still_knows() {
+    let (mut game, _) = won(100);
+    until(&mut game, |game| state(game) == TrialSpawnerState::Cooldown);
+    let block = game.chunks.block_state(AT[0], AT[1], AT[2]).unwrap();
+    let ominous = block.set(properties::OMINOUS, true).unwrap();
+    assert!(game.chunks.change_block(AT, ominous, UPDATE_ALL));
+    until(&mut game, |game| state(game) == WAITING);
+    let block = game.chunks.block_state(AT[0], AT[1], AT[2]).unwrap();
+    assert_eq!(block.get(properties::OMINOUS), Some(false));
+    // A saved one may still know players.
+    let (mut game, _) = won(1000);
+    until(&mut game, |game| state(game) == TrialSpawnerState::Cooldown);
+    game.chunks.write_worker(AT, false, |entry| {
+        let mut data = Data::read(entry);
+        data.players.push(7);
+        data.write(entry);
+    });
+    ticks(&mut game, 1);
+    assert_eq!(state(&game), ACTIVE);
+}
+
+#[test]
+fn every_reward_of_a_trial_spawner_can_be_drawn() {
+    let (mut game, _) = spawner(GameType::Survival);
+    for table in [
+        "trial_chamber/consumables",
+        "trial_chamber/key",
+        "ominous/trial_chamber/consumables",
+        "ominous/trial_chamber/key",
+    ] {
+        let name = format!("minecraft:spawners/{table}");
+        assert!(!game.reward(AT, &name, None, false).is_empty(), "{table}");
+    }
+}
+
+#[test]
+fn only_an_operators_egg_gives_its_entity_data() {
+    for operator in [false, true] {
+        let (mut game, id) = spawner(GameType::Creative);
+        let who = game.players[&id].uuid;
+        if operator {
+            game.commands.operators.insert(who, 2);
+        }
+        let mut data = Compound::new();
+        data.insert("id", Tag::String("minecraft:zombie".into()));
+        data.insert("IsBaby", Tag::Byte(1));
+        let data = vec![("minecraft:entity_data", Tag::Compound(data))];
+        give(&mut game, id, 0, "minecraft:zombie_spawn_egg", 1, data);
+        let click = Click {
+            pos: BlockPos {
+                x: AT[0],
+                y: AT[1],
+                z: AT[2],
+            },
+            face: Direction::West,
+            cursor: [0.0, 0.5, 0.5],
+            offhand: false,
+        };
+        assert!(game.egg_on_block(id, click, 0));
+        let entry = game.chunks.worker_entry(AT).unwrap();
+        for ominous in [false, true] {
+            let potentials = trial_spawner::potentials(entry, ominous);
+            let Some(Tag::Compound(entity)) = potentials[0].1.get("entity") else {
+                panic!("{potentials:?}");
+            };
+            let baby = operator.then_some(&Tag::Byte(1));
+            assert_eq!(entity.get("IsBaby"), baby, "{operator}");
+            assert_eq!(entity.len(), 1 + usize::from(operator));
+        }
+    }
 }

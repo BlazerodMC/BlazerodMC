@@ -57,7 +57,7 @@
 | ENT-0053 | `falling_block` entity | reports/registries.json (entity_type) | #123 | wip | #947 | it_is_saved_in_its_fall_and_read_back, one_is_summoned_as_sand_or_as_the_block_of_its_data (missing: no passage through portals) |
 | ENT-0054 | `fireball` entity | reports/registries.json (entity_type) | #123 | todo | | |
 | ENT-0055 | `firework_rocket` entity | reports/registries.json (entity_type) | #123 | done | #1135 | `game::rockets::tests::a_rocket_used_on_a_block_leaves_from_the_face_and_one_is_spent` |
-| ENT-0056 | `fishing_bobber` entity | reports/registries.json (entity_type) | #123 | wip | #177 | `game::fishing::tests` (missing: nothing bites yet) |
+| ENT-0056 | `fishing_bobber` entity | reports/registries.json (entity_type) | #123 | wip | #1124, #1142 | `game::fishing::tests` (missing: blasts do not push it, TNT and falling blocks are not caught, no statistics) |
 | ENT-0057 | `fox` entity | reports/registries.json (entity_type) | #123 | todo | | |
 | ENT-0058 | `frog` entity | reports/registries.json (entity_type) | #123 | todo | | |
 | ENT-0059 | `frostbite` entity | reports/registries.json (entity_type) | #123 | todo | | |
@@ -149,12 +149,12 @@
 | ENT-0145 | `tropical_fish` entity | reports/registries.json (entity_type) | #127 | todo | | |
 | ENT-0146 | `turtle` entity | reports/registries.json (entity_type) | #127 | todo | | |
 | ENT-0147 | `vex` entity | reports/registries.json (entity_type) | #127 | todo | | |
-| ENT-0148 | `villager` entity | reports/registries.json (entity_type) | #127 | wip | #1092, #1114, #1129 | `mob::villager::tests::a_saved_villager_is_written_back_with_nothing_lost`, `game::mobs::villager_tests::a_jobless_one_shakes_its_head_at_the_main_hand_for_two_seconds` `game::mobs::attack::tests::villager::a_villager_flees_a_zombie`, `mob::brain::tests::it_stays_in_panic_while_the_one_who_hurt_it_is_within_six_blocks` (lacks: the schedule of the day, doors, jobs, trading, breeding, gossip) |
+| ENT-0148 | `villager` entity | reports/registries.json (entity_type) | #127 | wip | #1092, #1114, #1129, #1147 | `mob::villager::tests::a_saved_villager_is_written_back_with_nothing_lost`, `game::mobs::villager_tests::a_jobless_one_shakes_its_head_at_the_main_hand_for_two_seconds` `game::mobs::attack::tests::villager::a_villager_flees_a_zombie`, `mob::brain::tests::it_stays_in_panic_while_the_one_who_hurt_it_is_within_six_blocks` (lacks: the schedule of the day, doors, jobs, trading, breeding, gossip) |
 | ENT-0149 | `vindicator` entity | reports/registries.json (entity_type) | #127 | todo | | |
 | ENT-0150 | `wandering_trader` entity | reports/registries.json (entity_type) | #127 | todo | | |
 | ENT-0151 | `warden` entity | reports/registries.json (entity_type) | #127 | todo | | |
 | ENT-0152 | `wind_charge` entity | reports/registries.json (entity_type) | #127 | todo | | |
-| ENT-0153 | `witch` entity | reports/registries.json (entity_type) | #127 | todo | | |
+| ENT-0153 | `witch` entity | reports/registries.json (entity_type) | #127 | wip | #1137 | `game::mobs::witch_tests` (missing: healing raiders, the cat of the hut) |
 | ENT-0154 | `wither` entity | reports/registries.json (entity_type) | #127 | todo | | |
 | ENT-0155 | `wither_skeleton` entity | reports/registries.json (entity_type) | #127 | todo | | |
 | ENT-0156 | `wither_skull` entity | reports/registries.json (entity_type) | #127 | todo | | |
@@ -273,7 +273,7 @@
 | ENT-0269 | Step sounds, swim sounds and STEP/SWIM/FLAP vibrations according to the distance traveled | world/entity/Entity.java applyMovementEmissionAndPlaySound | #132 | wip | | `mob::noise::tests::a_step_is_heard_for_each_block_and_two_thirds_walked`, `mob::noise::tests::it_swims_where_it_takes_no_step`, `game::mobs::voice_tests::a_cow_is_heard_to_walk` (missing: no vibrations) |
 | ENT-0270 | Amethyst chime sound when walking on crystal blocks | world/entity/Entity.java playAmethystStepSound | #132 | todo | | |
 | ENT-0271 | Fluids: detection by box, fluid height, submerged eyes | world/entity/EntityFluidInteraction.java update | #133 | todo | | |
-| ENT-0272 | Fluids: current push (water, lava) and scale according to dimension | world/entity/EntityFluidInteraction.java applyCurrentsTo | #133 | todo | | |
+| ENT-0272 | Fluids: current push (water, lava) and scale according to dimension | world/entity/EntityFluidInteraction.java applyCurrentsTo | #133 | wip | #1124 | `game::fishing::tests::running_water_carries_a_bobber` (missing: everything but water on a fishing bobber) |
 | ENT-0273 | Entering water: splash, particles, SPLASH event | world/entity/Entity.java doWaterSplashEffect | #132 | todo | | |
 | ENT-0274 | Swimming state (sprinting + eyes under a swimmable fluid) | world/entity/Entity.java updateSwimming | #132 | todo | | |
 | ENT-0275 | Bubble columns: upward or downward acceleration, inside and above | world/entity/Entity.java handleOnInsideBubbleColumn | #132 | todo | | |
@@ -417,7 +417,7 @@
 | ENT-0413 | Splash potion: effects attenuated by distance | world/entity/projectile/throwableitemprojectile/ThrownSplashPotion.java onHitAsPotion | #178 | done | #849 | `game::thrown::splash::tests::the_effects_weaken_with_the_distance` |
 | ENT-0414 | Lingering potion: effect cloud | world/entity/projectile/throwableitemprojectile/ThrownLingeringPotion.java onHitAsPotion | #178 | done | #861 | `game::cloud::tests::those_in_it_are_given_the_effects_once_it_has_waited` |
 | ENT-0415 | Water potion: extinguishes fires, candles, campfires, entities, hurts sensitive ones, rehydrates | world/entity/projectile/throwableitemprojectile/AbstractThrownPotion.java affectEntitiesAround | #178 | wip | | `game::thrown::splash::tests::water_puts_out_fires_candles_and_campfires` (missing: nothing sensitive to water is hurt, no axolotl) |
-| ENT-0416 | Firework rocket: random duration, ascent, angled shot (crossbow) | world/entity/projectile/FireworkRocketEntity.java tick | #177 | wip | #1135 | `game::rockets::tests::it_climbs_ever_faster_until_its_time_is_over` (missing: the angled shot of a crossbow) |
+| ENT-0416 | Firework rocket: random duration, ascent, angled shot (crossbow) | world/entity/projectile/FireworkRocketEntity.java tick | #177 | done | #1156 | `game::crossbow::tests::a_rocket_of_a_hand_is_loaded_and_flies_at_1_6` |
 | ENT-0417 | Firework rocket: elytra boost | world/entity/projectile/FireworkRocketEntity.java tick | #177 | todo | | |
 | ENT-0418 | Firework rocket: explosion and area damage with line of sight | world/entity/projectile/FireworkRocketEntity.java dealExplosionDamage | #177 | done | #1135 | `game::rockets::tests::a_blast_hurts_less_the_farther_and_more_with_more_stars` |
 | ENT-0419 | Fishing hook: cast, floating, hooking, stop if the rod is absent or > 32 blocks | world/entity/projectile/FishingHook.java tick | #177 | todo | | |
