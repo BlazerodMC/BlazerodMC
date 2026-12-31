@@ -130,6 +130,7 @@ mod precipitation;
 mod prediction;
 mod random_ticks;
 mod recipes;
+mod riding;
 mod rockets;
 mod rules;
 mod saplings;
@@ -396,6 +397,8 @@ struct Playing {
     ticks: u32,
     /// `receivedPositionThisTick`: one position per client tick.
     moved_this_tick: bool,
+    /// What they sit in ([`Playing::riding`]).
+    vehicle: Option<i32>,
     /// `lastKnownClientMovement`: how far the latest accepted movement went, nothing after a tick
     /// without one.
     known_movement: [f64; 3],
@@ -950,10 +953,18 @@ impl Game {
     /// A copy of each player in the world (`PlayerList.saveAll`), with their UUID and name, to
     /// write it outside the tick ([`Player::save`]).
     pub fn save_players(&mut self) -> impl Iterator<Item = (u128, String, Box<Player>)> {
-        self.players.values_mut().map(|playing| {
+        let ashore: BTreeMap<i32, [f64; 3]> = self
+            .players
+            .keys()
+            .filter_map(|&id| Some((id, self.ashore(id)?)))
+            .collect();
+        self.players.iter_mut().map(move |(id, playing)| {
             // Saved `Motion`: the velocity the server keeps.
             playing.player.motion = playing.body.velocity;
-            let player = playing.player.clone();
+            let mut player = playing.player.clone();
+            if let Some(&at) = ashore.get(id) {
+                player.position = at;
+            }
             (playing.uuid, playing.name.clone(), player)
         })
     }
@@ -1152,6 +1163,7 @@ impl Game {
             unfolds: None,
             cooldowns: eating::Cooldowns::new(),
             moved_this_tick: false,
+            vehicle: None,
             known_movement: [0.0; 3],
             tosses: Vec::new(),
             equip_sounds: Vec::new(),
@@ -1630,6 +1642,8 @@ impl Game {
                 .tick(playing.player.game_mode == GameType::Creative);
         }
         self.tend_bobbers();
+        // Before the entities are announced, with who sits in them.
+        self.seat_riders();
         self.tick_entities();
         self.press_plates();
         self.press_buttons();
@@ -1720,7 +1734,12 @@ impl Game {
     pub fn leave(&mut self, id: i32) -> Option<(u128, Box<Player>)> {
         // `ServerPlayer.disconnect`.
         self.wake(id, true);
+        let ashore = self.ashore(id);
+        self.get_off(id);
         let mut playing = self.players.remove(&id)?;
+        if let Some(at) = ashore {
+            playing.player.position = at;
+        }
         self.listed.retain(|&other| other != id);
         playing.chunks.leave();
         if !playing.death.buried {

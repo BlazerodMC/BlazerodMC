@@ -440,10 +440,10 @@
 | ENT-0436 | Boat: control by the driver and synced paddles, sounds | world/entity/vehicle/boat/AbstractBoat.java controlBoat | #179 | todo | | |
 | ENT-0437 | Boat: ground friction according to blocks (ice) and fall | world/entity/vehicle/boat/AbstractBoat.java getGroundFriction | #179 | todo | | |
 | ENT-0438 | Boat: ejection after 60 ticks underwater | world/entity/vehicle/boat/AbstractBoat.java tick | #179 | todo | | |
-| ENT-0439 | Boat: automatic boarding of nearby entities, 2 seats (1 with chest) | world/entity/vehicle/boat/AbstractBoat.java tick | #179 | todo | | |
+| ENT-0439 | Boat: automatic boarding of nearby entities, 2 seats (1 with chest) | world/entity/vehicle/boat/AbstractBoat.java tick | #179 | wip | | `game::riding::tests::a_second_sits_behind_the_first_and_a_third_finds_no_seat` (missing: creatures which get in, chest boats) |
 | ENT-0440 | Boat: bubble columns (shaking, ejection, propulsion) | world/entity/vehicle/boat/AbstractBoat.java tickBubbleColumn | #179 | todo | | |
-| ENT-0441 | Boat: passenger positions, rotation limited to 105° | world/entity/vehicle/boat/AbstractBoat.java clampRotation | #179 | todo | | |
-| ENT-0442 | Boat and minecart: dismount location | world/entity/vehicle/boat/AbstractBoat.java getDismountLocationForPassenger | #179 | todo | | |
+| ENT-0441 | Boat: passenger positions, rotation limited to 105° | world/entity/vehicle/boat/AbstractBoat.java clampRotation | #179 | wip | | `game::riding::tests::who_uses_a_boat_sits_in_it_and_all_are_told`, `on_a_raft_one_sits_high_and_the_seat_turns_with_the_boat` (the 105 degrees are the client's; creatures sit nowhere yet) |
+| ENT-0442 | Boat and minecart: dismount location | world/entity/vehicle/boat/AbstractBoat.java getDismountLocationForPassenger | #179 | wip | | `game::riding::tests::over_water_one_gets_off_onto_the_boat_and_on_land_on_the_floor_where_they_look` (missing: minecarts) |
 | ENT-0443 | Safe dismount: search for ground, ceiling, border | world/entity/vehicle/DismountHelper.java findSafeDismountLocation | #179 | todo | | |
 | ENT-0444 | Minecart (old movement): rail following, slopes, curves, max speed 0.4 | world/entity/vehicle/minecart/OldMinecartBehavior.java moveAlongTrack | #180 | todo | | |
 | ENT-0445 | Powered rails: acceleration, braking, start against a conductive block | world/entity/vehicle/minecart/OldMinecartBehavior.java moveAlongTrack | #180 | todo | | |

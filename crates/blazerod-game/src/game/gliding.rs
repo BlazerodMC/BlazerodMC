@@ -91,6 +91,8 @@ impl Playing {
             && !self.player.on_ground
             && self.player.health > 0.0
             && self.player.effects.get(MobEffect::LEVITATION).is_none()
+            // Nobody glides who rides.
+            && self.riding().is_none()
             && !self.wings().is_empty()
     }
 
