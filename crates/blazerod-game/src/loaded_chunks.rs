@@ -622,10 +622,9 @@ impl LoadedChunks {
         let at = [pos.x * 16 + (x & 15), y, pos.z * 16 + (z & 15)];
         let before = chunk.chunk.block(x, y, z);
         let replaced = before.block() != state.block();
-        // The block entity, and how many look into it, stay from one copper chest to another
-        // (`shouldChangedStateKeepBlockEntity`).
-        let replaced =
-            replaced && !(copper::is_chest(before.block()) && copper::is_chest(state.block()));
+        // The block entity, and how many look into it, stay from one copper chest or statue
+        // to another.
+        let replaced = replaced && !copper::keeps_entity(before.block(), state.block());
         let mut removed = None;
         if replaced {
             self.forget_container(at);

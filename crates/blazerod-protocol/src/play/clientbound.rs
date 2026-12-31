@@ -6,6 +6,7 @@
 use super::item::{ItemStack, decode_item};
 use super::types::{GlobalPos, Vec3, bit_flags};
 use crate::BlockPos;
+use crate::Rest;
 use crate::common::wire_enum;
 use crate::packet::packet;
 use crate::play::particle::Particle;
@@ -385,6 +386,15 @@ impl<'a> Decode<'a> for RecipeEntries {
             count: count as i32,
             bytes,
         })
+    }
+}
+
+packet! {
+    /// `ClientboundPlaceGhostRecipePacket`: the recipe to show in the grid of the window, as
+    /// a `RecipeDisplay`, when items are missing.
+    pub struct PlaceGhostRecipe<'a> {
+        pub container_id: VarInt,
+        pub display: Rest<'a, 1_048_576>,
     }
 }
 
@@ -1152,5 +1162,28 @@ packet! {
         pub slot: VarInt,
         /// Empty to show nothing.
         pub objective: McString<'a>,
+    }
+}
+
+packet! {
+    /// `ClientboundSetScorePacket`.
+    pub struct SetScore<'a> {
+        /// A player name, an entity's UUID or any name.
+        pub owner: McString<'a>,
+        pub objective: McString<'a>,
+        pub score: VarInt,
+        /// A display name follows: none is written yet.
+        pub has_display: bool,
+        /// A number format follows: none is written yet.
+        pub has_format: bool,
+    }
+}
+
+packet! {
+    /// `ClientboundResetScorePacket`.
+    pub struct ResetScore<'a> {
+        pub owner: McString<'a>,
+        /// Absent for every objective.
+        pub objective: Option<McString<'a>>,
     }
 }

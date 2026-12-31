@@ -21,6 +21,7 @@ mod crafting;
 mod enchanting;
 mod grindstone;
 mod loom;
+mod place;
 mod property_sets;
 mod smithing;
 mod stonecutter;
@@ -33,6 +34,7 @@ pub(crate) use enchanting::Offers;
 pub(crate) use grindstone::{curse, levels};
 #[cfg(test)]
 pub(crate) use loom::NAMES_READ;
+pub(crate) use place::Placed;
 pub(crate) use property_sets::property_sets;
 pub(super) use smithing::Smithed;
 pub(crate) use stonecutter::{Bench, recipes_sent};
@@ -467,7 +469,10 @@ impl Inventory {
         let nested = self.boxed
             && (ALL..ALL + crate::container::SLOTS).contains(&slot)
             && crate::container::is_shulker_box(stack.kind.item);
-        !self.fixed(slot) && grid_of(slot).is_none() && fits && special && !nested
+        // `CrafterSlot`: nothing goes into a slot turned off.
+        let off = self.crafter.zip(slot.checked_sub(ALL));
+        let off = off.is_some_and(|(disabled, at)| at < 9 && disabled & 1 << at != 0);
+        !self.fixed(slot) && grid_of(slot).is_none() && fits && special && !nested && !off
     }
 
     fn may_pickup(&self, slot: usize, who: Clicker) -> bool {

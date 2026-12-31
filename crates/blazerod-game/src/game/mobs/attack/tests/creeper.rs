@@ -223,6 +223,70 @@ fn a_skeleton_gets_a_music_disc_out_of_it() {
     assert_eq!(discs(false), 0);
 }
 
+/// Nor one which another creature kills.
+#[test]
+fn a_zombie_gets_no_music_disc_out_of_it() {
+    let (mut game, player) = ready();
+    creeper(&mut game, player, [0.0, 8.0], "{Health:1f}");
+    let [x, y, z] = game.players[&player].player.position;
+    run(
+        &mut game,
+        &format!("summon zombie {x} {y} {} {{NoAI:1b}}", z + 10.0),
+    );
+    let line = "damage @e[type=creeper,limit=1] 40 minecraft:mob_attack by @e[type=zombie,limit=1]";
+    run(&mut game, line);
+    let items = game.items();
+    let mut names = items.iter().map(|item| item.stack.kind.item.name());
+    assert!(names.all(|name| !name.contains("music_disc")));
+}
+
+#[test]
+fn only_a_creeper_is_lit() {
+    let (mut game, player) = ready();
+    let [x, y, z] = game.players[&player].player.position;
+    run(
+        &mut game,
+        &format!("summon cow {x} {y} {} {{NoAI:1b}}", z + 2.0),
+    );
+    let id = game.mobs().iter().next().unwrap().id;
+    let slot = game.players[&player].hand_slot(false);
+    let playing = game.players.get_mut(&player).unwrap();
+    let flint = Stack::plain(Item::FLINT_AND_STEEL, 1);
+    playing.player.inventory_mut().slots[slot] = Slot::Stack(flint.clone());
+    let click = Input::Interact {
+        target: id,
+        offhand: false,
+    };
+    game.input(player, click).unwrap();
+    assert!(!mob(&game, id).ignited());
+    let Slot::Stack(stack) = &game.players[&player].player.inventory().slots[slot] else {
+        panic!("gone");
+    };
+    assert_eq!(format!("{stack:?}"), format!("{flint:?}"));
+}
+
+/// Swelling, it stands where it is.
+#[test]
+fn a_swelling_creeper_stands_still() {
+    let (mut game, player) = ready();
+    let [x, y, z] = game.players[&player].player.position;
+    run(&mut game, &format!("summon creeper {x} {y} {}", z + 8.0));
+    let id = game.mobs().iter().next().unwrap().id;
+    for _ in 0..900 {
+        game.tick();
+        if mob(&game, id).fuse.swell > 0 {
+            break;
+        }
+    }
+    // What it had of speed is lost first.
+    ticks(&mut game, 6);
+    let from = mob(&game, id).position;
+    ticks(&mut game, 10);
+    let to = mob(&game, id).position;
+    let gone = (to[0] - from[0]).hypot(to[2] - from[2]);
+    assert!(gone < 0.2, "{gone}");
+}
+
 fn kind(name: &str) -> u16 {
     blazerod_data::synced::DAMAGE_TYPE
         .registry
@@ -272,6 +336,15 @@ fn a_creeper_killed_by_a_blast_does_not_blow() {
 /// Those around hear it being lit.
 #[test]
 fn another_player_hears_it_lit() {
+    for (item, lit) in [
+        (Item::FLINT_AND_STEEL, SoundEvent::ITEM_FLINTANDSTEEL_USE),
+        (Item::FIRE_CHARGE, SoundEvent::ITEM_FIRECHARGE_USE),
+    ] {
+        heard_lit(item, lit);
+    }
+}
+
+fn heard_lit(item: Item, lit: SoundEvent) {
     let (mut game, player) = ready();
     let id = creeper(&mut game, player, [0.0, 2.0], "");
     let other = crate::game::tests::join(&mut game, 2);
@@ -280,8 +353,7 @@ fn another_player_hears_it_lit() {
     game.input(other, Input::Loaded).unwrap();
     let slot = game.players[&player].hand_slot(false);
     let playing = game.players.get_mut(&player).unwrap();
-    playing.player.inventory_mut().slots[slot] =
-        Slot::Stack(Stack::plain(Item::FLINT_AND_STEEL, 1));
+    playing.player.inventory_mut().slots[slot] = Slot::Stack(Stack::plain(item, 1));
     game.take_out(other);
     let click = Input::Interact {
         target: id,
@@ -290,7 +362,7 @@ fn another_player_hears_it_lit() {
     game.input(player, click).unwrap();
     game.tick();
     let sent = packets(&mut game, other).join("\n");
-    let lit = sound(SoundEvent::ITEM_FLINTANDSTEEL_USE);
+    let lit = sound(lit);
     assert!(sent.contains(&lit), "{sent}");
 }
 
@@ -301,13 +373,14 @@ fn a_hunting_creeper_is_aggressive() {
     let [x, y, z] = game.players[&player].player.position;
     run(&mut game, &format!("summon creeper {x} {y} {}", z + 10.0));
     let id = game.mobs().iter().next().unwrap().id;
+    // To the first tick of its chase, which makes its way.
     for _ in 0..200 {
         game.tick();
-        if mob(&game, id).hunt.aggressive {
+        if mob(&game, id).hunt.pathed.is_some() {
             break;
         }
     }
-    ticks(&mut game, 3);
+    assert!(mob(&game, id).hunt.pathed.is_some());
     assert!(mob(&game, id).hunt.aggressive);
 }
 

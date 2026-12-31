@@ -79,6 +79,26 @@ fn a_wall_is_gone_around_and_a_step_climbed() {
     }
 }
 
+/// A spider takes two cells by two: not the gap of one which a zombie takes.
+#[test]
+fn a_wide_body_goes_through_a_gap_of_two_and_not_of_one() {
+    let wall = |gaps: &[i32]| {
+        let mut blocks = line(3, 2, Block::STONE, 8);
+        blocks.retain(|(at, _)| !gaps.contains(&at[2]));
+        world(&blocks)
+    };
+    let through = |world: &World, size: [f64; 2]| {
+        let mut collider = Collider::default();
+        let (found, _) = find(world, &mut collider, -64, size, [0, 0, 0], [6, 0, 0], 32.0);
+        found.iter().find(|at| at[0] == 3).map(|at| at[2])
+    };
+    let both = wall(&[0, 4, 5]);
+    let [zombie, spider] = [[0.3, 1.95], [0.7, 0.9]];
+    assert_eq!(through(&both, zombie), Some(0));
+    assert_eq!(through(&both, spider), Some(4));
+    assert_eq!(through(&wall(&[0]), spider), None);
+}
+
 /// A plateau of `high` blocks under the start, and the floor far below it.
 #[test]
 fn three_blocks_are_dropped_and_not_four() {
