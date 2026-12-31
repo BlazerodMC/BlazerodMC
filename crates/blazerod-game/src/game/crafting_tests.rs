@@ -47,6 +47,7 @@ fn click(game: &mut Game, id: i32, slot: i16, button: i8, input: ContainerInput)
         slot,
         button,
         input,
+        seen: Default::default(),
     };
     game.input(id, input).unwrap();
 }
@@ -285,6 +286,7 @@ fn past_what_a_tick_may_build_clicks_wait_for_the_next() {
         slot: 9,
         button: 0,
         input: ContainerInput::Pickup,
+        seen: Default::default(),
     };
     assert!(game.must_wait(id, &next));
     let creative = Input::CreativeSlot(9, Creative::Ignored);
