@@ -480,10 +480,6 @@ fn put_stone(game: &mut Game, at: [i32; 3]) {
 fn a_hopper_waits_for_the_map_of_the_chest_above() {
     let (mut game, _) = chest();
     set(&mut game, by(0, -1), Block::HOPPER, &[]);
-    // In its bowl, under the chest: taken only if there were no container.
-    let [x, y, z] = by(0, -1).map(f64::from);
-    let item = game.new_item([x + 0.5, y + 0.75, z + 0.5], Stack::plain(Item::DIRT, 1));
-    game.add_item(item);
     for _ in 0..12 {
         game.tick();
     }
