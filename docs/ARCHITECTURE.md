@@ -380,8 +380,13 @@ without data: vanilla sends no `block_entity_data` for them (`BlockEntity.getUpd
 Every other block entity is made with its block (`block_entity.rs`, `create_block_entity`), saved
 and listed too, as in vanilla, with what `getUpdateTag` sends of its kind; a test goes over the
 blocks of each kind of vanilla. Signs get theirs there too, and a moving piston is held by
-the pistons; a trial spawner is sent without its data. Placing a stack which
-carries components weighs like a crafted result against `BUILD_BUDGET`.
+the pistons. Placing a stack which carries components weighs like a crafted result against
+`BUILD_BUDGET`.
+
+**Vaults and trial spawners** (`loaded_chunks/workers.rs`). Those of the loaded chunks are held by
+position, and each tick the ones in a ticking chunk are looked at (`game/vaults.rs`,
+`game/trials.rs`). What they keep stays in their block entities (`vault.rs`, `trial_spawner.rs`): a
+write leaves what it does not know in the entry. The configs of the datapack are read once.
 
 **Mob spawners** (`spawner.rs`, `loaded_chunks/spawners.rs`, `game/spawners.rs`). The spawners of the
 loaded chunks are held beside them with their counters, read from their entries when the chunk

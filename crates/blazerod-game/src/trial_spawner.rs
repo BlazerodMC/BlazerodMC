@@ -2,7 +2,11 @@
 //! the entry or in the datapack by name, and where it is in its fight. Only what is used is
 //! read; what is written leaves the rest of the entry as it was.
 
-use blazerod_data::TRIAL_SPAWNER_CONFIGS;
+use std::collections::HashMap;
+use std::sync::LazyLock;
+
+use blazerod_data::properties::{self, TrialSpawnerState};
+use blazerod_data::{BlockState, TRIAL_SPAWNER_CONFIGS};
 use blazerod_nbt::snbt::parse_argument;
 use blazerod_nbt::{Compound, Tag};
 use blazerod_protocol::Identifier;
@@ -29,17 +33,20 @@ fn compound<'a>(of: &'a Compound, key: &str) -> Option<&'a Compound> {
     }
 }
 
-/// The config of the datapack called `name`: its JSON reads as SNBT.
-fn named(name: &str) -> Option<Compound> {
-    let name = Identifier::parse(name).ok()?;
-    let found = TRIAL_SPAWNER_CONFIGS
-        .iter()
-        .find(|c| c.0 == name.as_str())?;
-    let text: Vec<u16> = found.1.encode_utf16().collect();
-    match parse_argument(&text, 0) {
-        Ok((Tag::Compound(config), _)) => Some(config),
-        _ => None,
-    }
+/// The configs of the datapack, by name. Their JSON reads as SNBT.
+static CONFIGS: LazyLock<HashMap<&str, Compound>> = LazyLock::new(|| {
+    let read = |&(name, json): &(&'static str, &str)| {
+        let text: Vec<u16> = json.encode_utf16().collect();
+        match parse_argument(&text, 0) {
+            Ok((Tag::Compound(config), _)) => Some((name, config)),
+            _ => None,
+        }
+    };
+    TRIAL_SPAWNER_CONFIGS.iter().filter_map(read).collect()
+});
+
+fn named(name: &str) -> Option<&'static Compound> {
+    CONFIGS.get(Identifier::parse(name).ok()?.as_str())
 }
 
 /// `required_player_range`, from 1 to 128.
@@ -60,9 +67,9 @@ pub(crate) fn potentials(entry: &Compound, ominous: bool) -> Vec<(i32, Compound)
     };
     let config = match entry.get(key) {
         Some(Tag::String(name)) => named(&name.to_string_lossy()),
-        _ => compound(entry, key).cloned(),
+        _ => compound(entry, key),
     };
-    let Some(Tag::List(list)) = config.as_ref().and_then(|c| c.get("spawn_potentials")) else {
+    let Some(Tag::List(list)) = config.and_then(|c| c.get("spawn_potentials")) else {
         return Vec::new();
     };
     let potential = |entry: &Tag| {
@@ -79,6 +86,19 @@ pub(crate) fn potentials(entry: &Compound, ominous: bool) -> Vec<(i32, Compound)
 /// The `id` of the creature of a `SpawnData`.
 pub(crate) fn creature(data: &Compound) -> Option<Identifier> {
     Identifier::from_nbt(compound(data, "entity")?.get("id")?)
+}
+
+/// What a client is sent (`getUpdateTag`): the creature to turn in the cage and, while it
+/// makes creatures, when the next comes, which sets how fast it turns.
+pub(crate) fn update_tag(state: BlockState, entry: &Compound) -> Compound {
+    let mut sent = Compound::new();
+    if state.get(properties::TRIAL_SPAWNER_STATE) == Some(TrialSpawnerState::Active) {
+        sent.insert("next_mob_spawns_at", Tag::Long(Data::read(entry).spawns_at));
+    }
+    if let Some(next) = compound(entry, "spawn_data") {
+        sent.insert("spawn_data", Tag::Compound(next.clone()));
+    }
+    sent
 }
 
 impl Data {

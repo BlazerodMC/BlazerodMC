@@ -125,10 +125,10 @@ mod sleeping;
 mod sound_blocks;
 mod spawn_eggs;
 mod spawners;
-mod trials;
 mod spawning;
 mod thrown;
 mod traversal;
+mod trials;
 mod vaults;
 
 mod visibility;

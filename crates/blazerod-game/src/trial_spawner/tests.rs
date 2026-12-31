@@ -61,5 +61,29 @@ fn what_it_keeps_is_read_back_and_the_rest_left_alone() {
     assert_eq!(Data::read(&entry), data);
     Data::default().write(&mut entry);
     assert_eq!(entry.len(), 1);
-    assert_eq!(entry.get("normal_config"), Some(&text("trial_chamber/breeze/normal")));
+    assert_eq!(
+        entry.get("normal_config"),
+        Some(&text("trial_chamber/breeze/normal"))
+    );
+}
+
+#[test]
+fn the_time_of_the_next_creature_is_sent_while_it_makes_them() {
+    let mut entry = Compound::new();
+    let data = Data {
+        spawns_at: 90,
+        ..Data::default()
+    };
+    data.write(&mut entry);
+    let block = blazerod_data::Block::TRIAL_SPAWNER.default_state();
+    assert!(update_tag(block, &entry).is_empty());
+    let active = block
+        .set(properties::TRIAL_SPAWNER_STATE, TrialSpawnerState::Active)
+        .unwrap();
+    let sent = update_tag(active, &entry);
+    assert_eq!(sent.get("next_mob_spawns_at"), Some(&Tag::Long(90)));
+    assert_eq!(sent.len(), 1);
+    // Even when none is set.
+    let empty = update_tag(active, &Compound::new());
+    assert_eq!(empty.get("next_mob_spawns_at"), Some(&Tag::Long(0)));
 }

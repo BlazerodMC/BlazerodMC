@@ -1,4 +1,4 @@
-//! The block entitys and trial spawners of the loaded chunks, which work by themselves. What they keep
+//! The vaults and trial spawners of the loaded chunks, which work by themselves. What they keep
 //! stays in their block entities: only where they are is held, with a time of each.
 
 use std::sync::Arc;
@@ -17,7 +17,7 @@ pub(super) fn works(block: Block) -> bool {
 }
 
 impl LoadedChunks {
-    /// Takes the block entitys of a chunk which has arrived.
+    /// Takes those of a chunk which has arrived.
     pub(super) fn hold_workers(&mut self, chunk: ChunkPos) {
         let Some(saved) = self.get(chunk).and_then(|loaded| loaded.saved()) else {
             return;
@@ -50,7 +50,7 @@ impl LoadedChunks {
         self.workers.remove(&pos);
     }
 
-    pub(crate) fn vaults(&self) -> impl Iterator<Item = [i32; 3]> {
+    pub(crate) fn workers(&self) -> impl Iterator<Item = [i32; 3]> {
         self.workers.keys().copied()
     }
 

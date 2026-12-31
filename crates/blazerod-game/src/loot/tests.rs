@@ -673,4 +673,24 @@ fn the_functions_of_the_rewards_at_their_ends() {
     assert_eq!(set("book", 2), (Item::ENCHANTED_BOOK, sharpness(2)));
     assert_eq!(set("stick", 300), (Item::STICK, sharpness(255)));
     assert_eq!(set("stick", 0), (Item::STICK, Vec::new()));
+    // Both are told of the stack.
+    let told = |item: &str, function: &str| rolled(item, function)[0].components().unwrap();
+    let worn = r#"{"type":"minecraft:set_damage","damage":0.5}"#;
+    let tag = told("shield", worn);
+    assert_eq!(tag.get("minecraft:damage"), Some(&Tag::Int(168)));
+    let ominous = r#"{"type":"minecraft:set_ominous_bottle_amplifier","amplifier":4}"#;
+    let tag = told("ominous_bottle", ominous);
+    let amplifier = tag.get("minecraft:ominous_bottle_amplifier");
+    assert_eq!(amplifier, Some(&Tag::Int(4)));
+    // Neither a constant damage nor what cannot be damaged draws anything.
+    let after = |item: &str, before: &str| {
+        let level = r#"{"type":"minecraft:set_enchantments","enchantments":
+            {"minecraft:sharpness":{"type":"minecraft:uniform","min":1,"max":200}}}"#;
+        rolled(item, &format!("{before}{level}")).remove(0).enchantments
+    };
+    let spread = r#"{"type":"minecraft:set_damage",
+        "damage":{"type":"minecraft:uniform","min":0.0,"max":1.0}},"#;
+    assert_eq!(after("shield", &format!("{worn},")), after("shield", ""));
+    assert_eq!(after("stick", spread), after("stick", ""));
+    assert_ne!(after("shield", spread), after("shield", ""));
 }

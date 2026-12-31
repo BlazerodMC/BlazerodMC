@@ -200,6 +200,7 @@ impl Game {
             // `broadcastBlockEntity`, after the blocks.
             let entities = changes.iter().filter_map(|&(at, _)| {
                 let data = self.sign_data(at).or_else(|| self.banner_data(at));
+                let data = data.or_else(|| self.trial_data(at));
                 data.or_else(|| self.spawner_data(at))
                     .or_else(|| self.campfire_data(at))
             });
@@ -225,6 +226,21 @@ impl Game {
             position: BlockPos { x, y, z },
             kind: block_entity::kind(state.block())?,
             tag: Some(tag),
+        };
+        encoded(&Clientbound::BlockEntityData(data)).ok()
+    }
+
+    /// `block_entity_data` of the trial spawner at `at`, if there is one.
+    fn trial_data(&self, at @ [x, y, z]: [i32; 3]) -> Option<Out> {
+        let state = self.chunks.block_state(x, y, z)?;
+        if state.block() != Block::TRIAL_SPAWNER {
+            return None;
+        }
+        let tag = crate::trial_spawner::update_tag(state, self.chunks.block_entity(at)?);
+        let data = BlockEntityData {
+            position: BlockPos { x, y, z },
+            kind: block_entity::kind(state.block())?,
+            tag: Some(Tag::Compound(tag)),
         };
         encoded(&Clientbound::BlockEntityData(data)).ok()
     }
