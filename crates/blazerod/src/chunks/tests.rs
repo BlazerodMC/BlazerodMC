@@ -644,4 +644,10 @@ fn a_chunk_made_beside_saved_land_is_told_what_that_land_holds() {
     flat.store_chunk(next, &flat.chunk(next));
     assert!(source.stored_structures()(next).is_some());
     assert_eq!(source.checks.load(Ordering::SeqCst), 2);
+    // What is kept is bounded: once full it is emptied.
+    let far = |x| ChunkPos { x, z: 1000 };
+    let full = (0..super::CHECKED as i32).map(|x| (far(x), Compound::new()));
+    *source.checked() = full.collect();
+    assert!(source.stored_structures()(next).is_some());
+    assert_eq!(source.checked().len(), 1);
 }
