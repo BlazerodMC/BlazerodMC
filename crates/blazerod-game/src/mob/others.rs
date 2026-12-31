@@ -1,0 +1,118 @@
+//! The creatures of another kind one minds: the villagers a zombie hunts
+//! (`NearestAttackableTargetGoal<AbstractVillager>`), the zombies a villager runs from
+//! (`VillagerHostilesSensor`), and the flight itself (`VillagerPanicTrigger`).
+
+use blazerod_data::{EntityType, Item};
+
+use super::Mob;
+use super::goals::{Seen, squared};
+use crate::collision::BlockView;
+use crate::entities::{Entity, Store, section};
+use crate::experience_orb::Follower;
+
+/// The ticks between two looks around.
+const SCAN: u32 = 10;
+/// How near a zombie is noticed by a villager, and how near it runs from it.
+const NOTICED: f64 = 8.0;
+const TOO_CLOSE: f64 = 6.0;
+
+impl Mob {
+    fn hunts_villagers(&self) -> bool {
+        self.species.kind == EntityType::ZOMBIE
+    }
+
+    /// The creature as something to go after or to run from.
+    fn as_other(&self) -> Follower {
+        let [width, height, eye] = self.dimensions();
+        Follower {
+            id: self.id,
+            position: self.position,
+            eye_height: eye.into(),
+            height: height.into(),
+            width: width.into(),
+            alive: true,
+            attackable: true,
+            visibility: 1.0,
+            hands: [Item::AIR; 2],
+            crouching: false,
+        }
+    }
+
+    /// Where a villager runs to: away from a zombie it sees close by, or from the one who hurt
+    /// it; else a few steps, as long as it is frightened.
+    pub(super) fn flight<V: BlockView>(&mut self, seen: &Seen<V>) -> Option<[f64; 3]> {
+        let zombie = seen
+            .others
+            .iter()
+            .map(|one| (squared(self.position, one.position), one))
+            .filter(|&(far, one)| far <= NOTICED * NOTICED && self.sees(one, seen))
+            .min_by(|a, b| a.0.total_cmp(&b.0))
+            .map(|(_, one)| one.position);
+        if zombie.is_none() && self.fear == 0 {
+            return None;
+        }
+        let attacker = self.attacker().filter(|_| self.fear > 0);
+        let threat = zombie.or_else(|| {
+            let mut all = seen.players.iter().chain(seen.others);
+            all.find(|one| Some(one.id) == attacker)
+                .map(|one| one.position)
+        });
+        match threat {
+            Some(at) if squared(self.position, at) < TOO_CLOSE * TOO_CLOSE => {
+                // Ten askings of ten cells each, as vanilla's flight.
+                (0..10).find_map(|_| self.spot_away(seen, [16, 7], true, Some(at)))
+            }
+            _ => self.random_spot(seen, [2, 2], true),
+        }
+    }
+}
+
+impl Store {
+    /// Gives the creature at `at` the others it minds, looked for in the sections around.
+    pub(crate) fn gather_others(&mut self, at: usize) {
+        let Some(mob) = self.at::<Mob>(at) else {
+            return;
+        };
+        let hunter = mob.hunts_villagers();
+        if !(hunter || mob.villager()) || mob.no_ai || mob.dead() {
+            return;
+        }
+        // One who has a target only follows that one.
+        let target = mob.hunt.target.filter(|_| hunter);
+        if target.is_none() && !mob.ticks.wrapping_add(mob.id as u32).is_multiple_of(SCAN) {
+            return;
+        }
+        let wanted = |other: &Mob| {
+            let kind = if hunter {
+                other.villager()
+            } else {
+                other.species.kind == EntityType::ZOMBIE
+            };
+            kind && !other.dead()
+        };
+        let mut others = Vec::new();
+        if let Some(target) = target {
+            let held = self.get::<Mob>(target).filter(|other| wanted(other));
+            others.extend(held.map(Mob::as_other));
+        } else {
+            let range = if hunter { mob.follow_range() } else { NOTICED };
+            let bounds = mob.body.bounds();
+            // With the margin by which the sections are searched.
+            let low = section(bounds.min.map(|c| c - range - 2.0));
+            let high = section(bounds.max.map(|c| c + range + 2.0));
+            let mut found = std::mem::take(&mut self.scratch);
+            found.clear();
+            let is_wanted = |_, entity: &Entity| matches!(entity, Entity::Mob(one) if wanted(one));
+            self.find(low, high, None, is_wanted, &mut found);
+            let found_mobs = found.iter().filter_map(|&at| self.at::<Mob>(at));
+            others.extend(found_mobs.map(Mob::as_other));
+            self.scratch = found;
+        }
+        if let Some(mob) = self.at_mut::<Mob>(at) {
+            mob.others = others;
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests;

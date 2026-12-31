@@ -175,3 +175,20 @@ fn a_removed_detector_is_forgotten() {
     set(&mut game, [0, Y, 0], Block::AIR);
     assert!(game.chunks.detectors().is_empty());
 }
+
+/// `mayBuild`: in Adventure the hand leaves it as it is.
+#[test]
+fn a_hand_without_build_rights_does_not_turn_it() {
+    let (mut game, id) = world(GameType::Adventure, &[]);
+    game.players.get_mut(&id).unwrap().player.position = [2.5, f64::from(Y), 0.5];
+    set(&mut game, [0, Y, 0], Block::DAYLIGHT_DETECTOR);
+    let click = Click {
+        pos: BlockPos { x: 0, y: Y, z: 0 },
+        face: Face::Up,
+        cursor: [0.5, 0.4, 0.5],
+        offhand: false,
+    };
+    game.place(id, click);
+    let state = game.chunks.block_state(0, Y, 0).expect("loaded");
+    assert_eq!(state.get(properties::INVERTED), Some(false));
+}

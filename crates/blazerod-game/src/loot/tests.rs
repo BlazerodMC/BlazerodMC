@@ -600,6 +600,37 @@ fn a_named_table_gives_all_it_would() {
 }
 
 #[test]
+fn an_emptied_stack_draws_nothing_and_a_smelted_one_is_what_it_became() {
+    let after = |item: &str, functions: &str| {
+        let table = format!(
+            r#"{{"pools":[{{"rolls":1,"entries":[{{"type":"minecraft:item",
+            "name":"minecraft:{item}","modifier":[{functions}]}}]}}]}}"#
+        );
+        let loaded = LootTables::load(&[("a:t", &table)], &[]);
+        let mut random = LegacyRandom::new(1);
+        let table = loaded.get("a:t").expect(functions);
+        let drops = table.roll(&Context::default(), &mut random);
+        (drops, random.next_long())
+    };
+    let none = r#"{"type":"minecraft:set_count","count":0}"#;
+    let number = r#"{"type":"minecraft:uniform","min":1,"max":3}"#;
+    let damage = format!(r#"{{"type":"minecraft:set_damage","damage":{number}}}"#);
+    let levels = format!(
+        r#"{{"type":"minecraft:set_enchantments",
+        "enchantments":{{"minecraft:sharpness":{number}}}}}"#
+    );
+    for drawing in [damage.clone(), levels] {
+        let emptied = after("shield", &format!("{none},{drawing}"));
+        assert_eq!(emptied.1, after("shield", none).1, "{drawing}");
+        assert_ne!(emptied.1, after("shield", &drawing).1, "{drawing}");
+    }
+    let smelt = r#"{"type":"minecraft:furnace_smelt"}"#;
+    let (drops, next) = after("iron_pickaxe", &format!("{smelt},{damage}"));
+    assert_eq!((drops[0].item, drops[0].damage), (Item::IRON_NUGGET, 0));
+    assert_eq!(next, after("iron_pickaxe", smelt).1);
+}
+
+#[test]
 fn the_functions_of_the_rewards_at_their_ends() {
     let rolled = |item: &str, function: &str| {
         let table = format!(

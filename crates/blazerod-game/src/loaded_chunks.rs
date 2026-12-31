@@ -31,6 +31,7 @@ mod containers;
 mod detectors;
 mod pistons;
 pub(crate) mod spawners;
+mod vaults;
 pub(crate) use containers::News;
 pub(crate) use containers::chunk_of;
 pub(crate) use pistons::Moving;
@@ -377,6 +378,8 @@ pub struct LoadedChunks {
     ender_openers: HashMap<[i32; 3], i32>,
     /// The spawners, in the order they came ([`spawners`]).
     spawners: Vec<spawners::Placed>,
+    /// The vaults, each with the game time it last refused what was put in it.
+    vaults: std::collections::BTreeMap<[i32; 3], i64>,
     /// The daylight detectors, in the order they came ([`detectors`]).
     detectors: Vec<[i32; 3]>,
     /// The chunks which hold a furnace or a brewing stand, in the order they came to: those
@@ -440,6 +443,7 @@ impl LoadedChunks {
             self.sync_containers(pos);
             self.sync_spawners(pos);
             self.forget_spawners(pos);
+            self.forget_vaults(pos);
             self.forget_detectors(pos);
             self.read_signals.remove(&pos);
             self.sync_movers(pos);
@@ -636,6 +640,9 @@ impl LoadedChunks {
             self.forget_container(at);
             if before.block() == Block::SPAWNER {
                 self.forget_spawner(at);
+            }
+            if before.block() == Block::VAULT {
+                self.forget_vault(at);
             }
             if before.block() == Block::DAYLIGHT_DETECTOR {
                 self.forget_detector(at);
@@ -953,6 +960,7 @@ impl LoadedChunks {
             *slot = Some((loading, self.arrivals));
             self.hold_tickers(pos);
             self.hold_spawners(pos);
+            self.hold_vaults(pos);
             self.hold_detectors(pos);
             self.hold_comparators(pos);
             self.hold_movers(pos);

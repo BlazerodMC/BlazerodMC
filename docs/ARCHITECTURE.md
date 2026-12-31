@@ -217,6 +217,8 @@ The client predicts what it does; `game::prediction` gives it back the truth at 
 
 **Crafting table recipes.** `cargo xtask vanilla` writes the `crafting_shaped`, `crafting_shapeless`, `crafting_transmute`, `crafting_imbue` and special recipes as tables (`blazerod_data::recipes`), tags resolved, in vanilla's order (by file name): the first matching one wins. `blazerod_game::crafting::craft` gives the result and the remainders of a grid without consuming anything; the table is scanned on every call. The special ones which read the components of their inputs (`crafting/special.rs`: repair, `crafting_dye`, book cloning, banner copy, shield, decorated pot, map extending) are held to what vanilla makes of some 2,200 grids (`crafting/special.txt`, written by `xtask/java/SpecialRecipes.java`); what they copy counts in the budget of the clicks. A map is extended only if its data is loaded (`craft_with`): the first click which shows it asks for it. The result of an extension carries `map_post_processing` until it is taken or a crafter gives it out, which gives it its new id. Only the three of the fireworks never match. `crafting_imbue` (eight arrows around a lingering potion) passes the `potion_contents` of the middle stack alone to its result. A recipe whose result has components matches without giving anything: the 17 `suspicious_stew_from_*`. The components of a transmuted input are copied as read, without removing those the new item already has by default, and without revalidating them (containers, `max_damage` with a stack of more than one). The lookup copies no NBT: stacks are only built on demand (`Craft::result`, `Craft::remainders`). The result and the remainders are new stacks: `Inventory::adopt` gives them the `Kind` of an equal stack already held, without which clicks would not combine them. No item is disabled by default (the extraction fails otherwise), and datapacks are not read.
 
+**Vaults** (`vault.rs`, `game/vaults.rs`, `loaded_chunks/vaults.rs`). What a vault keeps stays in its block entity, read when something is due: once a second, when players are looked for, among the players only. Only where the vaults are is held beside the chunks. The reward is drawn with the sequence of its table, what the glass shows with the random of the level. Differences from vanilla: `total_ejections_needed` is kept across a reload, where vanilla forgets it and raises the pitch; no statistics.
+
 **Spawn eggs** (`game/spawn_eggs.rs`). One path for a block, water or lava, and a dispenser; another for the young one of a creature; a third writes a spawner's block entity. Which creatures there are is the list of species: an egg of another does nothing and stays. A spawner takes the egg of any type, and makes only what the server has. Differences from vanilla: a trial spawner takes none, and `entity_data` with passengers is left out.
 
 ## Eating and drinking
@@ -450,7 +452,7 @@ a lever, which the server sends to it too. Iron doors and trapdoors let the clic
 schedules its tick (20 for stone, 30 for wood), which brings it up again with a click everyone hears;
 one already down takes the click and does nothing.
 
-Not done: arrows holding a wooden button down; the
+Arrows and tridents press wooden buttons and hold them down (`game/buttons.rs`). Not done: the
 game events (no listener yet); what other blocks and items do when clicked (a
 composter below level 8 and an empty jukebox let the click through in vanilla and refuse it here),
 `onPlace`.

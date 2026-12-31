@@ -65,6 +65,7 @@ fn tick(mob: &mut Mob, world: &World, player: Follower) {
     let seen = Seen {
         world,
         players: &players,
+        others: &[],
         kin: &[],
         fluids: (0.0, 0.0),
         min_y: -64,
@@ -243,6 +244,7 @@ fn a_skeleton_calls_nobody() {
     let seen = Seen {
         world: &world,
         players: &players,
+        others: &[],
         kin: &[],
         fluids: (0.0, 0.0),
         min_y: -64,

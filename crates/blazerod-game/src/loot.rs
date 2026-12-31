@@ -430,7 +430,6 @@ impl Table {
             damage: 0,
             amplifier: None,
             item: Item::AIR,
-            smelts: false,
         };
         let mut drops = Vec::new();
         self.generate(&mut roll, &mut |_, stack| split(stack, &mut drops));
@@ -500,6 +499,13 @@ impl Drop {
     }
 }
 
+/// What `furnace_smelt` makes of `item`, the item itself without a recipe.
+fn smelted(item: Item) -> Item {
+    let mut recipes = SMELTING.iter();
+    let found = recipes.find(|r| r.ingredient.binary_search(&item).is_ok());
+    found.map_or(item, |r| r.result)
+}
+
 struct Roll<'a, 'c> {
     chart: Option<Chart>,
     context: &'a Context<'c>,
@@ -515,7 +521,6 @@ struct Roll<'a, 'c> {
     amplifier: Option<i32>,
     /// The item of the entry.
     item: Item,
-    smelts: bool,
 }
 
 impl Roll<'_, '_> {
@@ -527,13 +532,13 @@ impl Roll<'_, '_> {
         (self.enchantments, self.stew) = (stack.enchantments, stack.stew);
         (self.chart, self.amplifier) = (stack.chart, stack.amplifier);
         self.damage = stack.damage;
-        (self.enchanted_book, self.smelts) = (false, false);
+        self.enchanted_book = false;
         for functions in functions {
             self.apply(functions, &mut count);
         }
         let item = match self.enchanted_book {
             true => Item::ENCHANTED_BOOK,
-            false => self.smelted(stack.item),
+            false => self.item,
         };
         Drop {
             item,
@@ -546,13 +551,6 @@ impl Roll<'_, '_> {
             damage: self.damage,
             amplifier: self.amplifier,
         }
-    }
-
-    /// What `furnace_smelt` makes of `item`, the item itself without a recipe.
-    fn smelted(&self, item: Item) -> Item {
-        let mut recipes = SMELTING.iter();
-        let found = recipes.find(|r| r.ingredient.binary_search(&item).is_ok());
-        found.filter(|_| self.smelts).map_or(item, |r| r.result)
     }
 
     /// `LootPool.addRandomItem`: nothing is drawn for a single candidate.
@@ -758,7 +756,8 @@ impl Roll<'_, '_> {
                         *count = count.saturating_add(more);
                     }
                 }
-                Action::Smelt => self.smelts = true,
+                // The stack is what it smelts into at once, for the functions which follow.
+                Action::Smelt => self.item = smelted(self.item),
                 Action::ExplosionDecay => {
                     if let Some(radius) = self.context.explosion_radius {
                         let probability = 1.0 / radius;
@@ -779,11 +778,13 @@ impl Roll<'_, '_> {
                 Action::Sequence(functions) => self.apply(functions, count),
                 Action::Copy(copied) => self.copied |= copied,
                 Action::SetPotion(potion) => self.potion = Some(potion),
-                &Action::SetDamage { min, max, add } => self.wear(min, max, add),
+                // An emptied stack cannot be damaged: nothing is drawn.
+                &Action::SetDamage { min, max, add } if current > 0 => self.wear(min, max, add),
+                Action::SetDamage { .. } => {}
                 Action::SetAmplifier(amplifier) => {
                     self.amplifier = Some(self.int(amplifier).clamp(0, 4));
                 }
-                Action::SetEnchantments(all) => {
+                Action::SetEnchantments(all) if current > 0 => {
                     // A book becomes an enchanted one.
                     self.enchanted_book |= self.item == Item::BOOK;
                     for (name, level) in all {
@@ -794,6 +795,7 @@ impl Roll<'_, '_> {
                         }
                     }
                 }
+                Action::SetEnchantments(_) => {}
                 Action::Explore(chart) => {
                     self.chart = (!self.context.unfound_map).then_some(*chart);
                 }
