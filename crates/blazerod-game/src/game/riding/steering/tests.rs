@@ -185,3 +185,23 @@ fn the_chunks_around_a_rider_follow_the_boat() {
     });
     assert_eq!(centres.last(), Some(&4));
 }
+
+#[test]
+fn many_long_moves_wait_for_the_next_tick() {
+    let (mut game, player, _, [x, y, z]) = aboard();
+    let moved = |x| Input::MoveVehicle {
+        position: [x, y, z],
+        rotation: [0.0; 2],
+        on_ground: true,
+    };
+    let mut read = 0;
+    while read < 1000 && !game.must_wait(player, &moved(x + 9.0)) {
+        let to = x + 9.0 - f64::from(read % 2);
+        game.input(player, moved(to)).unwrap();
+        read += 1;
+    }
+    assert!(read > 1 && read < 1000, "{read}");
+    assert!(game.load > 0);
+    game.tick();
+    assert!(!game.must_wait(player, &moved(x)));
+}
