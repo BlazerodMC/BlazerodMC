@@ -47,6 +47,11 @@ impl Game {
         let mut chunks = LoadedChunks::default();
         chunks.max_chained = self.chunks.max_chained;
         chunks.tnt_inert = self.chunks.tnt_inert;
+        // The game rules are the server's; what else the fluids follow is the dimension's.
+        let (here, fluids) = (&self.chunks.fluid_rules, &mut chunks.fluid_rules);
+        fluids.water_sources = here.water_sources;
+        fluids.lava_sources = here.lava_sources;
+        chunks.time = self.time;
         chunks.set_tick_time(self.time);
         // Any seed will do: vanilla's is not fixed.
         let seed = RandomState::new().hash_one(0);

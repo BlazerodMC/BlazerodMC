@@ -1,8 +1,9 @@
 use blazerod_world::ChunkPos;
 use blazerod_worldgen::random::{LegacyRandom, RandomSource};
 
+use crate::chunk_tickets::ChunkTickets;
 use crate::game::Game;
-use crate::game::tests::game;
+use crate::game::tests::{game, game_with};
 
 /// A mark in each thing a dimension has of its own.
 fn mark(game: &mut Game) {
@@ -64,15 +65,35 @@ fn a_dimension_swapped_out_leaves_nothing_and_swapped_back_is_as_before() {
 /// What is global stays where it is, and a new dimension is under the settings of the game.
 #[test]
 fn what_is_global_stays_and_a_new_dimension_has_the_settings() {
-    let mut game = game();
+    let mut game = game_with(|rules| {
+        rules.view_distance = 5;
+        rules.simulation_distance = 4;
+        rules.max_world_size = 1000;
+    });
     game.time = 500;
     game.last_entity_id = 12;
     game.chunks.tnt_inert = true;
     game.chunks.max_chained = Some(7);
+    // Neither is what a world starts with.
+    game.set_source_conversion(false, true);
     let mut other = game.new_level();
     game.swap_level(&mut other);
     assert_eq!((game.time, game.last_entity_id), (500, 12));
     assert!(game.chunks.tnt_inert);
     assert_eq!(game.chunks.max_chained, Some(7));
     assert!(game.chunks.shape_random.is_some());
+    assert!(!game.chunks.fluid_rules.water_sources);
+    assert!(game.chunks.fluid_rules.lava_sources);
+    assert_eq!(game.chunks.time, 500);
+    assert_eq!(game.border.absolute_max, 1000);
+    let mut tickets = ChunkTickets::new(5, 4);
+    let player = ChunkPos { x: 0, z: 0 };
+    for held in [&mut tickets, &mut game.tickets] {
+        held.add_player(player);
+        held.update();
+    }
+    for x in 0..8 {
+        let at = ChunkPos { x, z: 0 };
+        assert_eq!(game.tickets.levels(at), tickets.levels(at), "{x}");
+    }
 }
