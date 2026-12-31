@@ -116,6 +116,7 @@ impl Game {
         let hollow = BlockInput {
             state: Block::AIR.default_state(),
             properties: Vec::new(),
+            data: None,
         };
         let strict = mode == Mode::Strict;
         let mut count = 0;
