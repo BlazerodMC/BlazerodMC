@@ -10,6 +10,7 @@ use blazerod_protocol::play::particle::{Particle, ParticleData};
 use blazerod_world::save::GameType;
 use blazerod_worldgen::random::RandomSource;
 
+use crate::entities::Key;
 use crate::game::Game;
 use crate::inventory::{Stack, item_tagged};
 use crate::loot::{Offer, trade_set};
@@ -36,8 +37,12 @@ impl Game {
             return;
         }
         playing.acted();
-        if self.boats().get(target).is_some() {
-            return self.board(id, target);
+        // `Entity.interact`, by kind.
+        let store = &self.entities.store;
+        match store.index(target).map(|at| store.entry(at).entity.key()) {
+            Some(Key::Frame) => return self.use_frame(id, target, offhand),
+            Some(Key::Boat(_)) => return self.board(id, target),
+            _ => {}
         }
         let Some(mob) = self.entities.store.get::<Mob>(target) else {
             return;

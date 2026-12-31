@@ -284,6 +284,8 @@ pub enum EntityValue<'a> {
     CowSoundVariant(i32),
     /// The ID of a block state.
     BlockState(i32),
+    /// A way, by its number (`Direction.get3DDataValue`).
+    Direction(i32),
     /// `VillagerData`: the IDs of the villager type and profession, and the level.
     VillagerData {
         kind: i32,
@@ -319,6 +321,7 @@ impl Encode for EntityValue<'_> {
             Self::CowVariant(_) => 23,
             Self::CowSoundVariant(_) => 24,
             Self::BlockState(_) => 14,
+            Self::Direction(_) => 12,
             Self::VillagerData { .. } => 18,
             Self::PigVariant(_) => 28,
             Self::PigSoundVariant(_) => 29,
@@ -346,7 +349,8 @@ impl Encode for EntityValue<'_> {
             | Self::PigSoundVariant(id)
             | Self::ChickenVariant(id)
             | Self::ChickenSoundVariant(id)
-            | Self::BlockState(id) => VarInt(*id).encode(out),
+            | Self::BlockState(id)
+            | Self::Direction(id) => VarInt(*id).encode(out),
             Self::VillagerData {
                 kind,
                 profession,
@@ -383,6 +387,7 @@ impl<'a> Decode<'a> for EntityValue<'a> {
                 Self::OptionalUnsignedInt((value != 0).then(|| value.wrapping_sub(1)))
             }
             20 => Self::Pose(Decode::decode(reader)?),
+            12 => Self::Direction(reader.var_int()?),
             14 => Self::BlockState(reader.var_int()?),
             18 => Self::VillagerData {
                 kind: reader.var_int()?,

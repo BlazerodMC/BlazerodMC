@@ -34,6 +34,7 @@ mod fluid;
 pub mod furnace;
 pub mod game;
 pub mod generation;
+pub mod hanging;
 pub mod inventory;
 pub mod item_entity;
 pub mod items;
@@ -66,3 +67,8 @@ pub mod tracker;
 mod trial_spawner;
 mod vault;
 mod world_change;
+
+/// The levels which the data a client or a command brings, and the world keeps, may nest. A
+/// value lies deeper in a file than it came (a stack in a player, in a chest, in a box in that
+/// chest): the rest of the levels which are read is for what holds it.
+pub(crate) const MAX_KEPT_DEPTH: usize = 256;

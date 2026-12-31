@@ -170,6 +170,14 @@ impl Game {
         through_projectile: bool,
         by_skeleton: bool,
     ) {
+        // One which dies asleep leaves its bed (`LivingEntity.die`).
+        let asleep = self.entities.store.get_mut::<Mob>(id).and_then(|mob| {
+            mob.get_up();
+            mob.brain.rise.take()
+        });
+        if let Some(bed) = asleep {
+            self.raise_mob(id, bed);
+        }
         let Some(mob) = self.entities.store.get_mut::<Mob>(id) else {
             return;
         };
