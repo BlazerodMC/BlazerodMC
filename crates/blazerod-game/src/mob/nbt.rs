@@ -11,6 +11,33 @@ use crate::item_entity::nbt::{FARTHEST, motion, numbers, rotation, uuid, words};
 
 /// The modifier `finalizeSpawn` draws on the follow range.
 const SPAWN_BONUS: &str = "minecraft:random_spawn_bonus";
+/// The memory of the bed, and the only level creatures live in so far.
+const HOME: &str = "minecraft:home";
+const OVERWORLD: &str = "minecraft:overworld";
+
+fn compound(tag: Option<&Tag>) -> Compound {
+    match tag {
+        Some(Tag::Compound(data)) => data.clone(),
+        _ => Compound::new(),
+    }
+}
+
+fn position_of(tag: &Tag) -> Option<[i32; 3]> {
+    match tag {
+        Tag::IntArray(at) => at.as_slice().try_into().ok(),
+        _ => None,
+    }
+}
+
+fn home(data: &Compound) -> Option<[i32; 3]> {
+    let memories = compound(compound(data.get("Brain")).get("memories"));
+    let at = compound(compound(memories.get(HOME)).get("value"));
+    let here = matches!(
+        at.get("dimension"),
+        Some(Tag::String(name)) if name.to_string_lossy() == OVERWORLD
+    );
+    at.get("pos").and_then(position_of).filter(|_| here)
+}
 
 fn attribute(name: &str, base: f64) -> Compound {
     let mut entry = Compound::new();
@@ -136,7 +163,42 @@ impl Mob {
         if let Some(effects) = self.effects.write() {
             data.insert("active_effects", effects);
         }
+        if self.villager() {
+            self.save_bed(&mut data);
+        }
         data
+    }
+
+    /// `sleeping_pos` and the home memory, as they are now.
+    fn save_bed(&self, data: &mut Compound) {
+        let mut kept = Compound::new();
+        for (name, value) in data.iter() {
+            if name.as_bytes() != b"sleeping_pos" {
+                kept.insert(name.clone(), value.clone());
+            }
+        }
+        *data = kept;
+        if let Some(bed) = self.asleep {
+            data.insert("sleeping_pos", Tag::IntArray(bed.to_vec()));
+        }
+        let mut brain = compound(data.get("Brain"));
+        let old = compound(brain.get("memories"));
+        let mut memories = Compound::new();
+        for (name, value) in old.iter() {
+            if name.as_bytes() != HOME.as_bytes() {
+                memories.insert(name.clone(), value.clone());
+            }
+        }
+        if let Some(bed) = self.brain.home {
+            let mut at = Compound::new();
+            at.insert("dimension", Tag::String(OVERWORLD.into()));
+            at.insert("pos", Tag::IntArray(bed.to_vec()));
+            let mut memory = Compound::new();
+            memory.insert("value", Tag::Compound(at));
+            memories.insert(HOME, Tag::Compound(memory));
+        }
+        brain.insert("memories", Tag::Compound(memories));
+        data.insert("Brain", Tag::Compound(brain));
     }
 
     /// None for what is not a creature we can hold: the caller keeps it as it is.
@@ -222,6 +284,10 @@ impl Mob {
             mob.set_color(u8::try_from(color).ok().filter(|&c| c < 16).unwrap_or(0));
             mob.set_shorn(flag("Sheared"));
         }
+        if mob.villager() {
+            mob.asleep = data.get("sleeping_pos").and_then(position_of);
+            mob.brain.home = home(data);
+        }
         mob.refit();
         // An entry unknown to the registry leaves the default, and is written back as it is.
         let rank = |key, registry| data.get(key).and_then(|tag| known(registry, tag));
@@ -244,17 +310,6 @@ impl Mob {
     /// Puts `value` in what the file of the creature keeps.
     pub(crate) fn set_tag(&mut self, key: &str, value: Tag) {
         self.data.insert(key, value);
-    }
-
-    /// Takes `key` out of what the file of the creature keeps.
-    pub(crate) fn remove_tag(&mut self, key: &str) {
-        let mut kept = Compound::new();
-        for (name, value) in self.data.iter() {
-            if name.as_bytes() != key.as_bytes() {
-                kept.insert(name.clone(), value.clone());
-            }
-        }
-        *self.data = kept;
     }
 
     /// The entry of the attribute `name` among those the file keeps, made with `base` if it is

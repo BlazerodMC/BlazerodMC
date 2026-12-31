@@ -429,7 +429,7 @@ fn a_bed_is_free_again_once_its_sleeper_is_up() {
         }
     }
     assert_eq!(occupied(&game, head), Some(false));
-    assert!(mob(&game, id).tag("sleeping_pos").is_none());
+    assert!(mob(&game, id).asleep.is_none());
     // Beside the bed, not on it.
     let at = mob(&game, id).position;
     assert!(at.map(|c| c.floor() as i32) != head, "{at:?} {head:?}");
@@ -444,4 +444,138 @@ fn a_bed_is_free_again_once_its_sleeper_dies() {
     assert_eq!(occupied(&game, head), Some(true));
     run(&mut game, "kill @e[type=villager]");
     assert_eq!(occupied(&game, head), Some(false));
+}
+
+/// A bed whose head is `east` blocks from the player, placed as a command would.
+fn bed(game: &mut Game, player: i32, east: i32) -> [i32; 3] {
+    let [x, y, z] = game.players[&player]
+        .player
+        .position
+        .map(|c| c.floor() as i32);
+    let head = [x + east, y, z + 6];
+    run(
+        game,
+        &format!(
+            "setblock {} {y} {} red_bed[part=foot,facing=east]",
+            head[0] - 1,
+            head[2]
+        ),
+    );
+    run(
+        game,
+        &format!(
+            "setblock {} {y} {} red_bed[part=head,facing=east]",
+            head[0], head[2]
+        ),
+    );
+    head
+}
+
+fn claimed(game: &Game, head: [i32; 3]) -> Option<bool> {
+    let record = game.chunks.point_at(head)?;
+    Some(record.free_tickets == 0)
+}
+
+fn home(game: &Game, id: i32) -> Option<[i32; 3]> {
+    mob(game, id).brain.home
+}
+
+const AWAKE: &str = "{PersistenceRequired:1b}";
+
+#[test]
+fn a_villager_takes_a_bed_sleeps_in_it_and_gets_up_in_the_morning() {
+    let (mut game, player) = unwatched();
+    run(&mut game, "time set 1000");
+    let head = bed(&mut game, player, 3);
+    let id = villager(&mut game, player, [0.0, 0.0, 6.0], AWAKE);
+    ticks(&mut game, 80);
+    assert_eq!(home(&game, id), Some(head));
+    assert_eq!(claimed(&game, head), Some(true));
+    // Nobody else gets it.
+    let late = "{PersistenceRequired:1b,Tags:[late]}";
+    let other = villager(&mut game, player, [0.0, 0.0, 8.0], late);
+    ticks(&mut game, 80);
+    assert_eq!(home(&game, other), None);
+    run(&mut game, "kill @e[tag=late]");
+    ticks(&mut game, 30);
+    run(&mut game, "time set 13000");
+    for _ in 0..600 {
+        game.tick();
+        if mob(&game, id).asleep.is_some() {
+            break;
+        }
+    }
+    assert_eq!(mob(&game, id).asleep, Some(head));
+    assert_eq!(occupied(&game, head), Some(true));
+    let asleep_at = mob(&game, id).position;
+    assert_eq!(asleep_at[1], f64::from(head[1]) + 0.6875);
+    ticks(&mut game, 100);
+    assert_eq!(mob(&game, id).asleep, Some(head), "it stays");
+    run(&mut game, "time set 1000");
+    for _ in 0..40 {
+        game.tick();
+        if mob(&game, id).asleep.is_none() {
+            break;
+        }
+    }
+    assert!(mob(&game, id).asleep.is_none());
+    assert_eq!(occupied(&game, head), Some(false));
+    // The bed stays its own.
+    assert_eq!(home(&game, id), Some(head));
+    assert_eq!(claimed(&game, head), Some(true));
+}
+
+#[test]
+fn the_bed_of_a_dead_villager_is_free_for_another() {
+    let (mut game, player) = unwatched();
+    run(&mut game, "time set 1000");
+    let head = bed(&mut game, player, 3);
+    let id = villager(&mut game, player, [0.0, 0.0, 6.0], AWAKE);
+    ticks(&mut game, 80);
+    assert_eq!(home(&game, id), Some(head));
+    run(&mut game, "kill @e[type=villager]");
+    assert_eq!(claimed(&game, head), Some(false));
+}
+
+#[test]
+fn a_bed_which_is_broken_is_forgotten_and_its_sleeper_gets_up() {
+    let (mut game, player) = unwatched();
+    run(&mut game, "time set 13000");
+    let head = bed(&mut game, player, 3);
+    let id = villager(&mut game, player, [1.0, 0.0, 6.0], AWAKE);
+    for _ in 0..600 {
+        game.tick();
+        if mob(&game, id).asleep.is_some() {
+            break;
+        }
+    }
+    assert_eq!(mob(&game, id).asleep, Some(head));
+    let [x, y, z] = head;
+    run(&mut game, &format!("setblock {x} {y} {z} air"));
+    ticks(&mut game, 5);
+    assert!(mob(&game, id).asleep.is_none());
+    assert_eq!(home(&game, id), None);
+}
+
+#[test]
+fn the_bed_and_the_sleep_are_saved_with_the_villager() {
+    let (mut game, player) = unwatched();
+    run(&mut game, "time set 13000");
+    let head = bed(&mut game, player, 3);
+    let id = villager(&mut game, player, [1.0, 0.0, 6.0], AWAKE);
+    for _ in 0..600 {
+        game.tick();
+        if mob(&game, id).asleep.is_some() {
+            break;
+        }
+    }
+    let saved = mob(&game, id).save();
+    let back = Mob::load(99, &saved, 1).unwrap();
+    assert_eq!(back.asleep, Some(head));
+    assert_eq!(back.brain.home, Some(head));
+    // One who has neither writes neither.
+    let other = villager(&mut game, player, [0.0, 0.0, 9.0], STILL);
+    let saved = mob(&game, other).save();
+    assert!(saved.get("sleeping_pos").is_none());
+    assert!(!format!("{saved:?}").contains("minecraft:home"));
 }
