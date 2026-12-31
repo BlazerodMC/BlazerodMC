@@ -1109,12 +1109,14 @@ fn a_trident_let_go_after_ten_ticks_is_thrown_worn_by_one() {
     assert_eq!(one.stack.durability(), Some((1, 250)));
     assert!((one.velocity[2] - 2.5).abs() < 0.1, "{:?}", one.velocity);
     assert_eq!(one.owner_id, id);
+    let thrown = one.id;
     let sound = i32::from(SoundEvent::ITEM_TRIDENT_THROW.id());
     let sent = packets(&mut game, id);
+    // It goes with the trident, not from where the thrower stood.
     assert!(
         sent.iter()
-            .any(|packet| matches!(packet, Clientbound::Sound(heard)
-        if heard.sound.registered().unwrap() == sound))
+            .any(|packet| matches!(packet, Clientbound::SoundEntity(heard)
+        if heard.sound.registered().unwrap() == sound && heard.entity_id.0 == thrown))
     );
 
     // Creative keeps it, unworn, and the thrown one is for creative only.

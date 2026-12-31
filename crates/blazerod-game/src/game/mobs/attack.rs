@@ -178,6 +178,7 @@ impl Game {
             cause: Some((id, name)),
             creature: true,
             no_projectile: true,
+            uncaused: false,
         };
         let Some(before) = self.players.get(&player).map(|them| them.body.velocity) else {
             return;

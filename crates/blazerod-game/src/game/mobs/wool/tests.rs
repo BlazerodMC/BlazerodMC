@@ -66,6 +66,14 @@ fn sound(event: SoundEvent) -> String {
     format!("Registered({})", event.id())
 }
 
+/// A sound which goes with the entity `id`, as the packet reads.
+fn sound_of(event: SoundEvent, id: i32) -> String {
+    format!(
+        "SoundEntity(SoundEntity {{ sound: {}, source: VarInt(7), entity_id: VarInt({id}),",
+        sound(event)
+    )
+}
+
 #[test]
 fn shears_take_the_wool_of_a_grown_sheep_once() {
     let (mut game, player, id) = sheep("{NoAI:1b,Color:14b}", Item::SHEARS, 1);
@@ -90,7 +98,7 @@ fn shears_take_the_wool_of_a_grown_sheep_once() {
     game.tick();
     let packets = received(&mut game, player).join("\n");
     for wanted in [
-        &sound(SoundEvent::ENTITY_SHEEP_SHEAR),
+        &sound_of(SoundEvent::ENTITY_SHEEP_SHEAR, id),
         "SwingAnimation",
         "Byte(30)",
     ] {
@@ -191,7 +199,7 @@ fn another_player_hears_the_dye() {
     click(&mut game, player, id);
     let packets = received(&mut game, other).join("\n");
     assert!(
-        packets.contains(&sound(SoundEvent::ITEM_DYE_USE)),
+        packets.contains(&sound_of(SoundEvent::ITEM_DYE_USE, id)),
         "{packets}"
     );
 }
