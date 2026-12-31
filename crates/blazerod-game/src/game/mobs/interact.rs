@@ -1,8 +1,8 @@
 //! A player using something on a creature (`handleInteract`), and what a young one which was fed
 //! shows.
 
-use blazerod_data::{Item, ParticleType, SoundEvent};
-use blazerod_nbt::Tag;
+use blazerod_data::{Item, ParticleType, SoundEvent, VillagerProfession, VillagerType};
+use blazerod_nbt::{Compound, Tag};
 use blazerod_protocol::VarInt;
 use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::clientbound::{EntityEvent, LevelParticles};
@@ -12,6 +12,7 @@ use blazerod_worldgen::random::RandomSource;
 
 use crate::game::Game;
 use crate::inventory::{Stack, item_tagged};
+use crate::loot::{Offer, trade_set};
 use crate::mob::Mob;
 use crate::mob::love::Fed;
 
@@ -139,19 +140,23 @@ impl Game {
         true
     }
 
-    /// `Villager.mobInteract` without trading: a young one, and a jobless one clicked with the
-    /// main hand, shake their heads and say no. Nothing else is done with a villager.
+    /// `Villager.mobInteract` up to the trading, whose window is not there: a young one, and one
+    /// without offers clicked with the main hand, shake their heads and say no.
     fn refuse_trade(&mut self, id: i32, target: i32, offhand: bool) -> bool {
-        let Some(mob) = self.entities.store.get_mut::<Mob>(target) else {
+        let Some(mob) = self.entities.store.get::<Mob>(target) else {
             return false;
         };
         if !mob.villager() {
             return false;
         }
         let young = mob.baby();
-        if !young && (offhand || !mob.jobless()) {
+        // Either hand makes the offers of one which has none yet.
+        if !young && (self.offers(target) || offhand) {
             return true;
         }
+        let Some(mob) = self.entities.store.get_mut::<Mob>(target) else {
+            return false;
+        };
         mob.shake_head();
         let pitch = mob.voice_pitch();
         let (at, volume) = (mob.position, mob.species.volume);
@@ -163,6 +168,47 @@ impl Game {
             self.swing_arm(id, offhand);
         }
         true
+    }
+
+    /// Whether the villager `id` has something to trade (`AbstractVillager.getOffers`): the
+    /// first to ask draws its offers, of its profession and level alone, into its `Offers`.
+    fn offers(&mut self, id: i32) -> bool {
+        let Some(mob) = self.entities.store.get::<Mob>(id) else {
+            return false;
+        };
+        if let Some(offers) = mob.tag("Offers") {
+            let Tag::Compound(offers) = offers else {
+                return false;
+            };
+            return matches!(offers.get("Recipes"), Some(Tag::List(all)) if !all.is_empty());
+        }
+        let [kind, job, level] = mob.villager_data();
+        let kind = u16::try_from(kind).ok().and_then(VillagerType::from_id);
+        let job = u16::try_from(job)
+            .ok()
+            .and_then(VillagerProfession::from_id);
+        let (Some(kind), Some(job)) = (kind, job) else {
+            return false;
+        };
+        let Some(set) = trade_set(job.name(), level) else {
+            return false;
+        };
+        let loot = &mut self.loot;
+        let random = loot.sequences.get(&set.sequence, loot.world_seed);
+        let drawn: Vec<Tag> = set
+            .offers(kind.name(), random)
+            .iter()
+            .map(Offer::save)
+            .collect();
+        let any = !drawn.is_empty();
+        let mut offers = Compound::new();
+        if any {
+            offers.insert("Recipes", Tag::List(drawn));
+        }
+        if let Some(mob) = self.entities.store.get_mut::<Mob>(id) {
+            mob.set_tag("Offers", Tag::Compound(offers));
+        }
+        any
     }
 
     /// `playEatingSound`, in the voice and at the pitch of the one fed: all hear it.

@@ -90,6 +90,9 @@ fn datapack_entries(generated: &Path, extracted: &Path) -> Result {
         "context_int_provider",
         "context_float_provider",
         "block_transformer",
+        "villager_trade",
+        "trade_set",
+        "tags/villager_trade",
     ];
     for registry in verbatim {
         let mut entries = serde_json::Map::new();
