@@ -59,7 +59,7 @@ pub use blazerod_data::BlockState;
 use crate::collision::{BlockView, Bounds};
 use crate::world_change::MAX_CHUNK;
 pub(crate) use bonemeal::bonemeal;
-use context::{Context, World};
+use context::Context;
 pub(crate) use context::{is_water_at, is_water_source};
 pub(crate) use fire::{FireWorld, Surroundings, lava as lava_tick, tick as fire_tick};
 
@@ -154,19 +154,6 @@ pub enum Refusal {
     Denied,
     /// Vanilla might place something: the rule is not implemented.
     Unsupported,
-}
-
-/// `canSurvive` as a falling block lands: only scaffolding may not stay where it comes down.
-pub(crate) fn holds_where_it_lands(
-    view: &impl BlockView,
-    pos: [i32; 3],
-    state: BlockState,
-) -> bool {
-    let world = World {
-        view,
-        heights: i32::MIN..=i32::MAX,
-    };
-    state.block() != Block::SCAFFOLDING || matches!(attach::survives(&world, pos, state), Ok(true))
 }
 
 /// What vanilla would place. A chunk missing from `view` where the rule looks refuses the

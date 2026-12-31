@@ -76,7 +76,12 @@ fn a_plant_goes_into_an_empty_pot_and_comes_back_to_the_hand() {
     assert_eq!(pot(&game), Block::POTTED_POPPY);
     // With something which is not one, the plant comes out and joins the others.
     let more = Slot::Stack(Stack::plain(Item::POPPY, 2));
-    game.players.get_mut(&id).unwrap().player.inventory_mut().slots[1] = more;
+    game.players
+        .get_mut(&id)
+        .unwrap()
+        .player
+        .inventory_mut()
+        .slots[1] = more;
     give(&mut game, id, 0, "minecraft:stone", 1, Vec::new());
     click_face(&mut game, id, AT, Face::Up);
     assert_eq!(pot(&game), Block::FLOWER_POT);

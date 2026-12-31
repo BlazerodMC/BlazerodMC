@@ -133,7 +133,6 @@ impl Game {
         let holds = |heights| block::can_survive(&self.chunks, heights, pos, state);
         let survives = self.chunks.heights(pos).is_none_or(holds);
         let stays = on_ground && held && current.is_some_and(gives_way) && survives;
-        let stays = stays && crate::block::holds_where_it_lands(&self.chunks, pos, state);
         // `FallingBlockEntity.tick`: a block which takes water and lands in a source has it.
         let state = match current.is_some_and(block::is_water_source) {
             true => state.set(properties::WATERLOGGED, true).unwrap_or(state),
