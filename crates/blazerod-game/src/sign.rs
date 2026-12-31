@@ -24,7 +24,7 @@ const STYLE: [&str; 11] = [
     "insertion",
     "font",
 ];
-const COLORS: [&str; 16] = [
+pub(crate) const COLORS: [&str; 16] = [
     "white",
     "orange",
     "magenta",

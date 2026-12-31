@@ -155,6 +155,7 @@ impl Game {
             return false;
         };
         let (at, variant, kind) = (parent.position, parent.variant, parent.species.kind);
+        let color = parent.color();
         let has_young = |species: &&Species| species.category.ages() || species.young_flag;
         let fits = species.filter(|species| species.kind == kind);
         let Some(species) = fits.filter(has_young) else {
@@ -167,6 +168,9 @@ impl Game {
             // `getBreedOffspring`, of the parent with itself.
             mob.variant = variant;
             mob.set_age(BABY_AGE);
+            if species.wool {
+                mob.set_color(self.mixed_color(color, color));
+            }
         } else {
             mob.set_age(-1);
         }

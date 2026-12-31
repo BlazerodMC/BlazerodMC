@@ -119,7 +119,7 @@
 | ENT-0115 | `rabbit` entity | reports/registries.json (entity_type) | #125 | todo | | |
 | ENT-0116 | `ravager` entity | reports/registries.json (entity_type) | #125 | todo | | |
 | ENT-0117 | `salmon` entity | reports/registries.json (entity_type) | #125 | todo | | |
-| ENT-0118 | `sheep` entity | reports/registries.json (entity_type) | #126 | todo | | |
+| ENT-0118 | `sheep` entity | reports/registries.json (entity_type) | #126 | wip | | `game::mobs::wool::tests::a_killed_sheep_drops_its_mutton_and_the_wool_it_has` |
 | ENT-0119 | `shulker` entity | reports/registries.json (entity_type) | #126 | todo | | |
 | ENT-0120 | `shulker_bullet` entity | reports/registries.json (entity_type) | #126 | todo | | |
 | ENT-0121 | `silverfish` entity | reports/registries.json (entity_type) | #126 | todo | | |
@@ -601,8 +601,8 @@
 | ENT-0597 | Milking cows and goats with a bucket | world/entity/animal/cow/AbstractCow.java mobInteract | #137 | todo | | |
 | ENT-0598 | Chicken: lays an egg every 6000-12000 ticks, slowed fall | world/entity/animal/chicken/Chicken.java aiStep | #137 | todo | | |
 | ENT-0599 | Jockey chicken: does not lay and can despawn | world/entity/animal/chicken/Chicken.java removeWhenFarAway | #137 | todo | | |
-| ENT-0600 | Sheep: spawn color according to biome, color mixing on breeding | world/entity/animal/sheep/SheepColorSpawnRules.java | #138 | todo | | |
-| ENT-0601 | Sheep: shearing, regrowth by grazing, accelerated growth | world/entity/animal/sheep/Sheep.java ate/shear | #138 | todo | | |
+| ENT-0600 | Sheep: spawn color according to biome, color mixing on breeding | world/entity/animal/sheep/SheepColorSpawnRules.java | #138 | done | | `game::mobs::wool::tests::the_colors_of_a_new_world_go_by_the_climate`, `game::mobs::wool::tests::a_lamb_has_the_mixed_color_of_its_parents` |
+| ENT-0601 | Sheep: shearing, regrowth by grazing, accelerated growth | world/entity/animal/sheep/Sheep.java ate/shear | #138 | done | | `game::mobs::wool::tests::shears_take_the_wool_of_a_grown_sheep_once`, `game::mobs::wool::tests::a_bite_takes_the_plant_or_the_grass_and_brings_the_wool_back` |
 | ENT-0602 | Fox: carries an item in its mouth, eats, eats berries | world/entity/animal/fox/Fox.java FoxSearchForItemsGoal | #138 | todo | | |
 | ENT-0603 | Turtle: scute at the end of growth | world/entity/animal/turtle/Turtle.java ageBoundaryReached | #138 | todo | | |
 | ENT-0604 | Bee: sting with poison according to difficulty then delayed death; drowning after 20 ticks | world/entity/animal/bee/Bee.java doHurtTarget | #137 | todo | | |

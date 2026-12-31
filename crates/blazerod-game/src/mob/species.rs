@@ -12,12 +12,14 @@ use crate::game::mobs::biome_tagged;
 
 mod cow;
 mod pig;
+mod sheep;
 mod skeleton;
 mod spider;
 mod zombie;
 
 pub use cow::COW;
 pub use pig::PIG;
+pub use sheep::SHEEP;
 pub use skeleton::SKELETON;
 pub use spider::{CAVE_SPIDER, SPIDER};
 pub use zombie::ZOMBIE;
@@ -214,12 +216,22 @@ pub struct Species {
     pub food: Option<&'static str>,
     /// What it follows a player for besides its food, and cannot be fed.
     pub(crate) lure: Option<Item>,
-    /// Its goals with their priorities, in the order vanilla adds them; eight at most.
+    /// Whether it has a coat of wool: a colour, to be shorn, dyed and grown back.
+    pub(crate) wool: bool,
+    /// Its goals with their priorities, in the order vanilla adds them; sixteen at most.
     pub goals: &'static [(u8, Goal)],
 }
 
 /// The species the server has.
-pub(crate) const SPECIES: [&Species; 6] = [&COW, &PIG, &SKELETON, &SPIDER, &CAVE_SPIDER, &ZOMBIE];
+pub(crate) const SPECIES: [&Species; 7] = [
+    &COW,
+    &PIG,
+    &SHEEP,
+    &SKELETON,
+    &SPIDER,
+    &CAVE_SPIDER,
+    &ZOMBIE,
+];
 
 impl Species {
     /// Whether it climbs what it walks into (`Spider`), and so does a cave spider.

@@ -1,5 +1,5 @@
 //! `Spider` and `CaveSpider`: what they are, and what `finalizeSpawn` draws for a new spider.
-//! Vanilla's skeleton jockeys are not there: there is no skeleton yet.
+//! Vanilla's skeleton jockeys are not there: nothing rides a creature yet.
 
 use blazerod_data::{EntityType, MobEffect, SoundEvent};
 use blazerod_worldgen::random::{LegacyRandom, RandomSource};
@@ -53,6 +53,7 @@ pub static SPIDER: Species = Species {
     food: None,
     lure: None,
     goals: GOALS,
+    wool: None,
 };
 
 pub static CAVE_SPIDER: Species = Species {
