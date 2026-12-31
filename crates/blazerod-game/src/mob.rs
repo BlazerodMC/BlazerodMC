@@ -47,7 +47,7 @@ pub use species::{
     CAVE_SPIDER, CHICKEN, COW, Category, PIG, SHEEP, SPIDER, Species, Variants, WITCH, ZOMBIE,
 };
 pub(crate) use species::{Pack, SPECIES, SpawnRule};
-pub(crate) use witch::News;
+pub(crate) use witch::{News, potion_components};
 pub(crate) use wool::{Graze, drawn_color};
 
 use crate::body::{Body, cell, state_at};
@@ -114,7 +114,7 @@ pub struct Mob {
     pub variant: u16,
     pub sound: u16,
     /// `damageCooldownTime`, `lastHurt`, `hurtTime` and `deathTime`.
-    pub(crate) cooldown: u32,
+    cooldown: u32,
     last_hurt: f32,
     pub(crate) hurt_time: u32,
     pub(crate) death_time: u32,
@@ -487,12 +487,14 @@ impl Mob {
     /// What it walks at, as its attributes make it.
     pub(crate) fn movement_speed(&self) -> f64 {
         let range = (self.species.speed, 0.0, 1024.0);
-        // `SPEED_MODIFIER_DRINKING` takes all a witch has.
-        if self.drinks() && self.species.speed <= witch::SLOWED {
-            return 0.0;
-        }
         let boost = self.young_boost();
-        attribute_with(self.attributes(), "minecraft:movement_speed", range, boost)
+        let speed = attribute_with(self.attributes(), "minecraft:movement_speed", range, boost);
+        // `SPEED_MODIFIER_DRINKING`, added to what the attribute makes.
+        if self.drinks() {
+            (speed - witch::SLOWED).max(0.0)
+        } else {
+            speed
+        }
     }
 
     /// Changes the list of attributes, and holds the health within the maximum they make.

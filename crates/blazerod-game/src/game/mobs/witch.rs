@@ -78,8 +78,9 @@ impl Game {
         let Some(playing) = self.players.get(&player) else {
             return;
         };
+        // Vanilla adds the velocity the server holds for the target, which does not follow a
+        // player's walk: nothing is led.
         let [tx, ty, tz] = playing.player.position;
-        let [mx, _, mz] = playing.known_movement;
         let eye = ty + f64::from(playing.size().eye);
         let health = playing.player.health;
         let has = |effect| playing.player.effects.get(effect).is_some();
@@ -97,7 +98,7 @@ impl Game {
         }
         let [x, y, z] = mob.position;
         let from_eye = y + mob.eye_height();
-        let (east, south) = (tx + mx - x, tz + mz - z);
+        let (east, south) = (tx - x, tz - z);
         let up = eye - f64::from(1.1_f32) - y;
         let far = (east * east + south * south).sqrt();
         let potion = if far >= 8.0 && !slowed {
@@ -112,13 +113,7 @@ impl Game {
         let pitch = (!mob.silent()).then(|| 0.8 + mob.ai.random.next_float() * 0.4);
         let owner = mob.uuid;
 
-        let mut contents = Compound::new();
-        contents.insert(
-            "potion",
-            Tag::String(format!("minecraft:{potion}").as_str().into()),
-        );
-        let mut components = Compound::new();
-        components.insert("minecraft:potion_contents", Tag::Compound(contents));
+        let components = crate::mob::potion_components(potion);
         let mut entry = Compound::new();
         entry.insert("id", Tag::String(Item::SPLASH_POTION.name().into()));
         entry.insert("components", Tag::Compound(components));
