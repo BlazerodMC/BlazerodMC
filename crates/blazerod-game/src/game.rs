@@ -287,6 +287,8 @@ pub enum Input {
         most: bool,
     },
     /// `container_button_click`: a button of the window `container`.
+    /// `ServerboundSelectTradePacket`.
+    SelectTrade(i32),
     ContainerButton {
         container: i32,
         button: i32,
@@ -710,6 +712,9 @@ impl Playing {
                 let built = self.built();
                 self.container_button(terrain.chunks, container, button);
                 self.charge_builds(built, terrain.load);
+            }
+            Input::SelectTrade(item) => {
+                self.select_trade(item);
             }
             Input::RenameItem(name) => {
                 let built = self.built();
@@ -1502,6 +1507,10 @@ impl Game {
         }
         // A recipe placed takes a result out of a furnace without paying for it.
         let taking = !matches!(input, Input::PlaceRecipe { .. });
+        let trade = click || matches!(input, Input::SelectTrade(_));
+        if trade {
+            self.close_if_trader_gone(id);
+        }
         if click {
             self.show_containers(id);
             self.seat_maps(id);
@@ -1519,6 +1528,9 @@ impl Game {
         if click {
             self.keep_containers(id, taking);
             self.sound_of_taking(id);
+        }
+        if trade {
+            self.after_trading(id);
         }
         self.settle_openers(id);
         self.land(id);

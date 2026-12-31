@@ -3,7 +3,7 @@
 //! The data of a missing system (command tree) only has its empty form: content is rejected, on
 //! encoding as on reading.
 
-use super::item::{ItemStack, decode_item};
+use super::item::{Component, ItemStack, decode_item};
 use super::types::{GlobalPos, Vec3, bit_flags};
 use crate::BlockPos;
 use crate::Rest;
@@ -959,6 +959,43 @@ packet! {
         pub container_id: VarInt,
         pub menu: VarInt,
         pub title: TextComponentNbt<'a>,
+    }
+}
+
+packet! {
+    /// `ItemCost`: an item of a price, and the components it must have.
+    pub struct ItemCost {
+        pub item: VarInt,
+        pub count: VarInt,
+        pub components: List<Component>,
+    }
+}
+
+packet! {
+    /// A `MerchantOffer` (`MerchantOffer.writeToStream`).
+    pub struct MerchantOffer {
+        pub buy: ItemCost,
+        pub sell: ItemStack,
+        pub buy_b: Option<ItemCost>,
+        pub out_of_stock: bool,
+        pub uses: i32,
+        pub max_uses: i32,
+        pub xp: i32,
+        pub special_price: i32,
+        pub price_multiplier: f32,
+        pub demand: i32,
+    }
+}
+
+packet! {
+    /// `ClientboundMerchantOffersPacket`: the trades of the open merchant window.
+    pub struct MerchantOffers {
+        pub container_id: VarInt,
+        pub offers: List<MerchantOffer>,
+        pub level: VarInt,
+        pub xp: VarInt,
+        pub show_progress: bool,
+        pub can_restock: bool,
     }
 }
 

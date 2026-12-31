@@ -27,7 +27,7 @@ use blazerod_worldgen::random::RandomSource;
 pub use block::{BlockDrops, Broken, Cause, correct_for_drops};
 pub use parse::LootTables;
 pub use sequences::RandomSequences;
-pub(crate) use trade::{Offer, read_trades, trade_set};
+pub(crate) use trade::{Cost, Offer, read_trades, trade_set};
 
 /// The `tool` parameter. An empty hand is `minecraft:air`, without enchantments: the parameter is
 /// still there, which `apply_bonus` tells apart from its absence.

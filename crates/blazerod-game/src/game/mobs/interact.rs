@@ -76,7 +76,7 @@ impl Game {
                 return;
             }
         }
-        if self.refuse_trade(id, target, offhand) {
+        if self.trade_with(id, target, offhand) {
             return;
         }
         let Some(stack) = stack else {
@@ -143,19 +143,25 @@ impl Game {
         true
     }
 
-    /// `Villager.mobInteract` up to the trading, whose window is not there: a young one, and one
-    /// without offers clicked with the main hand, shake their heads and say no.
-    fn refuse_trade(&mut self, id: i32, target: i32, offhand: bool) -> bool {
+    /// `Villager.mobInteract`: a young one, and one without offers clicked with the main hand,
+    /// shake their heads and say no; the others show what they trade.
+    fn trade_with(&mut self, id: i32, target: i32, offhand: bool) -> bool {
         let Some(mob) = self.entities.store.get::<Mob>(target) else {
             return false;
         };
-        if !mob.villager() {
+        if !mob.villager() || self.has_customer(target) {
             return false;
         }
         let young = mob.baby();
-        // Either hand makes the offers of one which has none yet.
-        if !young && (self.offers(target) || offhand) {
-            return true;
+        if !young {
+            // Either hand makes the offers of one which has none yet, and opens the window.
+            if self.offers(target) {
+                self.start_trading(id, target);
+                return true;
+            }
+            if offhand {
+                return true;
+            }
         }
         let Some(mob) = self.entities.store.get_mut::<Mob>(target) else {
             return false;

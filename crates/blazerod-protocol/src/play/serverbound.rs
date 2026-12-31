@@ -186,6 +186,13 @@ packet! {
 }
 
 packet! {
+    /// `ServerboundSelectTradePacket`: a trade picked in the list of the merchant window.
+    pub struct SelectTrade {
+        pub item: VarInt,
+    }
+}
+
+packet! {
     /// `ServerboundContainerButtonClickPacket`: a button of the open window.
     pub struct ContainerButtonClick {
         pub container_id: VarInt,

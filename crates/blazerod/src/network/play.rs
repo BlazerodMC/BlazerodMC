@@ -607,6 +607,7 @@ fn input(packet: Serverbound) -> Option<Input> {
             id: p.id.0,
             command: p.command.0.into_owned(),
         },
+        Serverbound::SelectTrade(p) => Input::SelectTrade(p.item.0),
         Serverbound::ContainerButtonClick(p) => Input::ContainerButton {
             container: p.container_id.0,
             button: p.button_id.0,
