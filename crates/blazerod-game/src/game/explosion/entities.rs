@@ -51,7 +51,7 @@ impl Reach {
 
 impl Game {
     /// Hurts and throws what is around `center`; `destroys` is whether the blocks go.
-    pub(super) fn hurt_entities(
+    pub(in crate::game) fn hurt_entities(
         &mut self,
         center: [f64; 3],
         power: f32,
@@ -63,7 +63,7 @@ impl Game {
         }
         let double = f64::from(power * 2.0);
         // `shouldAffectBlocklikeEntities`: else the items are left alone.
-        let items = destroys || self.game_rules.values.mob_griefing;
+        let items = !source.wind && (destroys || self.game_rules.values.mob_griefing);
         let [low, high] = [-double - 1.0, double + 1.0]
             .map(|by| [center[0], center[2]].map(|at| ((at + by).floor() as i32) >> 4));
         let itself = source.direct.as_ref().map(|direct| direct.0);
@@ -153,7 +153,9 @@ impl Game {
             Entity::Mob(mob) => mob.value(RESISTANCE, 0.0, [0.0, 1.0]),
             _ => 0.0,
         };
-        if matches!(entity, Entity::Mob(_)) {
+        if source.wind {
+            // Nothing is hurt.
+        } else if matches!(entity, Entity::Mob(_)) {
             let (kind, through, placed) = blame(center, source);
             let direct = through.map(|through| (through.id, through.velocity));
             if let Some(kind) = kind {
@@ -166,7 +168,7 @@ impl Game {
         let Some(at) = store.index(id) else {
             return;
         };
-        let push = reach.push(resistance);
+        let push = reach.push(resistance).map(|by| by * knockback(source));
         let entity = &mut store.entry_mut(at).entity;
         let still = by_flight!(&*entity, one => !one.blown(), {
             Entity::Cloud(_) | Entity::Bolt(_) | Entity::Boat(_) | Entity::OminousItem(_) => true,
@@ -244,14 +246,24 @@ impl Game {
             && !(player.game_mode == GameType::Creative && player.abilities.flying);
         let resistance = player.value(const { index_of(RESISTANCE) });
         let (kind, through, placed) = blame(center, source);
-        if let Some(kind) = kind {
+        if let Some(kind) = kind.filter(|_| !source.wind) {
             let damage = reach.damage(power);
             self.damaged_from(id, kind, damage, source.owner, through, placed);
         }
         // The client of a player moves it: it is told the push. The server's velocity holds it
         // too: the motion of the hurt, sent after, sets the client's to it.
+        if let Some(playing) = self.players.get_mut(&id) {
+            // `ServerPlayer.onExplosionHit`: after a wind charge, a fall counts from here, for
+            // 40 ticks of grace.
+            if source.wind {
+                playing.damage.impulse = Some(playing.player.position);
+                playing.damage.grace = playing.damage.grace.max(40);
+            } else {
+                playing.damage.grace = 0;
+            }
+        }
         if pushed && let Some(playing) = self.players.get_mut(&id) {
-            let push = reach.push(resistance);
+            let push = reach.push(resistance).map(|by| by * knockback(source));
             let velocity = playing.body.velocity;
             playing
                 .body
@@ -262,6 +274,15 @@ impl Game {
             };
             playing.send(&Clientbound::AddEntityMotion(motion));
         }
+    }
+}
+
+/// What the push is multiplied by (`getKnockbackMultiplier`).
+fn knockback(source: &Source) -> f64 {
+    if source.wind {
+        f64::from(1.22_f32)
+    } else {
+        1.0
     }
 }
 

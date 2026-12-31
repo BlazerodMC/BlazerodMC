@@ -148,6 +148,7 @@ mod vaults;
 mod visibility;
 pub(crate) mod wear;
 mod weather;
+mod wind;
 mod window;
 
 pub use chat::{ChatKey, SignedChat};

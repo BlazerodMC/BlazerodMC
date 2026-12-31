@@ -65,4 +65,5 @@ pub mod tool;
 pub mod tracker;
 mod trial_spawner;
 mod vault;
+pub mod wind_charge;
 mod world_change;

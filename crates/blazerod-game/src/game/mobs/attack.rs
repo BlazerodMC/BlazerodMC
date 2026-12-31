@@ -105,6 +105,7 @@ impl Game {
             direct: Some((id, name)),
             owner: None,
             creature: true,
+            ..Source::default()
         };
         self.explode_from(at, power, Interaction::Mob, &source);
         // Only now: those who see it are told of a blast of one they still know.

@@ -86,6 +86,7 @@ impl Entity {
             | Self::Bolt(_)
             | Self::OminousItem(_)
             | Self::Bobber(_)
+            | Self::WindCharge(_)
             | Self::Rocket(_) => f64::from(height * 0.85),
         }
     }
