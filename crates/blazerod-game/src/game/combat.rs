@@ -299,7 +299,7 @@ impl Playing {
         }
     }
 
-    fn eyes(&self) -> [f64; 3] {
+    pub(super) fn eyes(&self) -> [f64; 3] {
         let [x, y, z] = self.player.position;
         [x, y + f64::from(self.size().eye), z]
     }

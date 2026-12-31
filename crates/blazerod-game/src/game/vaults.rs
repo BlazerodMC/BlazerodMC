@@ -43,29 +43,27 @@ fn phase(state: BlockState) -> VaultState {
 }
 
 impl Game {
-    pub(super) fn tick_vaults(&mut self) {
-        let all: Vec<[i32; 3]> = self.chunks.vaults().collect();
-        for pos in all {
-            self.tick_vault(pos);
+    pub(super) fn tick_workers(&mut self) {
+        let all: Vec<[i32; 3]> = self.chunks.workers().collect();
+        for pos @ [x, y, z] in all {
+            let levels = self.tickets.levels(ChunkPos {
+                x: x >> 4,
+                z: z >> 4,
+            });
+            if levels.loading > BLOCK_TICKING_LEVEL || levels.simulation > BLOCK_TICKING_LEVEL {
+                continue;
+            }
+            match self.chunks.block_state(x, y, z) {
+                Some(state) if state.block() == Block::VAULT => self.tick_vault(pos, state),
+                Some(state) if state.block() == Block::TRIAL_SPAWNER => self.tick_trial(pos, state),
+                Some(_) => self.chunks.forget_worker(pos),
+                None => {}
+            }
         }
     }
 
-    fn tick_vault(&mut self, pos @ [x, y, z]: [i32; 3]) {
-        let levels = self.tickets.levels(ChunkPos {
-            x: x >> 4,
-            z: z >> 4,
-        });
-        if levels.loading > BLOCK_TICKING_LEVEL || levels.simulation > BLOCK_TICKING_LEVEL {
-            return;
-        }
-        let Some(state) = self.chunks.block_state(x, y, z) else {
-            return;
-        };
-        if state.block() != Block::VAULT {
-            self.chunks.forget_vault(pos);
-            return;
-        }
-        let Some(entry) = self.chunks.vault_entry(pos) else {
+    fn tick_vault(&mut self, pos: [i32; 3], state: BlockState) {
+        let Some(entry) = self.chunks.worker_entry(pos) else {
             return;
         };
         let now = self.time;
@@ -90,7 +88,7 @@ impl Game {
         }
         let shown = before != (data.shown.clone(), data.connected.clone());
         self.chunks
-            .write_vault(pos, shown, |entry| data.write(entry));
+            .write_worker(pos, shown, |entry| data.write(entry));
     }
 
     fn next_phase(
@@ -279,7 +277,7 @@ impl Game {
         let held = held.clone();
         let (uuid, kept) = (playing.uuid, playing.player.abilities.instabuild);
         self.swing_arm_of_all(id, click.offhand);
-        let Some(entry) = self.chunks.vault_entry(pos) else {
+        let Some(entry) = self.chunks.worker_entry(pos) else {
             return true;
         };
         let (config, mut data) = (Config::read(entry), Data::read(entry));
@@ -311,13 +309,13 @@ impl Game {
         data.reward(uuid);
         self.connect(pos, &mut data, config.deactivation);
         self.chunks
-            .write_vault(pos, true, |entry| data.write(entry));
+            .write_worker(pos, true, |entry| data.write(entry));
         true
     }
 
     fn refuse(&mut self, pos: [i32; 3], sound: SoundEvent) {
         let now = self.time;
-        let Some(last) = self.chunks.vault_refused(pos) else {
+        let Some(last) = self.chunks.worker_time(pos) else {
             return;
         };
         if now >= *last + REFUSAL {
