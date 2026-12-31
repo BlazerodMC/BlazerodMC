@@ -455,7 +455,7 @@ impl Game {
             playing.send_slots(&changed);
         }
         let sound = SoundEvent::UI_CARTOGRAPHY_TABLE_TAKE_RESULT.id();
-        self.play_sound(None, at, i32::from(sound), PLAYERS_SOURCE, 1.0, 1.0);
+        self.play_entity_sound(None, id, at, i32::from(sound), PLAYERS_SOURCE, 1.0, 1.0);
     }
 
     /// One tick of every map somebody has on them: who holds it, the markers, what is drawn and

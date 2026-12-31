@@ -248,8 +248,14 @@ impl SavedChunk {
         &mut self,
         carts: impl IntoIterator<Item = ([i32; 3], &'a str, i64)>,
     ) {
-        let mut carts = carts.into_iter().peekable();
-        if carts.peek().is_none() {
+        let carts = carts.into_iter();
+        self.keep_entities(carts.map(|(pos, table, seed)| chest_minecart(pos, table, seed)));
+    }
+
+    /// Adds the entities which decorations made for this chunk, as saved.
+    pub fn keep_entities(&mut self, made: impl IntoIterator<Item = Compound>) {
+        let mut made = made.into_iter().peekable();
+        if made.peek().is_none() {
             return;
         }
         let empty = Tag::List(Vec::new());
@@ -257,9 +263,7 @@ impl SavedChunk {
             Some(Tag::List(entities)) => entities,
             _ => Vec::new(),
         };
-        for (pos, table, seed) in carts {
-            entities.push(Tag::Compound(chest_minecart(pos, table, seed)));
-        }
+        entities.extend(made.map(Tag::Compound));
         self.kept.insert("entities", Tag::List(entities));
         self.modified = true;
     }
