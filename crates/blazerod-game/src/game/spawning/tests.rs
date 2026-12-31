@@ -1,4 +1,6 @@
+use blazerod_nbt::{Compound, Tag};
 use blazerod_world::ChunkPos;
+use blazerod_worldgen::structure::nbt;
 
 use super::*;
 use crate::entities::Entity;
@@ -167,4 +169,56 @@ fn a_round_takes_listed_chunks_inside_the_border_in_no_order() {
     let inside = game.spawn_round().chunks;
     assert!(!inside.is_empty() && inside.len() < round.chunks.len());
     assert!(inside.iter().all(|&at| within(game.border.edges(), at)));
+}
+
+/// The chunk of `at` with a structure of one piece, 5 blocks around it, which starts there.
+fn lay(game: &mut Game, name: &str, at: [i32; 3]) {
+    let chunk = ChunkPos {
+        x: at[0] >> 4,
+        z: at[2] >> 4,
+    };
+    let mut piece = Compound::new();
+    let [x, y, z] = at;
+    let bounds = vec![x - 2, y, z - 2, x + 2, y + 4, z + 2];
+    piece.insert("BB", Tag::IntArray(bounds));
+    let mut start = Compound::new();
+    let children = vec![Tag::Compound(piece)];
+    start.insert("Children", Tag::List(children.into()));
+    let mut starts = Compound::new();
+    starts.insert(name, Tag::Compound(start));
+    let mut structures = Compound::new();
+    structures.insert("starts", Tag::Compound(starts));
+    nbt::add_reference(&mut structures, name, [chunk.x, chunk.z]);
+    game.chunks.set_structures(chunk, structures);
+}
+
+#[test]
+fn a_structure_with_its_own_list_replaces_that_of_the_biome() {
+    let (mut game, player) = ready();
+    let [x, y, z] = game.players[&player]
+        .player
+        .position
+        .map(|c| c.floor() as i32);
+    let kinds = |game: &Game, category, at| -> Vec<String> {
+        let list = game.mobs_at(category, at).expect("loaded");
+        list.iter().map(|entry| entry.kind.clone()).collect()
+    };
+    let cows = "minecraft:cow".to_owned();
+    assert!(kinds(&game, Category::Creature, [x, y, z]).contains(&cows));
+
+    lay(&mut game, "minecraft:swamp_hut", [x, y, z]);
+    assert_eq!(
+        kinds(&game, Category::Monster, [x, y, z]),
+        ["minecraft:witch"]
+    );
+    assert_eq!(
+        kinds(&game, Category::Creature, [x, y, z]),
+        ["minecraft:cat"]
+    );
+    // Above its only piece, the biome again.
+    assert!(kinds(&game, Category::Creature, [x, y + 5, z]).contains(&cows));
+
+    // An ancient city lets nothing appear.
+    lay(&mut game, "minecraft:ancient_city", [x, y, z]);
+    assert!(kinds(&game, Category::Monster, [x, y, z]).is_empty());
 }

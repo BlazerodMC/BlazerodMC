@@ -122,10 +122,9 @@ impl Game {
                     continue;
                 }
                 if listed.is_none() {
-                    let Some(biome) = self.biome_at(at) else {
+                    let Some(list) = self.mobs_at(category, at) else {
                         continue;
                     };
-                    let list = lists::list(biome, category);
                     let Some(found) = lists::pick(list, &mut self.entities.random) else {
                         break;
                     };
@@ -186,8 +185,8 @@ impl Game {
     /// `isValidSpawnPostitionForType`: listed where it is, not too far for one which may not
     /// appear far, on ground its rule takes, with room for it.
     fn spawns_at(&mut self, species: &Species, entry: &Listed, [x, y, z]: [i32; 3]) -> bool {
-        let here = self.biome_at([x, y, z]);
-        if !here.is_some_and(|biome| lists::list(biome, species.category).contains(entry)) {
+        let here = self.mobs_at(species.category, [x, y, z]);
+        if !here.is_some_and(|list| list.contains(entry)) {
             return false;
         }
         // `canSpawnFarFromPlayer`: the creatures only.
