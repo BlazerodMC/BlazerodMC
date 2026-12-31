@@ -153,7 +153,7 @@
 | ENT-0149 | `vindicator` entity | reports/registries.json (entity_type) | #127 | todo | | |
 | ENT-0150 | `wandering_trader` entity | reports/registries.json (entity_type) | #127 | todo | | |
 | ENT-0151 | `warden` entity | reports/registries.json (entity_type) | #127 | todo | | |
-| ENT-0152 | `wind_charge` entity | reports/registries.json (entity_type) | #127 | done | | `game::wind::tests::a_charge_is_kept_with_its_chunk` |
+| ENT-0152 | `wind_charge` entity | reports/registries.json (entity_type) | #127 | done | #1200 | `game::wind::tests::a_charge_is_kept_with_its_chunk` |
 | ENT-0153 | `witch` entity | reports/registries.json (entity_type) | #127 | wip | #1137 | `game::mobs::witch_tests` (missing: healing raiders, the cat of the hut) |
 | ENT-0154 | `wither` entity | reports/registries.json (entity_type) | #127 | todo | | |
 | ENT-0155 | `wither_skeleton` entity | reports/registries.json (entity_type) | #127 | todo | | |
@@ -327,7 +327,7 @@
 | ENT-0323 | Entity pushing and max_entity_cramming rule (6 damage) | world/entity/LivingEntity.java pushEntities | #134 | todo | | |
 | ENT-0324 | Riptide spin attack: collision with entities and stop | world/entity/LivingEntity.java checkAutoSpinAttack | #134 | wip | #976 | game::arrows::tests::a_spin_attack_strikes_the_first_it_meets, game::arrows::tests::a_spin_is_low_hops_from_the_ground_alone_and_outlasts_another_use (missing: a wall does not end the spin) |
 | ENT-0325 | Fall damage: safe distance, multiplier, sounds, propagation to passengers, particles | world/entity/LivingEntity.java causeFallDamage | #134 | wip | | `a_cow_is_hurt_by_its_fall_and_killed_by_the_void` (missing: no passengers) |
-| ENT-0326 | Immunity to fall damage after an impulse (wind charge, mace) with grace period | world/entity/LivingEntity.java setIgnoreFallDamageFromCurrentImpulse | #134 | done | | `game::combat::tests::mace::a_fall_after_a_smash_counts_from_where_it_started`, `game::wind::tests::who_threw_at_the_feet_falls_without_harm_down_to_there` |
+| ENT-0326 | Immunity to fall damage after an impulse (wind charge, mace) with grace period | world/entity/LivingEntity.java setIgnoreFallDamageFromCurrentImpulse | #134 | done | #1200 | `game::combat::tests::mace::a_fall_after_a_smash_counts_from_where_it_started`, `game::wind::tests::who_threw_at_the_feet_falls_without_harm_down_to_there` |
 | ENT-0327 | Entity-side sleep: pose, occupied bed, wake-up position, wake-up if bed destroyed | world/entity/LivingEntity.java startSleeping | #135 | done | #605 | `game::sleeping::tests::a_player_lies_down_at_night_and_the_others_see_it`, `game::sleeping::tests::a_sleeper_gets_up_when_asked_when_day_comes_when_hurt_or_without_a_bed` |
 | ENT-0328 | Random teleport to a valid ground (chorus, enderman) | world/entity/LivingEntity.java randomTeleport | #135 | todo | | |
 | ENT-0329 | Vehicle dismount: search for a free spot | world/entity/LivingEntity.java dismountVehicle | #135 | todo | | |
@@ -429,7 +429,7 @@
 | ENT-0425 | Large fireball: incendiary explosion according to mob_griefing | world/entity/projectile/hurtingprojectile/LargeFireball.java onHit | #178 | todo | | |
 | ENT-0426 | Wither skull: damage, Wither healing, effect according to difficulty, dangerous variant | world/entity/projectile/hurtingprojectile/WitherSkull.java onHitEntity | #178 | todo | | |
 | ENT-0427 | Dragon fireball: breath cloud | world/entity/projectile/hurtingprojectile/DragonFireball.java onHit | #178 | todo | | |
-| ENT-0428 | Wind charge: wind burst explosion without block damage, propulsion, anti-deflection 5 ticks | world/entity/projectile/hurtingprojectile/windcharge/AbstractWindCharge.java onHit | #178 | wip | | `game::wind::tests::a_charge_thrown_at_the_feet_lifts_the_thrower_without_harm_and_forgives_the_fall` (missing: the anti-deflection, what the burst opens and shuts) |
+| ENT-0428 | Wind charge: wind burst explosion without block damage, propulsion, anti-deflection 5 ticks | world/entity/projectile/hurtingprojectile/windcharge/AbstractWindCharge.java onHit | #178 | wip | #1200 | `game::wind::tests::a_charge_thrown_at_the_feet_lifts_the_thrower_without_harm_and_forgives_the_fall` (missing: the anti-deflection, what the burst opens and shuts) |
 | ENT-0429 | Shulker bullet: guided axis-by-axis path, levitation, destructible | world/entity/projectile/ShulkerBullet.java selectNextMoveDirection | #177 | todo | | |
 | ENT-0430 | Llama spit: trajectory and 1 damage | world/entity/projectile/LlamaSpit.java tick | #177 | todo | | |
 | ENT-0431 | Evoker fangs: delay, bite 6 magic damage | world/entity/projectile/EvokerFangs.java tick | #177 | todo | | |
@@ -516,7 +516,7 @@
 | ENT-0512 | Name tag: renaming an entity and preventing its despawn | world/item/NameTagItem.java interactLivingEntity | #141 | todo | | |
 | ENT-0513 | Eye of ender thrown toward the structure | world/item/EnderEyeItem.java use | #140 | todo | | |
 | ENT-0514 | Throwing pearl, egg, snowball, bottle o' enchanting, potions (power and angle per item) | world/item/ExperienceBottleItem.java use | #140 | done | #849, #879 | game::thrown::tests, game::thrown::splash::tests |
-| ENT-0515 | Wind charge: launch by the player or the dispenser | world/item/WindChargeItem.java use | #141 | wip | | `game::wind::tests::a_charge_thrown_flies_straight_and_cools_the_hand_down` (missing: the dispenser) |
+| ENT-0515 | Wind charge: launch by the player or the dispenser | world/item/WindChargeItem.java use | #141 | wip | #1200 | `game::wind::tests::a_charge_thrown_flies_straight_and_cools_the_hand_down` (missing: the dispenser) |
 | ENT-0516 | Bow: power according to duration, critical at full charge | world/item/BowItem.java releaseUsing | #140 | done | | `a_drawn_bow_spends_an_arrow_wears_and_shoots`, `damage_comes_from_the_speed_and_a_critical_draw_adds_to_it` |
 | ENT-0517 | Crossbow: loading, sounds, arrow or rocket shot | world/item/CrossbowItem.java performShooting | #140 | wip | | `a_crossbow_loads_one_arrow_and_shoots_it_at_the_next_use`, `multishot_loads_three_for_one_arrow_and_spreads_them` (missing: no rockets) |
 | ENT-0518 | Projectile weapons: multishot, spread, ammunition consumption, durability | world/item/ProjectileWeaponItem.java shoot | #141 | done | #1058 | `multishot_loads_three_for_one_arrow_and_spreads_them`, `infinity_keeps_the_arrow_which_goes_in`, `infinity_keeps_the_arrow` |
