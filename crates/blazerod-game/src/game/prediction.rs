@@ -4,7 +4,7 @@
 //! `ServerPlayerGameMode.handleBlockBreakAction`). The only stacks applied from a client are those
 //! of creative mode; breaking is in [`super::breaking`], placing in [`super::place`].
 
-use blazerod_data::{Block, Item};
+use blazerod_data::{Block, BlockState, Item};
 use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::clientbound::{BlockChangedAck, BlockUpdate};
 use blazerod_protocol::play::serverbound::{ContainerInput, Direction, PlayerActionKind};
@@ -15,6 +15,7 @@ use blazerod_world::save::GameType;
 use super::place::Click;
 use super::window::bookshelves;
 use super::{Playing, Seen};
+use crate::collision::BlockView;
 use crate::inventory::{Clicker, Creative, Inventory, MENU_SLOTS, Stack, index};
 use crate::loaded_chunks::LoadedChunks;
 
@@ -98,10 +99,22 @@ fn beside(BlockPos { x, y, z }: BlockPos, face: Direction) -> BlockPos {
 const DROP_SPAM_STEP: u32 = 20;
 const DROP_SPAM_THRESHOLD: u32 = 1480;
 
+/// A block of the plain class answers no click, and a block item only takes of its own stack:
+/// whatever else is clicked or held, the client may have filled, emptied or given itself an item
+/// anywhere.
+fn changes_the_hand_alone(block: Block, held: Option<Item>) -> bool {
+    let placed = held.is_none_or(|item| item.block_item().is_some() && !gives_back(item));
+    block.class() == "Block" && placed
+}
+
+/// The block item which leaves its bucket behind.
+fn gives_back(item: Item) -> bool {
+    item == Item::POWDER_SNOW_BUCKET
+}
+
 impl Playing {
-    /// `handleContainerClick`: a click in another window than the open one is ignored. Vanilla
-    /// only sends the slots the client did not predict; with no hashes to know that, everything is
-    /// sent again.
+    /// `handleContainerClick`: a click in another window than the open one is ignored. The slots
+    /// which the client did not predict are sent back, or everything after an older `stateId`.
     pub(super) fn container_click(
         &mut self,
         chunks: &LoadedChunks,
@@ -218,7 +231,7 @@ impl Playing {
             .is_some_and(|inventory| inventory.window_open() || !inventory.is_put_away());
         if held {
             let left = self.player.inventory_mut().put_away(selected);
-            self.body.equipment.changed();
+            self.body.equipment.touch();
             for stack in left {
                 self.drop_item(stack, false);
             }
@@ -325,15 +338,6 @@ impl Playing {
         if !self.predictions.acknowledge(sequence) {
             return;
         }
-        // Filling or emptying what is held may give an item anywhere.
-        let hand = self.hand_slot(click.offhand);
-        let bottle = self.held(click.offhand);
-        let bottle = bottle.is_some_and(|stack| stack.kind.item == Item::GLASS_BOTTLE);
-        if bottle || self.holds_bucket(click.offhand) {
-            self.body.equipment.refresh();
-        } else {
-            self.body.equipment.used(&[hand]);
-        }
         let Click {
             pos, face, cursor, ..
         } = click;
@@ -346,6 +350,9 @@ impl Playing {
             return;
         }
         self.acted();
+        let at = chunks.block_state(pos.x, pos.y, pos.z);
+        let held = self.held(click.offhand).map(|stack| stack.kind.item);
+        self.answer_use(click.offhand, at.map(BlockState::block), held);
         // Whatever comes of it, the client receives these two as they end up. Outside the height,
         // only a message.
         if heights(chunks, pos).is_some_and(|(min, max)| (min..=max).contains(&pos.y)) {
@@ -376,16 +383,31 @@ impl Playing {
             if rotation.iter().all(|a| a.is_finite()) {
                 self.turn(rotation);
             }
-            if self.holds_bucket(offhand) || self.floating_slot(offhand).is_some() {
+            let bucket = self.holds_bucket(offhand);
+            if bucket || self.floating_slot(offhand).is_some() {
                 self.predictions.aimed = Some(offhand);
             } else if self.holds_egg(offhand) {
                 self.predictions.egg = Some(offhand);
-            } else if !self.start_using(offhand) {
+            } else if self.start_using(offhand) {
+                // `ServerPlayerGameMode.useItem` sends nothing while the item is being used.
+                return;
+            } else {
                 self.swap_equipment(offhand);
-                let hand = self.hand_slot(offhand);
-                // The hand, then the armor which the client may have put on.
-                self.body.equipment.used(&[hand, 36, 37, 38, 39]);
             }
+            let held = self.held(offhand).map(|stack| stack.kind.item);
+            self.answer_use(offhand, None, held);
+        }
+    }
+
+    /// What the client is sent for a use of hand `offhand`, on `block` or on none, it having
+    /// predicted what the use does: what we send is the only thing which can put it right. At
+    /// the end of the tick, the hand if nothing else can have changed, else everything.
+    pub(super) fn answer_use(&mut self, offhand: bool, block: Option<Block>, held: Option<Item>) {
+        if block.is_some_and(|block| changes_the_hand_alone(block, held)) {
+            let hand = self.hand_slot(offhand);
+            self.body.equipment.used(hand);
+        } else {
+            self.body.equipment.refresh();
         }
     }
 

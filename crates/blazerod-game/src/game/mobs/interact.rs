@@ -49,6 +49,8 @@ impl Game {
         {
             return;
         }
+        // The client has milked, sheared or fed by itself: everything is sent back.
+        playing.answer_use(offhand, None, None);
         let slot = playing.hand_slot(offhand);
         let Some(stack) = playing.held(offhand) else {
             return;

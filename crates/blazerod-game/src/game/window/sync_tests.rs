@@ -218,3 +218,58 @@ fn the_bytes_of_a_shift_click_into_a_double_chest() {
     };
     assert_eq!((bytes(0), bytes(1)), (203, 0));
 }
+
+/// A change which the server makes and only marks, as a block item consumed, is compared too.
+#[test]
+fn what_the_server_changes_on_its_own_is_compared() {
+    let (mut game, id) = survival(Block::AIR, &[(0, PLANKS, 5)]);
+    // The client is told what it was given after it joined.
+    let playing = game.players.get_mut(&id).unwrap();
+    playing.body.equipment.touch();
+    game.tick();
+    assert_eq!(sent(&mut game, id), ["slot 0 2 36 5"]);
+    let playing = game.players.get_mut(&id).unwrap();
+    playing.player.inventory_mut().slots[0] = crate::inventory::Slot::Empty;
+    playing.body.equipment.touch();
+    game.tick();
+    assert_eq!(sent(&mut game, id), ["slot 0 3 36 0"]);
+}
+
+/// The client may take a plant out of a pot by itself, or fill a bottle: everything is sent.
+#[test]
+fn what_a_client_may_predict_alone_is_answered_by_the_whole_content() {
+    let cases = [
+        (Block::FLOWER_POT, PLANKS),
+        (Block::STONE, "minecraft:glass_bottle"),
+        (Block::STONE, "minecraft:water_bucket"),
+    ];
+    for (block, held) in cases {
+        let (mut game, id) = survival(Block::AIR, &[(0, held, 1)]);
+        super::container_tests::set(&mut game, AT, block.default_state());
+        game.tick();
+        sent(&mut game, id);
+        super::tests::use_block(&mut game, id, AT, false);
+        game.tick();
+        let found = sent(&mut game, id);
+        assert_eq!(found, ["content 0 2"], "{block:?} {held}");
+    }
+}
+
+/// Filling a bottle from a stack puts the full one in another slot, which we do not do: the
+/// client's guess is taken back.
+#[test]
+fn a_use_of_the_hand_in_the_air_is_answered_by_the_whole_content() {
+    for held in ["minecraft:glass_bottle", "minecraft:lily_pad", PLANKS] {
+        let (mut game, id) = survival(Block::AIR, &[(0, held, 3)]);
+        game.tick();
+        sent(&mut game, id);
+        let input = Input::UseItem {
+            sequence: 1,
+            offhand: false,
+            rotation: [0.0, 0.0],
+        };
+        game.input(id, input).unwrap();
+        game.tick();
+        assert_eq!(sent(&mut game, id), ["content 0 2"], "{held}");
+    }
+}

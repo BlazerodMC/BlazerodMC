@@ -688,7 +688,7 @@ impl Game {
         for other in others.map(|(&other, _)| other).collect::<Vec<_>>() {
             self.show_containers(other);
             if let Some(playing) = self.players.get_mut(&other) {
-                playing.body.equipment.changed();
+                playing.body.equipment.touch();
             }
         }
     }

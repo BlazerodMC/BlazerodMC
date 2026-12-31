@@ -1164,7 +1164,7 @@ fn a_hoe_in_the_off_hand_wears_and_breaks() {
     };
     let sent = till(&mut game);
     let told = |packet: &Clientbound<'_>| match packet {
-        Clientbound::ContainerSetSlot(p) => p.slot == 45 && !p.item.added.is_empty(),
+        Clientbound::ContainerSetContent(p) => !p.items.0[45].added.is_empty(),
         _ => false,
     };
     assert!(sent.iter().any(told), "{sent:?}");

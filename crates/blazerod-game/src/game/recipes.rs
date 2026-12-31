@@ -148,7 +148,7 @@ impl Playing {
                 }
             }
         }
-        self.body.equipment.changed();
+        self.body.equipment.touch();
         for stack in thrown {
             self.drop_item(stack, false);
         }

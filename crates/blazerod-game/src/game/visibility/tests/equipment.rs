@@ -867,15 +867,9 @@ fn using_an_item_brings_back_the_inventory_as_it_now_is() {
         )
         .unwrap();
         game.tick();
-        alone(game, alice).0
+        contents(game, alice).remove(0).1
     };
-    // The armor, which the client may have put on, then the hand used.
-    let sent = |menu: &[ItemStack], hand: usize| {
-        let slots = [5, 6, 7, 8, hand].into_iter();
-        let sent = slots.map(|slot| (slot as i16, menu[slot].clone()));
-        sent.collect::<Vec<_>>()
-    };
-    assert_eq!(used(&mut game, false), sent(&armed_menu(), 36));
+    assert_eq!(used(&mut game, false), armed_menu());
     // The hands swapped between two resends: the second shows it.
     swap(&mut game, alice);
     game.tick();
@@ -883,7 +877,7 @@ fn using_an_item_brings_back_the_inventory_as_it_now_is() {
     let mut swapped = armed_menu();
     swapped.swap(36, 45);
     // The other hand: the shield now in the main one would be raised, which sends nothing.
-    assert_eq!(used(&mut game, true), sent(&swapped, 45));
+    assert_eq!(used(&mut game, true), swapped);
 }
 
 #[test]
@@ -928,7 +922,7 @@ fn placing_a_block_brings_back_the_inventory() {
     };
     game.input(alice, input).unwrap();
     advance(&mut game);
-    assert_eq!(alone(&mut game, alice).0, [(36, armed_menu()[36].clone())]);
+    assert_eq!(contents(&mut game, alice)[0].1, armed_menu());
 }
 
 fn action(game: &mut Game, id: i32, slot: i16, button: i8, input: ContainerInput) {
