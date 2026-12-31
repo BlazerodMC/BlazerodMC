@@ -250,6 +250,12 @@ pub enum Input {
         input: ContainerInput,
     },
     /// `container_button_click`: a button of the window `container`.
+    /// A click on a recipe of the book of the window `container`.
+    PlaceRecipe {
+        container: i32,
+        display: i32,
+        most: bool,
+    },
     ContainerButton {
         container: i32,
         button: i32,
@@ -637,6 +643,15 @@ impl Playing {
             } => {
                 let built = self.built();
                 self.container_click(terrain.chunks, container, slot, button, input);
+                self.charge_builds(built, terrain.load);
+            }
+            Input::PlaceRecipe {
+                container,
+                display,
+                most,
+            } => {
+                let built = self.built();
+                self.place_recipe(terrain.chunks, container, display, most);
                 self.charge_builds(built, terrain.load);
             }
             Input::ContainerButton { container, button } => {
@@ -1397,7 +1412,12 @@ impl Game {
         };
         let hat = |p: &Playing| p.client.model_customisation & HAT;
         let before = hat(playing);
-        let click = matches!(input, Input::Click { .. } | Input::ContainerButton { .. });
+        let click = matches!(
+            input,
+            Input::Click { .. } | Input::ContainerButton { .. } | Input::PlaceRecipe { .. }
+        );
+        // A recipe placed takes a result out of a furnace without paying for it.
+        let taking = !matches!(input, Input::PlaceRecipe { .. });
         if click {
             self.show_containers(id);
             self.seat_at_cartography(id);
@@ -1413,7 +1433,7 @@ impl Game {
         };
         playing.input(input, terrain)?;
         if click {
-            self.keep_containers(id);
+            self.keep_containers(id, taking);
             self.sound_of_taking(id);
         }
         self.settle_openers(id);

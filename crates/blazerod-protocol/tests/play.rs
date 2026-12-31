@@ -206,6 +206,14 @@ fn entry_packets_match_vanilla() {
             replace: false,
         }),
     );
+    // The window, then the display as it is.
+    check(
+        "4103020102",
+        C::PlaceGhostRecipe(PlaceGhostRecipe {
+            container_id: VarInt(3),
+            display: Rest(&[2, 1, 2]),
+        }),
+    );
     check(
         "4d0205ac02",
         C::RecipeBookRemove(RecipeBookRemove {
