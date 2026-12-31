@@ -786,7 +786,7 @@ fn until_looked(game: &mut Game, id: i32) -> (Vec<(BlockPos, i32)>, Vec<i32>) {
                 continue;
             };
             match event.event {
-                OMINOUS_EVENT => omens_told.push((event.position, event.data)),
+                3020 => omens_told.push((event.position, event.data)),
                 DETECTED | 3019 => detected.push(event.data),
                 _ => (),
             }
@@ -826,6 +826,20 @@ fn of_two_bad_omens_the_last_in_sight_is_taken() {
     assert!(ominous(&game));
     assert!(held(&game, id, MobEffect::BAD_OMEN).is_some());
     assert!(held(&game, other, MobEffect::TRIAL_OMEN).is_some());
+}
+
+#[test]
+fn an_ominous_one_in_a_fight_takes_no_second_omen() {
+    let (mut game, id) = spawner(GameType::Survival);
+    ticks(&mut game, 1);
+    let block = game.chunks.block_state(AT[0], AT[1], AT[2]).unwrap();
+    let block = block.set(properties::OMINOUS, true).unwrap();
+    assert!(game.chunks.change_block(AT, block, UPDATE_ALL));
+    stand(&mut game, id, [5.5, FLOOR, 2.5]);
+    omen(&mut game, id, MobEffect::BAD_OMEN, 0);
+    ticks(&mut game, 45);
+    assert_eq!(state(&game), ACTIVE);
+    assert!(held(&game, id, MobEffect::BAD_OMEN).is_some());
 }
 
 #[test]
