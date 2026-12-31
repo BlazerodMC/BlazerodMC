@@ -7,7 +7,7 @@ use blazerod_protocol::play::entity::{Hand, SwingKind};
 use blazerod_world::save::GameType;
 use blazerod_worldgen::mth::{cos, sin};
 
-use super::enchanted::{DAMAGE, KNOCKBACK, enchanted, fire_seconds};
+use super::enchanted::{DAMAGE, KNOCKBACK, enchanted};
 use super::{HURT_KNOCKBACK, PLAYERS_SOURCE, has, source_of, weapon_damage};
 use crate::collision::Bounds;
 use crate::game::movement::View;
@@ -303,7 +303,7 @@ impl Game {
             self.animate(id, target, super::MAGIC_CRITICAL_HIT);
         }
         if hurt {
-            self.ignite_for(target, fire_seconds(weapon.as_ref()));
+            self.after_blow(target, weapon.as_ref());
         }
         self.damage_indicator(target, health);
         if let Some(playing) = self.players.get_mut(&id)

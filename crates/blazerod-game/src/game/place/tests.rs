@@ -85,7 +85,7 @@ fn told(game: &mut Game, id: i32) -> Vec<&'static str> {
         Clientbound::SectionBlocksUpdate(_) => Some("blocks"),
         Clientbound::BlockChangedAck(_) => Some("ack"),
         Clientbound::Sound(_) => Some("sound"),
-        Clientbound::ContainerSetContent(_) => Some("inventory"),
+        Clientbound::ContainerSetContent(_) | Clientbound::ContainerSetSlot(_) => Some("inventory"),
         Clientbound::SystemChat(chat) => chat.overlay.then_some("overlay"),
         _ => None,
     };
@@ -289,7 +289,7 @@ fn hex(text: &str) -> Vec<u8> {
 const TOO_HIGH_319: &str = "0a0900047769746803000000010000013f080005636f6c6f7200037265640800097472616e736c617465000d6275696c642e746f6f486967680001";
 const TOO_LOW_64: &str = "0a090004776974680300000001ffffffc0080005636f6c6f7200037265640800097472616e736c617465000c6275696c642e746f6f4c6f770001";
 
-pub(super) fn click_face(game: &mut Game, id: i32, [x, y, z]: [i32; 3], face: Direction) {
+pub(in crate::game) fn click_face(game: &mut Game, id: i32, [x, y, z]: [i32; 3], face: Direction) {
     let input = Input::UseItemOn {
         position: BlockPos { x, y, z },
         face,

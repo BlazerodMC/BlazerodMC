@@ -30,6 +30,7 @@ mod comparators;
 mod containers;
 mod pistons;
 pub(crate) mod spawners;
+mod workers;
 pub(crate) use containers::News;
 pub(crate) use containers::chunk_of;
 pub(crate) use pistons::Moving;
@@ -308,6 +309,15 @@ fn is_behind(behind: &HashMap<ChunkPos, u64>, pos: ChunkPos) -> bool {
 /// A ready chunk, or why it cannot be loaded without risk to its file.
 pub type Loading = Result<Arc<LoadedChunk>, Arc<str>>;
 
+/// A block which has left its cell to fall.
+#[derive(Debug)]
+pub(crate) struct Fallen {
+    pub(crate) pos: [i32; 3],
+    pub(crate) state: BlockState,
+    /// For each block fallen and at most: a stalactite's tip hurts.
+    pub(crate) hurts: Option<(f32, i32)>,
+}
+
 #[derive(Debug, Default)]
 pub struct LoadedChunks {
     /// The requested chunks: `None` until they have arrived.
@@ -347,7 +357,7 @@ pub struct LoadedChunks {
     /// The blocks it destroyed, with what they were.
     pub(crate) destroyed: Vec<([i32; 3], BlockState)>,
     /// The block which has just left its cell to fall, for the game to make its entity.
-    pub(crate) fallen: Option<([i32; 3], BlockState)>,
+    pub(crate) fallen: Vec<Fallen>,
     /// Where TNT was lit, for the game to make the entities before those tick.
     pub(crate) primed: Vec<[i32; 3]>,
     /// The game rule `tnt_explodes` is off: nothing lights TNT.
@@ -376,6 +386,9 @@ pub struct LoadedChunks {
     ender_openers: HashMap<[i32; 3], i32>,
     /// The spawners, in the order they came ([`spawners`]).
     spawners: Vec<spawners::Placed>,
+    /// The vaults and trial spawners; a vault with the game time it last refused what was put
+    /// in it.
+    workers: std::collections::BTreeMap<[i32; 3], i64>,
     /// The chunks which hold a furnace or a brewing stand, in the order they came to: those
     /// which are ticked.
     tickers: Vec<ChunkPos>,
@@ -406,6 +419,8 @@ pub struct LoadedChunks {
     pub(crate) asked_events: Vec<([i32; 3], Block, u8, u8)>,
     /// The bells which have been rung, to be heard.
     pub(crate) rings: Vec<[i32; 3]>,
+    /// The tripwire hooks which were heard: where, the sound event and its pitch.
+    pub(crate) hook_sounds: Vec<([i32; 3], i32, f32)>,
     /// The big dripleaves which were heard going down (`true`) or coming back.
     pub(crate) tilts: Vec<([i32; 3], bool)>,
     /// The game time, set by the tick.
@@ -435,6 +450,7 @@ impl LoadedChunks {
             self.sync_containers(pos);
             self.sync_spawners(pos);
             self.forget_spawners(pos);
+            self.forget_workers(pos);
             self.read_signals.remove(&pos);
             self.sync_movers(pos);
             self.movers.forget(pos);
@@ -630,6 +646,9 @@ impl LoadedChunks {
             self.forget_container(at);
             if before.block() == Block::SPAWNER {
                 self.forget_spawner(at);
+            }
+            if workers::works(before.block()) {
+                self.forget_worker(at);
             }
             self.forget_comparator(at);
             if before.block() == Block::MOVING_PISTON {
@@ -944,6 +963,7 @@ impl LoadedChunks {
             *slot = Some((loading, self.arrivals));
             self.hold_tickers(pos);
             self.hold_spawners(pos);
+            self.hold_workers(pos);
             self.hold_comparators(pos);
             self.hold_movers(pos);
             if unsaved {
@@ -955,6 +975,23 @@ impl LoadedChunks {
     /// The chunks which may still await their first animals.
     pub(crate) fn unpopulated(&mut self) -> &mut VecDeque<ChunkPos> {
         &mut self.unpopulated
+    }
+
+    /// The entities which the generation of `pos` wrote, which its file no longer keeps.
+    pub(crate) fn take_entities(&mut self, pos: ChunkPos) -> Vec<Compound> {
+        let Some(Some((Ok(chunk), _))) = self.chunks.get_mut(&pos) else {
+            return Vec::new();
+        };
+        if !chunk.saved().is_some_and(SavedChunk::keeps_entities) {
+            return Vec::new();
+        }
+        let Some(saved) = &mut Arc::make_mut(chunk).saved else {
+            return Vec::new();
+        };
+        let entities = saved.take_entities();
+        touch(chunk);
+        self.mark_changed(pos);
+        entities
     }
 
     /// The first animals of `pos` have been made: it is written as `full`.

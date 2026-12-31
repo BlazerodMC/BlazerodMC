@@ -119,7 +119,10 @@ impl Game {
         );
         let mut components = Compound::new();
         components.insert("minecraft:potion_contents", Tag::Compound(contents));
-        let stack = Stack::new(Item::SPLASH_POTION, 1, components);
+        let mut entry = Compound::new();
+        entry.insert("id", Tag::String(Item::SPLASH_POTION.name().into()));
+        entry.insert("components", Tag::Compound(components));
+        let stack = Stack::new(Item::SPLASH_POTION, 1, entry);
         self.last_entity_id += 1;
         let from = [x, from_eye - f64::from(0.1_f32), z];
         let kind = EntityType::SPLASH_POTION;

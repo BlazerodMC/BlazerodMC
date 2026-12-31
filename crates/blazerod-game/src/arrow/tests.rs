@@ -177,7 +177,7 @@ fn fly_at(range: &mut Range, arrow: &mut Arrow, targets: &[Target]) -> Option<i3
         -64,
         targets,
     );
-    arrow.met
+    arrow.met.first().map(|met| met.0)
 }
 
 #[test]
@@ -229,20 +229,21 @@ fn a_near_miss_counts_once_the_arrow_has_flown_a_while() {
 fn damage_comes_from_the_speed_and_a_critical_draw_adds_to_it() {
     let mut random = LegacyRandom::new(1);
     let mut arrow = flying([0.0, 0.0, 3.0]);
-    assert_eq!(arrow.damage(&mut random), 6);
+    assert_eq!(arrow.damage(arrow.base_damage, &mut random), 6);
     arrow.velocity = [0.0, 0.0, 1.01];
-    assert_eq!(arrow.damage(&mut random), 3);
+    assert_eq!(arrow.damage(arrow.base_damage, &mut random), 3);
     arrow.velocity = [0.0, 0.0, 3.0];
     arrow.critical = true;
-    let drawn: std::collections::BTreeSet<i32> =
-        (0..200).map(|_| arrow.damage(&mut random)).collect();
+    let drawn: std::collections::BTreeSet<i32> = (0..200)
+        .map(|_| arrow.damage(arrow.base_damage, &mut random))
+        .collect();
     assert_eq!(drawn.into_iter().collect::<Vec<_>>(), [6, 7, 8, 9, 10]);
     arrow.base_damage = f64::NAN;
     arrow.critical = false;
-    assert_eq!(arrow.damage(&mut random), 0);
+    assert_eq!(arrow.damage(arrow.base_damage, &mut random), 0);
     arrow.base_damage = 1.0e300;
     arrow.critical = true;
-    assert_eq!(arrow.damage(&mut random), i32::MAX);
+    assert_eq!(arrow.damage(arrow.base_damage, &mut random), i32::MAX);
 }
 
 /// A shot of `Projectile.shootFromRotation`, with vanilla's vector, sines and random source: the

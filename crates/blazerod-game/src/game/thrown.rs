@@ -152,6 +152,7 @@ impl Game {
                         owner: one.owner,
                         position: one.position,
                         velocity: one.velocity,
+                        yaw: one.yaw,
                         last: one.last,
                     };
                     Some((hit, struck))
@@ -173,6 +174,9 @@ impl Game {
                 self.shatter_bottle(&hit, struck);
             } else if let Struck::Entity(target) = struck {
                 self.hit_by_thrown(&hit, target);
+            }
+            if hit.kind == EntityType::EGG {
+                self.hatch(&hit.stack, hit.position, hit.yaw);
             }
             if is_potion(hit.kind) || hit.kind == EntityType::EXPERIENCE_BOTTLE {
                 // It tells of itself by its level events.
@@ -269,6 +273,7 @@ impl Game {
                 velocity: hit.velocity,
                 name: Text::translatable(name),
                 knocks: hit.kind == EntityType::SNOWBALL && item_tagged(hit.stack.kind.item, tag),
+                pierces: false,
             };
             self.damaged_by(target, cause, 0.0, shooter, Some(through));
         } else {
@@ -288,6 +293,7 @@ pub(super) struct Hit {
     pub(super) owner: Option<u128>,
     pub(super) position: [f64; 3],
     pub(super) velocity: [f64; 3],
+    pub(super) yaw: f32,
     /// Where it was before its latest move.
     pub(super) last: [f64; 3],
 }

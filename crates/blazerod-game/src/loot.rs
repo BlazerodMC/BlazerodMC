@@ -60,8 +60,12 @@ pub struct Context<'a> {
     pub killed_by_player: bool,
     /// The entity whose table it is is young.
     pub baby: bool,
+    /// The `attacker` is of the entity type tag `skeletons`.
+    pub by_skeleton: bool,
     /// Its colour, if it is a sheep with its wool.
     pub wool: Option<&'static str>,
+    /// Its variant, if it is a chicken.
+    pub chicken: Option<&'static str>,
     /// No structure was found for the map of the table: it gives none.
     pub unfound_map: bool,
     /// The blocks above and below the `origin` parameter, read by `location_check`. `None` is a
@@ -93,6 +97,10 @@ pub struct Drop {
     pub enchantments: Vec<(&'static str, i32)>,
     /// `set_stew_effect`: the effect of a suspicious stew, and its duration in ticks.
     pub stew: Option<(MobEffect, i32)>,
+    /// `set_damage`: how worn it comes.
+    pub damage: i32,
+    /// `set_ominous_bottle_amplifier`.
+    pub amplifier: Option<i32>,
     /// `exploration_map`: what the map is to lead to. The stack has no map yet: whoever
     /// draws the table searches for the structure.
     pub chart: Option<Chart>,
@@ -144,6 +152,12 @@ impl Drop {
             }
             let entries = vec![Tag::Compound(entry)];
             components.insert("minecraft:suspicious_stew_effects", Tag::List(entries));
+        }
+        if self.damage > 0 {
+            components.insert("minecraft:damage", Tag::Int(self.damage));
+        }
+        if let Some(amplifier) = self.amplifier {
+            components.insert("minecraft:ominous_bottle_amplifier", Tag::Int(amplifier));
         }
         (!components.is_empty()).then_some(components)
     }
@@ -220,15 +234,23 @@ struct Entry {
 
 #[derive(Debug, Clone)]
 enum EntryKind {
-    /// `item`, or `empty` without an item.
+    /// `item`, `empty` or `loot_table`.
     Single {
-        item: Option<Item>,
+        gives: Gives,
         weight: i32,
         quality: i32,
     },
     Alternatives(Vec<Entry>),
     Group(Vec<Entry>),
     Sequence(Vec<Entry>),
+}
+
+#[derive(Debug, Clone)]
+enum Gives {
+    Nothing,
+    Item(Item),
+    /// All which another table gives, drawn from the same random.
+    Table(Box<Table>),
 }
 
 #[derive(Debug, Clone)]
@@ -258,8 +280,12 @@ enum Condition {
     OnFire,
     /// The same with the flag `is_baby`.
     Baby,
+    /// `entity_properties` of `attacker`: it is a skeleton of some kind.
+    BySkeleton,
     /// `entity_properties` of `this`: a sheep of this colour which is not shorn.
     Wool(String),
+    /// The same of a chicken of this variant.
+    Chicken(String),
     KilledByPlayer,
     /// A predicate which nothing here can satisfy: `this` rides something.
     Never,
@@ -334,6 +360,15 @@ enum Action {
     },
     Sequence(Vec<Function>),
     SetPotion(&'static str),
+    /// `set_damage`: the part of its durability left, between two numbers.
+    SetDamage {
+        min: f32,
+        max: f32,
+        add: bool,
+    },
+    SetAmplifier(Int),
+    /// `set_enchantments`: the levels of these.
+    SetEnchantments(Vec<(&'static str, Int)>),
     /// `enchant_randomly`: the enchantments to choose from, in the order of the tag.
     EnchantRandomly(Vec<Enchantable>),
     /// `exploration_map`.
@@ -368,7 +403,7 @@ enum Formula {
 /// An entry that passed its conditions, with a positive weight.
 struct Candidate<'a> {
     weight: i32,
-    item: Option<Item>,
+    gives: &'a Gives,
     /// The modifiers of the entry and of its parents, the outermost first.
     functions: Vec<&'a [Function]>,
 }
@@ -392,49 +427,44 @@ impl Table {
             enchanted_book: false,
             stew: None,
             chart: None,
+            damage: 0,
+            amplifier: None,
             item: Item::AIR,
-            smelts: false,
         };
         let mut drops = Vec::new();
+        self.generate(&mut roll, &mut |_, stack| split(stack, &mut drops));
+        drops
+    }
+
+    /// `getRandomItemsRaw`: each stack goes to `out` before the next one is drawn.
+    fn generate(&self, roll: &mut Roll, out: &mut dyn FnMut(&mut Roll, Drop)) {
         for pool in &self.pools {
             if !roll.passes(pool.condition.as_ref()) {
                 continue;
             }
             let rolls = roll.int(&pool.rolls);
-            let bonus = (pool.bonus_rolls * context.luck).floor() as i32;
+            let bonus = (pool.bonus_rolls * roll.context.luck).floor() as i32;
             for _ in 0..rolls.wrapping_add(bonus) {
                 let Some(chosen) = roll.choose(&pool.entries) else {
                     continue;
                 };
-                let Some(item) = chosen.item else {
-                    continue;
-                };
-                let mut count = 1;
-                (roll.copied, roll.potion) = (0, None);
-                roll.enchanted_book = false;
-                (roll.stew, roll.smelts) = (None, false);
-                roll.chart = None;
-                roll.item = item;
+                // Those of the entry and its parents, then of the pool, then of the table.
                 let entry = chosen.functions.iter().rev().copied();
-                for functions in entry.chain([&*pool.functions, &self.functions]) {
-                    roll.apply(functions, &mut count);
+                let functions: Vec<&[Function]> =
+                    entry.chain([&*pool.functions, &self.functions]).collect();
+                match chosen.gives {
+                    Gives::Nothing => {}
+                    &Gives::Item(item) => {
+                        let stack = roll.modified(Drop::new(item), &functions);
+                        out(roll, stack);
+                    }
+                    Gives::Table(table) => table.generate(roll, &mut |roll, stack| {
+                        let stack = roll.modified(stack, &functions);
+                        out(roll, stack);
+                    }),
                 }
-                let mut stack = Drop {
-                    item: roll.smelted(item),
-                    count,
-                    copied: roll.copied,
-                    potion: roll.potion,
-                    enchantments: std::mem::take(&mut roll.enchantments),
-                    stew: roll.stew,
-                    chart: roll.chart,
-                };
-                if roll.enchanted_book {
-                    stack.item = Item::ENCHANTED_BOOK;
-                }
-                split(stack, &mut drops);
             }
         }
-        drops
     }
 }
 
@@ -452,6 +482,30 @@ fn split(mut stack: Drop, drops: &mut Vec<Drop>) {
     }
 }
 
+impl Drop {
+    /// One of `item`, as an entry makes it.
+    fn new(item: Item) -> Self {
+        Self {
+            item,
+            count: 1,
+            copied: 0,
+            potion: None,
+            enchantments: Vec::new(),
+            stew: None,
+            chart: None,
+            damage: 0,
+            amplifier: None,
+        }
+    }
+}
+
+/// What `furnace_smelt` makes of `item`, the item itself without a recipe.
+fn smelted(item: Item) -> Item {
+    let mut recipes = SMELTING.iter();
+    let found = recipes.find(|r| r.ingredient.binary_search(&item).is_ok());
+    found.map_or(item, |r| r.result)
+}
+
 struct Roll<'a, 'c> {
     chart: Option<Chart>,
     context: &'a Context<'c>,
@@ -463,17 +517,40 @@ struct Roll<'a, 'c> {
     /// The book of the entry has become an enchanted one.
     enchanted_book: bool,
     stew: Option<(MobEffect, i32)>,
+    damage: i32,
+    amplifier: Option<i32>,
     /// The item of the entry.
     item: Item,
-    smelts: bool,
 }
 
 impl Roll<'_, '_> {
-    /// What `furnace_smelt` makes of `item`, the item itself without a recipe.
-    fn smelted(&self, item: Item) -> Item {
-        let mut recipes = SMELTING.iter();
-        let found = recipes.find(|r| r.ingredient.binary_search(&item).is_ok());
-        found.filter(|_| self.smelts).map_or(item, |r| r.result)
+    /// `stack` once `functions` have run on it.
+    fn modified(&mut self, stack: Drop, functions: &[&[Function]]) -> Drop {
+        let mut count = stack.count;
+        self.item = stack.item;
+        (self.copied, self.potion) = (stack.copied, stack.potion);
+        (self.enchantments, self.stew) = (stack.enchantments, stack.stew);
+        (self.chart, self.amplifier) = (stack.chart, stack.amplifier);
+        self.damage = stack.damage;
+        self.enchanted_book = false;
+        for functions in functions {
+            self.apply(functions, &mut count);
+        }
+        let item = match self.enchanted_book {
+            true => Item::ENCHANTED_BOOK,
+            false => self.item,
+        };
+        Drop {
+            item,
+            count,
+            copied: self.copied,
+            potion: self.potion,
+            enchantments: std::mem::take(&mut self.enchantments),
+            stew: self.stew,
+            chart: self.chart,
+            damage: self.damage,
+            amplifier: self.amplifier,
+        }
     }
 
     /// `LootPool.addRandomItem`: nothing is drawn for a single candidate.
@@ -515,16 +592,17 @@ impl Roll<'_, '_> {
             parents.push(&entry.functions);
         }
         let expanded = match &entry.kind {
-            &EntryKind::Single {
-                item,
+            EntryKind::Single {
+                gives,
                 weight,
                 quality,
             } => {
+                let (weight, quality) = (*weight, *quality);
                 let weight = (weight as f32 + quality as f32 * self.context.luck).floor() as i32;
                 if weight > 0 {
                     candidates.push(Candidate {
                         weight,
-                        item,
+                        gives,
                         functions: parents.clone(),
                     });
                 }
@@ -599,7 +677,9 @@ impl Roll<'_, '_> {
             Condition::ThisEntity => self.context.this_entity,
             Condition::OnFire => self.context.on_fire,
             Condition::Wool(color) => self.context.wool == Some(color.as_str()),
+            Condition::Chicken(look) => self.context.chicken == Some(look.as_str()),
             Condition::Baby => self.context.baby,
+            Condition::BySkeleton => self.context.by_skeleton,
             Condition::KilledByPlayer => self.context.killed_by_player,
             Condition::Never => false,
             Condition::EnchantedChance(enchantment, none, [base, more]) => {
@@ -676,7 +756,8 @@ impl Roll<'_, '_> {
                         *count = count.saturating_add(more);
                     }
                 }
-                Action::Smelt => self.smelts = true,
+                // The stack is what it smelts into at once, for the functions which follow.
+                Action::Smelt => self.item = smelted(self.item),
                 Action::ExplosionDecay => {
                     if let Some(radius) = self.context.explosion_radius {
                         let probability = 1.0 / radius;
@@ -697,6 +778,24 @@ impl Roll<'_, '_> {
                 Action::Sequence(functions) => self.apply(functions, count),
                 Action::Copy(copied) => self.copied |= copied,
                 Action::SetPotion(potion) => self.potion = Some(potion),
+                // An emptied stack cannot be damaged: nothing is drawn.
+                &Action::SetDamage { min, max, add } if current > 0 => self.wear(min, max, add),
+                Action::SetDamage { .. } => {}
+                Action::SetAmplifier(amplifier) => {
+                    self.amplifier = Some(self.int(amplifier).clamp(0, 4));
+                }
+                Action::SetEnchantments(all) if current > 0 => {
+                    // A book becomes an enchanted one.
+                    self.enchanted_book |= self.item == Item::BOOK;
+                    for (name, level) in all {
+                        let level = self.int(level).clamp(0, 255);
+                        self.enchantments.retain(|one| one.0 != *name);
+                        if level > 0 {
+                            self.enchantments.push((name, level));
+                        }
+                    }
+                }
+                Action::SetEnchantments(_) => {}
                 Action::Explore(chart) => {
                     self.chart = (!self.context.unfound_map).then_some(*chart);
                 }
@@ -754,6 +853,26 @@ impl Roll<'_, '_> {
                 }
             }
         }
+    }
+
+    /// `set_damage`, on what can be damaged: the durability left is a part of the whole,
+    /// drawn between `min` and `max`, added to what is left already if `add`.
+    fn wear(&mut self, min: f32, max: f32, add: bool) {
+        let whole = f32::from(self.item.defaults().max_damage);
+        if whole <= 0.0 {
+            return;
+        }
+        let before = match add {
+            true => 1.0 - self.damage as f32 / whole,
+            false => 0.0,
+        };
+        // `Mth.nextFloat`.
+        let drawn = match min >= max {
+            true => min,
+            false => self.random.next_float() * (max - min) + min,
+        };
+        let worn = 1.0 - (drawn + before).clamp(0.0, 1.0);
+        self.damage = (worn * whole).floor() as i32;
     }
 
     /// `ApplyBonusCount.Formula.calculateNewCount`.

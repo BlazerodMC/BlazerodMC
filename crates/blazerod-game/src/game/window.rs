@@ -359,6 +359,10 @@ impl Game {
                     self.forged(id, pos, levels);
                 }
             }
+            Some(Open::Table(_)) => {
+                let (made, _) = playing.player.inventory_mut().take_charted();
+                self.maps.draw_up(&made);
+            }
             Some(open @ (Open::Stonecutter(pos) | Open::Loom(pos) | Open::Cartography(pos))) => {
                 let inventory = playing.player.inventory_mut();
                 let (taken, name) = match open {
@@ -689,7 +693,6 @@ impl Game {
             self.show_containers(other);
             if let Some(playing) = self.players.get_mut(&other) {
                 playing.body.equipment.touch();
-                playing.body.equipment.refresh();
             }
         }
     }
@@ -713,10 +716,12 @@ impl Game {
             };
             let pos = [first.x, first.y, first.z];
             let now = if block == Block::CRAFTER {
-                // Each slot turned off, then whether it has a signal, which nothing tells yet.
+                // Each slot turned off, then whether it has a signal.
                 let disabled = self.chunks.disabled_slots(pos);
                 let slots = (0..9).map(|slot| i32::from(disabled >> slot & 1));
-                slots.chain([0]).collect()
+                let state = self.chunks.block_state(pos[0], pos[1], pos[2]);
+                let signal = state.and_then(|state| state.get(properties::TRIGGERED));
+                slots.chain([i32::from(signal == Some(true))]).collect()
             } else if container::ticks(block) {
                 let Some(data) = self.chunks.container_data(pos) else {
                     continue;
@@ -830,6 +835,8 @@ mod shulker_tests;
 mod smithing_tests;
 #[cfg(test)]
 mod stonecutter_tests;
+#[cfg(test)]
+mod sync_tests;
 #[cfg(test)]
 pub(crate) mod tests;
 #[cfg(test)]

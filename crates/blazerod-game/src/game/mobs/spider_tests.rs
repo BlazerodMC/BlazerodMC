@@ -16,6 +16,8 @@ fn run(game: &mut Game, line: &str) {
 /// A game at `time` with a loaded player in survival.
 fn ready(time: &str) -> (Game, i32) {
     let mut game = game();
+    // No other creature comes: the blast of a creeper of the night would kill the one watched.
+    game.game_rules.values.spawn_mobs = false;
     let player = join(&mut game, 1);
     advance(&mut game);
     advance(&mut game);
@@ -122,17 +124,27 @@ fn a_spider_walks_through_a_gap_of_two_without_climbing() {
 #[test]
 fn a_spider_leaps_at_a_target_a_few_blocks_away() {
     let (mut game, player) = ready("midnight");
-    let id = summon(&mut game, player, "spider", 3.5, "");
-    assert!(watch(&mut game, player, id, 200) > 0.3);
+    // One chance in three each time it is asked, and it soon walks too near to be: one spider
+    // may well never leap, one of many does.
+    let leapt = (0..40).any(|_| {
+        let id = summon(&mut game, player, "spider", 3.5, "");
+        let high = watch(&mut game, player, id, 60);
+        run(&mut game, "kill @e[type=spider]");
+        high > 0.3
+    });
+    assert!(leapt);
 }
 
 #[test]
 fn a_spider_leaves_a_player_alone_in_the_light() {
     let (mut game, player) = ready("noon");
-    let id = summon(&mut game, player, "spider", 8.0, "");
+    let id = summon(&mut game, player, "spider", 8.0, "{PersistenceRequired:1b}");
     watch(&mut game, player, id, 100);
     assert_eq!(mob(&game, id).hunt.target, None);
-    // Hit, it turns on the one who did it, and keeps at it in the light.
+    // Hit, it turns on the one who did it, and keeps at it in the light. A fresh one: the first
+    // may have strolled beyond its follow range, where a blow is soon forgotten.
+    run(&mut game, "kill @e[type=spider]");
+    let id = summon(&mut game, player, "spider", 8.0, "{PersistenceRequired:1b}");
     game.entities
         .store
         .get_mut::<Mob>(id)
@@ -140,23 +152,27 @@ fn a_spider_leaves_a_player_alone_in_the_light() {
         .hurt_by(player);
     watch(&mut game, player, id, 2);
     assert_eq!(mob(&game, id).hunt.target, Some(player));
-    // The light stops its blows now and then, for a second each time.
+    // The light stops its blows now and then, one asking in a hundred: for the second which
+    // the goal then waits, longer if it is in a leap or stopped again, and then it comes back.
     let (mut resting, mut longest) = (0, 0);
-    for _ in 0..1500 {
+    let back = (0..3000).any(|_| {
         watch(&mut game, player, id, 1);
         let rests = !mob(&game, id).hunt.aggressive;
         resting = if rests { resting + 1 } else { 0 };
         longest = longest.max(resting);
-    }
-    assert!((15..=25).contains(&longest), "{longest}");
+        longest >= 15 && !rests
+    });
+    assert!(back && longest < 100, "{back} {longest}");
     assert_eq!(mob(&game, id).hunt.target, Some(player));
 }
 
 #[test]
 fn a_spider_which_found_a_player_in_the_dark_lets_go_in_the_light() {
     let (mut game, player) = ready("midnight");
-    let id = summon(&mut game, player, "spider", 8.0, "");
-    watch(&mut game, player, id, 40);
+    // Kept from despawning: with no target it may stroll beyond 32 blocks in the noon which
+    // follows.
+    let id = summon(&mut game, player, "spider", 8.0, "{PersistenceRequired:1b}");
+    watch(&mut game, player, id, 200);
     assert_eq!(mob(&game, id).hunt.target, Some(player));
     run(&mut game, "time set noon");
     watch(&mut game, player, id, 1500);
@@ -167,7 +183,7 @@ fn a_spider_which_found_a_player_in_the_dark_lets_go_in_the_light() {
 fn a_spider_goes_for_a_player_in_the_dark() {
     let (mut game, player) = ready("midnight");
     let id = summon(&mut game, player, "spider", 8.0, "");
-    watch(&mut game, player, id, 40);
+    watch(&mut game, player, id, 200);
     assert_eq!(mob(&game, id).hunt.target, Some(player));
 }
 

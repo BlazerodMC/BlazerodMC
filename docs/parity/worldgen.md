@@ -56,7 +56,7 @@
 | GEN-0052 | `chorus_plant` feature | reports/registries.json (worldgen/feature_type) | #196 | todo | | |
 | GEN-0053 | `coral_claw` feature | reports/registries.json (worldgen/feature_type) | #196 | done | | `corals_match_vanilla` |
 | GEN-0054 | `coral_tree` feature | reports/registries.json (worldgen/feature_type) | #196 | done | | `corals_match_vanilla` |
-| GEN-0055 | `crevasse` feature | reports/registries.json (worldgen/feature_type) | #196 | todo | | |
+| GEN-0055 | `crevasse` feature | reports/registries.json (worldgen/feature_type) | #196 | done | | `tree::crevasses_match_vanilla`, `tree::hostile_crevasses_are_refused`, `tree::a_crevasse_counts_the_work_of_its_widest_cracks` |
 | GEN-0056 | `delta_feature` feature | reports/registries.json (worldgen/feature_type) | #196 | todo | | |
 | GEN-0057 | `disk` feature | reports/registries.json (worldgen/feature_type) | #196 | done | | `disks_match_vanilla` |
 | GEN-0058 | `end_gateway` feature | reports/registries.json (worldgen/feature_type) | #196 | todo | | |
@@ -69,9 +69,9 @@
 | GEN-0065 | `fossil` feature | reports/registries.json (worldgen/feature_type) | #196 | wip | | `fossils_match_vanilla` (of the processors only those vanilla's fossils use; no data pack templates) |
 | GEN-0066 | `freeze_top_layer` feature | reports/registries.json (worldgen/feature_type) | #196 | done | | `freezing_matches_vanilla` |
 | GEN-0067 | `geode` feature | reports/registries.json (worldgen/feature_type) | #196 | done | | `geodes_match_vanilla` |
-| GEN-0068 | `huge_brown_mushroom` feature | reports/registries.json (worldgen/feature_type) | #196 | todo | | |
+| GEN-0068 | `huge_brown_mushroom` feature | reports/registries.json (worldgen/feature_type) | #196 | done | | `tree::huge_mushrooms_match_vanilla`, `tree::hostile_mushrooms_are_refused`, `tree::a_huge_mushroom_counts_the_work_of_its_widest_cap` |
 | GEN-0069 | `huge_fungus` feature | reports/registries.json (worldgen/feature_type) | #197 | todo | | |
-| GEN-0070 | `huge_red_mushroom` feature | reports/registries.json (worldgen/feature_type) | #197 | todo | | |
+| GEN-0070 | `huge_red_mushroom` feature | reports/registries.json (worldgen/feature_type) | #197 | done | | `tree::huge_mushrooms_match_vanilla`, `tree::hostile_mushrooms_are_refused`, `tree::a_huge_mushroom_counts_the_work_of_its_widest_cap` |
 | GEN-0071 | `iceberg` feature | reports/registries.json (worldgen/feature_type) | #197 | done | | `icebergs_and_blue_ice_match_vanilla` |
 | GEN-0072 | `lake` feature | reports/registries.json (worldgen/feature_type) | #197 | done | | `lakes_match_vanilla` |
 | GEN-0073 | `large_speleothem` feature | reports/registries.json (worldgen/feature_type) | #197 | done | | `large_speleothems_match_vanilla` |
@@ -495,7 +495,7 @@
 | GEN-0491 | Jigsaw: expansion by priority, shuffled pools and fallbacks, collision test, max depth and distance | world/level/levelgen/structure/pools/JigsawPlacement.java tryPlacingChildren | #210 | wip | | `villages_are_laid_out_as_vanilla_lays_them_out`, `other_settings_are_followed_as_vanilla_follows_them` |
 | GEN-0492 | Jigsaw: rigid/terrain_matching junctions, ground level delta and expansion hack | world/level/levelgen/structure/pools/JigsawPlacement.java tryPlacingChildren | #210 | wip | | `villages_are_laid_out_as_vanilla_lays_them_out`, `other_settings_are_followed_as_vanilla_follows_them` (junctions and ground deltas; the ground they shape is GEN-0489) |
 | GEN-0493 | Jigsaw: pool aliases (direct, random, group) resolved from seed + position | world/level/levelgen/structure/pools/alias/PoolAliasLookup.java create | #210 | todo | | |
-| GEN-0494 | Pool elements (single, legacy_single, list, feature, empty) and projection | world/level/levelgen/structure/pools/StructurePoolElement.java place | #210 | wip | | `the_templates_of_a_village_are_written_as_vanilla_writes_them` (single, legacy_single and feature; no entity yet, #899) |
+| GEN-0494 | Pool elements (single, legacy_single, list, feature, empty) and projection | world/level/levelgen/structure/pools/StructurePoolElement.java place | #210 | wip | | `the_templates_of_a_village_are_written_as_vanilla_writes_them` (single, legacy_single and feature; entities written as saved, #899) |
 | GEN-0495 | Placement of a structure piece in the chunk: intersection, common reference position, afterPlace | world/level/levelgen/structure/StructureStart.java placeInChunk | #209 | todo | | |
 | GEN-0496 | Placement of NBT templates: random palette per position, mirror/rotation, processors, waterlogging, shape update | world/level/levelgen/structure/templatesystem/StructureTemplate.java placeInWorld | #210 | wip | | `templates_are_placed_as_vanilla_places_them` (ignore processor alone; no entities) |
 | GEN-0497 | Structure processors (rules, rot, gravity, capped, protected, etc.) applied in order then finalization | world/level/levelgen/structure/templatesystem/StructureTemplate.java processBlockInfos | #210 | todo | | |

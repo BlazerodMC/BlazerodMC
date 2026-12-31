@@ -239,3 +239,49 @@ fn a_flood_is_answered_by_a_bounded_amount() {
     assert_eq!(told.len(), STALE_BLOCKS + 1);
     assert_eq!(told.last(), Some(&Told::Ack(i32::MAX)));
 }
+
+/// Over all items: only a block item placed on a plain block is answered by the hand alone.
+#[test]
+fn what_is_used_up_filled_or_given_back_is_answered_by_everything() {
+    let items = (0..=u16::MAX).map_while(Item::from_id);
+    let alone: Vec<&str> = items
+        .filter(|&item| changes_the_hand_alone(Block::STONE, Some(item)))
+        .map(Item::name)
+        .collect();
+    assert!(alone.len() > 500, "{}", alone.len());
+    assert!(alone.contains(&"minecraft:stone"));
+    let given = [
+        "bucket",
+        "water_bucket",
+        "lava_bucket",
+        "milk_bucket",
+        "powder_snow_bucket",
+        "cod_bucket",
+        "glass_bottle",
+        "potion",
+        "honey_bottle",
+        "bowl",
+        "mushroom_stew",
+        "map",
+        "writable_book",
+        "compass",
+        "cow_spawn_egg",
+        "bow",
+        "apple",
+    ];
+    for name in given {
+        let name = format!("minecraft:{name}");
+        assert!(Item::from_name(&name).is_some(), "{name}");
+        assert!(!alone.contains(&name.as_str()), "{name}");
+    }
+    // Whatever is held, a block which answers clicks may give or take.
+    for block in [
+        Block::FLOWER_POT,
+        Block::CAULDRON,
+        Block::CHISELED_BOOKSHELF,
+    ] {
+        assert!(!changes_the_hand_alone(block, None));
+        assert!(!changes_the_hand_alone(block, Some(Item::STONE)));
+    }
+    assert!(changes_the_hand_alone(Block::STONE, None));
+}

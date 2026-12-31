@@ -359,3 +359,52 @@ fn bone_meal_grows_a_big_dripleaf_into_a_small_one() {
     assert_eq!(state(&game, CELL).block(), Block::BIG_DRIPLEAF_STEM);
     assert_eq!(held(&game, id, 0), 2);
 }
+
+#[test]
+fn a_coral_block_a_player_places_dies_out_of_water() {
+    let (mut game, id) = builder(GameType::Survival, "minecraft:tube_coral_block", &[]);
+    click_face(&mut game, id, UNDER, Direction::Up);
+    assert_eq!(state(&game, CELL).block(), Block::TUBE_CORAL_BLOCK);
+    for _ in 0..101 {
+        game.tick();
+    }
+    assert_eq!(state(&game, CELL).block(), Block::DEAD_TUBE_CORAL_BLOCK);
+}
+
+#[test]
+fn a_coral_fan_on_a_wall_faces_away_from_it() {
+    let wall = [2, Y, 2];
+    for (item, placed) in [
+        ("minecraft:tube_coral_fan", Block::TUBE_CORAL_WALL_FAN),
+        (
+            "minecraft:dead_tube_coral_fan",
+            Block::DEAD_TUBE_CORAL_WALL_FAN,
+        ),
+    ] {
+        let (mut game, id) = builder(GameType::Survival, item, &[]);
+        set(&mut game, wall, Block::STONE.default_state());
+        // A wall across from it too: the clicked one is the one taken.
+        set(&mut game, [0, Y, 2], Block::STONE.default_state());
+        click_face(&mut game, id, wall, Direction::West);
+        let fan = state(&game, [1, Y, 2]);
+        assert_eq!(fan.block(), placed);
+        assert_eq!(fan.get(properties::FACING), Some(properties::Facing::West));
+    }
+}
+
+#[test]
+fn a_dripleaf_grown_by_bone_meal_keeps_only_the_water_of_a_source() {
+    // Flowing, falling and a source where it grows.
+    for (level, wet) in [(1, false), (8, false), (0, true)] {
+        let (mut game, id) = builder(GameType::Survival, "minecraft:bone_meal", &[]);
+        set(&mut game, UNDER, Block::CLAY.default_state());
+        set(&mut game, CELL, Block::BIG_DRIPLEAF.default_state());
+        set(&mut game, ABOVE, water(level));
+        click_face(&mut game, id, CELL, Direction::North);
+        let head = state(&game, ABOVE);
+        assert_eq!(head.block(), Block::BIG_DRIPLEAF, "{level}");
+        assert_eq!(head.get(properties::WATERLOGGED), Some(wet), "{level}");
+        let stem = state(&game, CELL);
+        assert_eq!(stem.get(properties::WATERLOGGED), Some(false), "{level}");
+    }
+}

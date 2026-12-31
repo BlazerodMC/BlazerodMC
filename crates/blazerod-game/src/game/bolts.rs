@@ -9,7 +9,6 @@ use blazerod_world::save::{Difficulty, GameType};
 use super::Game;
 use super::arrows::NEUTRAL_SOURCE;
 use super::eating::PLAYERS_SOURCE;
-use super::hazards::ON_FIRE;
 use super::movement::View;
 use super::weather::sees_sky;
 use crate::block::has_tag;
@@ -149,8 +148,6 @@ impl Game {
                 if ticks == 0 {
                     playing.ignite(BURNS);
                 }
-                let burning = playing.player.fire_ticks > 0;
-                playing.body.data.set_flag(ON_FIRE, burning);
             }
             self.damaged(id, kind, DAMAGE, None);
         }
@@ -169,6 +166,11 @@ impl Game {
                 }
             }
             self.hurt_mob(id, kind, DAMAGE, None);
+            if let Some(mob) = self.entities.store.get_mut::<crate::mob::Mob>(id)
+                && mob.creeper()
+            {
+                mob.set_tag("powered", blazerod_nbt::Tag::Byte(1));
+            }
         }
     }
 }

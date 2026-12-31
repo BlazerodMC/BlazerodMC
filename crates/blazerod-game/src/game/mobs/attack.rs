@@ -16,8 +16,9 @@ use super::super::damage::Placed;
 use super::super::entities::MIN_Y;
 use crate::arrow::Arrow;
 use crate::effect::Instance;
-use crate::game::Difficulty;
 use crate::game::commands::kill::mob_name;
+use crate::game::explosion::Source;
+use crate::game::{Difficulty, Interaction};
 use crate::inventory::{Slot, Stack, read_slot};
 use crate::mob::Mob;
 
@@ -32,9 +33,11 @@ impl Game {
             .mobs()
             .iter()
             .filter(|mob| {
+                let fuse = mob.fuse.primed || mob.fuse.blown;
                 mob.hunt.blow.is_some()
                     || mob.hunt.alarm.is_some()
                     || mob.bow.shot.is_some()
+                    || fuse
                     || !mob.witch.news.is_empty()
             })
             .map(|mob| mob.id)
@@ -49,16 +52,55 @@ impl Game {
             for news in news {
                 self.witch_news(id, news);
             }
+            let primed = std::mem::take(&mut mob.fuse.primed);
+            // One which another's blast has just killed does not blow up.
+            if std::mem::take(&mut mob.fuse.blown) && !mob.dead() {
+                // It is gone with its blast, so it hisses no more.
+                self.creeper_blast(id);
+                continue;
+            }
+            if primed {
+                self.hiss(id);
+            }
             if let Some(player) = shot {
                 self.shoot_arrow(id, player);
             }
             if let Some(by) = alarm {
                 self.call_for_help(id, by);
             }
-            if let Some(player) = blow {
-                self.strike_player(id, player);
+            if let Some(target) = blow {
+                if self.players.contains_key(&target) {
+                    self.strike_player(id, target);
+                } else {
+                    self.strike_creature(id, target);
+                }
             }
         }
+    }
+
+    fn hiss(&mut self, id: i32) {
+        let Some(mob) = self.mobs().get(id) else {
+            return;
+        };
+        let (at, source) = (mob.position, mob.species.category.sound_source());
+        let sound = i32::from(SoundEvent::ENTITY_CREEPER_PRIMED.id());
+        self.creature_sound(id, at, sound, source, (1.0, 0.5));
+    }
+
+    /// `explodeCreeper`: it leaves nothing of itself. The cloud of its effects is not there.
+    fn creeper_blast(&mut self, id: i32) {
+        let Some(mob) = self.mobs().get(id) else {
+            return;
+        };
+        let (at, power, name) = (mob.position, mob.blast_power(), mob_name(mob));
+        let source = Source {
+            direct: Some((id, name)),
+            owner: None,
+            creature: true,
+        };
+        self.explode_from(at, power, Interaction::Mob, &source);
+        // Only now: those who see it are told of a blast of one they still know.
+        self.remove_entities(&[id]);
     }
 
     /// `performRangedAttack`, at full draw: an arrow from under the eyes, lobbed over the
@@ -83,6 +125,8 @@ impl Game {
             mob.hasten_bow();
         }
         let (at, owner, category) = (mob.position, mob.uuid, mob.species.category);
+        // The bow it holds, with its enchantments.
+        let bow = mainhand(mob).unwrap_or_else(|| Stack::new(Item::BOW, 1, Compound::new()));
         let from = [at[0], at[1] + mob.eye_height() - f64::from(0.1_f32), at[2]];
         let [east, south] = [target[0] - from[0], target[2] - from[2]];
         let lob = (east * east + south * south).sqrt() * 0.2;
@@ -95,7 +139,7 @@ impl Game {
         let spread = random.next_double() - random.next_double();
         arrow.base_damage = 2.0 + f64::from(hard) * 0.11 + 0.57425 * spread;
         arrow.shoot_along(aim, 1.6, (14 - hard * 4) as f32, random);
-        arrow.weapon = Some(Stack::new(Item::BOW, 1, Compound::new()));
+        arrow.fired_from(bow);
         (arrow.owner, arrow.owner_id) = (Some(owner), id);
         let pitch = 1.0 / (random.next_float() * 0.4 + 0.8);
         self.add_entity(arrow);
@@ -146,36 +190,20 @@ impl Game {
         self.add_effect(player, MobEffect::POISON, Instance::new(seconds * 20, 0));
     }
 
-    /// The arm swings, the player is hurt, and may catch the fire of the one who struck.
-    fn strike_player(&mut self, id: i32, player: i32) {
+    /// A zombie's blow on a villager: the arm swings, the villager is hurt and remembers who
+    /// did it.
+    fn strike_creature(&mut self, id: i32, target: i32) {
         let Some(mob) = self.mobs().get(id) else {
             return;
         };
         let (at, damage, burning) = (mob.position, mob.attack_damage(), mob.fire > 0);
-        let venomous = mob.species.kind == EntityType::CAVE_SPIDER;
-        let worn = match mob.tag("equipment") {
-            Some(Tag::Compound(worn)) => worn.get("mainhand"),
-            _ => None,
-        };
-        let empty_handed = worn.is_none();
-        let weapon = match worn.map(read_slot) {
-            Some(Slot::Stack(stack)) => Some(stack),
-            _ => None,
-        };
+        let weapon = mainhand(mob);
+        let empty_handed = weapon.is_none();
         let by = mob.species.kind;
-        let struck = Some(EntityType::PLAYER);
-        let damage = enchanted(weapon.as_ref(), DAMAGE, struck, by, damage);
-        let knockback = mob.value("minecraft:attack_knockback", 0.0, [0.0, 5.0]) as f32;
-        let knockback = enchanted(weapon.as_ref(), KNOCKBACK, struck, by, knockback) / 2.0;
-        let yaw = mob.yaw * (std::f32::consts::PI / 180.0);
         let name = mob_name(mob);
-        let swing = Clientbound::SwingAnimation(SwingAnimation {
-            entity_id: VarInt(id),
-            hand: Hand::Main,
-            kind: SwingKind::Whack,
-            duration: VarInt(SWING),
-        });
-        self.send_to_viewers(id, &swing);
+        let struck = self.mobs().get(target).map(|them| them.species.kind);
+        let damage = enchanted(weapon.as_ref(), DAMAGE, struck, by, damage);
+        self.swing_at(id);
         let Some(kind) = DAMAGE_TYPE.registry.id("minecraft:mob_attack") else {
             return;
         };
@@ -185,6 +213,66 @@ impl Game {
             cause: Some((id, name)),
             creature: true,
             no_projectile: true,
+            uncaused: false,
+        };
+        if !self.hurt_mob_from(target, kind, damage, None, None, &placed) {
+            return;
+        }
+        if let Some(them) = self.entities.store.get_mut::<Mob>(target) {
+            them.hurt_by(id);
+        }
+        self.ignite_for(target, fire_seconds(weapon.as_ref()));
+        let hard = self.effective_difficulty([at[0], at[1].max(f64::from(MIN_Y)), at[2]]);
+        if burning
+            && empty_handed
+            && self.entities.random.next_float() < hard * 0.3
+            && let Some(them) = self.entities.store.get_mut::<Mob>(target)
+        {
+            them.ignite(2 * hard as i32 * 20);
+        }
+    }
+
+    fn swing_at(&mut self, id: i32) {
+        let swing = Clientbound::SwingAnimation(SwingAnimation {
+            entity_id: VarInt(id),
+            hand: Hand::Main,
+            kind: SwingKind::Whack,
+            duration: VarInt(SWING),
+        });
+        self.send_to_viewers(id, &swing);
+    }
+
+    /// The arm swings, the player is hurt, and may catch the fire of the one who struck.
+    fn strike_player(&mut self, id: i32, player: i32) {
+        let Some(mob) = self.mobs().get(id) else {
+            return;
+        };
+        let (at, damage, burning) = (mob.position, mob.attack_damage(), mob.fire > 0);
+        let venomous = mob.species.kind == EntityType::CAVE_SPIDER;
+        let weapon = mainhand(mob);
+        let empty_handed = weapon.is_none();
+        let by = mob.species.kind;
+        let struck = Some(EntityType::PLAYER);
+        let damage = enchanted(weapon.as_ref(), DAMAGE, struck, by, damage);
+        let knockback = mob.value("minecraft:attack_knockback", 0.0, [0.0, 5.0]) as f32;
+        let knockback = enchanted(weapon.as_ref(), KNOCKBACK, struck, by, knockback) / 2.0;
+        let yaw = mob.yaw * (std::f32::consts::PI / 180.0);
+        let name = mob_name(mob);
+        self.swing_at(id);
+        // A creeper's blow hurts nobody: it is there to get close.
+        if self.mobs().get(id).is_some_and(Mob::creeper) {
+            return;
+        }
+        let Some(kind) = DAMAGE_TYPE.registry.id("minecraft:mob_attack") else {
+            return;
+        };
+        let placed = Placed {
+            at: Some(at),
+            untold: true,
+            cause: Some((id, name)),
+            creature: true,
+            no_projectile: true,
+            uncaused: false,
         };
         let Some(before) = self.players.get(&player).map(|them| them.body.velocity) else {
             return;
@@ -211,6 +299,17 @@ impl Game {
                 playing.ignite(ticks);
             }
         }
+    }
+}
+
+/// What a creature holds in its main hand.
+pub(in crate::game) fn mainhand(mob: &Mob) -> Option<Stack> {
+    let Some(Tag::Compound(worn)) = mob.tag("equipment") else {
+        return None;
+    };
+    match read_slot(worn.get("mainhand")?) {
+        Slot::Stack(stack) => Some(stack),
+        _ => None,
     }
 }
 

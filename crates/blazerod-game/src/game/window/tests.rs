@@ -7,7 +7,7 @@ use blazerod_world::save::GameType;
 
 use crate::game::movement::tests::{FLOOR, packets, world};
 use crate::game::{Game, Input, SHIFT};
-use crate::inventory::{Inventory, Slot};
+use crate::inventory::{Inventory, Slot, Stack};
 use crate::world_change::UPDATE_ALL;
 
 const TABLE: [i32; 3] = [2, FLOOR as i32, 0];
@@ -66,6 +66,7 @@ fn click(game: &mut Game, id: i32, container: i32, slot: i16, button: i8, input:
         slot,
         button,
         input,
+        seen: Default::default(),
     };
     game.input(id, input).unwrap();
 }
@@ -104,6 +105,15 @@ pub(crate) fn told(game: &mut Game, id: i32) -> Vec<String> {
         _ => None,
     };
     packets(game, id).into_iter().filter_map(name).collect()
+}
+
+/// The slots sent alone: the window, the slot and the count.
+pub(crate) fn alone(packets: &[Clientbound]) -> Vec<(i32, i16, i32)> {
+    let slots = packets.iter().filter_map(|packet| match packet {
+        Clientbound::ContainerSetSlot(p) => Some((p.container_id.0, p.slot, p.item.count)),
+        _ => None,
+    });
+    slots.collect()
 }
 
 #[test]
@@ -349,19 +359,8 @@ fn what_is_picked_up_is_sent_in_the_table_window() {
         sent.extend(packets(&mut game, id));
     }
     assert_eq!(held(&game, id, 0), Some((PLANKS, 2)));
-    // Slot numbers of the inventory's window would be wrong there.
-    assert!(
-        !sent
-            .iter()
-            .any(|p| matches!(p, Clientbound::ContainerSetSlot(_)))
-    );
-    let content = sent.iter().rev().find_map(|packet| match packet {
-        Clientbound::ContainerSetContent(content) => Some(content),
-        _ => None,
-    });
-    let content = content.expect("no content");
-    assert_eq!(content.container_id.0, 1);
-    assert_eq!(content.items.0[37].count, 2);
+    // With the numbers of the table's window.
+    assert_eq!(alone(&sent), [(1, 37, 2)]);
 }
 
 #[test]
@@ -429,7 +428,7 @@ fn a_slot_to_resend_is_sent_in_the_table_window() {
     };
     game.input(id, drop).unwrap();
     game.tick();
-    assert_eq!(told(&mut game, id), ["content 1"]);
+    assert_eq!(alone(&packets(&mut game, id)), [(1, 37, 0)]);
 }
 
 #[test]
@@ -529,4 +528,64 @@ fn a_death_at_the_table_drops_all_once_and_closes_the_window() {
         left(&mut game, id, 9);
         assert!(game.players[&id].player.inventory().cursor.is_some());
     }
+}
+
+/// What the cursor holds.
+fn carried(game: &Game, id: i32) -> Option<Stack> {
+    game.players[&id].player.inventory().cursor.clone()
+}
+
+#[test]
+fn a_map_extended_at_the_table_gets_its_own_id_when_taken() {
+    let (mut game, id) = survival(&[(0, "minecraft:paper", 8)]);
+    let old = game.maps.create([0.0, 0.0]);
+    let map = Stack::plain(Item::FILLED_MAP, 1).with_component("map_id", Some(Tag::Int(old)));
+    game.players
+        .get_mut(&id)
+        .unwrap()
+        .player
+        .inventory_mut()
+        .slots[1] = Slot::Stack(map);
+    use_table(&mut game, id, false);
+    left(&mut game, id, 37);
+    for cell in [1, 2, 3, 4, 6, 7, 8, 9] {
+        right(&mut game, id, cell);
+    }
+    left(&mut game, id, 38);
+    left(&mut game, id, 5);
+    left(&mut game, id, 0);
+    let taken = carried(&game, id).expect("the wider map");
+    let new = taken.kind.map.expect("a map");
+    assert_ne!(new, old);
+    assert_eq!(taken.component("map_post_processing"), None);
+    assert_eq!(game.maps.data(new).map(|data| data.scale), Some(1));
+}
+
+/// The book which is copied stays in the grid.
+#[test]
+fn a_copied_book_stays_where_it_is() {
+    let (mut game, id) = survival(&[(0, "minecraft:writable_book", 1)]);
+    let mut writing = Compound::new();
+    writing.insert("title", Tag::String("t".into()));
+    let book = Stack::plain(Item::WRITTEN_BOOK, 1)
+        .with_component("written_book_content", Some(Tag::Compound(writing)));
+    let inventory = game.players.get_mut(&id).unwrap().player.inventory_mut();
+    inventory.slots[1] = Slot::Stack(book.clone());
+    use_table(&mut game, id, false);
+    left(&mut game, id, 37);
+    left(&mut game, id, 1);
+    left(&mut game, id, 38);
+    left(&mut game, id, 2);
+    left(&mut game, id, 0);
+    let copy = carried(&game, id).expect("a copy");
+    let written = copy.component("written_book_content");
+    let Some(Tag::Compound(written)) = written else {
+        panic!("{written:?}");
+    };
+    assert_eq!(written.get("generation"), Some(&Tag::Int(1)));
+    left(&mut game, id, 39);
+    // The original lies in its cell, the empty book is used up.
+    left(&mut game, id, 2);
+    assert_eq!(carried(&game, id), Some(book));
+    left(&mut game, id, 1);
 }

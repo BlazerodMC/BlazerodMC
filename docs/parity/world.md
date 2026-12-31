@@ -223,7 +223,7 @@
 | WLD-0219 | Adding and removing listeners during a visit deferred | world/level/gameevent/EuclideanGameEventListenerRegistry.java register | #38 | todo | | |
 | WLD-0220 | Entity listener re-registered on section change | world/level/gameevent/DynamicGameEventListener.java move | #38 | todo | | |
 | WLD-0221 | Explosion: rays over the surface of a 16³ grid, attenuation by resistance, power drawn per ray | world/level/ServerExplosion.java calculateExplodedPositions | #37 | todo | | |
-| WLD-0222 | Entity exposure by ray sampling | world/level/ServerExplosion.java getSeenPercent | #37 | todo | | |
+| WLD-0222 | Entity exposure by ray sampling | world/level/ServerExplosion.java getSeenPercent | #37 | done | #1025 | `a_wall_shelters` |
 | WLD-0223 | Destruction in shuffled order, drops merged up to 16 | world/level/ServerExplosion.java interactWithBlocks | #37 | todo | | |
 | WLD-0224 | Incendiary explosion: fire with a 1 in 3 chance | world/level/ServerExplosion.java createFire | #37 | todo | | |
 | WLD-0225 | Explosion modes according to source and gamerules (drop decay, griefing) | server/level/ServerLevel.java explode | #35 | todo | | |

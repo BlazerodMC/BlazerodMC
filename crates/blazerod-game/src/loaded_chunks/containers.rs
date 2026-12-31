@@ -20,6 +20,7 @@ use crate::furnace::{Furnace, FurnaceKind, INPUT, Ticked};
 use crate::inventory::{Slot, Stack};
 use crate::player::number;
 use crate::sign;
+use crate::world_change::UPDATE_ALL;
 
 #[derive(Debug)]
 pub(super) struct Container {
@@ -38,8 +39,16 @@ pub(super) struct Container {
     hopper: Option<Hopper>,
     /// The times of a campfire, whose four places are those of `slots`.
     campfire: Option<Box<Campfire>>,
-    /// The slots of a crafter which are turned off, one bit each. None of them holds anything.
-    disabled: Option<u16>,
+    /// The state of a crafter, whose grid is `slots`.
+    crafter: Option<Crafter>,
+}
+
+#[derive(Debug, Clone, Copy)]
+struct Crafter {
+    /// The slots which are turned off, one bit each. None of them holds anything.
+    disabled: u16,
+    /// The ticks left during which it shows that it has crafted.
+    crafting: i32,
 }
 
 /// When a hopper may move items again.
@@ -63,8 +72,8 @@ pub(crate) enum News {
 impl Container {
     /// A slot which is given something is turned on again (`CrafterBlockEntity.setItem`).
     fn enable_filled(&mut self) {
-        if let Some(disabled) = &mut self.disabled {
-            *disabled &= container::empty_slots(&self.slots);
+        if let Some(crafter) = &mut self.crafter {
+            crafter.disabled &= container::empty_slots(&self.slots);
         }
     }
 
@@ -90,7 +99,13 @@ impl Container {
             }
         });
         let campfire = campfire::is_campfire(block).then(|| Box::new(Campfire::read(entity)));
-        let disabled = (block == Block::CRAFTER).then(|| container::disabled(entity, &slots));
+        let crafter = (block == Block::CRAFTER).then(|| Crafter {
+            disabled: container::disabled(entity, &slots),
+            crafting: entity
+                .get("crafting_ticks_remaining")
+                .and_then(number)
+                .map_or(0, |ticks| ticks as i32),
+        });
         Some(Self {
             pos,
             slots,
@@ -100,7 +115,7 @@ impl Container {
             brewing,
             hopper,
             campfire,
-            disabled,
+            crafter,
         })
     }
 }
@@ -200,6 +215,15 @@ pub(super) fn store(held: &mut Held, chunk: &mut Arc<LoadedChunk>) {
             ))
         })
         .collect();
+    // The crafters with a signal.
+    let triggered: Vec<[i32; 3]> = dirty
+        .iter()
+        .map(|&(pos, _)| pos)
+        .filter(|&[x, y, z]| {
+            let state = loaded.chunk.block(x, y, z);
+            state.get(properties::TRIGGERED) == Some(true)
+        })
+        .collect();
     loaded.saved_mut().change_block_entities(
         &dirty,
         |pos| container::entity(kinds[&pos], pos),
@@ -214,8 +238,12 @@ pub(super) fn store(held: &mut Held, chunk: &mut Arc<LoadedChunk>) {
             if let Some(campfire) = &held.campfire {
                 campfire.write(entity);
             }
-            if let Some(disabled) = held.disabled {
-                container::write_disabled(entity, disabled);
+            if let Some(crafter) = held.crafter {
+                container::write_disabled(entity, crafter.disabled);
+                let ticks = Tag::Int(crafter.crafting);
+                entity.insert("crafting_ticks_remaining", ticks);
+                let signal = i32::from(triggered.contains(&held.pos));
+                entity.insert("triggered", Tag::Int(signal));
             }
             if let Some(hopper) = &held.hopper {
                 entity.insert("TransferCooldown", Tag::Int(hopper.cooldown));
@@ -365,7 +393,33 @@ impl LoadedChunks {
 
     /// The slots of the crafter at `pos` which are turned off, one bit each.
     pub(crate) fn disabled_slots(&mut self, pos: [i32; 3]) -> u16 {
-        self.hold(pos).and_then(|held| held.disabled).unwrap_or(0)
+        let crafter = self.hold(pos).and_then(|held| held.crafter);
+        crafter.map_or(0, |crafter| crafter.disabled)
+    }
+
+    /// The crafter at `pos` has crafted: it shows it for 6 ticks.
+    pub(crate) fn start_crafting(&mut self, pos: [i32; 3]) {
+        self.change_crafter(pos, |crafter| crafter.crafting = 6);
+    }
+
+    /// The signal of the crafter at `pos` has changed, which its entry says.
+    pub(crate) fn crafter_signalled(&mut self, pos: [i32; 3]) {
+        self.change_crafter(pos, |_| {});
+    }
+
+    /// Changes the crafter at `pos`, and has its entry written anew.
+    fn change_crafter(&mut self, pos: [i32; 3], change: impl FnOnce(&mut Crafter)) {
+        if self.hold(pos).is_none() {
+            return;
+        }
+        if let Some(all) = self.containers.get_mut(&chunk_of(pos))
+            && let Some(held) = all.get_mut(pos)
+            && let Some(crafter) = &mut held.crafter
+        {
+            change(crafter);
+            all.mark(pos);
+            self.changed_container(chunk_of(pos));
+        }
     }
 
     /// Turns a slot of the crafter at `pos` on or off, which only an empty one may be
@@ -383,14 +437,14 @@ impl LoadedChunks {
         if held.slots.get(slot) != Some(&Slot::Empty) {
             return false;
         }
-        let Some(disabled) = &mut held.disabled else {
+        let Some(crafter) = &mut held.crafter else {
             return false;
         };
         let bit = 1 << slot;
-        if (*disabled & bit == 0) == enabled {
+        if (crafter.disabled & bit == 0) == enabled {
             return false;
         }
-        *disabled ^= bit;
+        crafter.disabled ^= bit;
         all.mark(pos);
         self.changed_container(chunk_of(pos));
         self.contents_changed(pos);
@@ -531,6 +585,7 @@ impl LoadedChunks {
         let mut changed = Vec::new();
         let mut filled = Vec::new();
         let mut served = Vec::new();
+        let mut rested = Vec::new();
         for &chunk in self.tickers.iter().filter(|&&chunk| ticking(chunk)) {
             let (Some(held), Some(Some((Ok(loaded), _)))) =
                 (self.containers.get_mut(&chunk), self.chunks.get(&chunk))
@@ -543,7 +598,15 @@ impl LoadedChunks {
                     continue;
                 };
                 let [x, y, z] = held.pos;
-                if let Some(campfire) = &mut held.campfire {
+                if let Some(crafter) = &mut held.crafter {
+                    if crafter.crafting > 0 {
+                        crafter.crafting -= 1;
+                        if crafter.crafting == 0 {
+                            rested.push(held.pos);
+                        }
+                        held.mark(index, marked);
+                    }
+                } else if let Some(campfire) = &mut held.campfire {
                     let state = loaded.chunk.block(x, y, z);
                     if !campfire::is_campfire(state.block()) {
                         continue;
@@ -594,6 +657,13 @@ impl LoadedChunks {
                         news.push((held.pos, News::Brewing(ticked)));
                     }
                 }
+            }
+        }
+        for pos @ [x, y, z] in rested {
+            let state = self.block_state(x, y, z);
+            let crafter = state.filter(|state| state.block() == Block::CRAFTER);
+            if let Some(new) = crafter.and_then(|state| state.set(properties::CRAFTING, false)) {
+                self.change_block(pos, new, UPDATE_ALL);
             }
         }
         changed.dedup();
@@ -683,6 +753,7 @@ impl LoadedChunks {
             saved.set_block_entity(entity);
         }
         self.hold_spawner(pos);
+        self.hold_worker(pos);
         // A hopper works from the start, before anybody opens it.
         if block == Block::HOPPER {
             self.hold(pos);
@@ -714,6 +785,7 @@ impl LoadedChunks {
         }
         self.replace_container(pos, entity);
         self.hold_spawner(pos);
+        self.hold_worker(pos);
         if block.is_some_and(container::has_tick) {
             self.hold(pos);
         }

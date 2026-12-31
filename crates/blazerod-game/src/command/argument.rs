@@ -79,14 +79,24 @@ pub enum ArgumentType {
     Anchor,
     /// `SwizzleArgument`: some of the axes `x`, `y` and `z`.
     Swizzle,
+    /// `OperationArgument`, of `scoreboard players operation`.
+    Operation,
+    /// `StyleArgument`: a compound of the style fields of a component.
+    Style,
     /// `DimensionArgument`: an identifier, checked by the command.
     Dimension,
     /// `ObjectiveArgument`: a word, the command looks for it.
     Objective,
-    /// `ObjectiveCriteriaArgument`: of the criteria, `dummy` is served.
+    /// `ObjectiveArgument` of a trigger, completed by the server.
+    TriggerObjective(Offer),
+    /// `ObjectiveCriteriaArgument`: of the criteria, `dummy` and `trigger` are served.
     Criterion,
     /// `ScoreboardSlotArgument`.
     ScoreboardSlot,
+    /// `ScoreHolderArgument`, of one holder or of several: a selector, a name or `*`.
+    ScoreHolder {
+        multiple: bool,
+    },
     /// `ComponentArgument`: a text in SNBT.
     Component,
     /// `ResourceArgument` of the enchantments.
@@ -139,6 +149,10 @@ pub enum Offer {
     BannedIps,
     /// The random sequences which exist, of [`ArgumentType::Sequence`].
     Sequences,
+    /// The triggers which the player who asks may use.
+    Triggers,
+    /// Every trigger objective: vanilla leaves out those every target has enabled.
+    AllTriggers,
 }
 
 /// The names of `GameType`, in its order.
@@ -177,6 +191,8 @@ pub enum Value {
     Anchor(bool),
     /// Which of `x`, `y` and `z` are named.
     Axes([bool; 3]),
+    /// The fields of a style, as a component writes them.
+    Style(Box<Compound>),
     Dimension(String),
     Component(Box<Text>),
     Particle(Box<Particle>),
@@ -374,11 +390,15 @@ impl ArgumentType {
             Self::Compound => Value::Compound(Box::new(compound(reader)?)),
             Self::Anchor => anchor(reader)?,
             Self::Swizzle => axes(reader)?,
+            Self::Operation => operation(reader)?,
+            Self::Style => Value::Style(Box::new(style(reader)?)),
             Self::Dimension => Value::Dimension(item::identifier(reader)?.as_str().to_owned()),
             Self::Time(min) => Value::Integer(time(reader, min)?),
             Self::Clock => Value::Clock(resource(reader, &WORLD_CLOCK.registry)?),
             Self::Component => Value::Component(Box::new(component(reader)?)),
-            Self::Objective => Value::String(String::from_utf16_lossy(reader.unquoted())),
+            Self::Objective | Self::TriggerObjective(_) => {
+                Value::String(String::from_utf16_lossy(reader.unquoted()))
+            }
             Self::Criterion => criterion(reader)?,
             Self::ScoreboardSlot => scoreboard_slot(reader)?,
             Self::Enchantment => Value::Enchantment(resource(reader, &ENCHANTMENT.registry)?),
@@ -395,6 +415,13 @@ impl ArgumentType {
             Self::IntRange => int_range(reader)?,
             Self::Biome => biome(reader)?,
             Self::Structure => structure(reader)?,
+            Self::ScoreHolder { multiple } if reader.peek() == Some(u16::from(b'@')) => {
+                let flags = EntityFlags {
+                    single: !multiple,
+                    players_only: false,
+                };
+                Value::Selector(Box::new(entity(reader, flags, allow_selectors)?))
+            }
             Self::GameProfile(_) if reader.peek() == Some(u16::from(b'@')) => {
                 let found = selector::parse(reader, allow_selectors)?;
                 if found.includes_entities {
@@ -404,7 +431,7 @@ impl ArgumentType {
                 Value::Selector(Box::new(found))
             }
             // Up to the next space, whatever it holds.
-            Self::GameProfile(_) => {
+            Self::GameProfile(_) | Self::ScoreHolder { .. } => {
                 let start = reader.cursor;
                 while reader.peek().is_some_and(|c| c != u16::from(b' ')) {
                     reader.cursor += 1;
@@ -420,6 +447,7 @@ impl ArgumentType {
         match self {
             Self::GameProfile(offer) if offer != Offer::Online => Some(offer),
             Self::Sequence => Some(Offer::Sequences),
+            Self::TriggerObjective(offer) => Some(offer),
             _ => None,
         }
     }
@@ -459,12 +487,17 @@ impl ArgumentType {
             Self::Compound => Argument::Plain(CommandArgumentType::NBT_COMPOUND_TAG),
             Self::Anchor => Argument::Plain(CommandArgumentType::ENTITY_ANCHOR),
             Self::Swizzle => Argument::Plain(CommandArgumentType::SWIZZLE),
+            Self::Operation => Argument::Plain(CommandArgumentType::OPERATION),
+            Self::Style => Argument::Plain(CommandArgumentType::STYLE),
             Self::Dimension => Argument::Plain(CommandArgumentType::DIMENSION),
             Self::Clock => Argument::Resource(registry_name(&WORLD_CLOCK.registry)),
             Self::Component => Argument::Plain(CommandArgumentType::COMPONENT),
-            Self::Objective => Argument::Plain(CommandArgumentType::OBJECTIVE),
+            Self::Objective | Self::TriggerObjective(_) => {
+                Argument::Plain(CommandArgumentType::OBJECTIVE)
+            }
             Self::Criterion => Argument::Plain(CommandArgumentType::OBJECTIVE_CRITERIA),
             Self::ScoreboardSlot => Argument::Plain(CommandArgumentType::SCOREBOARD_SLOT),
+            Self::ScoreHolder { multiple } => Argument::ScoreHolder(multiple),
             Self::Enchantment => Argument::Resource(registry_name(&ENCHANTMENT.registry)),
             Self::Recipe => {
                 Argument::Resource(Identifier::parse(RECIPES).expect("a constant identifier"))
@@ -713,7 +746,6 @@ fn compound(reader: &mut Reader) -> Result<Compound, SyntaxError> {
 /// How deep a component may nest: each level of it is read by a call. Vanilla allows 512.
 const MAX_COMPONENT_DEPTH: usize = 64;
 
-/// `ComponentArgument.parse`. The `selector` and `nbt` contents are not read here, and refused.
 /// `ObjectiveCriteriaArgument.parse`: up to the next space.
 fn criterion(reader: &mut Reader) -> Result<Value, SyntaxError> {
     let start = reader.cursor;
@@ -723,7 +755,7 @@ fn criterion(reader: &mut Reader) -> Result<Value, SyntaxError> {
         name.push(c);
     }
     let name = String::from_utf16_lossy(&name);
-    if name == "dummy" {
+    if name == "dummy" || name == "trigger" {
         return Ok(Value::String(name));
     }
     reader.cursor = start;
@@ -741,6 +773,7 @@ fn scoreboard_slot(reader: &mut Reader) -> Result<Value, SyntaxError> {
     }
 }
 
+/// `ComponentArgument.parse`. The `selector` and `nbt` contents are not read here, and refused.
 fn component(reader: &mut Reader) -> Result<Text, SyntaxError> {
     let start = reader.cursor;
     let found = snbt::parse_argument_within(reader.input, start, MAX_COMPONENT_DEPTH);
@@ -978,3 +1011,77 @@ fn range<T: PartialOrd + Copy + Into<Arg>>(
 
 #[cfg(test)]
 mod tests;
+
+/// `OperationArgument.parse`: an operator, up to the next space.
+fn operation(reader: &mut Reader) -> Result<Value, SyntaxError> {
+    let start = reader.cursor;
+    while reader.peek().is_some_and(|c| c != u16::from(b' ')) {
+        reader.cursor += 1;
+    }
+    let written = String::from_utf16_lossy(&reader.input[start..reader.cursor]);
+    let known = ["=", "+=", "-=", "*=", "/=", "%=", "<", ">", "><"];
+    if !known.contains(&written.as_str()) {
+        // `getOperation` knows no place for this one.
+        let error = SyntaxError::new("arguments.operation.invalid", start);
+        return Err(error.without_context());
+    }
+    Ok(Value::String(written))
+}
+
+/// The fields of a component which are its style.
+const STYLE_FIELDS: [&str; 11] = [
+    "color",
+    "shadow_color",
+    "bold",
+    "italic",
+    "underlined",
+    "strikethrough",
+    "obfuscated",
+    "click_event",
+    "hover_event",
+    "insertion",
+    "font",
+];
+
+/// The style fields of `compound`.
+fn style_fields(compound: &Compound) -> Compound {
+    let mut fields = Compound::new();
+    for field in STYLE_FIELDS {
+        if let Some(tag) = compound.get(field) {
+            fields.insert(field, tag.clone());
+        }
+    }
+    fields
+}
+
+/// `StyleArgument.parse`: what of the compound written is a style, read and written again.
+fn style(reader: &mut Reader) -> Result<Compound, SyntaxError> {
+    let start = reader.cursor;
+    let found = snbt::parse_argument_within(reader.input, start, MAX_COMPONENT_DEPTH);
+    let (tag, end) = found.map_err(|error| {
+        let found = SyntaxError::new(error.key, error.cursor);
+        match error.arg {
+            Some(arg) => found.arg(arg.into_owned()),
+            None => found,
+        }
+    })?;
+    let refused = |why: String| SyntaxError::new("argument.style.invalid", start).arg(why);
+    let Tag::Compound(written) = tag else {
+        return Err(refused(String::new()));
+    };
+    let mut styled = style_fields(&written);
+    styled.insert("text", Tag::String("".into()));
+    let text = match Text::from_nbt(&Tag::Compound(styled)) {
+        (Some(text), None) => text,
+        (_, error) => return Err(refused(error.map_or_else(String::new, |e| e.to_string()))),
+    };
+    let fields = match text.to_nbt() {
+        Tag::Compound(read) => style_fields(&read),
+        _ => Compound::new(),
+    };
+    if write_network(Some(&Tag::Compound(fields.clone())), &mut Vec::new()).is_err() {
+        return Err(refused(String::new()));
+    }
+    reader.cursor = end;
+    Ok(fields)
+}

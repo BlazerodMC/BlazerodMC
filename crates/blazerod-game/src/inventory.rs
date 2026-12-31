@@ -219,7 +219,8 @@ impl Inventory {
         // After the others, what the grid of a crafter would make, which nobody can take.
         if self.crafter.is_some() {
             let grid = self.container_slots();
-            let made = crate::crafting::craft(3, grid).map(|made| wire_stack(&made.result()));
+            let made = crate::crafting::craft_with(3, grid, &self.charts.maps);
+            let made = made.map(|made| wire_stack(&made.result()));
             shown.push(made.unwrap_or(ItemStack::EMPTY));
         }
         shown
@@ -231,11 +232,17 @@ impl Inventory {
         Ok((set_content(0, 1, items, carried)?, stripped))
     }
 
+    /// Each slot of the open menu as it is, then what the cursor holds.
+    pub(crate) fn shown(&self) -> Vec<ItemStack> {
+        let mut items = self.menu();
+        items.push(self.cursor.as_ref().map_or(ItemStack::EMPTY, wire_stack));
+        items
+    }
+
     /// [`Self::menu`] and the cursor within the limits of a frame.
     /// The last value has one bit per `InventoryMenu` slot whose components were left out.
     pub(crate) fn fitted_menu(&self) -> Result<(Vec<ItemStack>, ItemStack, u64), Error> {
-        let mut items = self.menu();
-        items.push(self.cursor.as_ref().map_or(ItemStack::EMPTY, wire_stack));
+        let mut items = self.shown();
         let mut stripped = fit(&mut items, MAX_CONTENT)?;
         // Where the storage and the hotbar start, after what the window adds.
         let storage = match (self.bench, self.container_len()) {
@@ -508,7 +515,7 @@ mod bounds;
 mod clear;
 mod creative;
 mod menu;
-pub(crate) use menu::{MapFacts, Post, curse, hover_name, levels};
+pub(crate) use menu::{MapFacts, PENDING, Post, curse, hover_name, levels};
 mod stack;
 /// Whether `item` is in the item tag `tag`.
 pub(crate) fn item_tagged(item: Item, tag: &str) -> bool {

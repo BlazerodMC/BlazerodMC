@@ -100,7 +100,7 @@
 | ADM-0096 | `nbt_tag` command argument | reports/registries.json (command_argument_type) | #231 | todo | | |
 | ADM-0097 | `objective` command argument | reports/registries.json (command_argument_type) | #231 | wip | | |
 | ADM-0098 | `objective_criteria` command argument | reports/registries.json (command_argument_type) | #231 | wip | | |
-| ADM-0099 | `operation` command argument | reports/registries.json (command_argument_type) | #231 | todo | | |
+| ADM-0099 | `operation` command argument | reports/registries.json (command_argument_type) | #231 | done | #1096 | `game::commands::scoreboard::players::tests::an_operation_combines_two_scores_as_java_does` |
 | ADM-0100 | `particle` command argument | reports/registries.json (command_argument_type) | #231 | done | #872 | `game::commands::particle::tests::the_data_of_each_kind_is_written_and_read_back`, `game::commands::particle::tests::what_the_codec_refuses_is_refused` |
 | ADM-0101 | `pattern` command argument | reports/registries.json (command_argument_type) | #231 | todo | | |
 | ADM-0102 | `quoted_string` command argument | reports/registries.json (command_argument_type) | #231 | todo | | |
@@ -109,10 +109,10 @@
 | ADM-0105 | `resource_or_tag` command argument | reports/registries.json (command_argument_type) | #232 | done | #645 | game::commands::effect::tests::a_wrong_effect_or_number_is_refused_as_vanilla_says, game::commands::tests |
 | ADM-0106 | `resource_selector` command argument | reports/registries.json (command_argument_type) | #232 | todo | | |
 | ADM-0107 | `rotation` command argument | reports/registries.json (command_argument_type) | #232 | todo | | |
-| ADM-0108 | `score_holder` command argument | reports/registries.json (command_argument_type) | #232 | todo | | |
+| ADM-0108 | `score_holder` command argument | reports/registries.json (command_argument_type) | #232 | done | #1056 | `game::commands::scoreboard::players::tests::holders_are_named_as_in_vanilla` |
 | ADM-0109 | `scoreboard_slot` command argument | reports/registries.json (command_argument_type) | #232 | done | | |
 | ADM-0110 | `slot_source` command argument | reports/registries.json (command_argument_type) | #232 | todo | | |
-| ADM-0111 | `style` command argument | reports/registries.json (command_argument_type) | #232 | todo | | |
+| ADM-0111 | `style` command argument | reports/registries.json (command_argument_type) | #232 | done | #1121 | `game::commands::scoreboard::tests::a_number_format_is_sent_and_kept` |
 | ADM-0112 | `swing_animation` command argument | reports/registries.json (command_argument_type) | #232 | todo | | |
 | ADM-0113 | `swizzle` command argument | reports/registries.json (command_argument_type) | #232 | todo | | |
 | ADM-0114 | `team` command argument | reports/registries.json (command_argument_type) | #232 | todo | | |
@@ -242,7 +242,7 @@
 | ADM-0238 | `/difficulty` command | reports/commands.json | #253 | done | #638 | `players::tests::admin::server_settings_apply_at_once_and_save_all_writes_them`, `game::commands::tests::the_packets_are_those_of_vanilla` |
 | ADM-0239 | `/effect` command | reports/commands.json | #253 | done | #645 | `game::commands::effect::tests::give_computes_the_duration_and_the_particles_of_each_form`, `game::commands::effect::tests::give_and_clear_count_the_targets_they_change`, `game::commands::tests::the_packets_are_those_of_vanilla` |
 | ADM-0240 | `/enchant` command | reports/commands.json | #253 | done | #850 | `game::commands::enchant::tests::an_enchantment_is_put_on_the_held_item` |
-| ADM-0241 | `/execute` command | reports/commands.json | #253 | wip | | `game::commands::execute::tests::as_changes_who_runs_and_not_from_where`, `game::commands::execute::condition::tests::each_condition_passes_or_fails_and_keeps_or_drops_the_source` (lacks: `on`, `store`, `summon`, `positioned over`, `in` another dimension than the overworld; the conditions `score`, `predicate`, `function`, `stopwatch`, `data`, `items`, `slots`) |
+| ADM-0241 | `/execute` command | reports/commands.json | #253 | wip | | `game::commands::execute::tests::as_changes_who_runs_and_not_from_where`, `game::commands::execute::condition::tests::each_condition_passes_or_fails_and_keeps_or_drops_the_source` (lacks: `on`, `store` except into a score, `summon`, `positioned over`, `in` another dimension than the overworld; the conditions `predicate`, `function`, `stopwatch`, `data`, `items`, `slots`) |
 | ADM-0242 | `/experience` command | reports/commands.json | #253 | done | | `game::commands::experience::tests::points_are_given_and_taken_across_levels`, `game::commands::experience::tests::levels_are_added_and_below_zero_everything_goes`, `game::commands::experience::tests::several_players_are_counted_and_those_who_cannot_are_not` |
 | ADM-0243 | `/fetchprofile` command | reports/commands.json | #253 | todo | | |
 | ADM-0244 | `/fill` command | reports/commands.json | #253 | wip | | `game::commands::fill::tests::a_box_is_filled_whatever_the_order_of_its_corners`, `command::block::tests::filters_are_read_and_completed_as_vanilla_does` (lacks: the data of a block entity, in braces, is refused; a chunk which is not loaded between the two corners is left as it is) |
@@ -308,7 +308,7 @@
 | ADM-0304 | `/tm` command | reports/commands.json | #256 | todo | | |
 | ADM-0305 | `/tp` command | reports/commands.json | #256 | done | #772 | `game::commands::tests::the_packets_are_those_of_vanilla`, `game::commands::tests::teleport_moves_a_player_and_tells_them_what_is_relative`, `game::commands::tests::teleport_takes_players_and_items_to_one_another` |
 | ADM-0306 | `/transfer` command | reports/commands.json | #256 | todo | | |
-| ADM-0307 | `/trigger` command | reports/commands.json | #256 | todo | | |
+| ADM-0307 | `/trigger` command | reports/commands.json | #256 | done | #1061 | `game::commands::trigger::tests::a_trigger_works_once_each_time_it_is_enabled` |
 | ADM-0308 | `/unpublish` command | reports/commands.json | #256 | todo | | |
 | ADM-0309 | `/version` command | reports/commands.json | #256 | todo | | |
 | ADM-0310 | `/w` command | reports/commands.json | #256 | todo | | |
@@ -456,7 +456,7 @@
 | ADM-0452 | Ride: players cannot be mounted, loops and different dimensions refused | server/commands/RideCommand.java mount | #250 | todo | | |
 | ADM-0453 | Save-all: optional flush; save-off and save-on refused if already in that state | server/commands/SaveAllCommand.java saveAll | #250 | done | #750 | `players::tests::admin::server_settings_apply_at_once_and_save_all_writes_them`, `game::commands::tests::save_off_and_save_on_are_refused_when_already_so` |
 | ADM-0454 | Schedule: zero time and macro function refused, replace or append, persisted | server/commands/ScheduleCommand.java schedule | #250 | todo | | |
-| ADM-0455 | Scoreboard: commands that change nothing refused (display slot, trigger already enabled) | server/commands/ScoreboardCommand.java setDisplaySlot | #250 | wip | | |
+| ADM-0455 | Scoreboard: commands that change nothing refused (display slot, trigger already enabled) | server/commands/ScoreboardCommand.java setDisplaySlot | #250 | done | #1061 | `game::commands::trigger::tests::a_trigger_works_once_each_time_it_is_enabled` |
 | ADM-0456 | Serverpack: push and pop of resource packs to all connections, id derived from the URL | server/commands/ServerPackCommand.java pushPack | #250 | todo | | |
 | ADM-0457 | Setblock: replace, keep, destroy, strict modes | server/commands/SetBlockCommand.java setBlock | #250 | done | | `game::commands::setblock::tests::keep_writes_only_into_air`, `game::commands::setblock::tests::replace_loses_what_a_container_held_and_destroy_lets_it_out`, `game::commands::setblock::tests::destroy_shows_the_block_breaking_and_leaves_its_fluid`, `game::commands::setblock::tests::a_strict_write_does_nothing_about_being_there`, `game::commands::setblock::tests::a_block_without_support_goes_with_its_drops_unless_the_write_is_strict`, `game::commands::setblock::tests::a_write_tells_the_neighbours_unless_it_is_strict` |
 | ADM-0458 | Spawnpoint: normalized angle, forced respawn point | server/commands/SetSpawnCommand.java setSpawn | #250 | done | #834 | `game::commands::spawn::tests::angles_are_brought_within_their_range`, `game::commands::spawn::tests::a_point_is_set_where_asked_and_holds_without_a_bed` |
@@ -518,13 +518,13 @@
 | ADM-0514 | type option: identifier or #tag, invertible, with repetition rules | commands/arguments/selector/options/EntitySelectorOptions.java bootStrap | #229 | todo | | |
 | ADM-0515 | tag option: presence, absence, and empty value for no tag | commands/arguments/selector/options/EntitySelectorOptions.java bootStrap | #229 | todo | | |
 | ADM-0516 | Invertible nbt option: partial match, SelectedItem added for players | commands/arguments/selector/options/EntitySelectorOptions.java bootStrap | #229 | todo | | |
-| ADM-0517 | scores={obj=range} option: missing objective or score excludes the entity | commands/arguments/selector/options/EntitySelectorOptions.java bootStrap | #229 | todo | | |
+| ADM-0517 | scores={obj=range} option: missing objective or score excludes the entity | commands/arguments/selector/options/EntitySelectorOptions.java bootStrap | #229 | done | #1096 | `game::commands::execute::score_tests::a_selector_keeps_those_whose_scores_are_in_range` |
 | ADM-0518 | advancements={id=bool or id={criterion=bool}} option, players only | commands/arguments/selector/options/EntitySelectorOptions.java bootStrap | #229 | todo | | |
 | ADM-0519 | Invertible predicate option: loot condition evaluated on the entity | commands/arguments/selector/options/EntitySelectorOptions.java bootStrap | #229 | todo | | |
 | ADM-0520 | Unknown or inapplicable option: error with the cursor put back | commands/arguments/selector/options/EntitySelectorOptions.java get | #229 | done | #500 | `command::entity_arguments_are_read_as_vanilla_reads_them` |
 | ADM-0521 | A single positive value, or several exclusions and distinct tags, per invertible option | commands/arguments/selector/options/InvertableSetOptionState.java markParsedElement | #229 | done | #500 | `command::entity_arguments_are_read_as_vanilla_reads_them` |
 | ADM-0522 | Entity/player arguments: refused if several results are possible or entities where only players are allowed | commands/arguments/EntityArgument.java parse | #227 | todo | | |
-| ADM-0523 | Score holder: selector, UUID, online player or fake name (including the # prefix) and * wildcard | commands/arguments/ScoreHolderArgument.java parse | #227 | todo | | |
+| ADM-0523 | Score holder: selector, UUID, online player or fake name (including the # prefix) and * wildcard | commands/arguments/ScoreHolderArgument.java parse | #227 | done | #1056 | `game::commands::scoreboard::players::tests::holders_are_named_as_in_vanilla` |
 | ADM-0524 | Profile argument: name resolved through the name→UUID cache, offline players included | commands/arguments/GameProfileArgument.java parse | #227 | todo | | |
 | ADM-0525 | Command messages: 256 characters max and selectors replaced by names if allowed | commands/arguments/MessageArgument.java parseText | #227 | todo | | |
 | ADM-0526 | Signed command messages verified then filtered and decorated, otherwise sent as disguised messages | commands/arguments/MessageArgument.java resolveChatMessage | #227 | todo | | |
@@ -542,7 +542,7 @@
 | ADM-0538 | Resource selector with * and ? wildcards, minecraft namespace by default, error if no result | commands/arguments/ResourceSelectorArgument.java selectFromRegistry | #227 | todo | | |
 | ADM-0539 | Durations with units d, s, t, min/max bounds and rounding to ticks | commands/arguments/TimeArgument.java parse | #227 | done | #662 | `game::commands::time::tests::a_time_is_read_as_ticks` |
 | ADM-0540 | Integer and decimal range arguments (a..b) | commands/arguments/RangeArgument.java fromReader | #227 | todo | | |
-| ADM-0541 | Score operations = += -= *= /= %= < > >< with floor division and positive modulo | commands/arguments/OperationArgument.java getSimpleOperation | #227 | todo | | |
+| ADM-0541 | Score operations = += -= *= /= %= < > >< with floor division and positive modulo | commands/arguments/OperationArgument.java getSimpleOperation | #227 | done | #1096 | `game::commands::scoreboard::players::tests::an_operation_combines_two_scores_as_java_does` |
 | ADM-0542 | Absolute or relative angle argument, NaN and infinity refused, normalized | commands/arguments/AngleArgument.java getAngle | #227 | todo | | |
 | ADM-0543 | Text component in SNBT resolved with the source and a substitute entity | commands/arguments/ComponentArgument.java getResolvedComponent | #227 | todo | | |
 | ADM-0544 | Writing refused on an objective with a read-only criterion | commands/arguments/ObjectiveArgument.java getWritableObjective | #227 | todo | | |
@@ -572,7 +572,7 @@
 | ADM-0568 | Parsing error after substitution: call failed with a message | commands/functions/MacroFunction.java substituteAndParse | #246 | todo | | |
 | ADM-0569 | Functions compiled on loading with a fixed permission set and registries filtered by features | server/ServerFunctionLibrary.java ServerFunctionLibrary | #248 | todo | | |
 | ADM-0570 | Inline loot references and predicates of functions validated at compile time | server/ServerFunctionLibrary.java validateAll | #248 | todo | | |
-| ADM-0571 | Chaining of result callbacks (success and value) for execute store and return | commands/CommandResultCallback.java chain | #246 | todo | | |
+| ADM-0571 | Chaining of result callbacks (success and value) for execute store and return | commands/CommandResultCallback.java chain | #246 | wip | #1090 | `game::commands::execute::score_tests::several_holders_stores_and_sources_are_all_written` (`return` is not there) |
 | ADM-0572 | Parsing on a mirror tree independent of the source, then execution with the real source | commands/ParseBox.java unpack | #246 | todo | | |
 | ADM-0573 | test run and runmultiple: selection by wildcards, repetitions, until-failed, rotation, tests per row, copies | gametest/framework/TestCommand.java register | #247 | todo | | |
 | ADM-0574 | test runthese, runclosest, runthat, runfailed (required-only option) by radius, look direction or remembered failures | gametest/framework/TestCommand.java register | #247 | todo | | |

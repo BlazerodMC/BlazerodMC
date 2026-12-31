@@ -2,6 +2,7 @@ use blazerod_data::{Block, BlockState, properties};
 
 use super::Y;
 use crate::collision::BlockView;
+use crate::falling::FallingBlock;
 use crate::game::movement::tests::world_of;
 use crate::world_change::UPDATE_ALL;
 use blazerod_world::save::GameType;
@@ -99,4 +100,32 @@ fn a_stalactite_about_to_fall_keeps_its_shape() {
     game.chunks.change_block([8, Y + 4, 8], piece, UPDATE_ALL);
     let tip = game.chunks.block_state(8, Y + 5, 8).unwrap();
     assert_eq!(tip, piece);
+}
+
+/// The second piece of a column: as its tip over air, and above the tip of a longer one which
+/// stands on a block. The first never melts.
+#[test]
+fn an_icicle_which_melts_falls_where_it_would_not_only_break() {
+    let tip = hanging(Block::ICICLE);
+    let thick = |thickness| {
+        let piece = tip.set(properties::THICKNESS, thickness);
+        piece.expect("thickness")
+    };
+    let root = thick(properties::Thickness::Base);
+    let frustum = thick(properties::Thickness::Frustum);
+    let air = Block::AIR.default_state();
+    let stone = Block::STONE.default_state();
+    for column in [[root, tip, air, air], [root, frustum, tip, stone]] {
+        let mut edits = vec![([8, Y + 9, 8], Block::PACKED_ICE.default_state())];
+        edits.extend((0..4).map(|below| ([8, Y + 8 - below, 8], column[below as usize])));
+        let mut game = world_of(GameType::Creative, &edits).0;
+        game.chunks.fluid_rules.water_evaporates = true;
+        game.set_random_tick_speed(4096);
+        let fell = (0..40).any(|_| {
+            game.tick();
+            let falling = game.entities.store.of::<FallingBlock>();
+            falling.iter().any(|one| one.start[1] == Y + 7)
+        });
+        assert!(fell, "{column:?}");
+    }
 }

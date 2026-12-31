@@ -14,6 +14,7 @@ use blazerod_text::Text;
 use blazerod_world::save::GameType;
 use blazerod_worldgen::random::RandomSource;
 
+use super::combat::enchanted::{DAMAGE, KNOCKBACK, enchanted};
 use super::commands::kill::mob_name;
 use super::damage::{Placed, Through};
 use super::eating::{HELD_UP, PLAYERS_SOURCE};
@@ -23,6 +24,7 @@ use super::potions::{self, NO_COLOR};
 use super::{Game, Playing, encoded, wear};
 use crate::arrow::{Arrow, Pickup, Target, Targets, power};
 use crate::block::redstone::ARROW_ON_TARGET;
+use crate::collision::BlockView;
 use crate::collision::Bounds;
 use crate::entities::{Entity, Of, section};
 use crate::entity_data::ARROW_COUNT;
@@ -33,10 +35,16 @@ use crate::tool;
 
 /// `AbstractArrow.ID_FLAGS`, the first field after the eight of `Entity`, and its bit.
 const DATA_FLAGS: u8 = 8;
+/// The flags of every entity, of which an arrow has the one of fire.
+const DATA_SHARED: u8 = 0;
 const NO_PHYSICS: i8 = 2;
 const CRITICAL: i8 = 1;
 /// `AbstractArrow.IN_GROUND`, after the pierce level.
 const DATA_IN_GROUND: u8 = 10;
+/// `PIERCE_LEVEL`.
+const DATA_PIERCE: u8 = 9;
+/// Someone an arrow meets, and where.
+type Hit = (i32, [f64; 3]);
 /// `Arrow.ID_EFFECT_COLOR`.
 const DATA_COLOR: u8 = 11;
 /// The ticks after which a tipped arrow in the ground is a plain one, and the entity event then.
@@ -63,8 +71,13 @@ pub(super) fn data(arrow: &Arrow) -> Vec<(u8, EntityValue<'static>)> {
     let foil = trident::glints(arrow).then_some((DATA_FOIL, EntityValue::Boolean(true)));
     let loyalty = Some(arrow.loyalty()).filter(|&level| level > 0);
     let loyalty = loyalty.map(|level| (DATA_LOYALTY, EntityValue::Byte(level)));
+    let burns = (arrow.fire > 0).then_some((DATA_SHARED, EntityValue::Byte(1)));
+    let pierces = (arrow.pierce > 0).then_some(arrow.pierce as i8);
+    let pierces = pierces.map(|level| (DATA_PIERCE, EntityValue::Byte(level)));
     flags
         .into_iter()
+        .chain(pierces)
+        .chain(burns)
         .chain(stuck)
         .chain(color)
         .chain(foil)
@@ -92,6 +105,11 @@ pub(super) fn changes(
 ) -> Vec<(u8, EntityValue<'static>)> {
     let flags = flags(arrow);
     let all = [
+        (
+            DATA_SHARED,
+            EntityValue::Byte(i8::from(arrow.fire > 0)),
+            EntityValue::Byte(0),
+        ),
         (DATA_FLAGS, EntityValue::Byte(flags), EntityValue::Byte(0)),
         (
             DATA_IN_GROUND,
@@ -111,7 +129,7 @@ pub(super) fn changes(
     changed.map(|(index, value, _)| (index, value)).collect()
 }
 
-fn meets(a: Bounds, b: Bounds) -> bool {
+pub(super) fn meets(a: Bounds, b: Bounds) -> bool {
     (0..3).all(|i| a.min[i] < b.max[i] && a.max[i] > b.min[i])
 }
 
@@ -221,7 +239,7 @@ impl Game {
             Some(_) => Pickup::Allowed,
             None => Pickup::CreativeOnly,
         };
-        arrow.weapon = Some(bow);
+        arrow.fired_from(bow);
         (arrow.owner, arrow.owner_id) = (Some(owner), id);
         self.add_entity(arrow);
         self.damage_item(id, bow_slot, 1);
@@ -331,9 +349,13 @@ impl Game {
             })
             .collect();
         for ((cell, at, face), trident, fire) in hits {
-            // `TntBlock.onProjectileHit`.
+            // `TntBlock.onProjectileHit`, then that of campfires and candles.
             if let Some(owner) = fire {
                 self.light_tnt_at(cell, owner);
+                let [x, y, z] = cell;
+                if let Some(state) = self.chunks.block_state(x, y, z) {
+                    self.light_up(cell, state);
+                }
             }
             if let Some(trident) = trident {
                 self.channel_into_block(&trident, cell, at);
@@ -349,33 +371,87 @@ impl Game {
         if self.arrows().is_empty() {
             return;
         }
-        let met: Vec<(i32, i32)> = self
+        let met: Vec<(i32, Vec<Hit>)> = self
             .entities
             .store
             .live_mut()
             .filter_map(|entry| match &mut entry.entity {
-                Entity::Arrow(arrow) => Some((arrow.id, arrow.met.take()?)),
+                Entity::Arrow(arrow) if !arrow.met.is_empty() => {
+                    Some((arrow.id, std::mem::take(&mut arrow.met)))
+                }
                 _ => None,
             })
             .collect();
-        for (arrow, target) in met {
-            self.strike(arrow, target);
+        for (arrow, hits) in met {
+            self.strike_in_turn(arrow, &hits);
         }
     }
 
-    fn strike(&mut self, arrow_id: i32, target: i32) {
-        let Some(arrow) = self.entities.store.get::<Arrow>(arrow_id) else {
+    /// The hits of one tick of an arrow (`stepMoveAndHit`): one which pierces goes on to the
+    /// next, and past them all to the end of its way.
+    fn strike_in_turn(&mut self, arrow_id: i32, hits: &[Hit]) {
+        let Some(from) = self
+            .entities
+            .store
+            .get::<Arrow>(arrow_id)
+            .map(|a| a.position)
+        else {
             return;
         };
-        if arrow.kind == EntityType::TRIDENT {
-            return self.strike_with_trident(arrow_id, target);
+        for &(target, at) in hits {
+            let Some(arrow) = self.entities.store.get_mut::<Arrow>(arrow_id) else {
+                return;
+            };
+            if arrow.pierce > 0 {
+                if arrow.pierced.len() > usize::from(arrow.pierce) {
+                    return self.remove_entities(&[arrow_id]);
+                }
+                arrow.pierced.push(target);
+            }
+            arrow.position = at;
+            if !self.strike(arrow_id, target) {
+                return;
+            }
         }
+        let view = View::new(&self.chunks);
+        let random = &mut self.entities.random;
+        if let Some(arrow) = self.entities.store.get_mut::<Arrow>(arrow_id) {
+            arrow.position = from;
+            let movement = arrow.velocity;
+            arrow.go_on(&view, movement, MIN_Y, random);
+        }
+    }
+
+    /// One hit; whether the arrow goes on through who it met.
+    fn strike(&mut self, arrow_id: i32, target: i32) -> bool {
+        let Some(arrow) = self.entities.store.get::<Arrow>(arrow_id) else {
+            return false;
+        };
+        if arrow.kind == EntityType::TRIDENT {
+            self.strike_with_trident(arrow_id, target);
+            return false;
+        }
+        let pierces = arrow.pierce > 0;
         let (at, velocity) = (arrow.position, arrow.velocity);
         let (owner, pickup, arrow_id_owner) = (arrow.owner, arrow.pickup, arrow.owner_id);
         let hit = arrow.hit_sound();
         let (kind_of_arrow, stack, glow) = (arrow.kind, arrow.stack.clone(), arrow.glow);
         let name = arrow.kind.name().replace("minecraft:", "entity.minecraft.");
-        let damage = arrow.damage(&mut self.entities.random);
+        let burns = arrow.fire > 0;
+        let (struck, weapon) = (self.kind_of(target), arrow.weapon.as_ref());
+        let punch = enchanted(weapon, KNOCKBACK, struck, kind_of_arrow, 0.0);
+        // Through a `float` as soon as there is a weapon.
+        let base = match &arrow.weapon {
+            Some(weapon) => {
+                let base = arrow.base_damage as f32;
+                f64::from(enchanted(Some(weapon), DAMAGE, struck, kind_of_arrow, base))
+            }
+            None => arrow.base_damage,
+        };
+        let Some(arrow) = self.entities.store.get::<Arrow>(arrow_id) else {
+            return false;
+        };
+        let damage = arrow.damage(base, &mut self.entities.random);
         let mut owners = self.players.iter();
         let shooter = owners
             .find(|(_, playing)| Some(playing.uuid) == owner)
@@ -387,10 +463,17 @@ impl Game {
             .filter(|mob| Some(mob.uuid) == owner);
         let cause = cause.map(|mob| (mob.id, mob_name(mob)));
         let kind = DAMAGE_TYPE.registry.id("minecraft:arrow");
+        // A burning arrow sets alight before it hurts, and takes it back if it does not.
+        let before = burns.then(|| self.set_ablaze(target)).flatten();
         let hurt = kind.is_some_and(|kind| {
             if !self.players.contains_key(&target) {
                 let direct = Some((arrow_id, velocity));
-                return self.hurt_mob_by(target, kind, damage as f32, shooter, direct);
+                // A creature which shot it is what the loot of the one killed asks for.
+                let placed = Placed {
+                    cause: cause.clone(),
+                    ..Placed::default()
+                };
+                return self.hurt_mob_from(target, kind, damage as f32, shooter, direct, &placed);
             }
             let direct = Some(Through {
                 id: arrow_id,
@@ -398,6 +481,7 @@ impl Game {
                 velocity,
                 name: Text::translatable(name),
                 knocks: false,
+                pierces,
             });
             let placed = Placed {
                 creature: cause.is_some(),
@@ -407,12 +491,19 @@ impl Game {
             self.damaged_from(target, kind, damage as f32, shooter, direct, placed)
         });
         if !hurt {
-            return self.bounce(arrow_id, at, pickup);
+            if let Some(fire) = before {
+                self.restore_fire(target, fire);
+            }
+            self.bounce(arrow_id, at, pickup);
+            return false;
         }
         let struck = self.players.get_mut(&target);
         let player_struck = struck.is_some();
-        if let Some(playing) = struck {
+        if let Some(playing) = struck.filter(|_| !pierces) {
             playing.damage.arrows = playing.damage.arrows.saturating_add(1);
+        }
+        if punch > 0.0 {
+            self.punch_back(target, velocity, punch);
         }
         for (effect, instance) in potions::on_arrow(kind_of_arrow, &stack, glow) {
             if player_struck {
@@ -436,13 +527,18 @@ impl Game {
         let pitch = 1.2 / (self.entities.random.next_float() * 0.2 + 0.9);
         let sound = i32::from(hit.id());
         self.play_sound(None, at, sound, NEUTRAL_SOURCE, 1.0, pitch);
-        self.remove_entities(&[arrow_id]);
+        if !pierces {
+            self.remove_entities(&[arrow_id]);
+        }
+        pierces
     }
 
     /// An instant effect acts at once, on the living.
     fn instant_on_creature(&mut self, id: i32, effect: MobEffect, amplifier: u8) {
         // Java's shift takes the amplifier modulo 32.
         let doubled = |base: i32| base.wrapping_shl(amplifier.into()).max(0) as f32;
+        let mob = self.mobs().get(id);
+        let effect = mob.map_or(effect, |mob| mob.as_felt(effect));
         if effect == MobEffect::INSTANT_HEALTH {
             if let Some(mob) = self.entities.store.get_mut::<Mob>(id) {
                 mob.heal(doubled(4));
@@ -624,6 +720,7 @@ impl Game {
     }
 }
 
+mod enchanted;
 mod loyalty;
 mod riptide;
 mod trident;

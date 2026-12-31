@@ -46,7 +46,7 @@ mod particle;
 mod random;
 mod recipe;
 mod rotate;
-mod scoreboard;
+pub(super) mod scoreboard;
 mod selector;
 mod setblock;
 mod settings;
@@ -57,6 +57,7 @@ mod tag;
 mod teleport;
 mod time;
 mod title;
+mod trigger;
 mod weather;
 mod world_border;
 
@@ -142,6 +143,8 @@ struct Source {
     signed: bool,
     /// Its signed argument, verified.
     chat: Option<SignedChat>,
+    /// Where `execute store` puts what comes of the command.
+    stores: Vec<Arc<execute::Store>>,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -151,6 +154,7 @@ enum Action {
     Execute(execute::Step),
     Experience(experience::Asked),
     Scoreboard(scoreboard::Asked),
+    Trigger(trigger::Asked),
     Fill(fill::Mode),
     Clone(clone::Copying),
     Enchant,
@@ -319,6 +323,7 @@ static TREE: LazyLock<Tree<Action>> = LazyLock::new(|| {
     title::register_tellraw(&mut tree, root);
     time::register(&mut tree, root);
     title::register(&mut tree, root);
+    trigger::register(&mut tree, root);
     weather::register(&mut tree, root);
     world_border::register(&mut tree, root);
     let ban_ip = tree.literal(root, "ban-ip");
@@ -495,6 +500,7 @@ impl Game {
             looking: [0.0; 2],
             anchored: false,
             forked: false,
+            stores: Vec::new(),
         };
         let mut output = ConsoleOutput::default();
         self.run(&source, command, &mut output);
@@ -517,6 +523,7 @@ impl Game {
             looking: [0.0; 2],
             anchored: false,
             forked: false,
+            stores: Vec::new(),
         };
         let mut output = ConsoleOutput {
             reply: Some(String::new()),
@@ -545,6 +552,7 @@ impl Game {
             looking: [0.0; 2],
             anchored: false,
             forked: false,
+            stores: Vec::new(),
         };
         let command = command.strip_prefix('/').unwrap_or(command);
         self.run(&source, command, &mut ConsoleOutput::default());
@@ -576,6 +584,7 @@ impl Game {
             looking: [0.0; 2],
             anchored: false,
             forked: false,
+            stores: Vec::new(),
         };
         let mut output = ConsoleOutput::default();
         self.run(&source, command, &mut output);
@@ -621,7 +630,10 @@ impl Game {
             let level = self.commands.level(uuid);
             let start = usize::from(line.starts_with('/'));
             let parsed = TREE.parse(&line, start, level);
-            let offered = |offer| self.offered(offer);
+            let offered = |offer| match offer {
+                Offer::Triggers => self.enabled_triggers(player),
+                _ => self.offered(offer),
+            };
             let length = line.encode_utf16().count();
             let found = parsed.suggestions_among(length, &names, &offered);
             let values = found.values.iter().take(MAX_SUGGESTIONS);
@@ -655,7 +667,7 @@ impl Game {
     }
 
     /// `ServerPlayer.sendSystemMessage`.
-    fn tell(&mut self, id: i32, message: &Text) {
+    pub(super) fn tell(&mut self, id: i32, message: &Text) {
         self.tell_all(&[id], message);
     }
 
@@ -715,6 +727,20 @@ impl Game {
     ) {
         // Each source of a line has its own result, and none until it succeeds.
         output.result = None;
+        self.run_action(source, stage, command, output);
+        // `locate` answers once its search is done, too late to be stored.
+        if !matches!(stage.command, Some(Action::Locate)) {
+            self.store_result(&source.stores, output.result);
+        }
+    }
+
+    fn run_action(
+        &mut self,
+        source: &Source,
+        stage: &Stage<'_, Action>,
+        command: &str,
+        output: &mut ConsoleOutput,
+    ) {
         let argument = || match stage.arguments.last() {
             Some((_, Value::String(text))) => text.as_str(),
             _ => "",
@@ -922,6 +948,9 @@ impl Game {
             Some(Action::Whitelist(action)) => self.whitelist_command(source, *action, output),
             Some(Action::Scoreboard(asked)) => {
                 self.scoreboard_command(source, *asked, &stage.arguments, output);
+            }
+            Some(Action::Trigger(asked)) => {
+                self.trigger_command(source, *asked, &stage.arguments, output);
             }
             Some(Action::Execute(step)) => {
                 self.condition_command(source, *step, &stage.arguments, output);

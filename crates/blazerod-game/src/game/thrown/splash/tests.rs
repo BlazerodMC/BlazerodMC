@@ -36,6 +36,7 @@ fn of(potion: &str) -> Stack {
 
 fn splash(game: &mut Game, stack: Stack, owner: i32, struck: Struck) {
     let hit = Hit {
+        yaw: 0.0,
         id: 999,
         kind: blazerod_data::EntityType::SPLASH_POTION,
         stack,
@@ -479,6 +480,7 @@ fn nothing_is_given_to_those_an_effect_before_killed() {
 fn a_potion_which_has_flown_reaches_a_little_further() {
     let (mut game, id, other) = pair(GameType::Survival, 2.425);
     let hit = Hit {
+        yaw: 0.0,
         id: 999,
         kind: blazerod_data::EntityType::SPLASH_POTION,
         stack: of("minecraft:swiftness"),
@@ -529,4 +531,20 @@ fn the_maximum_of_a_creature_is_that_of_its_attributes() {
     assert_eq!(mob.health, 29.0);
     mob.heal(100.0);
     assert_eq!(mob.health, 40.0);
+}
+
+/// `HealOrHarmMobEffect`: on the undead, healing harms and harm heals.
+#[test]
+fn the_undead_are_harmed_by_healing_and_healed_by_harm() {
+    let (mut game, id, _) = pair(GameType::Survival, 9.0);
+    game.run_console(&format!("summon zombie 1.5 {FLOOR} 0.5 {{NoAI:1b}}"), true);
+    advance(&mut game, &[]);
+    let zombie = game.mobs().iter().next().unwrap().id;
+    let health = |game: &Game| game.entities.store.get::<Mob>(zombie).unwrap().health;
+    let whole = health(&game);
+    splash(&mut game, of("minecraft:healing"), id, FLOOR_HIT);
+    let hurt = health(&game);
+    assert!(hurt < whole, "{hurt}");
+    splash(&mut game, of("minecraft:strong_harming"), id, FLOOR_HIT);
+    assert_eq!(health(&game), whole);
 }

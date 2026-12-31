@@ -1,4 +1,4 @@
-help scoreboard objectives (list|add|remove|setdisplay)
+help scoreboard (objectives|players)
 2 scoreboard restricted
 2 scoreboard objectives
 2 scoreboard objectives list run
@@ -6,8 +6,66 @@ help scoreboard objectives (list|add|remove|setdisplay)
 2 scoreboard objectives add <objective> Plain(CommandArgumentType(62))
 2 scoreboard objectives add <objective> <criteria> run Plain(CommandArgumentType(38))
 2 scoreboard objectives add <objective> <criteria> <displayName> run Plain(CommandArgumentType(6))
+2 scoreboard objectives modify
+2 scoreboard objectives modify <objective> Plain(CommandArgumentType(37))
+2 scoreboard objectives modify <objective> displayname
+2 scoreboard objectives modify <objective> displayname <displayName> run Plain(CommandArgumentType(6))
+2 scoreboard objectives modify <objective> rendertype
+2 scoreboard objectives modify <objective> rendertype integer run
+2 scoreboard objectives modify <objective> rendertype hearts run
+2 scoreboard objectives modify <objective> displayautoupdate
+2 scoreboard objectives modify <objective> displayautoupdate <value> run Plain(CommandArgumentType(4))
+2 scoreboard objectives modify <objective> numberformat run
+2 scoreboard objectives modify <objective> numberformat blank run
+2 scoreboard objectives modify <objective> numberformat fixed
+2 scoreboard objectives modify <objective> numberformat fixed <contents> run Plain(CommandArgumentType(6))
+2 scoreboard objectives modify <objective> numberformat styled
+2 scoreboard objectives modify <objective> numberformat styled <style> run Plain(CommandArgumentType(51))
 2 scoreboard objectives remove
 2 scoreboard objectives remove <objective> run Plain(CommandArgumentType(37))
 2 scoreboard objectives setdisplay
 2 scoreboard objectives setdisplay <slot> run Plain(CommandArgumentType(49))
 2 scoreboard objectives setdisplay <slot> <objective> run Plain(CommandArgumentType(37))
+2 scoreboard players
+2 scoreboard players list run
+2 scoreboard players list <target> run ScoreHolder(false) AskServer
+2 scoreboard players set
+2 scoreboard players set <targets> ScoreHolder(true) AskServer
+2 scoreboard players set <targets> <objective> Plain(CommandArgumentType(37))
+2 scoreboard players set <targets> <objective> <score> run Integer(Bounds { min: None, max: None })
+2 scoreboard players get
+2 scoreboard players get <target> ScoreHolder(false) AskServer
+2 scoreboard players get <target> <objective> run Plain(CommandArgumentType(37))
+2 scoreboard players add
+2 scoreboard players add <targets> ScoreHolder(true) AskServer
+2 scoreboard players add <targets> <objective> Plain(CommandArgumentType(37))
+2 scoreboard players add <targets> <objective> <score> run Integer(Bounds { min: Some(0), max: None })
+2 scoreboard players remove
+2 scoreboard players remove <targets> ScoreHolder(true) AskServer
+2 scoreboard players remove <targets> <objective> Plain(CommandArgumentType(37))
+2 scoreboard players remove <targets> <objective> <score> run Integer(Bounds { min: Some(0), max: None })
+2 scoreboard players reset
+2 scoreboard players reset <targets> run ScoreHolder(true) AskServer
+2 scoreboard players reset <targets> <objective> run Plain(CommandArgumentType(37))
+2 scoreboard players enable
+2 scoreboard players enable <targets> ScoreHolder(true) AskServer
+2 scoreboard players enable <targets> <objective> run Plain(CommandArgumentType(37)) AskServer
+2 scoreboard players display
+2 scoreboard players display name
+2 scoreboard players display name <targets> ScoreHolder(true) AskServer
+2 scoreboard players display name <targets> <objective> run Plain(CommandArgumentType(37))
+2 scoreboard players display name <targets> <objective> <name> run Plain(CommandArgumentType(6))
+2 scoreboard players display numberformat
+2 scoreboard players display numberformat <targets> ScoreHolder(true) AskServer
+2 scoreboard players display numberformat <targets> <objective> run Plain(CommandArgumentType(37))
+2 scoreboard players display numberformat <targets> <objective> blank run
+2 scoreboard players display numberformat <targets> <objective> fixed
+2 scoreboard players display numberformat <targets> <objective> fixed <contents> run Plain(CommandArgumentType(6))
+2 scoreboard players display numberformat <targets> <objective> styled
+2 scoreboard players display numberformat <targets> <objective> styled <style> run Plain(CommandArgumentType(51))
+2 scoreboard players operation
+2 scoreboard players operation <targets> ScoreHolder(true) AskServer
+2 scoreboard players operation <targets> <targetObjective> Plain(CommandArgumentType(37))
+2 scoreboard players operation <targets> <targetObjective> <operation> Plain(CommandArgumentType(39))
+2 scoreboard players operation <targets> <targetObjective> <operation> <source> ScoreHolder(true) AskServer
+2 scoreboard players operation <targets> <targetObjective> <operation> <source> <sourceObjective> run Plain(CommandArgumentType(37))

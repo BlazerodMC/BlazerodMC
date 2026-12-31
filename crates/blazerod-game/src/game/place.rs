@@ -16,13 +16,14 @@ use blazerod_world::save::GameType;
 use blazerod_worldgen::random::RandomSource;
 
 use super::signs::Clicked;
-use super::{Game, Playing, SHIFT, encoded, system_overlay};
+use super::{Game, Playing, SHIFT, encoded, prediction, system_overlay};
 use crate::block::{self, Direction, Use};
 use crate::block_entity;
 use crate::collision::{BlockView, Bounds};
 use crate::container;
 use crate::entities::Entity;
-use crate::inventory::{OFFHAND, Slot};
+use crate::fluid::ALL_IMMEDIATE;
+use crate::inventory::{OFFHAND, Slot, Stack};
 use crate::world_change::{UPDATE_ALL, UPDATE_KNOWN_SHAPE};
 
 /// `SoundSource.BLOCKS`.
@@ -56,6 +57,16 @@ fn clicks_the_block(playing: &Playing, click: Click) -> bool {
         .iter()
         .any(|&slot| inventory.slots[slot] != Slot::Empty);
     !click.offhand && !(playing.body.data.flag(SHIFT) && holds)
+}
+
+/// Whether `useItemOn` of the block is asked for this hand: either of them, unless sneaking with
+/// something in one.
+fn asks_the_block(playing: &Playing, click: Click) -> bool {
+    let main = Click {
+        offhand: false,
+        ..click
+    };
+    clicks_the_block(playing, main)
 }
 
 /// Whether this block takes nothing from what the hand holds, and lets the click go on: a
@@ -115,6 +126,18 @@ fn passes_bone_meal(clicked: BlockState) -> bool {
 /// How far from the clicked block an entity which reaches the cell built in may be filed: the
 /// cell itself, and a body two blocks large.
 const AROUND: i32 = 4;
+
+/// The fields of the entry of `block` which the components of `stack` give. `None` if they
+/// cannot all be given.
+fn entry_fields(block: Block, stack: &Stack) -> Option<Compound> {
+    let Some(Tag::Compound(components)) = stack.kind.raw.get("components") else {
+        return None;
+    };
+    match container::held_kind(block) {
+        Some(_) => container::from_components(block, components),
+        None => block_entity::from_components(block_entity::kind(block)?, components),
+    }
+}
 
 impl Game {
     /// Answers a click: the block of the hand is placed if vanilla would and the rules are known,
@@ -205,6 +228,7 @@ impl Game {
         if self.use_bed(id, click)
             || self.use_cauldron(id, click)
             || self.use_campfire(id, click)
+            || self.use_vault(id, click)
             || self.use_sound_block(id, click)
             || self.use_block(id, click)
         {
@@ -265,6 +289,49 @@ impl Game {
         boxes
     }
 
+    /// `BlockItem.place` of the shulker box `stack` into the cell `target` by a dispenser, as
+    /// if its face `face` had been clicked. False if it may not go there.
+    pub(super) fn place_dispensed(
+        &mut self,
+        target @ [x, y, z]: [i32; 3],
+        face: Direction,
+        stack: &Stack,
+    ) -> bool {
+        let Some((min, max)) = prediction::heights(&self.chunks, BlockPos { x, y, z }) else {
+            return false;
+        };
+        let entities = self.in_the_way(target);
+        let used = Use {
+            item: stack.kind.item,
+            clicked: target,
+            face,
+            cursor: [0.5; 3],
+            sneaking: false,
+            yaw: 0.0,
+            pitch: 0.0,
+            heights: min..=max,
+            entities: &entities,
+        };
+        let Ok(placed) = block::place(&self.chunks, &used) else {
+            return false;
+        };
+        // A cell which cannot be replaced is not placed beside.
+        if placed.pos != target {
+            return false;
+        }
+        let fields = stack
+            .has_patch()
+            .then(|| entry_fields(placed.state.block(), stack));
+        if fields == Some(None) || !self.chunks.change_block(target, placed.state, UPDATE_ALL) {
+            return false;
+        }
+        if let Some(Some(fields)) = fields {
+            self.chunks.fill_container(target, fields);
+        }
+        self.place_sound(None, target, placed.state);
+        true
+    }
+
     /// The clicked block, if it gets to answer (`useItemOn`): any click of a spectator, else the
     /// main hand's unless sneaking with something in either hand.
     fn answering(&self, playing: &Playing, click: Click) -> Option<BlockState> {
@@ -272,6 +339,34 @@ impl Game {
         let spectator = playing.player.game_mode == GameType::Spectator;
         let answers = spectator || clicks_the_block(playing, click);
         self.chunks.block_state(x, y, z).filter(|_| answers)
+    }
+
+    /// `useItemOn` of `AbstractCandleBlock`: an empty hand puts a lit candle out, one on a cake
+    /// when the upper half is clicked. False if it does not.
+    fn put_out_candle(&mut self, id: i32, click: Click, state: BlockState) -> bool {
+        let candle = match state.block().interaction() {
+            "CandleBlock" => true,
+            "CandleCakeBlock" => click.cursor[1] > 0.5,
+            _ => false,
+        };
+        let Some(playing) = self.players.get(&id) else {
+            return false;
+        };
+        let selected = usize::from(playing.player.selected_slot);
+        let slot = if click.offhand { OFFHAND } else { selected };
+        let empty = playing.player.inventory().slots[slot] == Slot::Empty;
+        if !candle || !empty || state.get(properties::LIT) != Some(true) {
+            return false;
+        }
+        let Some(out) = state.set(properties::LIT, false) else {
+            return false;
+        };
+        let pos = [click.pos.x, click.pos.y, click.pos.z];
+        self.chunks.change_block(pos, out, ALL_IMMEDIATE);
+        let at = pos.map(|c| f64::from(c) + 0.5);
+        let sound = i32::from(SoundEvent::BLOCK_CANDLE_EXTINGUISH.id());
+        self.play_sound(None, at, sound, BLOCKS_SOURCE, 1.0, 1.0);
+        true
     }
 
     /// `useWithoutItem` of a block that only changes its own state. False if it does not answer.
@@ -294,6 +389,14 @@ impl Game {
             self.chunks.change_block([x, y, z], air, UPDATE_ALL);
             return true;
         }
+        let hands_on =
+            !spectator && playing.player.abilities.may_build && asks_the_block(playing, click);
+        if hands_on && self.put_out_candle(id, click, clicked) {
+            return true;
+        }
+        let Some(playing) = self.players.get(&id) else {
+            return false;
+        };
         let abilities = &playing.player.abilities;
         if !spectator
             && abilities.may_build
@@ -464,16 +567,7 @@ impl Game {
         // the containers and the banners take them, placing any other would lose them.
         let mut fields = None;
         if patched && placed.state.block_entity() {
-            let components = match held.kind.raw.get("components") {
-                Some(Tag::Compound(components)) => Some(components),
-                _ => None,
-            };
-            let block = placed.state.block();
-            let taken = components.and_then(|found| match container::held_kind(block) {
-                Some(_) => container::from_components(block, found),
-                None => block_entity::from_components(block_entity::kind(block)?, found),
-            });
-            let Some(taken) = taken else {
+            let Some(taken) = entry_fields(placed.state.block(), &held) else {
                 return false;
             };
             fields = Some(taken);
@@ -510,6 +604,16 @@ impl Game {
         if let Some(above) = placed.above {
             self.chunks.change_block(top, above, UPDATE_ALL);
         }
+        // `TripWireHookBlock.setPlacedBy`.
+        if placed.state.block() == blazerod_data::Block::TRIPWIRE_HOOK {
+            let state = placed.state;
+            self.chunks
+                .check_hooks(placed.pos, state, false, false, None);
+        }
+        // `CoralBlock.getStateForPlacement`: the full blocks ask for their tick as they are placed.
+        if placed.state.block().class() == "CoralBlock" {
+            self.chunks.coral_asks_tick(placed.pos, placed.state);
+        }
         if placed.state.block() == blazerod_data::Block::DECORATED_POT {
             // The item's own `pot_decorations`: four bricks, which vanilla writes too.
             let mut sherds = Compound::new();
@@ -521,6 +625,18 @@ impl Game {
             let mut pot = Compound::new();
             pot.insert("sherds", Tag::Compound(sherds));
             self.chunks.fill_container(placed.pos, pot);
+        }
+        // `setPlacedBy` of a crafter placed where it has a signal.
+        if placed.state.block() == Block::CRAFTER
+            && placed.state.get(properties::TRIGGERED) == Some(true)
+        {
+            self.chunks.crafter_signalled(placed.pos);
+            self.chunks.schedule_tick(
+                placed.pos,
+                Block::CRAFTER,
+                4,
+                blazerod_world::ticks::NORMAL_PRIORITY,
+            );
         }
         // `setPlacedBy` of a repeater or a comparator.
         self.chunks.diode_placed(placed.pos);
@@ -547,7 +663,7 @@ impl Game {
         if copied && let Some(playing) = self.players.get_mut(&id) {
             playing.player.inventory_mut().built += held.kind.weight;
         }
-        self.place_sound(id, placed.pos, placed.state);
+        self.place_sound(Some(id), placed.pos, placed.state);
         // `DriedGhastBlock.setPlacedBy`: a cry of its own, which the placer hears from here.
         if placed.state.block() == Block::DRIED_GHAST {
             let sound = if placed.state.get(properties::WATERLOGGED) == Some(true) {
@@ -591,14 +707,14 @@ impl Game {
     }
 
     /// The sound of a placed block.
-    fn place_sound(&mut self, placer: i32, [x, y, z]: [i32; 3], state: BlockState) {
+    fn place_sound(&mut self, placer: Option<i32>, [x, y, z]: [i32; 3], state: BlockState) {
         let Some(sound) = state.block().place_sound() else {
             return;
         };
         let at = [x, y, z].map(|c| f64::from(c) + 0.5);
         let volume = (sound.volume + 1.0) / 2.0;
         let pitch = sound.pitch * 0.8;
-        self.play_sound(Some(placer), at, sound.event, BLOCKS_SOURCE, volume, pitch);
+        self.play_sound(placer, at, sound.event, BLOCKS_SOURCE, volume, pitch);
     }
 
     /// `level.playSound`: the players in range but `except`, whose client plays it.
@@ -626,8 +742,11 @@ impl Game {
     }
 
     /// `level.playSound` of an entity: it goes where the entity `entity`, now at `at`, goes.
+    /// Wherever vanilla names an entity and not a point, this and not [`Self::play_sound`].
+    #[expect(clippy::too_many_arguments, reason = "the fields of the packet")]
     pub(super) fn play_entity_sound(
         &mut self,
+        except: Option<i32>,
         entity: i32,
         at: [f64; 3],
         event: i32,
@@ -643,7 +762,7 @@ impl Game {
             pitch,
             seed: self.sound_seed(at),
         });
-        self.send_in_earshot(None, at, volume, &packet);
+        self.send_in_earshot(except, at, volume, &packet);
     }
 
     /// [`Self::play_sound`], of a sound which may be given by its name, with its seed.
@@ -702,6 +821,8 @@ mod block_entity_tests;
 mod every_block;
 #[cfg(test)]
 mod plant_tests;
+#[cfg(test)]
+mod scaffolding_tests;
 #[cfg(test)]
 mod small_tests;
 #[cfg(test)]

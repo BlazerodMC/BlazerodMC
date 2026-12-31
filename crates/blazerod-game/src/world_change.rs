@@ -2,7 +2,7 @@
 
 use std::ops::RangeInclusive;
 
-use blazerod_data::{Block, BlockState};
+use blazerod_data::{Block, BlockState, properties};
 use blazerod_world::ChunkPos;
 use blazerod_world::ticks::{NORMAL_PRIORITY, Tick};
 use blazerod_worldgen::random::{LegacyRandom, RandomSource};
@@ -15,7 +15,7 @@ use crate::collision::BlockView;
 use crate::collision::Parts;
 use crate::command::BlockInput;
 use crate::fluid::{asked_by_shape, left_by};
-use crate::loaded_chunks::LoadedChunks;
+use crate::loaded_chunks::{Fallen, LoadedChunks};
 
 /// `Block.UPDATE_*`.
 pub const UPDATE_NEIGHBORS: u16 = 1;
@@ -301,6 +301,7 @@ impl LoadedChunks {
             let delay = tick_delay(state);
             self.schedule_tick(pos, state.block(), delay, NORMAL_PRIORITY);
         }
+        self.coral_asks_tick(pos, state);
         if let Some(fluid) = asked_by_shape(state, towards, next) {
             let delay = self.fluid_rules.tick_delay(fluid);
             self.schedule_fluid_tick(pos, fluid, delay);
@@ -483,6 +484,7 @@ impl LoadedChunks {
             let delay = tick_delay(current);
             self.schedule_tick(update.pos, current.block(), delay, NORMAL_PRIORITY);
         }
+        self.coral_asks_tick(update.pos, current);
         if let Some(fluid) = asked_by_shape(current, update.towards, update.next) {
             let delay = self.fluid_rules.tick_delay(fluid);
             self.schedule_fluid_tick(update.pos, fluid, delay);
@@ -540,6 +542,10 @@ impl LoadedChunks {
             self.let_fall(scheduled.pos, state);
             return None;
         }
+        if is_stalactite(state) {
+            self.drop_stalactite(scheduled.pos);
+            return None;
+        }
         if matches!(
             state.block().class(),
             "RedstoneTorchBlock" | "RedstoneWallTorchBlock"
@@ -557,6 +563,10 @@ impl LoadedChunks {
         }
         if state.block().class() == "DetectorRailBlock" {
             self.release_detector(scheduled.pos);
+            return None;
+        }
+        if state.block() == Block::TRIPWIRE_HOOK {
+            self.hook_tick(scheduled.pos, state);
             return None;
         }
         if state.block().class() == "ObserverBlock" {
@@ -590,6 +600,15 @@ impl LoadedChunks {
             Ticked::Seen(new) => {
                 self.change_block(scheduled.pos, new, UPDATE_CLIENTS);
             }
+            Ticked::Fell(new) => {
+                let (pos, hurts) = (scheduled.pos, None);
+                self.fallen.push(Fallen {
+                    pos,
+                    state: new,
+                    hurts,
+                });
+                self.change_block(scheduled.pos, left_by(state), UPDATE_ALL);
+            }
         }
         None
     }
@@ -600,8 +619,29 @@ impl LoadedChunks {
         // Under the world there is nothing to stand on.
         let below = self.block_state(x, y - 1, z);
         if below.is_none_or(crate::falling::is_free) {
-            self.fallen = Some((pos, state));
+            let hurts = None;
+            self.fallen.push(Fallen { pos, state, hurts });
             self.change_block(pos, left_by(state), UPDATE_ALL);
+        }
+    }
+
+    /// `SpeleothemBlock.spawnFallingStalactite`: what hangs from `pos` down leaves its cells,
+    /// whether or not something holds it again.
+    pub(crate) fn drop_stalactite(&mut self, [x, top, z]: [i32; 3]) {
+        let mut y = top;
+        let hanging = |state: &BlockState| is_stalactite(*state);
+        while let Some(state) = self.block_state(x, y, z).filter(hanging) {
+            use properties::Thickness::{Tip, TipMerge};
+            let tip = matches!(state.get(properties::THICKNESS), Some(Tip | TipMerge));
+            // The longer the stalactite, the harder its tip hits.
+            let hurts = tip.then(|| ((1 + top - y).max(6) as f32, 40));
+            let pos = [x, y, z];
+            self.fallen.push(Fallen { pos, state, hurts });
+            self.change_block(pos, left_by(state), UPDATE_ALL);
+            if tip {
+                break;
+            }
+            y -= 1;
         }
     }
 

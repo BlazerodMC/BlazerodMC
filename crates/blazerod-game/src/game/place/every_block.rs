@@ -26,19 +26,8 @@ const REFUSED: &[(&str, &str)] = &[
         "lily_pad frogspawn",
     ),
     (
-        "corals do not die",
-        "tube_coral tube_coral_fan brain_coral brain_coral_fan bubble_coral bubble_coral_fan \
-         fire_coral fire_coral_fan horn_coral horn_coral_fan dead_tube_coral \
-         dead_tube_coral_fan dead_brain_coral dead_brain_coral_fan dead_bubble_coral \
-         dead_bubble_coral_fan dead_fire_coral dead_fire_coral_fan dead_horn_coral \
-         dead_horn_coral_fan tube_coral_block brain_coral_block bubble_coral_block \
-         fire_coral_block horn_coral_block",
-    ),
-    ("tripwire is not written", "string tripwire_hook"),
-    ("scaffolding is not written", "scaffolding"),
-    (
         "its behaviour is not written",
-        "vault potent_sulfur powder_snow_bucket",
+        "potent_sulfur powder_snow_bucket",
     ),
     (
         "operator blocks",

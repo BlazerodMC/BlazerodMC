@@ -32,6 +32,11 @@ use blazerod_protocol::handshake::{self, ClientIntent, Intention};
 use blazerod_protocol::{Encode, FrameEncoder, McString, VarInt};
 
 pub const PATIENCE: Duration = Duration::from_secs(10);
+
+/// How long a server may take to stop. A debug build takes several times longer to tick
+/// and to write what it has generated, and on a few shared cores passed [`PATIENCE`].
+pub const STOP_PATIENCE: Duration =
+    Duration::from_secs(if cfg!(debug_assertions) { 60 } else { 10 });
 /// The last lines a server wrote, as they come.
 pub type Tail = Arc<Mutex<VecDeque<String>>>;
 /// How many of them are kept.
@@ -262,7 +267,7 @@ impl Server {
     }
 
     pub fn wait(&mut self) -> Option<i32> {
-        let deadline = Instant::now() + PATIENCE;
+        let deadline = Instant::now() + STOP_PATIENCE;
         loop {
             if let Some(status) = self.child.try_wait().unwrap() {
                 return status.code();

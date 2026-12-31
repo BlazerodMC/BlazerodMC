@@ -5,19 +5,19 @@
 | DAT-0001 | `blasting` recipe | reports/registries.json (recipe_serializer) | #82 | done | #546 | furnace::tests::each_furnace_has_its_recipes, furnace::tests::ticks_like_vanilla |
 | DAT-0002 | `brewing` recipe | reports/registries.json (recipe_serializer) | #82 | done | #813 | `brewing::tests::recipes_are_those_of_vanilla` |
 | DAT-0003 | `campfire_cooking` recipe | reports/registries.json (recipe_serializer) | #82 | done | #962 | furnace::tests::each_furnace_has_its_recipes, game::campfires::tests |
-| DAT-0004 | `crafting_decorated_pot` recipe | reports/registries.json (recipe_serializer) | #82 | todo | | |
-| DAT-0005 | `crafting_dye` recipe | reports/registries.json (recipe_serializer) | #82 | todo | | |
+| DAT-0004 | `crafting_decorated_pot` recipe | reports/registries.json (recipe_serializer) | #82 | done | #1108 | `crafting::special::tests::each_grid_makes_what_vanilla_makes_and_leaves_what_it_leaves` |
+| DAT-0005 | `crafting_dye` recipe | reports/registries.json (recipe_serializer) | #82 | done | #1108 | `crafting::special::tests::each_grid_makes_what_vanilla_makes_and_leaves_what_it_leaves` |
 | DAT-0006 | `crafting_imbue` recipe | reports/registries.json (recipe_serializer) | #82 | todo | | |
 | DAT-0007 | `crafting_shaped` recipe | reports/registries.json (recipe_serializer) | #82 | todo | | |
 | DAT-0008 | `crafting_shapeless` recipe | reports/registries.json (recipe_serializer) | #82 | todo | | |
-| DAT-0009 | `crafting_special_bannerduplicate` recipe | reports/registries.json (recipe_serializer) | #82 | todo | | |
-| DAT-0010 | `crafting_special_bookcloning` recipe | reports/registries.json (recipe_serializer) | #82 | todo | | |
-| DAT-0011 | `crafting_special_firework_rocket` recipe | reports/registries.json (recipe_serializer) | #82 | todo | | |
-| DAT-0012 | `crafting_special_firework_star` recipe | reports/registries.json (recipe_serializer) | #82 | todo | | |
-| DAT-0013 | `crafting_special_firework_star_fade` recipe | reports/registries.json (recipe_serializer) | #82 | todo | | |
-| DAT-0014 | `crafting_special_mapextending` recipe | reports/registries.json (recipe_serializer) | #82 | todo | | |
-| DAT-0015 | `crafting_special_repairitem` recipe | reports/registries.json (recipe_serializer) | #82 | todo | | |
-| DAT-0016 | `crafting_special_shielddecoration` recipe | reports/registries.json (recipe_serializer) | #82 | todo | | |
+| DAT-0009 | `crafting_special_bannerduplicate` recipe | reports/registries.json (recipe_serializer) | #82 | done | #1108 | `crafting::special::tests::each_grid_makes_what_vanilla_makes_and_leaves_what_it_leaves` |
+| DAT-0010 | `crafting_special_bookcloning` recipe | reports/registries.json (recipe_serializer) | #82 | done | #1108 | `crafting::special::tests::each_grid_makes_what_vanilla_makes_and_leaves_what_it_leaves` |
+| DAT-0011 | `crafting_special_firework_rocket` recipe | reports/registries.json (recipe_serializer) | #82 | done | #1122 | `crafting::special::tests::each_grid_makes_what_vanilla_makes_and_leaves_what_it_leaves` |
+| DAT-0012 | `crafting_special_firework_star` recipe | reports/registries.json (recipe_serializer) | #82 | done | #1122 | `crafting::special::tests::each_grid_makes_what_vanilla_makes_and_leaves_what_it_leaves` |
+| DAT-0013 | `crafting_special_firework_star_fade` recipe | reports/registries.json (recipe_serializer) | #82 | done | #1122 | `crafting::special::tests::each_grid_makes_what_vanilla_makes_and_leaves_what_it_leaves` |
+| DAT-0014 | `crafting_special_mapextending` recipe | reports/registries.json (recipe_serializer) | #82 | done | #1108 | `crafting::special::tests::each_grid_makes_what_vanilla_makes_and_leaves_what_it_leaves` |
+| DAT-0015 | `crafting_special_repairitem` recipe | reports/registries.json (recipe_serializer) | #82 | done | #1108 | `crafting::special::tests::each_grid_makes_what_vanilla_makes_and_leaves_what_it_leaves` |
+| DAT-0016 | `crafting_special_shielddecoration` recipe | reports/registries.json (recipe_serializer) | #82 | done | #1108 | `crafting::special::tests::each_grid_makes_what_vanilla_makes_and_leaves_what_it_leaves` |
 | DAT-0017 | `crafting_transmute` recipe | reports/registries.json (recipe_serializer) | #82 | todo | | |
 | DAT-0018 | `smelting` recipe | reports/registries.json (recipe_serializer) | #82 | done | #546 | furnace::tests::each_furnace_has_its_recipes, furnace::tests::ticks_like_vanilla |
 | DAT-0019 | `smithing_transform` recipe | reports/registries.json (recipe_serializer) | #83 | done | #760 | `inventory::menu::smithing::tests::every_result_is_what_vanilla_assembles` |
@@ -49,8 +49,8 @@
 | DAT-0045 | `set_count` loot function | reports/registries.json (loot_function_type) | #86 | done | #427 | `loot::tests::rolls_match_vanilla` |
 | DAT-0046 | `set_custom_data` loot function | reports/registries.json (loot_function_type) | #86 | todo | | |
 | DAT-0047 | `set_custom_model_data` loot function | reports/registries.json (loot_function_type) | #86 | todo | | |
-| DAT-0048 | `set_damage` loot function | reports/registries.json (loot_function_type) | #86 | todo | | |
-| DAT-0049 | `set_enchantments` loot function | reports/registries.json (loot_function_type) | #86 | todo | | |
+| DAT-0048 | `set_damage` loot function | reports/registries.json (loot_function_type) | #86 | done | | `loot::tests::the_trial_rewards_match_vanilla_to_their_components` |
+| DAT-0049 | `set_enchantments` loot function | reports/registries.json (loot_function_type) | #86 | done | | `loot::tests::the_trial_rewards_match_vanilla_to_their_components` |
 | DAT-0050 | `set_firework_explosion` loot function | reports/registries.json (loot_function_type) | #86 | todo | | |
 | DAT-0051 | `set_fireworks` loot function | reports/registries.json (loot_function_type) | #86 | todo | | |
 | DAT-0052 | `set_instrument` loot function | reports/registries.json (loot_function_type) | #86 | todo | | |
@@ -58,7 +58,7 @@
 | DAT-0054 | `set_loot_table` loot function | reports/registries.json (loot_function_type) | #86 | todo | | |
 | DAT-0055 | `set_lore` loot function | reports/registries.json (loot_function_type) | #86 | todo | | |
 | DAT-0056 | `set_name` loot function | reports/registries.json (loot_function_type) | #86 | todo | | |
-| DAT-0057 | `set_ominous_bottle_amplifier` loot function | reports/registries.json (loot_function_type) | #86 | todo | | |
+| DAT-0057 | `set_ominous_bottle_amplifier` loot function | reports/registries.json (loot_function_type) | #86 | done | | `loot::tests::the_trial_rewards_match_vanilla_to_their_components` |
 | DAT-0058 | `set_potion` loot function | reports/registries.json (loot_function_type) | #86 | done | #738 | `loot::fill_tests::chests_are_filled_as_vanilla_fills_them` |
 | DAT-0059 | `set_random_dyes` loot function | reports/registries.json (loot_function_type) | #87 | todo | | |
 | DAT-0060 | `set_random_potion` loot function | reports/registries.json (loot_function_type) | #87 | todo | | |
@@ -91,7 +91,7 @@
 | DAT-0087 | `empty` loot entry | reports/registries.json (loot_pool_entry_type) | #88 | done | #427 | `loot::tests::rolls_match_vanilla` |
 | DAT-0088 | `group` loot entry | reports/registries.json (loot_pool_entry_type) | #88 | done | #427 | `loot::tests::rolls_match_vanilla` |
 | DAT-0089 | `item` loot entry | reports/registries.json (loot_pool_entry_type) | #88 | done | #427 | `loot::tests::rolls_match_vanilla` |
-| DAT-0090 | `loot_table` loot entry | reports/registries.json (loot_pool_entry_type) | #88 | todo | | |
+| DAT-0090 | `loot_table` loot entry | reports/registries.json (loot_pool_entry_type) | #88 | wip | #1099 | `a_named_table_gives_all_it_would` (missing: a table written in place) |
 | DAT-0091 | `sequence` loot entry | reports/registries.json (loot_pool_entry_type) | #88 | done | #427 | `loot::tests::rolls_match_vanilla` |
 | DAT-0092 | `slots` loot entry | reports/registries.json (loot_pool_entry_type) | #88 | todo | | |
 | DAT-0093 | `tag` loot entry | reports/registries.json (loot_pool_entry_type) | #88 | todo | | |
@@ -375,7 +375,7 @@
 | DAT-0371 | `trade_rebalance` built-in datapack | data/minecraft/datapacks/trade_rebalance | #238 | todo | | |
 | DAT-0372 | Known packs: content omitted from registries if the client sends back exactly the list, otherwise everything is sent | server/network/config/SynchronizeRegistriesTask.java handleResponse | #10 | done | #323 | `configuration::only_the_exact_packs_omit_data` |
 | DAT-0373 | Sending of synced registries then of all tags | server/network/config/SynchronizeRegistriesTask.java sendRegistries | #10 | done | #323 | `configuration::only_the_exact_packs_omit_data` |
-| DAT-0374 | Recipe book: open/filtered settings and seen highlighting | server/network/ServerGamePacketListenerImpl.java handleRecipeBookChangeSettingsPacket | #83 | todo | | |
+| DAT-0374 | Recipe book: open/filtered settings and seen highlighting | server/network/ServerGamePacketListenerImpl.java handleRecipeBookChangeSettingsPacket | #83 | done | #1000 | `the_login_says_which_are_still_new_and_without_a_toast`, `the_file_of_vanilla_is_read_and_written` |
 | DAT-0375 | Selected advancements tab remembered | server/network/ServerGamePacketListenerImpl.java handleSeenAdvancements | #226 | todo | | |
 | DAT-0376 | Player save with stats and advancements | server/players/PlayerList.java save | #226 | todo | | |
 | DAT-0377 | Stats file per UUID with migration of the file named after the username | server/players/PlayerList.java locateStatsFile | #244 | todo | | |
@@ -396,7 +396,7 @@
 | DAT-0392 | Chat decoration: translation key, sender/target/content parameters, style | network/chat/ChatTypeDecoration.java decorate | #238 | todo | | |
 | DAT-0393 | Scoreboard criteria health, food, air, armor, XP, level updated | server/level/ServerPlayer.java doTick | #243 | todo | | |
 | DAT-0394 | Stats for play time, since death, sneaking, since rest | server/level/ServerPlayer.java doTick | #243 | todo | | |
-| DAT-0395 | Player save: gamemodes, respawn, recipe book, shoulders, post effects, credits seen | server/level/ServerPlayer.java addAdditionalSaveData | #83 | todo | | |
+| DAT-0395 | Player save: gamemodes, respawn, recipe book, shoulders, post effects, credits seen | server/level/ServerPlayer.java addAdditionalSaveData | #83 | wip | #1000 | (missing: no shoulder entities, post effects or credits seen) |
 | DAT-0396 | Saving and restoring the ridden vehicle on disconnect | server/level/ServerPlayer.java saveParentVehicle | #243 | todo | | |
 | DAT-0397 | Ender pearls saved with the player and chunk ticket kept | server/level/ServerPlayer.java registerAndUpdateEnderPearlTicket | #243 | todo | | |
 | DAT-0398 | Movement statistics per mode (walking, sprinting, swimming, climbing, flying, elytra) | server/level/ServerPlayer.java checkMovementStatistics | #236 | todo | | |
@@ -407,9 +407,9 @@
 | DAT-0403 | Health, absorption, effects, attributes, equipment and sleep persisted | world/entity/LivingEntity.java addAdditionalSaveData | #245 | todo | | |
 | DAT-0404 | Effects persisted with hidden effect | world/effect/MobEffectInstance.java asDetails | #245 | done | #597 | `effect::tests::what_a_file_holds_is_read_and_written_as_vanilla`, `player::tests::effects_are_read_written_back_and_die_with_the_player` |
 | DAT-0405 | Recipe loading, exclusion of non-placeable recipes and those disabled by feature flags | world/item/crafting/RecipeManager.java finalizeRecipeLoading | #84 | todo | | |
-| DAT-0406 | Scoreboard persisted and reloaded (objectives, scores, slots, teams) | server/ServerScoreboard.java load | #242 | todo | | |
-| DAT-0407 | Scoreboard saved only if modified | server/ServerScoreboard.java storeToSaveDataIfDirty | #242 | todo | | |
-| DAT-0408 | Read-only scores for automatic criteria | world/scores/Scoreboard.java getOrCreatePlayerScore | #260 | todo | | |
+| DAT-0406 | Scoreboard persisted and reloaded (objectives, scores, slots, teams) | server/ServerScoreboard.java load | #242 | wip | #1070 | `the_scoreboard_of_a_world_is_read_and_saved` (missing: teams are written back as read, not served) |
+| DAT-0407 | Scoreboard saved only if modified | server/ServerScoreboard.java storeToSaveDataIfDirty | #242 | done | #1070 | `game::scoreboard::saving::tests::only_a_change_is_written` |
+| DAT-0408 | Read-only scores for automatic criteria | world/scores/Scoreboard.java getOrCreatePlayerScore | #260 | done | #1070 | `game::scoreboard::saving::tests::what_is_not_served_is_written_back` |
 | DAT-0409 | Objectives updated by criterion (death, health, stats, etc.) | world/scores/Scoreboard.java forAllObjectives | #260 | todo | | |
 | DAT-0410 | Auto-updated display of the name in the score (display_auto_update) | world/scores/Scoreboard.java getOrCreatePlayerScore | #260 | todo | | |
 | DAT-0411 | A player can only be in one team | world/scores/Scoreboard.java addPlayerToTeam | #260 | todo | | |
@@ -519,7 +519,7 @@
 | DAT-0515 | Weighted choice of an entry (no random draw if there is only one) | world/level/storage/loot/LootPool.java addRandomItem | #89 | done | #427 | `loot::tests::rolls_match_vanilla` |
 | DAT-0516 | Effective weight of an entry = max(floor(weight + quality x luck), 0) | world/level/storage/loot/entries/UniformContainerBase.java getWeight | #89 | done | #427 | `loot::tests::rolls_match_vanilla` |
 | DAT-0517 | Composite entries: alternatives (first successful), group, sequence (stops at the first failure) | world/level/storage/loot/entries/CompositeEntryBase.java expand | #89 | done | #427 | `loot::tests::rolls_match_vanilla` |
-| DAT-0518 | Nested table, tag (expanded or not), dynamic loot and slot contents entries | world/level/storage/loot/entries/NestedLootTable.java createItemStack | #89 | todo | | |
+| DAT-0518 | Nested table, tag (expanded or not), dynamic loot and slot contents entries | world/level/storage/loot/entries/NestedLootTable.java createItemStack | #89 | wip | | `a_named_table_gives_all_it_would`: the dynamic and slot entries but sherds, and a list or a table written in place, are not there |
 | DAT-0519 | Random source: explicit or non-zero seed, otherwise the table's sequence, otherwise the level's random | world/level/storage/loot/LootContext.java create | #89 | wip | #738 | `loot::fill_tests::chests_are_filled_as_vanilla_fills_them`: seed and sequence; no vector of a table without a sequence |
 | DAT-0520 | RandomSequences: one Xoroshiro128 per identifier, derived from the world seed, the salt and the id | world/RandomSequences.java createSequence | #245 | done | #437 | `loot::block_tests::block_drops_match_vanilla_break_after_break` |
 | DAT-0521 | RandomSequences persisted and marked modified on each draw; reset globally or by id | world/RandomSequences.java get | #245 | done | #755 | `game::commands::tests::a_draw_has_the_random_sequences_saved`, `game::commands::tests::a_random_sequence_gives_its_draws_and_starts_again_when_reset` |
@@ -566,7 +566,7 @@
 | DAT-0562 | Brewing defined by data recipes (input + potion reagent) and slot validity | world/item/crafting/BrewingRecipe.java matches | #84 | todo | | |
 | DAT-0563 | Brewing stand: fuel by brewing_fuel component, duration ceil(400/speed), cancellation if the reagent changes, remainders | world/level/block/entity/BrewingStandBlockEntity.java serverTick | #245 | done | #813 | `brewing::tests::a_brew_takes_400_ticks_and_one_use_of_blaze_powder`, `brewing::tests::a_brew_stops_when_its_ingredient_changes_or_nothing_is_left_to_brew`, `brewing::tests::what_an_ingredient_and_a_fuel_leave_takes_their_place_or_drops` |
 | DAT-0564 | Potion ingredient: brewing_inputs set or brewing_potion_inputs tag | world/item/crafting/PotionIngredient.java isPotionInput | #84 | done | #813 | `brewing::tests::recipes_are_those_of_vanilla` |
-| DAT-0565 | Crafter: crafting on signal, recipe in an LRU cache invalidated on reload | world/level/block/CrafterBlock.java dispenseFrom | #84 | todo | | |
+| DAT-0565 | Crafter: crafting on signal, recipe in an LRU cache invalidated on reload | world/level/block/CrafterBlock.java dispenseFrom | #84 | wip | | game::crafters::tests::a_signal_crafts_four_ticks_later_once_and_shows_it_for_six (missing: the cache, which only saves time) |
 | DAT-0566 | Recipe display (display/slot display) computed server-side for the book | world/item/crafting/display/SlotDisplay.java resolve | #84 | done | #813 | `brewing::tests::recipes_are_those_of_vanilla` |
 | DAT-0567 | Data-driven enchantment definition: supported/primary items, weight, max level, costs, anvil cost, slots, exclusive set | world/item/enchantment/Enchantment.java definition | #147 | todo | | |
 | DAT-0568 | Symmetric compatibility between enchantments (never with itself) | world/item/enchantment/Enchantment.java areCompatible | #147 | todo | | |
@@ -577,7 +577,7 @@
 | DAT-0573 | Combat effects: damage, protection, immunity, knockback, armor effectiveness, smash attack fall damage | world/item/enchantment/EnchantmentHelper.java modifyDamage | #147 | todo | | |
 | DAT-0574 | post_attack and post_piercing_attack effects with enchanted/affected targets (attacker, direct source, victim) | world/item/enchantment/EnchantmentHelper.java doPostAttackEffectsWithItemSource | #147 | todo | | |
 | DAT-0575 | Effects on wear, repair with XP, block and mob XP, equipment drops | world/item/enchantment/EnchantmentHelper.java processDurabilityChange | #89 | todo | | |
-| DAT-0576 | Projectile effects: count, spread, piercing, ammunition, effects on spawn, trident return | world/item/enchantment/EnchantmentHelper.java processProjectileCount | #147 | todo | | |
+| DAT-0576 | Projectile effects: count, spread, piercing, ammunition, effects on spawn, trident return | world/item/enchantment/EnchantmentHelper.java processProjectileCount | #147 | wip | #1058 | `multishot_loads_three_for_one_arrow_and_spreads_them`, `a_piercing_arrow_goes_through_and_stops_in_one_more` (missing: effects on spawn; ammunition use and trident return are not read from the effect components) |
 | DAT-0577 | Fishing effects, crossbow charge time, trident riptide strength and sounds | world/item/enchantment/EnchantmentHelper.java modifyCrossbowChargingTime | #147 | todo | | |
 | DAT-0578 | hit_block and tick effects | world/item/enchantment/EnchantmentHelper.java onHitBlock | #147 | todo | | |
 | DAT-0579 | location_changed effects: activation, upkeep and deactivation on block or slot change | world/item/enchantment/Enchantment.java runLocationChangedEffects | #147 | todo | | |
@@ -727,13 +727,13 @@
 | DAT-0723 | trim predicate: material and pattern | core/component/predicates/TrimPredicate.java matches | #222 | todo | | |
 | DAT-0724 | jukebox_playable predicate: song in a set | core/component/predicates/JukeboxPlayablePredicate.java matches | #222 | todo | | |
 | DAT-0725 | villager/variant predicate | core/component/predicates/VillagerTypePredicate.java matches | #222 | todo | | |
-| DAT-0726 | New score locked and synced only on the first write or on change | world/scores/Scoreboard.java getOrCreatePlayerScore | #260 | todo | | |
-| DAT-0727 | Last score of a holder removed: the holder is deleted and announced | world/scores/Scoreboard.java resetSinglePlayerScore | #260 | todo | | |
+| DAT-0726 | New score locked and synced only on the first write or on change | world/scores/Scoreboard.java getOrCreatePlayerScore | #260 | done | #1056 | `scores_are_sent_while_their_objective_is_shown` |
+| DAT-0727 | Last score of a holder removed: the holder is deleted and announced | world/scores/Scoreboard.java resetSinglePlayerScore | #260 | done | #1056 | `scores_are_sent_while_their_objective_is_shown` |
 | DAT-0728 | Already existing team returned as is with a warning | world/scores/Scoreboard.java addPlayerTeam | #260 | todo | | |
 | DAT-0729 | Persistent score: its own value, lock, display name and format | world/scores/Score.java pack | #260 | todo | | |
 | DAT-0730 | Holders prefixed with # hidden from display | world/scores/PlayerScoreEntry.java isHidden | #260 | todo | | |
-| DAT-0731 | 19 display slots, including one sidebar per team color | world/scores/DisplaySlot.java DisplaySlot | #260 | done | | |
-| DAT-0732 | Scoreboard save: objectives, scores, slots and teams | world/scores/ScoreboardSaveData.java CODEC | #260 | todo | | |
+| DAT-0731 | 19 display slots, including one sidebar per team color | world/scores/DisplaySlot.java DisplaySlot | #260 | done | #1042 | `scoreboard::tests::every_display_slot_is_taken` |
+| DAT-0732 | Scoreboard save: objectives, scores, slots and teams | world/scores/ScoreboardSaveData.java CODEC | #260 | wip | #1070 | `what_is_not_served_is_written_back` (missing: teams are written back as read, not served) |
 | DAT-0733 | Feedback name of a holder: display name with the score name on hover | world/scores/ScoreHolder.java getFeedbackDisplayName | #260 | todo | | |
 | DAT-0734 | teamkill.<color> and killedByTeam.<color> criteria | world/scores/criteria/ObjectiveCriteria.java registerForEveryTeamColor | #260 | todo | | |
 | DAT-0735 | Read-only health criterion rendered as hearts, player state criteria not modifiable | world/scores/criteria/ObjectiveCriteria.java registerCustom | #260 | todo | | |

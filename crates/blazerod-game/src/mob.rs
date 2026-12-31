@@ -10,18 +10,22 @@
 
 mod bow;
 mod control;
+mod creeper;
 mod despawn;
 mod effects;
 pub(crate) mod family;
+mod fowl;
 pub(crate) mod goals;
 pub(crate) mod harm;
 pub(crate) mod love;
 pub(crate) mod nbt;
 mod noise;
+mod others;
 mod panic;
 mod path;
 mod species;
 mod target;
+mod villager;
 mod walk;
 mod witch;
 mod wool;
@@ -35,9 +39,12 @@ use blazerod_protocol::Identifier;
 use blazerod_worldgen::mth;
 use blazerod_worldgen::random::{LegacyRandom, RandomSource};
 
+pub(crate) use fowl::laying_wait;
+#[cfg(test)]
+pub(crate) use species::VILLAGER;
 pub(crate) use species::Voice;
 pub use species::{
-    CAVE_SPIDER, COW, Category, PIG, SHEEP, SPIDER, Species, Variants, WITCH, ZOMBIE,
+    CAVE_SPIDER, CHICKEN, COW, Category, PIG, SHEEP, SPIDER, Species, Variants, WITCH, ZOMBIE,
 };
 pub(crate) use species::{Pack, SPECIES, SpawnRule};
 pub(crate) use witch::News;
@@ -91,6 +98,8 @@ pub struct Mob {
     pub(crate) bred_with: Option<i32>,
     /// Those of its species around it, gathered before its tick.
     pub(crate) kin: Vec<family::Kin>,
+    /// The creatures of another kind it minds.
+    pub(crate) others: Vec<Follower>,
     pub(crate) love_cause: Option<u128>,
     /// `ForcedAge`, the age food has taken off a young one, and `forcedAgeTimer`.
     pub(crate) forced_age: i32,
@@ -114,12 +123,16 @@ pub struct Mob {
     /// `Air` and `Fire`.
     pub(crate) air: i32,
     pub(crate) fire: i32,
+    /// The flames players see: `fire` as the last tick left it, not as a hit sets it.
+    pub(crate) burning: bool,
     pub(crate) effects: Effects,
     /// What the world did to it in the last tick, for the game to apply.
     pub(crate) harms: Vec<harm::Harm>,
     /// What it was heard to do in the last tick, for the game to send.
     pub(crate) noises: Vec<noise::Noise>,
     stride: noise::Stride,
+    /// The ticks until a bird lays.
+    pub(crate) egg_time: i32,
     /// The colour and the shearing of a sheep, as the byte players are told.
     wool: u8,
     /// What the last tick asks about the grass it eats.
@@ -130,6 +143,9 @@ pub struct Mob {
     pub(crate) hunt: target::Hunt,
     pub(crate) bow: bow::Bow,
     pub(crate) witch: witch::Witch,
+    /// Ticks a villager still shakes its head for.
+    pub(crate) unhappy: u8,
+    pub(crate) fuse: creeper::Fuse,
     pub(crate) control: control::Control,
     pub(crate) walk: walk::Walker,
     /// `DATA_FLAGS_ID` of a spider: it walked into something, and may climb it.
@@ -261,7 +277,7 @@ impl Mob {
         let body = Body::alive(width.into(), height.into(), position, [0.0; 3]);
         let rank = |registry: &SyncedRegistry, name| registry.registry.id(name).unwrap_or(0);
         let looks = species.variants.as_ref();
-        Self {
+        let mut mob = Self {
             id,
             uuid,
             species,
@@ -275,6 +291,7 @@ impl Mob {
             love: 0,
             bred_with: None,
             kin: Vec::new(),
+            others: Vec::new(),
             love_cause: None,
             forced_age: 0,
             growth_shown: 0,
@@ -292,16 +309,20 @@ impl Mob {
             needs_sync: false,
             air: harm::MAX_AIR,
             fire: 0,
+            burning: false,
             effects: Effects::default(),
             harms: Vec::new(),
             noises: Vec::new(),
             stride: noise::Stride::default(),
             wool: 0,
+            egg_time: 0,
             graze: None,
             ai: goals::Ai::new(uuid as i64),
             hunt: target::Hunt::default(),
             bow: bow::Bow::default(),
             witch: witch::Witch::default(),
+            unhappy: 0,
+            fuse: creeper::Fuse::default(),
             control: control::Control::default(),
             walk: walk::Walker::default(),
             climbing: false,
@@ -316,7 +337,12 @@ impl Mob {
             data: Box::new(nbt::fresh(species)),
             scale: 1.0,
             grown: None,
+        };
+        // Drawn by the constructor, before anything else of its own.
+        if species.lays.is_some() {
+            mob.egg_time = laying_wait(&mut mob.ai.random);
         }
+        mob
     }
 
     #[must_use]
@@ -353,17 +379,27 @@ impl Mob {
         }
     }
 
-    /// `fudgePositionAfterSizeChange`: a creature which grew, to at most 4 by 4, is moved to
-    /// where it is free.
+    /// A creature which grew, to at most 4 by 4, is moved to where it is free.
     fn make_room(&mut self, world: &impl BlockView, collider: &mut Collider) {
-        let Some([old_width, old_height]) = self.grown.take() else {
+        let Some(old) = self.grown.take() else {
             return;
         };
         let [width, height, _] = self.dimensions();
-        let larger = width > old_width || height > old_height;
-        if !larger || width > 4.0 || height > 4.0 {
-            return;
+        let larger = width > old[0] || height > old[1];
+        if larger && width <= 4.0 && height <= 4.0 {
+            self.make_room_from(world, collider, old);
         }
+    }
+
+    /// `fudgePositionAfterSizeChange`, from the width and the height it had. Whether a place
+    /// was found.
+    pub(crate) fn make_room_from(
+        &mut self,
+        world: &impl BlockView,
+        collider: &mut Collider,
+        [old_width, old_height]: [f32; 2],
+    ) -> bool {
+        let [width, height, _] = self.dimensions();
         let [x, y, z] = self.body.position;
         let center = [x, y + f64::from(old_height) / 2.0, z];
         let more = |new: f32, old: f32| f64::from((new - old).max(0.0)) + 1.0e-6;
@@ -373,14 +409,17 @@ impl Mob {
         let size = [width, height, width].map(f64::from);
         if let Some([x, y, z]) = collider.free_position(world, mover, center, room, size) {
             self.body.position = [x, y - f64::from(height) / 2.0, z];
+            return true;
         } else if width > old_width && height > old_height {
             // Failing that, as high as it was, and no higher or lower.
             let room = [wider, 1.0e-6, wider];
             let size = [width, old_height, width].map(f64::from);
             if let Some([x, y, z]) = collider.free_position(world, mover, center, room, size) {
                 self.body.position = [x, y - f64::from(old_height) / 2.0 + 1.0e-6, z];
+                return true;
             }
         }
+        false
     }
 
     #[must_use]
@@ -496,12 +535,15 @@ impl Mob {
 
     /// The hit of `LivingEntity.hurtServer` on the health: whether it was a full one, `None` for
     /// what does nothing. `forced` is a hit which the cooldown does not soften (the tag
-    /// `bypasses_cooldown`), `pierces` one which no armor softens. Absorption is not there.
+    /// `bypasses_cooldown`), `pierces` one which no armor softens, `weapon` what Breach takes
+    /// from the armor (see [`after_armor`]). `share` what its
+    /// magic resistance leaves of it. Absorption is not there.
     pub(crate) fn hurt(
         &mut self,
         damage: f32,
         forced: bool,
         pierces: bool,
+        weapon: f32,
         share: f32,
     ) -> Option<bool> {
         if self.dead() {
@@ -529,7 +571,7 @@ impl Mob {
             taken
         } else {
             let toughness = self.value("minecraft:armor_toughness", 0.0, [0.0, 20.0]) as f32;
-            after_armor(taken, armor, toughness)
+            after_armor(taken, armor, toughness, weapon)
         };
         self.love = 0;
         self.set_health(self.health - taken * share);
@@ -578,6 +620,7 @@ impl Mob {
         let from = self.position;
         self.ticks = self.ticks.wrapping_add(1);
         self.hurt_time = self.hurt_time.saturating_sub(1);
+        self.unhappy = self.unhappy.saturating_sub(1);
         self.cooldown = self.cooldown.saturating_sub(1);
         self.player_memory = self.player_memory.saturating_sub(1);
         self.fear = self.fear.saturating_sub(1);
@@ -586,10 +629,19 @@ impl Mob {
             self.death_time = self.death_time.saturating_add(1);
             self.removed |= self.death_time >= DEATH_TICKS;
         }
+        if self.creeper() && !self.dead() {
+            self.tick_fuse();
+        }
         let [water, lava] = fluid_heights(world, &self.body);
         if !self.dead() {
             self.breathe(world, collider, (water, lava));
+        } else if water > 0.0 {
+            self.set_fire(self.fire.min(0));
+        } else if self.fire > 0 {
+            // A body burns out, unharmed.
+            self.set_fire(self.fire - 1);
         }
+        self.burning = self.fire > 0;
         if !self.effects.is_empty() {
             self.tick_effects();
         }
@@ -611,9 +663,11 @@ impl Mob {
         if !self.no_ai && !self.dead() {
             let fluids = (water, lava);
             let kin = std::mem::take(&mut self.kin);
+            let others = std::mem::take(&mut self.others);
             let seen = goals::Seen {
                 world,
                 players,
+                others: &others,
                 kin: &kin,
                 fluids,
                 min_y,
@@ -626,6 +680,7 @@ impl Mob {
             self.jump(fluids);
             // Kept, so that the next gathering finds its room.
             self.kin = kin;
+            self.others = others;
         }
         if self.dead() {
             self.walk.forward = 0.0;
@@ -651,6 +706,7 @@ impl Mob {
             self.footfall(world, from);
             self.body.step_on(world, false);
         }
+        self.flutter();
         // `Spider.tick`, once it has moved.
         if self.species.climbs() {
             self.climbing = self.horizontal_collision;

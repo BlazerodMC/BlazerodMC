@@ -8,8 +8,10 @@ use crate::game::{Game, OVERWORLD};
 use blazerod_protocol::commands::EntityFlags;
 use blazerod_text::Text;
 pub(super) use condition::Condition;
+pub(super) use store::Store;
 
 mod condition;
+mod store;
 
 /// The default of the rule `max_command_forks`, which is not kept: no step makes as many
 /// sources.
@@ -34,6 +36,10 @@ pub(super) enum Step {
     In,
     /// `if`, or `unless` when not.
     If(Condition, bool),
+    /// `store result`, or `store success`.
+    Store {
+        success: bool,
+    },
 }
 
 pub(super) fn register(tree: &mut Tree<Action>, root: NodeId) {
@@ -54,6 +60,7 @@ pub(super) fn register(tree: &mut Tree<Action>, root: NodeId) {
         let targets = tree.argument(literal, "targets", entities);
         tree.fork(targets, execute, Action::Execute(step));
     }
+    store::register(tree, execute);
     let positioned = tree.literal(execute, "positioned");
     let pos = tree.argument(positioned, "pos", ArgumentType::Vec3);
     tree.redirect(pos, execute, Some(Action::Execute(Step::Positioned)));
@@ -140,6 +147,15 @@ impl Game {
             return match self.holds(source, condition, arguments) {
                 Ok(count) if count.is_some() == expected => vec![source.clone()],
                 _ => Vec::new(),
+            };
+        }
+        if let Step::Store { success } = step {
+            return match self.storing(source, success, arguments) {
+                Ok(made) => vec![made],
+                Err(error) => {
+                    self.fail(source, error, output);
+                    Vec::new()
+                }
             };
         }
         // Where `source` stands is pinned before the entity which it took it from changes.
@@ -244,5 +260,7 @@ impl Game {
 #[cfg(test)]
 mod tests;
 
+#[cfg(test)]
+mod score_tests;
 #[cfg(test)]
 mod steps_tests;

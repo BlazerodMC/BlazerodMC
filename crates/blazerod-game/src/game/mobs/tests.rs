@@ -9,12 +9,12 @@ use crate::game::tests::{advance, game, join};
 use crate::inventory::{Slot, Stack};
 use blazerod_worldgen::random::{LegacyRandom, RandomSource};
 
-pub(super) fn run(game: &mut Game, line: &str) -> Vec<String> {
+pub(in crate::game) fn run(game: &mut Game, line: &str) -> Vec<String> {
     game.run_console(line, true).lines
 }
 
 /// A game with a player whose chunks are loaded and read.
-pub(super) fn ready() -> (Game, i32) {
+pub(in crate::game) fn ready() -> (Game, i32) {
     let mut game = game();
     let player = join(&mut game, 1);
     advance(&mut game);
@@ -29,7 +29,7 @@ pub(super) fn ready() -> (Game, i32) {
     (game, player)
 }
 
-pub(super) fn received(game: &mut Game, player: i32) -> Vec<String> {
+pub(in crate::game) fn received(game: &mut Game, player: i32) -> Vec<String> {
     let out = game.take_out(player);
     let bodies = out.iter().filter_map(|out| match out {
         Out::Packet(body) => Some(format!("{:?}", Packet::decode(body).unwrap())),
@@ -38,7 +38,7 @@ pub(super) fn received(game: &mut Game, player: i32) -> Vec<String> {
     bodies.collect()
 }
 
-pub(super) fn only(game: &Game) -> &Mob {
+pub(in crate::game) fn only(game: &Game) -> &Mob {
     let mut mobs = game.mobs().iter();
     let mob = mobs.next().unwrap();
     assert!(mobs.next().is_none());

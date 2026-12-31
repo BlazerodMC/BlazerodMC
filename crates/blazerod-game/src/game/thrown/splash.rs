@@ -283,6 +283,8 @@ impl Game {
         // Java's shift takes the amplifier modulo 32.
         let scaled =
             |base: i32| (scale * f64::from(base.wrapping_shl(amplifier.into())) + 0.5) as i32;
+        let mob = self.mobs().get(one.id);
+        let effect = mob.map_or(effect, |mob| mob.as_felt(effect));
         if effect == MobEffect::INSTANT_HEALTH {
             let amount = scaled(4).max(0) as f32;
             if !one.player {
@@ -309,6 +311,7 @@ impl Game {
                     velocity: away,
                     name,
                     knocks: false,
+                    pierces: false,
                 };
                 self.damaged_by(one.id, kind, amount, shooter, Some(through));
             } else {

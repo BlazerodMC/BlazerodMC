@@ -284,10 +284,20 @@ pub enum EntityValue<'a> {
     CowSoundVariant(i32),
     /// The ID of a block state.
     BlockState(i32),
+    /// `VillagerData`: the IDs of the villager type and profession, and the level.
+    VillagerData {
+        kind: i32,
+        profession: i32,
+        level: i32,
+    },
     /// The ID of an entry of the `pig_variant` registry.
     PigVariant(i32),
     /// The ID of an entry of the `pig_sound_variant` registry.
     PigSoundVariant(i32),
+    /// The ID of an entry of the `chicken_variant` registry.
+    ChickenVariant(i32),
+    /// The ID of an entry of the `chicken_sound_variant` registry.
+    ChickenSoundVariant(i32),
 }
 
 impl Encode for EntityValue<'_> {
@@ -309,8 +319,11 @@ impl Encode for EntityValue<'_> {
             Self::CowVariant(_) => 23,
             Self::CowSoundVariant(_) => 24,
             Self::BlockState(_) => 14,
+            Self::VillagerData { .. } => 18,
             Self::PigVariant(_) => 28,
             Self::PigSoundVariant(_) => 29,
+            Self::ChickenVariant(_) => 30,
+            Self::ChickenSoundVariant(_) => 31,
         };
         VarInt(serializer).encode(out)?;
         match self {
@@ -331,7 +344,18 @@ impl Encode for EntityValue<'_> {
             | Self::CowSoundVariant(id)
             | Self::PigVariant(id)
             | Self::PigSoundVariant(id)
+            | Self::ChickenVariant(id)
+            | Self::ChickenSoundVariant(id)
             | Self::BlockState(id) => VarInt(*id).encode(out),
+            Self::VillagerData {
+                kind,
+                profession,
+                level,
+            } => {
+                VarInt(*kind).encode(out)?;
+                VarInt(*profession).encode(out)?;
+                VarInt(*level).encode(out)
+            }
             Self::Particle(particle) => particle.encode(out),
             Self::Particles(particles) => {
                 write_length(out, particles.len(), 128)?;
@@ -360,10 +384,17 @@ impl<'a> Decode<'a> for EntityValue<'a> {
             }
             20 => Self::Pose(Decode::decode(reader)?),
             14 => Self::BlockState(reader.var_int()?),
+            18 => Self::VillagerData {
+                kind: reader.var_int()?,
+                profession: reader.var_int()?,
+                level: reader.var_int()?,
+            },
             23 => Self::CowVariant(reader.var_int()?),
             24 => Self::CowSoundVariant(reader.var_int()?),
             28 => Self::PigVariant(reader.var_int()?),
             29 => Self::PigSoundVariant(reader.var_int()?),
+            30 => Self::ChickenVariant(reader.var_int()?),
+            31 => Self::ChickenSoundVariant(reader.var_int()?),
             42 => Self::HumanoidArm(Decode::decode(reader)?),
             id => return Err(Error::UnknownVariant(id)),
         })

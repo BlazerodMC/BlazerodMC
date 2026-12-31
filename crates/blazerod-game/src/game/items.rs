@@ -8,6 +8,7 @@ use blazerod_worldgen::random::RandomSource;
 
 use super::Game;
 use super::equipment::for_others;
+use super::hazards::ON_FIRE;
 use crate::entities::Of;
 use crate::inventory::{Stack, wire_stack};
 use crate::item_entity::ItemEntity;
@@ -24,6 +25,11 @@ pub(super) fn data(item: &ItemEntity) -> Vec<(u8, EntityValue<'static>)> {
     let mut data = vec![(DATA_ITEM, EntityValue::ItemStack(stack))];
     if item.no_gravity {
         data.insert(0, (DATA_NO_GRAVITY, EntityValue::Boolean(true)));
+    }
+    // The shared flags: once it has burned, the flames are also to be taken back.
+    if item.fire != 0 {
+        let flags = if item.fire > 0 { ON_FIRE } else { 0 };
+        data.insert(0, (0, EntityValue::Byte(flags as i8)));
     }
     data
 }

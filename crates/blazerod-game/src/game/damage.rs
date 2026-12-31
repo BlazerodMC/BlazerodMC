@@ -1,5 +1,6 @@
 //! The damage a player takes (`Player.hurtServer`) and that of its falls.
 
+use blazerod_data::EntityType;
 use blazerod_data::synced::{DAMAGE_TYPE, TAGS};
 use blazerod_data::{Block, BlockState, MobEffect, SoundEvent};
 use blazerod_nbt::{Compound, Tag, read_network};
@@ -261,23 +262,24 @@ fn damage_protection(name: &str, level: i32, place: &str, kind: u16) -> f32 {
     effects.iter().filter_map(added).sum()
 }
 
-/// `CombatRules.getDamageAfterAbsorb`, for a source without a weapon: the only kind so far.
-pub(crate) fn after_armor(damage: f32, armor: f32, toughness: f32) -> f32 {
+/// `CombatRules.getDamageAfterAbsorb`. `weapon` is what the enchantments of the weapon of the
+/// blow add to the share the armor takes: Breach takes from it.
+pub(crate) fn after_armor(damage: f32, armor: f32, toughness: f32, weapon: f32) -> f32 {
     let toughness = 2.0 + toughness / 4.0;
     // The armor of an attribute is 30 at most: the bounds cannot cross.
     let kept = (armor - damage / toughness).clamp(armor * 0.2, 20.0);
-    damage * (1.0 - kept / 25.0)
+    damage * (1.0 - (kept / 25.0 + weapon).clamp(0.0, 1.0))
 }
 
 /// `getDamageAfterArmorAbsorb`.
-fn armor_absorbed(player: &Player, kind: u16, damage: f32) -> f32 {
+fn armor_absorbed(player: &Player, kind: u16, damage: f32, weapon: f32) -> f32 {
     if tagged(kind, "minecraft:bypasses_armor") {
         return damage;
     }
     // `getArmorValue` takes the floor.
     let armor = player.value(const { index_of("minecraft:armor") }).floor() as i32;
     let toughness = player.value(const { index_of("minecraft:armor_toughness") }) as f32;
-    after_armor(damage, armor as f32, toughness)
+    after_armor(damage, armor as f32, toughness, weapon)
 }
 
 /// `Block.fallOn`: what it passes to `causeFallDamage` for a fall of `distance`, if it calls it.
@@ -322,6 +324,8 @@ pub(super) struct Placed {
     pub(super) creature: bool,
     /// The direct entity is no projectile, for what its loot asks.
     pub(super) no_projectile: bool,
+    /// What it came through is not its cause too, as a primed TNT which nobody lit.
+    pub(super) uncaused: bool,
 }
 
 /// What a hit came through, as an arrow: the direct entity of the damage source.
@@ -332,6 +336,8 @@ pub(super) struct Through {
     pub(super) name: Text,
     /// Its weapon item knocks players back even with no damage.
     pub(super) knocks: bool,
+    /// An arrow of Piercing, which no shield stops.
+    pub(super) pierces: bool,
 }
 
 impl Game {
@@ -430,7 +436,11 @@ impl Game {
         let at = placed.at.or(at).or(from.as_ref().map(|from| from.2));
         // `blockUsingItem` is not for a projectile: it pushes and disables nothing.
         let striker = attacker.filter(|_| direct.is_none());
-        let block = self.block(id, kind, damage.max(0.0), striker, at);
+        let pierces = direct.as_ref().is_some_and(|through| through.pierces);
+        let block = match pierces {
+            true => None,
+            false => self.block(id, kind, damage.max(0.0), striker, at),
+        };
         let blocked = block.is_some();
         let damage = damage - block.as_ref().map_or(0.0, |block| block.stopped);
         let Some(playing) = self.players.get_mut(&id) else {
@@ -469,11 +479,14 @@ impl Game {
         if !tagged(kind, "minecraft:bypasses_armor") {
             self.wear_armor(id, kind, taken, &ARMOR);
         }
+        let by = direct.as_ref().map(|through| through.id).or(attacker);
+        let cause = placed.cause.as_ref().map(|cause| cause.0);
+        let weapon = self.armor_effectiveness(by.or(cause), EntityType::PLAYER);
         let Some(playing) = self.players.get_mut(&id) else {
             return false;
         };
         let (player, state) = (&mut playing.player, &mut playing.damage);
-        let taken = armor_absorbed(player, kind, taken);
+        let taken = armor_absorbed(player, kind, taken, weapon);
         let taken = magic_absorbed(player, kind, taken);
         // `Player.actuallyHurt`: the absorption goes first.
         let past = (taken - player.absorption).max(0.0);
@@ -520,7 +533,7 @@ impl Game {
             let mut source = cause.map_or(0, |cause| cause + 1);
             // A projectile whose shooter is gone is its own cause.
             let struck = direct.as_ref().map_or(source, |through| through.id + 1);
-            if source == 0 {
+            if source == 0 && !placed.uncaused {
                 source = struck;
             }
             // The sound of the block stands for the damage event.

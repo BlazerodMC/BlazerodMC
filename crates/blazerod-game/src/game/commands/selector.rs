@@ -2,6 +2,7 @@
 
 use blazerod_nbt::Tag;
 use blazerod_world::save::GameType;
+use blazerod_world::save::hyphenated;
 use blazerod_worldgen::random::RandomSource;
 
 use super::Source;
@@ -156,7 +157,9 @@ impl Game {
                 true => source.entity == Some(id),
                 false => !(limited && playing.death.buried),
             };
-            there && matches(selector, playing, from)
+            there
+                && matches(selector, playing, from)
+                && self.scored(selector, || playing.name.clone())
         });
         let found: Vec<(i32, f64)> = candidates
             .take(arbitrary_limit(selector))
@@ -201,7 +204,10 @@ impl Game {
             live.filter(|entity| !entity.removed())
         };
         let players = self.listed().filter(|(_, playing)| {
-            !selector.current_entity && !playing.death.buried && matches(selector, playing, from)
+            !selector.current_entity
+                && !playing.death.buried
+                && matches(selector, playing, from)
+                && self.scored(selector, || playing.name.clone())
         });
         let players = players.map(|(id, playing)| (id, playing.player.position));
         let mut players: Vec<(i32, [f64; 3])> = players.collect();
@@ -216,6 +222,7 @@ impl Game {
                 false => stored_name(entity).plain(),
             };
             matches_other(selector, entity, &name, from)
+                && self.scored(selector, || hyphenated(entity.uuid()))
         });
         let others = others.map(|entity| (entity.id(), entity.body().position));
         let found: Vec<(i32, f64)> = by_id(players.into_iter(), others)
@@ -223,6 +230,19 @@ impl Game {
             .map(|(id, position)| (id, squared_distance(position, from)))
             .collect();
         self.sort_and_limit(selector, found)
+    }
+
+    /// `scores={...}`: each objective exists and the holder has a score in its range. The
+    /// name of the holder is only made if asked for.
+    fn scored(&self, selector: &Selector, holder: impl Fn() -> String) -> bool {
+        let Some(wanted) = selector.scores.as_ref().filter(|scores| !scores.is_empty()) else {
+            return true;
+        };
+        let holder = holder();
+        wanted.iter().all(|(objective, range)| {
+            let score = self.scoreboard.score(&holder, objective);
+            score.is_some_and(|score| within(range, &score))
+        })
     }
 
     /// Where a search measures from. The console stands at the lower corner of the spawn

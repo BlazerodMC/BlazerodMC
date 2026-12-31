@@ -65,6 +65,7 @@ fn tick(mob: &mut Mob, world: &World, player: Follower) {
     let seen = Seen {
         world,
         players: &players,
+        others: &[],
         kin: &[],
         fluids: (0.0, 0.0),
         min_y: -64,
@@ -243,6 +244,7 @@ fn a_skeleton_calls_nobody() {
     let seen = Seen {
         world: &world,
         players: &players,
+        others: &[],
         kin: &[],
         fluids: (0.0, 0.0),
         min_y: -64,
@@ -295,4 +297,55 @@ fn what_a_skeleton_is() {
     };
     assert_eq!(picks_up(0.0), Some(Tag::Byte(0)));
     assert_eq!(picks_up(2.0), Some(Tag::Byte(1)));
+}
+
+/// Seen again or lost, the count starts anew.
+#[test]
+fn a_change_of_sight_starts_the_count_anew() {
+    let (open, hidden) = (floor(), walled(floor()));
+    let mut mob = skeleton();
+    for _ in 0..10 {
+        tick(&mut mob, &open, player(10.0, 0.0));
+    }
+    tick(&mut mob, &hidden, player(10.0, 0.0));
+    assert_eq!(mob.bow.seen_for, -1);
+    tick(&mut mob, &open, player(10.0, 0.0));
+    assert_eq!(mob.bow.seen_for, 1);
+}
+
+/// Between half and most of its range it goes on as it was, close to either end of that too.
+#[test]
+fn near_the_ends_of_the_middle_it_goes_on() {
+    let world = floor();
+    for far in [8.0, 12.5] {
+        for backwards in [false, true] {
+            let mut mob = skeleton();
+            mob.bow.backwards = backwards;
+            for _ in 0..20 {
+                tick(&mut mob, &world, player(far, 0.0));
+            }
+            assert_eq!(mob.bow.backwards, backwards, "{far}");
+        }
+    }
+}
+
+/// Ahead and aside at once push no harder than ahead alone.
+#[test]
+fn a_full_push_both_ways_is_shortened() {
+    let mut mob = skeleton();
+    (mob.walk.forward, mob.walk.side) = (1.0, 1.0);
+    mob.step_forward(1.0);
+    let [x, _, z] = mob.velocity;
+    assert!((x.hypot(z) - 1.0).abs() < 1e-3, "{x} {z}");
+}
+
+#[test]
+fn only_a_bow_is_a_bow() {
+    let mut mob = skeleton();
+    let mut stick = blazerod_nbt::Compound::new();
+    stick.insert("id", Tag::String("minecraft:stick".into()));
+    let mut equipment = blazerod_nbt::Compound::new();
+    equipment.insert("mainhand", Tag::Compound(stick));
+    mob.set_tag("equipment", Tag::Compound(equipment));
+    assert!(!mob.holds_bow());
 }

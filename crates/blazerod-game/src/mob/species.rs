@@ -10,20 +10,32 @@ use super::Mob;
 use super::goals::Goal;
 use crate::game::mobs::biome_tagged;
 
+mod chicken;
 mod cow;
+mod creeper;
 mod pig;
 mod sheep;
 mod skeleton;
 mod spider;
+<<<<<<< HEAD
 mod witch;
+=======
+mod villager;
+>>>>>>> origin/main
 mod zombie;
 
+pub use chicken::CHICKEN;
 pub use cow::COW;
+pub use creeper::CREEPER;
 pub use pig::PIG;
 pub use sheep::SHEEP;
 pub use skeleton::SKELETON;
 pub use spider::{CAVE_SPIDER, SPIDER};
+<<<<<<< HEAD
 pub use witch::WITCH;
+=======
+pub use villager::VILLAGER;
+>>>>>>> origin/main
 pub use zombie::ZOMBIE;
 
 /// `SoundSource`, as the sound packet numbers them.
@@ -36,12 +48,14 @@ const NEUTRAL: i32 = 6;
 pub enum Category {
     Creature,
     Monster,
+    /// `MobCategory.MISC`, as villagers are: none appears by itself.
+    Misc,
 }
 
 impl Category {
     /// Those which a species described here has.
-    pub(crate) const COUNT: usize = 2;
-    pub(crate) const ALL: [Self; Self::COUNT] = [Self::Creature, Self::Monster];
+    pub(crate) const COUNT: usize = 3;
+    pub(crate) const ALL: [Self; Self::COUNT] = [Self::Creature, Self::Monster, Self::Misc];
 
     /// Its place in [`Self::ALL`].
     pub(crate) fn index(self) -> usize {
@@ -53,30 +67,31 @@ impl Category {
         match self {
             Self::Creature => 10,
             Self::Monster => 70,
+            Self::Misc => 0,
         }
     }
 
     /// `isFriendly`.
     pub(crate) fn friendly(self) -> bool {
-        self == Self::Creature
+        self != Self::Monster
     }
 
     /// `isPersistent`: only tried now and then.
     pub(crate) fn persistent(self) -> bool {
-        self == Self::Creature
+        self != Self::Monster
     }
 
     /// `getDespawnDistance`.
     pub(crate) fn despawn_distance(self) -> f64 {
         match self {
-            Self::Creature | Self::Monster => 128.0,
+            Self::Creature | Self::Monster | Self::Misc => 128.0,
         }
     }
 
     /// `getSoundSource`, of its voice and of what it makes heard.
     pub(crate) fn sound_source(self) -> i32 {
         match self {
-            Self::Creature => NEUTRAL,
+            Self::Creature | Self::Misc => NEUTRAL,
             Self::Monster => HOSTILE,
         }
     }
@@ -85,14 +100,14 @@ impl Category {
     pub(crate) fn ambient_interval(self) -> i32 {
         match self {
             Self::Creature => 120,
-            Self::Monster => 80,
+            Self::Monster | Self::Misc => 80,
         }
     }
 
     /// `getSwimSound`.
     pub(crate) fn swim_sound(self) -> SoundEvent {
         match self {
-            Self::Creature => SoundEvent::ENTITY_GENERIC_SWIM,
+            Self::Creature | Self::Misc => SoundEvent::ENTITY_GENERIC_SWIM,
             Self::Monster => SoundEvent::ENTITY_HOSTILE_SWIM,
         }
     }
@@ -100,7 +115,7 @@ impl Category {
     /// `getFallSounds`: of a small fall, then of a big one.
     pub(crate) fn fall_sounds(self) -> [SoundEvent; 2] {
         match self {
-            Self::Creature => [
+            Self::Creature | Self::Misc => [
                 SoundEvent::ENTITY_GENERIC_SMALL_FALL,
                 SoundEvent::ENTITY_GENERIC_BIG_FALL,
             ],
@@ -113,7 +128,7 @@ impl Category {
 
     /// `AgeableMob`: whether it has an age, which grows up and is saved, and a love to make.
     pub(crate) fn ages(self) -> bool {
-        self == Self::Creature
+        self != Self::Monster
     }
 
     /// `getBaseExperienceReward` of an adult.
@@ -121,6 +136,7 @@ impl Category {
         match self {
             Self::Creature => 1 + random.next_int_bounded(3),
             Self::Monster => 5,
+            Self::Misc => 0,
         }
     }
 }
@@ -130,8 +146,14 @@ impl Category {
 pub(crate) struct Voice {
     pub(crate) hurt: SoundEvent,
     pub(crate) death: SoundEvent,
+<<<<<<< HEAD
     /// Now and then, for no reason.
     pub(crate) ambient: Option<SoundEvent>,
+=======
+    /// Now and then, for no reason; none where it is silent when idle.
+    pub(crate) ambient: Option<SoundEvent>,
+    /// None where nothing is heard yet.
+>>>>>>> origin/main
     pub(crate) step: Option<SoundEvent>,
     /// `playEatingSound`; none where it eats in silence.
     pub(crate) eat: Option<SoundEvent>,
@@ -218,6 +240,8 @@ pub struct Species {
     pub food: Option<&'static str>,
     /// What it follows a player for besides its food, and cannot be fed.
     pub(crate) lure: Option<Item>,
+    /// The table of what it lays, for a bird: it also flutters down and takes no fall.
+    pub(crate) lays: Option<&'static str>,
     /// Whether it has a coat of wool: a colour, to be shorn, dyed and grown back.
     pub(crate) wool: bool,
     /// Its goals with their priorities, in the order vanilla adds them; sixteen at most.
@@ -225,14 +249,24 @@ pub struct Species {
 }
 
 /// The species the server has.
+<<<<<<< HEAD
 pub(crate) const SPECIES: [&Species; 8] = [
+=======
+pub(crate) const SPECIES: [&Species; 10] = [
+    &CHICKEN,
+>>>>>>> origin/main
     &COW,
+    &CREEPER,
     &PIG,
     &SHEEP,
     &SKELETON,
     &SPIDER,
     &CAVE_SPIDER,
+<<<<<<< HEAD
     &WITCH,
+=======
+    &VILLAGER,
+>>>>>>> origin/main
     &ZOMBIE,
 ];
 
