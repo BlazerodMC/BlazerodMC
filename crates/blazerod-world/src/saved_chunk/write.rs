@@ -276,16 +276,35 @@ impl SavedChunk {
         }
     }
 
-    /// Whether the chunk has its features and not the first animals of `spawn` yet. Not one
-    /// which holds entities of its generation: they would be lost once it is `full`, so it is
-    /// left for vanilla.
+    /// Whether the chunk has its features and not the first animals of `spawn` yet.
     #[must_use]
     pub fn awaits_creatures(&self) -> bool {
-        let none = match self.kept.get("entities") {
-            Some(Tag::List(entities)) => entities.is_empty(),
-            _ => true,
+        (ChunkStatus::FEATURES..ChunkStatus::SPAWN).contains(&self.status)
+    }
+
+    /// Whether it keeps entities which its generation wrote.
+    #[must_use]
+    pub fn keeps_entities(&self) -> bool {
+        matches!(self.kept.get("entities"), Some(Tag::List(list)) if !list.is_empty())
+    }
+
+    /// The entities which its generation wrote, no longer kept here: for the world, as the
+    /// chunk is taken on.
+    pub fn take_entities(&mut self) -> Vec<Compound> {
+        if !self.keeps_entities() {
+            return Vec::new();
+        }
+        let Some(Tag::List(list)) = self.kept.get_mut("entities") else {
+            return Vec::new();
         };
-        none && (ChunkStatus::FEATURES..ChunkStatus::SPAWN).contains(&self.status)
+        let entity = |tag| match tag {
+            Tag::Compound(entity) => Some(entity),
+            _ => None,
+        };
+        std::mem::take(list)
+            .into_iter()
+            .filter_map(entity)
+            .collect()
     }
 
     /// The first animals of the chunk have been made: it is `full`.
