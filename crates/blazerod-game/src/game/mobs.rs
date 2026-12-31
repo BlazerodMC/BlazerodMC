@@ -29,6 +29,7 @@ use crate::mob::{BABY_AGE, Mob, Pack, Species, drawn_color};
 use crate::player::{ATTRIBUTES, MOST_SENT, every_entry};
 
 pub(in crate::game) mod attack;
+mod beds;
 mod breed;
 mod combat;
 mod effects;

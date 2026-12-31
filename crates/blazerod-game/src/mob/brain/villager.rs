@@ -2,6 +2,7 @@
 
 use super::super::goals::{Seen, squared};
 use super::{Activity, Aim, Behaviour as Frame, Kind, Mob, Sense, clip, one_of};
+use blazerod_nbt::Tag;
 use blazerod_worldgen::random::RandomSource;
 
 use crate::block::Direction;
@@ -143,9 +144,17 @@ impl Mob {
             if self.brain.activity == Activity::Rest && !self.scared() {
                 return;
             }
-            self.remove_tag("sleeping_pos");
+            self.get_up();
         }
         self.behave(&KIND, seen, collider);
+    }
+
+    /// `stopSleeping`, as far as it goes: the bed is left to the game.
+    pub(crate) fn get_up(&mut self) {
+        if let Some(Tag::IntArray(at)) = self.tag("sleeping_pos") {
+            self.brain.rise = <[i32; 3]>::try_from(at.as_slice()).ok();
+            self.remove_tag("sleeping_pos");
+        }
     }
 
     /// `updateActivityFromSchedule`: no sooner than a second after the last time. Work and

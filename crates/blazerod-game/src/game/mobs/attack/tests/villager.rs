@@ -1,6 +1,8 @@
 //! Zombies and villagers in a game.
 
 use super::*;
+use crate::world_change::UPDATE_CLIENTS;
+use blazerod_data::{Block, properties};
 
 /// A villager of `data` at `east`, `up` and `south` blocks from the player.
 fn villager(game: &mut Game, player: i32, [east, up, south]: [f64; 3], data: &str) -> i32 {
@@ -384,4 +386,62 @@ fn a_door_asked_for_twice_is_opened_once_and_heard() {
     assert!(is_open(&game, at));
     let sounds = |packet: &&String| packet.starts_with("Sound(");
     assert_eq!(packets(&mut game, player).iter().filter(sounds).count(), 1);
+}
+
+/// A villager saved asleep in a bed `east` blocks from the player, and where the bed is.
+fn asleep_in_a_bed(game: &mut Game, player: i32, east: i32) -> (i32, [i32; 3]) {
+    let [x, y, z] = game.players[&player]
+        .player
+        .position
+        .map(|c| c.floor() as i32);
+    let head = [x + east, y, z + 6];
+    let state = Block::RED_BED.default_state();
+    let state = state.set(properties::PART, properties::Part::Head).unwrap();
+    let state = state.set(properties::OCCUPIED, true).unwrap();
+    game.chunks.change_block(head, state, UPDATE_CLIENTS);
+    let data = format!(
+        "{{PersistenceRequired:1b,sleeping_pos:[I;{},{},{}]}}",
+        head[0], head[1], head[2]
+    );
+    let at = [f64::from(east), 0.6875, 6.0];
+    (villager(game, player, at, &data), head)
+}
+
+fn occupied(game: &Game, [x, y, z]: [i32; 3]) -> Option<bool> {
+    game.chunks
+        .block_state(x, y, z)
+        .and_then(|state| state.get(properties::OCCUPIED))
+}
+
+#[test]
+fn a_bed_is_free_again_once_its_sleeper_is_up() {
+    let (mut game, player) = unwatched();
+    run(&mut game, "time set 13000");
+    let (id, head) = asleep_in_a_bed(&mut game, player, 3);
+    ticks(&mut game, 30);
+    assert_eq!(occupied(&game, head), Some(true));
+    run(&mut game, "time set 1000");
+    // Looked at as it gets up, before it walks anywhere.
+    for _ in 0..30 {
+        game.tick();
+        if occupied(&game, head) == Some(false) {
+            break;
+        }
+    }
+    assert_eq!(occupied(&game, head), Some(false));
+    assert!(mob(&game, id).tag("sleeping_pos").is_none());
+    // Beside the bed, not on it.
+    let at = mob(&game, id).position;
+    assert!(at.map(|c| c.floor() as i32) != head, "{at:?} {head:?}");
+}
+
+#[test]
+fn a_bed_is_free_again_once_its_sleeper_dies() {
+    let (mut game, player) = unwatched();
+    run(&mut game, "time set 13000");
+    let (_, head) = asleep_in_a_bed(&mut game, player, -3);
+    ticks(&mut game, 2);
+    assert_eq!(occupied(&game, head), Some(true));
+    run(&mut game, "kill @e[type=villager]");
+    assert_eq!(occupied(&game, head), Some(false));
 }

@@ -120,6 +120,8 @@ pub(crate) struct Brain {
     led: Option<[f64; 3]>,
     /// The doors it has walked through and not yet shut (`DOORS_TO_CLOSE`).
     pub(crate) opened: Vec<[i32; 3]>,
+    /// The bed it has just got out of, for the game to free.
+    pub(crate) rise: Option<[i32; 3]>,
     /// The doors for the game to open or to shut.
     pub(crate) doors: Vec<([i32; 3], bool)>,
 }
@@ -259,9 +261,10 @@ impl Mob {
                 self.brain.look_target.get()?;
                 Some(Started::Until(self.ticks_between(45, 90)))
             }
-            Behaviour::MoveToTarget(from, until) => self
-                .set_out(seen, collider)
-                .then(|| Started::Until(self.ticks_between(from, until))),
+            // Only while no way is being walked (`PATH` absent): one of these runs at a time.
+            Behaviour::MoveToTarget(from, until) => (self.brain.led.is_none()
+                && self.set_out(seen, collider))
+            .then(|| Started::Until(self.ticks_between(from, until))),
             Behaviour::InteractWithDoor => {
                 self.brain.led?;
                 self.mind_doors(seen);

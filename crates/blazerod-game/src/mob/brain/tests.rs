@@ -600,6 +600,39 @@ fn a_child_at_play_gives_a_walk_up_sooner() {
     assert!((80..=122).contains(&played), "{played}");
 }
 
+/// `PATH` absent: the sink of play and that of all day never run for one walk, whichever came
+/// first.
+#[test]
+fn one_walk_runs_at_a_time() {
+    let around = Around::new();
+    let sinks = |mob: &Mob| {
+        let all = villager::KIND.behaviours.iter().zip(&mob.brain.running);
+        all.filter(|(one, on)| matches!(one.2, Behaviour::MoveToTarget(..)) && on.is_some())
+            .count()
+    };
+    let mut child = villager();
+    child.set_age(-24_000);
+    child.day_time = 3000;
+    child.walk_at(Aim::Spot([9.5, 0.0, 0.5]), 0.5, 0);
+    around.think(&mut child, 1);
+    assert_eq!(child.brain.activity, Activity::Play);
+    assert_eq!(sinks(&child), 1);
+    // One begun before the hour of play keeps its own time.
+    let mut early = villager();
+    early.set_age(-24_000);
+    early.walk_at(Aim::Spot([30.5, 0.0, 0.5]), 0.01, 0);
+    around.think(&mut early, 1);
+    early.day_time = 3000;
+    around.think(&mut early, 40);
+    assert_eq!(early.brain.activity, Activity::Play);
+    assert_eq!(sinks(&early), 1);
+    let kept = KIND
+        .behaviours
+        .iter()
+        .position(|one| matches!(one, (1, Activity::Core, Behaviour::MoveToTarget(..))));
+    assert!(early.brain.running[kept.unwrap()].is_some());
+}
+
 /// Where it sets out to at night, over many ticks.
 fn night_walks(around: &Around) -> Vec<[f64; 3]> {
     let mut mob = villager();
