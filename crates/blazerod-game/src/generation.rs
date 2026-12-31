@@ -163,10 +163,11 @@ impl NoiseGenerator {
             })
         });
         let spawn_target = spawn_target(&registries, &settings, seed)?;
-        let features = terrain.features(&registries, &biomes, &source);
-        let features = features.map_err(failed)?;
         let mut structures = Structures::load(&registries, &biomes).map_err(failed)?;
         adjust(&mut structures);
+        let pooled = structures.pools.features();
+        let features = terrain.features_with(&registries, &biomes, &source, &pooled);
+        let features = features.map_err(failed)?;
         let mut generator = Self {
             seed,
             features,

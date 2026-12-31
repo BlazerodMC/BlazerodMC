@@ -11,7 +11,7 @@ use blazerod_world::section::Section;
 use blazerod_worldgen::feature::TooMuchWork;
 use blazerod_worldgen::region::{ProtoChunk, Region};
 
-use super::{Generator, NoiseGenerator, unfinished};
+use super::{Generator, NoiseGenerator, templates::connect, unfinished};
 
 /// An unfinished chunk between two jobs of generation.
 #[derive(Debug, Clone)]
@@ -104,8 +104,9 @@ impl NoiseGenerator {
     pub fn decorate(&self, chunks: &mut [Held; 9]) -> Result<(), TooMuchWork> {
         let mut protos = chunks.each_ref().map(Held::proto);
         let mut starts = self.referenced(chunks);
+        let mut region = joined(&mut protos);
         let done = self.features.decorate_around(
-            &mut Region::new(&mut protos),
+            &mut region,
             self.seed,
             |step, region, random, decoration| {
                 if let Some(state) = &self.structures {
@@ -121,6 +122,13 @@ impl NoiseGenerator {
         self.keep_starts(chunks, starts);
         done
     }
+}
+
+/// The region of a decoration: a tree beside a fence of a village joins it.
+fn joined(protos: &mut [ProtoChunk; 9]) -> Region<'_> {
+    let mut region = Region::new(protos);
+    region.join_with(connect);
+    region
 }
 
 #[cfg(test)]

@@ -278,6 +278,16 @@ impl Pools {
     }
 
     #[must_use]
+    /// The placed features the elements name.
+    pub fn features(&self) -> Vec<&str> {
+        let elements = self.pools.iter().flat_map(|pool| &pool.elements);
+        let named = elements.filter_map(|element| match element {
+            Element::Feature { feature, .. } => Some(feature.as_str()),
+            Element::Empty | Element::Template(_) => None,
+        });
+        named.collect()
+    }
+
     pub fn get(&self, name: &str) -> Option<(usize, &Pool)> {
         let index = *self.names.get(name)?;
         Some((index, &self.pools[index]))
