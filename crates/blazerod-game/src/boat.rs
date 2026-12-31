@@ -1,0 +1,106 @@
+//! A boat or a raft (`AbstractBoat`, `VehicleEntity`): where it is and the knocks it took.
+//! The game places and breaks it (`game/boats.rs`).
+
+mod nbt;
+
+use std::ops::{Deref, DerefMut};
+
+use blazerod_data::EntityType;
+use blazerod_nbt::Compound;
+
+use crate::body::Body;
+
+/// `sized`.
+const WIDTH: f64 = 1.375;
+const HEIGHT: f64 = 0.5625;
+
+/// Whether `name` is one of the boats and rafts, those with a chest left aside.
+pub(crate) fn is_boat(name: &str) -> bool {
+    let plain = name.ends_with("_boat") && !name.ends_with("_chest_boat");
+    plain || name == "minecraft:bamboo_raft"
+}
+
+#[derive(Debug, Clone)]
+pub struct Boat {
+    pub id: i32,
+    pub uuid: u128,
+    pub(crate) body: Body,
+    /// Which wood.
+    pub(crate) kind: EntityType,
+    pub(crate) yaw: f32,
+    /// The ticks of the shake which a knock gives, its side, and what the knocks add up to.
+    pub(crate) shake: i32,
+    pub(crate) side: i32,
+    pub(crate) damage: f32,
+    pub(crate) needs_sync: bool,
+    /// What it shows has changed.
+    pub(crate) dirty: bool,
+    pub(crate) removed: bool,
+    /// The entry it was read from, for what is not held here.
+    saved: Option<Box<Compound>>,
+}
+
+impl Deref for Boat {
+    type Target = Body;
+
+    fn deref(&self) -> &Body {
+        &self.body
+    }
+}
+
+impl DerefMut for Boat {
+    fn deref_mut(&mut self) -> &mut Body {
+        &mut self.body
+    }
+}
+
+impl Boat {
+    #[must_use]
+    pub fn new(id: i32, uuid: u128, kind: EntityType, position: [f64; 3]) -> Self {
+        Self {
+            id,
+            uuid,
+            body: Body::new(WIDTH, HEIGHT, position, [0.0; 3]),
+            kind,
+            yaw: 0.0,
+            shake: 0,
+            side: 1,
+            damage: 0.0,
+            needs_sync: false,
+            dirty: false,
+            removed: false,
+            saved: None,
+        }
+    }
+
+    /// `setCustomName`: the one of the item it was made from.
+    pub(crate) fn set_name(&mut self, name: blazerod_nbt::Tag) {
+        let saved = self.saved.get_or_insert_with(Box::default);
+        saved.insert("CustomName", name);
+    }
+
+    /// `hurtServer`: whether it breaks. Each point of damage counts for ten, and more than
+    /// forty breaks it.
+    pub(crate) fn knock(&mut self, damage: f32) -> bool {
+        self.side = -self.side;
+        self.shake = 10;
+        self.damage += damage * 10.0;
+        (self.dirty, self.needs_sync) = (true, true);
+        self.damage > 40.0
+    }
+
+    /// The shake dies down, and a point of the knocks is forgotten each tick.
+    pub(crate) fn tick(&mut self) {
+        if self.shake > 0 {
+            self.shake -= 1;
+            self.dirty = true;
+        }
+        if self.damage > 0.0 {
+            self.damage -= 1.0;
+            self.dirty = true;
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests;

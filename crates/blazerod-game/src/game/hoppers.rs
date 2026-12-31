@@ -369,6 +369,9 @@ impl Game {
         if self.composter(target).is_some() {
             return self.push_into_composter(pos, target, facing.opposite());
         }
+        if self.holds_disc(target).is_some() {
+            return self.push_into_jukebox(pos, target);
+        }
         let Ok(Some(reach)) = self.reach(target, facing.opposite()) else {
             return false;
         };
@@ -432,6 +435,9 @@ impl Game {
         // A composter is a container: nothing lying on the hopper is taken through it.
         if let Some(ripe) = self.composter(above) {
             return ripe && self.pull_from_composter(pos, above);
+        }
+        if let Some(disc) = self.holds_disc(above) {
+            return disc && self.pull_from_jukebox(pos, above);
         }
         let reach = match self.reach(above, Direction::Down) {
             Ok(Some(reach)) => reach,
