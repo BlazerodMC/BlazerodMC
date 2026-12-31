@@ -102,7 +102,9 @@ fn a_spider_walks_through_a_gap_of_two_without_climbing() {
                 .change_block(pos, Block::STONE.default_state(), UPDATE_ALL);
         }
     }
-    let id = summon(&mut game, player, "spider", 10.0, "");
+    // Near enough for a way through the gap to be found, though it may have strolled off
+    // before it is hurt: from farther the search gives up, and it presses on at the wall.
+    let id = summon(&mut game, player, "spider", 8.0, "");
     // On the ground first: in the air no way is looked for, and it would walk straight on.
     watch(&mut game, player, id, 5);
     game.entities
