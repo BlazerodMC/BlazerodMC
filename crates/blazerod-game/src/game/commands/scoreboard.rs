@@ -160,7 +160,7 @@ impl Game {
                     _ => Text::literal(name.clone()),
                 };
                 let criterion = match value(arguments, "criteria") {
-                    Some(Value::String(word)) if word == "trigger" => Criterion::Trigger,
+                    Some(Value::String(word)) => Criterion::named(word),
                     _ => Criterion::Dummy,
                 };
                 self.add_objective(name, display, criterion)
