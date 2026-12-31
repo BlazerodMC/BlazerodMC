@@ -1,6 +1,8 @@
 //! `EntitySelectorParser` and `EntitySelectorOptions`: what an entity argument names. The
-//! options which read what does not exist yet (`team`, `scores`, `advancements`, `nbt`,
-//! `predicate`, type tags) are refused.
+//! options which read what does not exist yet (`team`, `advancements`, `nbt`, `predicate`,
+//! type tags) are refused.
+
+use std::collections::BTreeMap;
 
 use blazerod_data::EntityType;
 use blazerod_protocol::Identifier;
@@ -56,6 +58,8 @@ pub struct Selector {
     pub tags: Vec<(String, bool)>,
     pub modes: Vec<(GameType, bool)>,
     pub types: Vec<(Identifier, bool)>,
+    /// `scores={...}`, by objective; `None` if it was not written.
+    pub scores: Option<BTreeMap<String, Range<i32>>>,
 }
 
 /// What `suggestions` of the parser completes, after the last step it took.
@@ -95,7 +99,7 @@ impl Taken {
     }
 }
 
-const OPTIONS: [&str; 16] = [
+const OPTIONS: [&str; 17] = [
     "name",
     "distance",
     "level",
@@ -112,6 +116,7 @@ const OPTIONS: [&str; 16] = [
     "gamemode",
     "type",
     "tag",
+    "scores",
 ];
 const SELECTORS: [&str; 6] = ["@p", "@a", "@r", "@s", "@e", "@n"];
 const SORTS: [(&str, Order); 4] = [
@@ -161,6 +166,7 @@ impl<'r, 'a> Parser<'r, 'a> {
             tags: Vec::new(),
             modes: Vec::new(),
             types: Vec::new(),
+            scores: None,
         };
         Self {
             reader,
@@ -294,6 +300,7 @@ impl<'r, 'a> Parser<'r, 'a> {
         match key {
             "name" => self.name != Taken::One,
             "tag" => true,
+            "scores" => selector.scores.is_none(),
             "gamemode" => self.mode != Taken::One,
             "type" => self.kind != Taken::One,
             "distance" => selector.distance.is_none(),
@@ -316,6 +323,9 @@ impl<'r, 'a> Parser<'r, 'a> {
     fn option(&mut self, key: &str) -> Result<(), SyntaxError> {
         if matches!(key, "name" | "gamemode" | "type" | "tag") {
             return self.invertible(key);
+        }
+        if key == "scores" {
+            return self.scores();
         }
         if key == "sort" {
             self.suggest = Suggest::Sort;
@@ -375,6 +385,34 @@ impl<'r, 'a> Parser<'r, 'a> {
                 }
             }
         }
+        Ok(())
+    }
+
+    /// `{objective=range,...}`; an objective written twice keeps its last range.
+    fn scores(&mut self) -> Result<(), SyntaxError> {
+        let expect = |parser: &mut Self, wanted: u8| {
+            if parser.eat_if(wanted) {
+                return Ok(());
+            }
+            let error = SyntaxError::new("parsing.expected", parser.reader.cursor);
+            Err(error.arg(char::from(wanted).to_string()))
+        };
+        expect(self, b'{')?;
+        self.skip_whitespace();
+        let mut scores = BTreeMap::new();
+        while self.reader.peek().is_some_and(|c| c != u16::from(b'}')) {
+            self.skip_whitespace();
+            let objective = String::from_utf16_lossy(self.reader.unquoted());
+            self.skip_whitespace();
+            expect(self, b'=')?;
+            self.skip_whitespace();
+            let wanted = range(self.reader, "parsing.int.invalid", true)?;
+            scores.insert(objective, wanted);
+            self.skip_whitespace();
+            self.eat_if(b',');
+        }
+        expect(self, b'}')?;
+        self.selector.scores = Some(scores);
         Ok(())
     }
 

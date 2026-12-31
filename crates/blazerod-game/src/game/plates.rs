@@ -27,11 +27,20 @@ const DEFLATE: f64 = 1.0e-5;
 #[derive(Debug, Default)]
 struct Felt {
     columns: HashSet<[i32; 2]>,
-    /// How many there are, and how many of them are living.
-    cells: HashMap<[i32; 3], [u32; 2]>,
-    /// The cells whose string is reached, lying on the floor and strung.
-    loose: HashSet<[i32; 3]>,
-    strung: HashSet<[i32; 3]>,
+    /// One entry for each cell reached: a farm of creatures pays one look for each of its
+    /// cells, whatever is in it.
+    cells: HashMap<[i32; 3], Reached>,
+}
+
+/// What reaches into a cell.
+#[derive(Clone, Copy, Debug, Default)]
+struct Reached {
+    /// How many lie on its plate, and how many of them are living.
+    all: u32,
+    living: u32,
+    /// Whether its string is reached, lying on the floor and strung.
+    loose: bool,
+    strung: bool,
 }
 
 /// The plates' own state, shared by those which tick in one game tick.
@@ -71,17 +80,17 @@ pub(super) fn cells(body: &Bounds) -> impl Iterator<Item = [i32; 3]> + use<> {
 impl Felt {
     fn add(&mut self, body: &Bounds, living: bool) {
         for cell in cells(body) {
-            if in_string(body, cell, false) {
-                self.loose.insert(cell);
+            let plate = on_plate(body, cell);
+            let loose = in_string(body, cell, false);
+            let strung = in_string(body, cell, true);
+            if !(plate || loose || strung) {
+                continue;
             }
-            if in_string(body, cell, true) {
-                self.strung.insert(cell);
-            }
-        }
-        for cell in cells(body).filter(|&cell| on_plate(body, cell)) {
-            let [all, alive] = self.cells.entry(cell).or_default();
-            *all += 1;
-            *alive += u32::from(living);
+            let there = self.cells.entry(cell).or_default();
+            there.all += u32::from(plate);
+            there.living += u32::from(plate && living);
+            there.loose |= loose;
+            there.strung |= strung;
         }
     }
 }
@@ -124,7 +133,8 @@ impl Game {
                 }
             }
         }
-        felt.cells.get(&pos).copied().unwrap_or_default()
+        let there = felt.cells.get(&pos).copied().unwrap_or_default();
+        [there.all, there.living]
     }
 
     /// The clicks of the hooks.
@@ -144,8 +154,8 @@ impl Game {
         let was = state.get(properties::POWERED) == Some(true);
         self.weigh(felt, pos);
         let strung = state.get(properties::ATTACHED) == Some(true);
-        let reached = if strung { &felt.strung } else { &felt.loose };
-        let pressed = reached.contains(&pos);
+        let there = felt.cells.get(&pos).copied().unwrap_or_default();
+        let pressed = if strung { there.strung } else { there.loose };
         if pressed != was
             && let Some(new) = state.set(properties::POWERED, pressed)
         {

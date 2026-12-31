@@ -537,6 +537,8 @@ impl Game {
     fn instant_on_creature(&mut self, id: i32, effect: MobEffect, amplifier: u8) {
         // Java's shift takes the amplifier modulo 32.
         let doubled = |base: i32| base.wrapping_shl(amplifier.into()).max(0) as f32;
+        let mob = self.mobs().get(id);
+        let effect = mob.map_or(effect, |mob| mob.as_felt(effect));
         if effect == MobEffect::INSTANT_HEALTH {
             if let Some(mob) = self.entities.store.get_mut::<Mob>(id) {
                 mob.heal(doubled(4));

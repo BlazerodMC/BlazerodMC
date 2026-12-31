@@ -2245,9 +2245,9 @@ fn the_list_commands_complete_their_names() {
     // time markers and timelines of `time`, with and without `of`, and the sequences of
     // `random value`, `roll` and `reset`, the modifiers of `attribute`,
     // the recipes of `recipe give` and `take`, the tags of `tag remove`, and the score holders
-    // (six) and objectives (one) of `scoreboard players`, the objective of `trigger`, and the
+    // (eight) and objectives (one) of `scoreboard players`, the objective of `trigger`, and the
     // score holders of `execute if score` (six, and six of `unless`) and `store` (two).
-    assert_eq!(tree_packet(3).nodes.iter().filter(|n| asked(n)).count(), 41);
+    assert_eq!(tree_packet(3).nodes.iter().filter(|n| asked(n)).count(), 43);
 }
 
 /// Every message argument is signed (`SignableCommand.of`).

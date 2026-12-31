@@ -100,7 +100,7 @@
 | ADM-0096 | `nbt_tag` command argument | reports/registries.json (command_argument_type) | #231 | todo | | |
 | ADM-0097 | `objective` command argument | reports/registries.json (command_argument_type) | #231 | wip | | |
 | ADM-0098 | `objective_criteria` command argument | reports/registries.json (command_argument_type) | #231 | wip | | |
-| ADM-0099 | `operation` command argument | reports/registries.json (command_argument_type) | #231 | todo | | |
+| ADM-0099 | `operation` command argument | reports/registries.json (command_argument_type) | #231 | done | #1096 | `game::commands::scoreboard::players::tests::an_operation_combines_two_scores_as_java_does` |
 | ADM-0100 | `particle` command argument | reports/registries.json (command_argument_type) | #231 | done | #872 | `game::commands::particle::tests::the_data_of_each_kind_is_written_and_read_back`, `game::commands::particle::tests::what_the_codec_refuses_is_refused` |
 | ADM-0101 | `pattern` command argument | reports/registries.json (command_argument_type) | #231 | todo | | |
 | ADM-0102 | `quoted_string` command argument | reports/registries.json (command_argument_type) | #231 | todo | | |
@@ -518,7 +518,7 @@
 | ADM-0514 | type option: identifier or #tag, invertible, with repetition rules | commands/arguments/selector/options/EntitySelectorOptions.java bootStrap | #229 | todo | | |
 | ADM-0515 | tag option: presence, absence, and empty value for no tag | commands/arguments/selector/options/EntitySelectorOptions.java bootStrap | #229 | todo | | |
 | ADM-0516 | Invertible nbt option: partial match, SelectedItem added for players | commands/arguments/selector/options/EntitySelectorOptions.java bootStrap | #229 | todo | | |
-| ADM-0517 | scores={obj=range} option: missing objective or score excludes the entity | commands/arguments/selector/options/EntitySelectorOptions.java bootStrap | #229 | todo | | |
+| ADM-0517 | scores={obj=range} option: missing objective or score excludes the entity | commands/arguments/selector/options/EntitySelectorOptions.java bootStrap | #229 | done | #1096 | `game::commands::execute::score_tests::a_selector_keeps_those_whose_scores_are_in_range` |
 | ADM-0518 | advancements={id=bool or id={criterion=bool}} option, players only | commands/arguments/selector/options/EntitySelectorOptions.java bootStrap | #229 | todo | | |
 | ADM-0519 | Invertible predicate option: loot condition evaluated on the entity | commands/arguments/selector/options/EntitySelectorOptions.java bootStrap | #229 | todo | | |
 | ADM-0520 | Unknown or inapplicable option: error with the cursor put back | commands/arguments/selector/options/EntitySelectorOptions.java get | #229 | done | #500 | `command::entity_arguments_are_read_as_vanilla_reads_them` |
@@ -542,7 +542,7 @@
 | ADM-0538 | Resource selector with * and ? wildcards, minecraft namespace by default, error if no result | commands/arguments/ResourceSelectorArgument.java selectFromRegistry | #227 | todo | | |
 | ADM-0539 | Durations with units d, s, t, min/max bounds and rounding to ticks | commands/arguments/TimeArgument.java parse | #227 | done | #662 | `game::commands::time::tests::a_time_is_read_as_ticks` |
 | ADM-0540 | Integer and decimal range arguments (a..b) | commands/arguments/RangeArgument.java fromReader | #227 | todo | | |
-| ADM-0541 | Score operations = += -= *= /= %= < > >< with floor division and positive modulo | commands/arguments/OperationArgument.java getSimpleOperation | #227 | todo | | |
+| ADM-0541 | Score operations = += -= *= /= %= < > >< with floor division and positive modulo | commands/arguments/OperationArgument.java getSimpleOperation | #227 | done | #1096 | `game::commands::scoreboard::players::tests::an_operation_combines_two_scores_as_java_does` |
 | ADM-0542 | Absolute or relative angle argument, NaN and infinity refused, normalized | commands/arguments/AngleArgument.java getAngle | #227 | todo | | |
 | ADM-0543 | Text component in SNBT resolved with the source and a substitute entity | commands/arguments/ComponentArgument.java getResolvedComponent | #227 | todo | | |
 | ADM-0544 | Writing refused on an objective with a read-only criterion | commands/arguments/ObjectiveArgument.java getWritableObjective | #227 | todo | | |
