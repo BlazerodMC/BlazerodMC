@@ -635,6 +635,9 @@ fn input(packet: Serverbound) -> Option<Input> {
             filtering: p.filtering,
         },
         Serverbound::RenameItem(p) => Input::RenameItem(p.name.0.into_owned()),
+        Serverbound::SetBeacon(p) => {
+            Input::SetBeacon(p.primary.map(|id| id.0), p.secondary.map(|id| id.0))
+        }
         Serverbound::SignUpdate(p) => Input::SignUpdate {
             position: p.position,
             lines: Box::new([p.first, p.second, p.third, p.fourth].map(|line| line.0.into_owned())),

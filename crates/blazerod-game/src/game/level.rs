@@ -2,8 +2,8 @@
 //! (`MinecraftServer`). The dimension being run is in the fields of [`Game`] under their own
 //! names, the others are kept beside it as [`Level`]s and swapped in for their turn.
 
-use std::collections::BTreeMap;
 use std::collections::hash_map::RandomState;
+use std::collections::{BTreeMap, HashMap};
 use std::hash::BuildHasher;
 use std::mem::swap;
 
@@ -13,7 +13,7 @@ use crate::chunk_tickets::ChunkTickets;
 use crate::loaded_chunks::LoadedChunks;
 use crate::tracker::Tracker;
 
-use super::{Game, LEVELS, Playing, block_events, border, entities, spawning, treasure};
+use super::{Game, LEVELS, Playing, beacons, block_events, border, entities, spawning, treasure};
 
 /// What one dimension has of its own.
 #[derive(Debug)]
@@ -32,6 +32,8 @@ pub(super) struct Level {
     pub(super) border: border::WorldBorder,
     pub(super) noise_sea_level: Option<i32>,
     pub(super) hunts: treasure::Hunts,
+    /// What the beacons have measured, by their position.
+    pub(super) beacons: HashMap<[i32; 3], beacons::Beacon>,
     /// `Level.randValue`, which draws the positions of random ticks.
     pub(super) random_position: i32,
     /// `Level.random`.
@@ -131,6 +133,7 @@ impl Game {
             border: border::WorldBorder::new(self.rules.max_world_size),
             noise_sea_level: None,
             hunts: treasure::Hunts::default(),
+            beacons: HashMap::new(),
             random_position: (seed >> 32) as i32,
             random: LegacyRandom::new(seed as i64),
             weather: [0.0; 2],
@@ -161,6 +164,7 @@ impl Game {
             border,
             noise_sea_level,
             hunts,
+            beacons,
             // In part of the dimension.
             loot,
             random_ticks,
@@ -210,6 +214,7 @@ impl Game {
         swap(border, &mut level.border);
         swap(noise_sea_level, &mut level.noise_sea_level);
         swap(hunts, &mut level.hunts);
+        swap(beacons, &mut level.beacons);
         loot.swap_level(&mut level.random);
         random_ticks.swap_level(&mut level.random_position);
         weather.swap_level(&mut level.weather);

@@ -91,6 +91,8 @@ pub struct Inventory {
     pub(crate) brewing: bool,
     /// The open container is a shulker box.
     pub(crate) boxed: bool,
+    /// The open window is a beacon's: its one slot takes a single payment.
+    pub(crate) beacon: bool,
     /// The open container is a crafter: its slots turned off, one bit each.
     pub(crate) crafter: Option<u16>,
     /// The results of transmutations already built.
@@ -156,6 +158,7 @@ impl Inventory {
             kept: None,
             brewing: false,
             boxed: false,
+            beacon: false,
             crafter: None,
             made: menu::Transmuted::default(),
             smithed: menu::Smithed::default(),

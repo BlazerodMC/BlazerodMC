@@ -247,7 +247,7 @@
 | NET-0243 | Serverbound play packet `resource_pack` | reports/packets.json | #54 | done | #321 | `play_serverbound::common_packets_use_play_ids` |
 | NET-0244 | Serverbound play packet `seen_advancements` | reports/packets.json | #54 | todo | | |
 | NET-0245 | Serverbound play packet `select_trade` | reports/packets.json | #54 | todo | | |
-| NET-0246 | Serverbound play packet `set_beacon` | reports/packets.json | #54 | todo | | |
+| NET-0246 | Serverbound play packet `set_beacon` | reports/packets.json | #54 | done | #1203 | play_serverbound |
 | NET-0247 | Serverbound play packet `set_carried_item` | reports/packets.json | #54 | done | #387 | `equipment::set_carried_item_matches_vanilla` |
 | NET-0248 | Serverbound play packet `set_command_block` | reports/packets.json | #54 | todo | | |
 | NET-0249 | Serverbound play packet `set_command_minecart` | reports/packets.json | #54 | todo | | |

@@ -14,7 +14,7 @@ use blazerod_worldgen::random::RandomSource;
 
 use super::movement::View;
 use super::place::BLOCKS_SOURCE;
-use super::{Game, Playing, system_overlay};
+use super::{Game, Playing, beacons, system_overlay};
 use crate::block::{Direction, connected, copper};
 use crate::collision::{BlockView, Bounds};
 use crate::container;
@@ -97,6 +97,8 @@ enum Open {
     Cartography(BlockPos),
     /// The ender chest looked into: what is shown is the player's own.
     Ender(BlockPos),
+    /// A beacon: its one slot is for the payment.
+    Beacon(BlockPos),
     /// The lectern read: its book is the only slot, and no inventory is shown with it.
     Lectern(BlockPos),
     /// The containers shown, the right half of a double chest first, and their block.
@@ -123,6 +125,7 @@ impl Open {
             Self::Cartography(pos) => (Block::CARTOGRAPHY_TABLE, [Some(pos), None]),
             Self::Ender(pos) => (Block::ENDER_CHEST, [Some(pos), None]),
             Self::Lectern(pos) => (Block::LECTERN, [Some(pos), None]),
+            Self::Beacon(pos) => (Block::BEACON, [Some(pos), None]),
             Self::Container {
                 first,
                 second,
@@ -496,13 +499,7 @@ impl Game {
                     *centre += f64::from(step) / 2.0;
                 }
             }
-            let message = Text::translatable("container.isLocked").arg(title);
-            if let Ok(out) = system_overlay(&message) {
-                playing.out.push(out);
-            }
-            if let Some(sound) = openers::sound("minecraft:block.chest.locked") {
-                self.play_sound(None, centre, sound, BLOCKS_SOURCE, 1.0, 1.0);
-            }
+            self.refuse_locked(id, centre, title);
             return;
         }
         // `createMenu`: a spectator does not draw the loot.
@@ -591,6 +588,17 @@ impl Game {
         !self.collider.touches(&view, mover, lid)
     }
 
+    /// `sendChestLockedNotifications`: the message and the sound of what is locked.
+    fn refuse_locked(&mut self, id: i32, centre: [f64; 3], title: Text) {
+        let message = Text::translatable("container.isLocked").arg(title);
+        if let (Ok(out), Some(playing)) = (system_overlay(&message), self.players.get_mut(&id)) {
+            playing.out.push(out);
+        }
+        if let Some(sound) = openers::sound("minecraft:block.chest.locked") {
+            self.play_sound(None, centre, sound, BLOCKS_SOURCE, 1.0, 1.0);
+        }
+    }
+
     /// `useWithoutItem` of an ender chest: nothing under a block which conducts redstone, and
     /// nothing for a spectator, its block entity being no menu.
     pub(super) fn open_ender_chest(&mut self, id: i32, pos: BlockPos) {
@@ -649,6 +657,11 @@ impl Game {
             Open::Enchanting(_) => inventory.open_bench(selected, table),
             Open::Ender(_) => inventory.open_container(selected, held),
             Open::Lectern(_) => Vec::new(),
+            Open::Beacon(_) => {
+                let left = inventory.open_container(selected, held);
+                inventory.beacon = true;
+                left
+            }
             Open::Trading(_) => inventory.open_bench(selected, Bench::Trading),
             Open::Container { block, .. } => {
                 let left = inventory.open_container(selected, held);
@@ -780,11 +793,22 @@ impl Game {
     /// then those which change.
     pub(super) fn send_container_data(&mut self) {
         for playing in self.players.values_mut() {
-            let Some(Open::Container { first, block, .. }) = playing.window.open else {
-                continue;
+            let (first, block) = match playing.window.open {
+                Some(Open::Container { first, block, .. }) => (first, block),
+                Some(Open::Beacon(first)) => (first, Block::BEACON),
+                _ => continue,
             };
             let pos = [first.x, first.y, first.z];
-            let now = if block == Block::CRAFTER {
+            let now = if block == Block::BEACON {
+                let levels = self.beacons.get(&pos).map_or(0, |beacon| beacon.levels);
+                let entry = self.chunks.worker_entry(pos);
+                // `encodeEffect`: the id and one, 0 for none.
+                let effect = |key| {
+                    let effect = entry.and_then(|entry| beacons::kept(entry, key));
+                    effect.map_or(0, |effect| i32::from(effect.id()) + 1)
+                };
+                vec![levels, effect("primary_effect"), effect("secondary_effect")]
+            } else if block == Block::CRAFTER {
                 // Each slot turned off, then whether it has a signal.
                 let disabled = self.chunks.disabled_slots(pos);
                 let slots = (0..9).map(|slot| i32::from(disabled >> slot & 1));
@@ -873,6 +897,7 @@ fn disabled_of(chunks: &mut LoadedChunks, open: Open) -> Option<u16> {
 }
 
 pub(in crate::game) mod anvil;
+mod beacon;
 mod enchanting;
 mod trading;
 pub(in crate::game) use enchanting::bookshelves;

@@ -8,7 +8,7 @@
 
 use crate::brewing;
 use crate::furnace::{FUEL, FurnaceKind, INPUT, RESULT};
-use crate::inventory::ALL;
+use crate::inventory::{ALL, item_tagged};
 use blazerod_data::{Item, recipes};
 use blazerod_protocol::play::serverbound::ContainerInput;
 
@@ -476,7 +476,11 @@ impl Inventory {
             Some(cartography::ADDITION) => cartography::is_addition(stack.kind.item),
             _ => true,
         };
-        let special = charted && furnace && smithed && woven && ground && brewed && lapis;
+        // `PaymentSlot` of `BeaconMenu`.
+        let paid = !self.beacon
+            || slot != ALL
+            || item_tagged(stack.kind.item, "minecraft:beacon_payment_items");
+        let special = charted && furnace && smithed && woven && ground && brewed && lapis && paid;
         // `ShulkerBoxSlot`.
         let nested = self.boxed
             && (ALL..ALL + crate::container::SLOTS).contains(&slot)
@@ -500,7 +504,8 @@ impl Inventory {
         let bottle = matches!(self.brewing_slot(slot), Some(0..brewing::BOTTLES));
         // One item is enchanted at a time.
         let enchanted = slot == GRIDS[crafting::ENCHANT].cells.start;
-        if armor(slot).is_some() || bucket || bottle || enchanted {
+        let payment = self.beacon && slot == ALL;
+        if armor(slot).is_some() || bucket || bottle || enchanted || payment {
             1
         } else {
             stack.kind.max
@@ -694,6 +699,19 @@ impl Inventory {
                 5..32 => 32..41,
                 32..41 => 5..32,
                 _ => 5..41,
+            },
+            // `BeaconMenu.quickMoveStack`: a single payment to its slot, else between the
+            // storage and the hotbar.
+            _ if self.beacon => match menu {
+                0 => 1..self.menu_len(),
+                _ if self.slots[ALL] == Slot::Empty
+                    && count == 1
+                    && item_tagged(moving.kind.item, "minecraft:beacon_payment_items") =>
+                {
+                    0..1
+                }
+                1..28 => 28..37,
+                _ => 1..28,
             },
             // `ChestMenu.quickMoveStack`: between the container and the inventory, which fills
             // from the end of the hotbar.

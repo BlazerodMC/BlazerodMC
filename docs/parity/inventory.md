@@ -3,7 +3,7 @@
 | ID | Description | Source | Issue | Status | PR | Test |
 |---|---|---|---|---|---|---|
 | INV-0001 | `anvil` menu | reports/registries.json (menu) | #70 | done | #829 | `game::window::anvil_tests::a_right_click_opens_the_anvil_and_shows_its_price` |
-| INV-0002 | `beacon` menu | reports/registries.json (menu) | #70 | todo | | |
+| INV-0002 | `beacon` menu | reports/registries.json (menu) | #70 | done | #1203 | game::beacons::tests::its_window_takes_one_payment_and_shows_its_values |
 | INV-0003 | `blast_furnace` menu | reports/registries.json (menu) | #70 | done | #551, #894 | game::furnaces::menu_tests::each_furnace_opens_its_menu_with_its_values |
 | INV-0004 | `brewing_stand` menu | reports/registries.json (menu) | #70 | done | #822 | `game::furnaces::brewing_menu_tests::the_window_opens_and_shows_the_brew_and_the_fuel`, `game::furnaces::brewing_menu_tests::a_brew_is_followed_in_the_window` |
 | INV-0005 | `cartography_table` menu | reports/registries.json (menu) | #70 | done | #905 | `game::window::cartography_tests::a_right_click_opens_the_table` |
@@ -36,7 +36,7 @@
 | INV-0032 | Selection of a villager trade and automatic moving of ingredients | server/network/ServerGamePacketListenerImpl.java handleSelectTrade | #71 | todo | | |
 | INV-0033 | Selection of an item in a bundle | server/network/ServerGamePacketListenerImpl.java handleBundleItemSelectedPacket | #71 | todo | | |
 | INV-0034 | Disabling of crafter slots | server/network/ServerGamePacketListenerImpl.java handleContainerSlotStateChanged | #71 | done | | game::window::crafter_tests::an_empty_slot_is_turned_off_and_on, a_spectator_and_another_window_turn_nothing_off |
-| INV-0035 | Beacon effects validated (kick if invalid) | server/network/ServerGamePacketListenerImpl.java handleSetBeaconPacket | #72 | todo | | |
+| INV-0035 | Beacon effects validated (kick if invalid) | server/network/ServerGamePacketListenerImpl.java handleSetBeaconPacket | #72 | done | #1203 | game::beacons::tests::a_choice_the_pyramid_does_not_give_or_unpaid_puts_out |
 | INV-0036 | Renaming at the anvil by packet, menu still valid | server/network/ServerGamePacketListenerImpl.java handleRenameItem | #72 | done | #829 | `game::window::anvil_tests::a_name_is_bounded_filtered_and_costs_a_level`, `game::window::anvil_tests::a_rename_is_not_heard_without_the_anvil` |
 | INV-0037 | Stack comparison by hash of the components sent by the client | network/HashedStack.java ActualItem.matches | #70 | todo | | |
 | INV-0038 | Cyclic window ID 1-100, closing the previous menu before opening | server/level/ServerPlayer.java openMenu | #71 | done | #502 | `game::window::tests::window_ids_go_from_1_to_100`, `game::window::tests::a_second_table_is_opened_over_the_first` |
@@ -88,7 +88,7 @@
 | INV-0084 | Automatic placement from the recipe book into the furnace | world/inventory/AbstractFurnaceMenu.java handlePlacement | #73 | todo | | |
 | INV-0085 | Furnace result: XP and stats on taking | world/inventory/FurnaceResultSlot.java checkTakeAchievements | #74 | wip | #557 | taking_the_result_gives_its_experience_once (missing: no statistics) |
 | INV-0086 | Brewing stand: potion, reagent and fuel slots, and brewing criterion | world/inventory/BrewingStandMenu.java quickMoveStack | #73 | wip | #822 | `game::furnaces::brewing_menu_tests::the_slots_take_only_what_is_theirs`, `game::furnaces::brewing_menu_tests::shift_clicks_put_each_item_in_its_slot` (missing: no advancement for a potion taken) |
-| INV-0087 | Beacon: payment, effect choice validated against the pyramid level | world/inventory/BeaconMenu.java updateEffects | #73 | todo | | |
+| INV-0087 | Beacon: payment, effect choice validated against the pyramid level | world/inventory/BeaconMenu.java updateEffects | #73 | done | #1203 | game::beacons::tests::the_choice_is_paid_saved_and_told |
 | INV-0088 | Trading: offer selection and automatic filling of payments | world/inventory/MerchantMenu.java tryMoveItems | #75 | done | #1197 | `game::window::trading_tests::a_picked_trade_brings_its_price_and_takes_it_in_either_order` |
 | INV-0089 | Trading: payments returned on close | world/inventory/MerchantMenu.java removed | #75 | done | #1197 | `game::window::trading_tests::the_window_closes_when_the_villager_dies_or_is_left` |
 | INV-0090 | Trading: result computed with both payment orders | world/inventory/MerchantContainer.java updateSellItem | #75 | done | #1197 | `game::window::trading_tests::a_picked_trade_brings_its_price_and_takes_it_in_either_order` |
@@ -114,7 +114,7 @@
 | INV-0110 | Furnaces: shift-click to the ingredient slot if smeltable, otherwise fuel if it has the cooking_fuel component | world/inventory/AbstractFurnaceMenu.java quickMoveStack | #73 | done | #557 | a_shift_click_sends_each_item_where_it_is_used |
 | INV-0111 | Fuel slot: empty bucket accepted, limited to 1 | world/inventory/FurnaceFuelSlot.java getMaxStackSize | #74 | done | #557 | the_fuel_slot_takes_one_bucket_and_the_result_slot_nothing |
 | INV-0112 | Brewing stand: shift-click routing (brewing_fuel fuel, reagent, potion) and advancement on taking a potion | world/inventory/BrewingStandMenu.java quickMoveStack | #73 | wip | #822 | `game::furnaces::brewing_menu_tests::shift_clicks_put_each_item_in_its_slot` (missing: no advancement for a potion taken) |
-| INV-0113 | Beacon: a single payment item, dropped when the menu closes | world/inventory/BeaconMenu.java removed | #73 | todo | | |
+| INV-0113 | Beacon: a single payment item, dropped when the menu closes | world/inventory/BeaconMenu.java removed | #73 | done | #1203 | game::beacons::tests::what_is_no_payment_stays_out_and_a_payment_left_is_thrown |
 | INV-0114 | Smithing: recipe consuming one of each input, sound and unlocked recipe | world/inventory/SmithingMenu.java onTake | #75 | wip | #894 | game::window::smithing_tests (missing: no recipe is unlocked) |
 | INV-0115 | Combination menus: validity tied to the block and to the range of 4 | world/inventory/ItemCombinerMenu.java stillValid | #74 | wip | #894 | game::window::tests::a_window_stays_open_4_blocks_past_the_reach (missing: no test closes an anvil or a smithing table left behind) |
 | INV-0116 | Cartography: enlargement refused if locked, at scale 4 or not extendable | world/inventory/CartographyTableMenu.java setupResultSlot | #73 | done | #905 | `game::window::cartography_tests::an_empty_map_copies_and_the_widest_is_not_widened`, `game::window::cartography_tests::a_pane_gives_a_locked_copy_which_nothing_more_is_done_to` |

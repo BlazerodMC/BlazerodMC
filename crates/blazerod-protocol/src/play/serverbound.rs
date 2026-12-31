@@ -250,6 +250,14 @@ packet! {
 }
 
 packet! {
+    /// `ServerboundSetBeaconPacket`: the two powers chosen, as `minecraft:mob_effect` ids.
+    pub struct SetBeacon {
+        pub primary: Option<VarInt>,
+        pub secondary: Option<VarInt>,
+    }
+}
+
+packet! {
     /// `ServerboundSignUpdatePacket`: the four lines of a side, as typed.
     pub struct SignUpdate<'a> {
         pub position: BlockPos,
@@ -421,7 +429,6 @@ pub const UNHANDLED: &[i32] = &[
     id::PICK_ITEM_FROM_BLOCK,
     id::PICK_ITEM_FROM_ENTITY,
     id::SEEN_ADVANCEMENTS,
-    id::SET_BEACON,
     id::SET_COMMAND_BLOCK,
     id::SET_COMMAND_MINECART,
     id::SET_GAME_RULE,
