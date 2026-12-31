@@ -27,6 +27,9 @@ pub(crate) struct Walker {
     checked_at: [f64; 3],
     /// Where the way was looked for to.
     target: Option<[i32; 3]>,
+    /// `WallClimberNavigation.pathToPosition`: a spider walks straight on towards it once its
+    /// way ends, which leads it up walls.
+    beyond: Option<[i32; 3]>,
     /// The node walked to, how long the way has been waited on, and for how long at most.
     node: [i32; 3],
     timed: u32,
@@ -140,10 +143,15 @@ impl Mob {
         modifier: f64,
     ) -> bool {
         let Seen { world, min_y, .. } = *seen;
+        let climbs = self.species.climbs();
+        if climbs {
+            // Gone to even with no way there.
+            (self.walk.beyond, self.walk.modifier) = (Some(cell(at)), modifier);
+        }
         if !(self.on_ground || seen.fluids.0 > 0.0 || seen.fluids.1 > 0.0) {
             // `canUpdatePath`: no way is looked for, and the one walked goes on, as with the
             // `moveTo` which takes an entity.
-            return false;
+            return climbs;
         }
         // `findSurfacePosition`: down from the air, up out of a block.
         let mut target = cell(at);
@@ -178,7 +186,7 @@ impl Mob {
         // `resetTimeout`, for every way found.
         (walk.node, walk.waited, walk.limit) = ([0; 3], 0.0, 0.0);
         walk.modifier = modifier;
-        !walk.way.is_empty()
+        climbs || !walk.way.is_empty()
     }
 
     /// `getTempMobPos`: the feet, at the height a way is followed from: swimming, the surface,
@@ -199,10 +207,37 @@ impl Mob {
         [x, f64::from(top), z]
     }
 
+    /// `WallClimberNavigation.tick` without a way: straight to the block it was after, until
+    /// it is within its own width of it, or above it and as close across.
+    fn press_on(&mut self) {
+        let Some(block) = self.walk.beyond else {
+            return;
+        };
+        let [width, ..] = self.dimensions();
+        let near = |y: f64| {
+            let [x, _, z] = centre(block);
+            squared(self.position, [x, y + 0.5, z]) < f64::from(width).powi(2)
+        };
+        let [x, y, z] = block.map(f64::from);
+        let height = self.position[1];
+        if near(y) || height > y && near(height.floor()) {
+            self.walk.beyond = None;
+        } else {
+            self.walk.wanted = Some([x, y, z]);
+        }
+    }
+
+    /// `Path.getEntityPosAtNode`: the middle of the cells the body takes from `node`.
+    fn stand_at(&self, [x, y, z]: [i32; 3]) -> [f64; 3] {
+        let middle = f64::from(path::cells_wide(f64::from(self.dimensions()[0]) / 2.0)) * 0.5;
+        [f64::from(x) + middle, f64::from(y), f64::from(z) + middle]
+    }
+
     /// `PathNavigation.tick`.
     pub(super) fn navigate<V: BlockView>(&mut self, seen: &Seen<V>) {
         self.walk.ticks = self.walk.ticks.wrapping_add(1);
         if self.walk.done() {
+            self.press_on();
             return;
         }
         let afloat = seen.fluids.0 > 0.0 || seen.fluids.1 > 0.0;
@@ -219,9 +254,10 @@ impl Mob {
         }
         if let Some(&node) = self.walk.way.get(self.walk.next) {
             // `getGroundY`.
-            let [x, mut y, z] = centre(node);
-            if !state_at(seen.world, [node[0], node[1] - 1, node[2]]).air() {
-                y = path::ground(seen.world, node);
+            let [x, mut y, z] = self.stand_at(node);
+            let under = cell([x, y, z]);
+            if !state_at(seen.world, [under[0], under[1] - 1, under[2]]).air() {
+                y = path::ground(seen.world, under);
             }
             self.walk.wanted = Some([x, y, z]);
         }
@@ -251,7 +287,7 @@ impl Mob {
         // `canCutCorner`: never past a node beside what hurts.
         let cut = cut
             && !matches!(
-                path::kind_for_body(world, node, height.into()),
+                path::kind_for_body(world, node, [f64::from(width) / 2.0, height.into()]),
                 path::Kind::FireNear | path::Kind::DamagingNear
             );
         if reached || cut {
@@ -332,7 +368,8 @@ impl Mob {
         let inside = top > 0.0
             && self.position[1] < top + f64::from(feet[1])
             && !block_tagged(block, DOORS | FENCES);
-        if (dy > 0.6 && dx * dx + dz * dz < 1.0) || inside {
+        let width = f64::from(self.dimensions()[0]);
+        if (dy > 0.6 && dx * dx + dz * dz < width.max(1.0)) || inside {
             self.control.jump = true;
             self.walk.jumping = true;
         }

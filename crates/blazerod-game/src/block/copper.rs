@@ -1,6 +1,6 @@
-//! Copper which weathers (`WeatheringCopper`, `ChangeOverTimeBlock`) and is waxed, as far as
-//! the chests need it: which stage a block is at, which block is the next, and how two halves
-//! of a double chest agree (`CopperChestBlock`).
+//! Copper which weathers (`WeatheringCopper`, `ChangeOverTimeBlock`) and is waxed: which stage
+//! a block is at, which block is the next, and how two halves of a double chest agree
+//! (`CopperChestBlock`).
 
 use blazerod_data::{Block, BlockState, properties};
 use blazerod_worldgen::random::RandomSource;
@@ -19,6 +19,26 @@ pub(crate) fn is_chest(block: Block) -> bool {
         block.class(),
         "CopperChestBlock" | "WeatheringCopperChestBlock"
     )
+}
+
+/// `shouldChangedStateKeepBlockEntity`: a copper chest or golem statue keeps what it holds
+/// while it stays one.
+pub(crate) fn keeps_entity(before: Block, after: Block) -> bool {
+    let statue = |block: Block| block.class().ends_with("CopperGolemStatueBlock");
+    is_chest(before) && is_chest(after) || statue(before) && statue(after)
+}
+
+/// The block one stage further on, if `block` weathers and has one (`NEXT_BY_BLOCK`).
+fn next(block: Block) -> Option<Block> {
+    let (stage, rest) = parts(block);
+    // The only name which changes with the stage: `copper_block`, then `exposed_copper`.
+    let rest = if rest == "copper_block" {
+        "copper"
+    } else {
+        rest
+    };
+    let stage = STAGES.get(stage + 1)?;
+    Block::from_name(&format!("minecraft:{stage}{rest}"))
 }
 
 /// The stage of the block, and what its name says after the wax and the stage.
@@ -63,7 +83,7 @@ pub(crate) fn agreed(placed: BlockState, other: BlockState) -> BlockState {
     as_block(placed, newer)
 }
 
-/// `changeOverTime` of the chest of `state` at `pos`: the next stage, now and then, the sooner
+/// `changeOverTime` of the copper of `state` at `pos`: the next stage, now and then, the sooner
 /// the more of the copper around has got further, and never while some has not got as far.
 pub(crate) fn weathered<V: BlockView>(
     view: &V,
@@ -100,10 +120,20 @@ pub(crate) fn weathered<V: BlockView>(
     if random.next_float() >= chance * chance * slow {
         return None;
     }
-    Some(as_block(state, chest(false, own + 1)?))
+    Some(as_block(state, next(state.block())?))
 }
 
-/// Whether the half of a double chest which is on the right: it does not weather by itself.
-pub(crate) fn is_right_half(state: BlockState) -> bool {
-    state.get(properties::TYPE) == Some(properties::Type::Right)
+/// Whether this part of its block leaves the weathering to the other: the right half of a
+/// double chest, the upper half of a door.
+pub(crate) fn follows(state: BlockState) -> bool {
+    match state.block().class() {
+        "WeatheringCopperChestBlock" => {
+            state.get(properties::TYPE) == Some(properties::Type::Right)
+        }
+        "WeatheringCopperDoorBlock" => state.get(properties::HALF) == Some(properties::Half::Upper),
+        _ => false,
+    }
 }
+
+#[cfg(test)]
+mod tests;

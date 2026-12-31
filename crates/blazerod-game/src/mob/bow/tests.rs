@@ -223,7 +223,12 @@ fn a_strafe_moves_sideways() {
 fn a_skeleton_knows_its_bow() {
     let mut mob = skeleton();
     assert!(!mob.holds_bow());
-    (SKELETON.spawn.unwrap())(&mut mob, &mut LegacyRandom::new(0), 0.0, &mut None);
+    (SKELETON.spawn.unwrap())(
+        &mut mob,
+        &mut LegacyRandom::new(0),
+        0.0,
+        &mut crate::mob::Pack::default(),
+    );
     assert!(mob.holds_bow());
 }
 
@@ -280,7 +285,12 @@ fn what_a_skeleton_is() {
     // It picks things up by the chance of the difficulty.
     let picks_up = |special| {
         let mut mob = skeleton();
-        (SKELETON.spawn.unwrap())(&mut mob, &mut LegacyRandom::new(0), special, &mut None);
+        (SKELETON.spawn.unwrap())(
+            &mut mob,
+            &mut LegacyRandom::new(0),
+            special,
+            &mut crate::mob::Pack::default(),
+        );
         mob.tag("CanPickUpLoot").cloned()
     };
     assert_eq!(picks_up(0.0), Some(Tag::Byte(0)));

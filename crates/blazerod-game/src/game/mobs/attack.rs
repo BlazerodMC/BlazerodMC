@@ -1,9 +1,8 @@
 //! What the tick of the creatures noted of their fights: the blows on players
 //! (`Mob.doHurtTarget`) and the calls for help (`HurtByTargetGoal.alertOthers`).
 
-use blazerod_data::EntityType;
 use blazerod_data::synced::DAMAGE_TYPE;
-use blazerod_data::{Item, SoundEvent};
+use blazerod_data::{EntityType, Item, MobEffect, SoundEvent};
 use blazerod_nbt::{Compound, Tag};
 use blazerod_protocol::VarInt;
 use blazerod_protocol::play::Clientbound;
@@ -16,6 +15,7 @@ use super::super::combat::enchanted::{DAMAGE, KNOCKBACK, enchanted, fire_seconds
 use super::super::damage::Placed;
 use super::super::entities::MIN_Y;
 use crate::arrow::Arrow;
+use crate::effect::Instance;
 use crate::game::Difficulty;
 use crate::game::commands::kill::mob_name;
 use crate::inventory::{Slot, Stack, read_slot};
@@ -131,12 +131,23 @@ impl Game {
         }
     }
 
+    /// `CaveSpider.doHurtTarget`: none on easy, longer on hard.
+    fn poison(&mut self, player: i32) {
+        let seconds = match self.rules.difficulty {
+            Difficulty::Normal => 7,
+            Difficulty::Hard => 15,
+            Difficulty::Peaceful | Difficulty::Easy => return,
+        };
+        self.add_effect(player, MobEffect::POISON, Instance::new(seconds * 20, 0));
+    }
+
     /// The arm swings, the player is hurt, and may catch the fire of the one who struck.
     fn strike_player(&mut self, id: i32, player: i32) {
         let Some(mob) = self.mobs().get(id) else {
             return;
         };
         let (at, damage, burning) = (mob.position, mob.attack_damage(), mob.fire > 0);
+        let venomous = mob.species.kind == EntityType::CAVE_SPIDER;
         let weapon = mainhand(mob);
         let empty_handed = weapon.is_none();
         let by = mob.species.kind;
@@ -175,6 +186,9 @@ impl Game {
             self.extra_knockback(id, player, knockback, toward, before);
         }
         self.ignite_for(player, fire_seconds(weapon.as_ref()));
+        if venomous {
+            self.poison(player);
+        }
         if !burning {
             return;
         }

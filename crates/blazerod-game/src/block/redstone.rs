@@ -223,6 +223,13 @@ impl LoadedChunks {
                 self.rail_changed(pos, state, source);
             }
             "RedstoneLampBlock" => self.lamp_changed(pos, state),
+            "SkullBlock"
+            | "WallSkullBlock"
+            | "PlayerHeadBlock"
+            | "PlayerWallHeadBlock"
+            | "PiglinWallSkullBlock"
+            | "WitherSkullBlock"
+            | "WitherWallSkullBlock" => self.skull_changed(pos, state),
             "NoteBlock" => self.note_changed(pos, state),
             "BellBlock" => self.bell_changed(pos, state),
             "ShelfBlock" => self.shelf_changed(pos, state),
@@ -241,6 +248,17 @@ impl LoadedChunks {
                 }
                 _ => {}
             },
+        }
+    }
+
+    /// `AbstractSkullBlock.neighborChanged`: a skull says whether it has a signal, which only
+    /// its client makes something of.
+    fn skull_changed(&mut self, pos: [i32; 3], state: BlockState) {
+        let signal = has_neighbor_signal(self, pos);
+        if state.get(properties::POWERED) != Some(signal)
+            && let Some(new) = state.set(properties::POWERED, signal)
+        {
+            self.change_block(pos, new, UPDATE_CLIENTS);
         }
     }
 

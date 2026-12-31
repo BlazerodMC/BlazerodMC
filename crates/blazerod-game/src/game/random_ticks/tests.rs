@@ -1,3 +1,4 @@
+mod copper;
 mod leaves;
 mod melting;
 mod speleothems;
