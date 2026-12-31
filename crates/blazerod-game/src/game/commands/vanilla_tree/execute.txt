@@ -1,4 +1,4 @@
-help execute (run|if|unless|as|at|positioned|rotated|facing|align|anchored|in)
+help execute (run|if|unless|as|at|store|positioned|rotated|facing|align|anchored|in)
 2 execute restricted
 2 execute run -> 
 2 execute if
@@ -12,6 +12,26 @@ help execute (run|if|unless|as|at|positioned|rotated|facing|align|anchored|in)
 2 execute if loaded <pos> run -> execute Plain(CommandArgumentType(1))
 2 execute if dimension
 2 execute if dimension <dimension> run -> execute Plain(CommandArgumentType(10))
+2 execute if score
+2 execute if score <target> ScoreHolder(false) AskServer
+2 execute if score <target> <targetObjective> Plain(CommandArgumentType(37))
+2 execute if score <target> <targetObjective> =
+2 execute if score <target> <targetObjective> = <source> ScoreHolder(false) AskServer
+2 execute if score <target> <targetObjective> = <source> <sourceObjective> run -> execute Plain(CommandArgumentType(37))
+2 execute if score <target> <targetObjective> <
+2 execute if score <target> <targetObjective> < <source> ScoreHolder(false) AskServer
+2 execute if score <target> <targetObjective> < <source> <sourceObjective> run -> execute Plain(CommandArgumentType(37))
+2 execute if score <target> <targetObjective> <=
+2 execute if score <target> <targetObjective> <= <source> ScoreHolder(false) AskServer
+2 execute if score <target> <targetObjective> <= <source> <sourceObjective> run -> execute Plain(CommandArgumentType(37))
+2 execute if score <target> <targetObjective> >
+2 execute if score <target> <targetObjective> > <source> ScoreHolder(false) AskServer
+2 execute if score <target> <targetObjective> > <source> <sourceObjective> run -> execute Plain(CommandArgumentType(37))
+2 execute if score <target> <targetObjective> >=
+2 execute if score <target> <targetObjective> >= <source> ScoreHolder(false) AskServer
+2 execute if score <target> <targetObjective> >= <source> <sourceObjective> run -> execute Plain(CommandArgumentType(37))
+2 execute if score <target> <targetObjective> matches
+2 execute if score <target> <targetObjective> matches <range> run -> execute Plain(CommandArgumentType(23))
 2 execute if blocks
 2 execute if blocks <start> Plain(CommandArgumentType(1))
 2 execute if blocks <start> <end> Plain(CommandArgumentType(1))
@@ -31,6 +51,26 @@ help execute (run|if|unless|as|at|positioned|rotated|facing|align|anchored|in)
 2 execute unless loaded <pos> run -> execute Plain(CommandArgumentType(1))
 2 execute unless dimension
 2 execute unless dimension <dimension> run -> execute Plain(CommandArgumentType(10))
+2 execute unless score
+2 execute unless score <target> ScoreHolder(false) AskServer
+2 execute unless score <target> <targetObjective> Plain(CommandArgumentType(37))
+2 execute unless score <target> <targetObjective> =
+2 execute unless score <target> <targetObjective> = <source> ScoreHolder(false) AskServer
+2 execute unless score <target> <targetObjective> = <source> <sourceObjective> run -> execute Plain(CommandArgumentType(37))
+2 execute unless score <target> <targetObjective> <
+2 execute unless score <target> <targetObjective> < <source> ScoreHolder(false) AskServer
+2 execute unless score <target> <targetObjective> < <source> <sourceObjective> run -> execute Plain(CommandArgumentType(37))
+2 execute unless score <target> <targetObjective> <=
+2 execute unless score <target> <targetObjective> <= <source> ScoreHolder(false) AskServer
+2 execute unless score <target> <targetObjective> <= <source> <sourceObjective> run -> execute Plain(CommandArgumentType(37))
+2 execute unless score <target> <targetObjective> >
+2 execute unless score <target> <targetObjective> > <source> ScoreHolder(false) AskServer
+2 execute unless score <target> <targetObjective> > <source> <sourceObjective> run -> execute Plain(CommandArgumentType(37))
+2 execute unless score <target> <targetObjective> >=
+2 execute unless score <target> <targetObjective> >= <source> ScoreHolder(false) AskServer
+2 execute unless score <target> <targetObjective> >= <source> <sourceObjective> run -> execute Plain(CommandArgumentType(37))
+2 execute unless score <target> <targetObjective> matches
+2 execute unless score <target> <targetObjective> matches <range> run -> execute Plain(CommandArgumentType(23))
 2 execute unless blocks
 2 execute unless blocks <start> Plain(CommandArgumentType(1))
 2 execute unless blocks <start> <end> Plain(CommandArgumentType(1))
@@ -43,6 +83,15 @@ help execute (run|if|unless|as|at|positioned|rotated|facing|align|anchored|in)
 2 execute as <targets> -> execute Entity(EntityFlags { single: false, players_only: false })
 2 execute at
 2 execute at <targets> -> execute Entity(EntityFlags { single: false, players_only: false })
+2 execute store
+2 execute store result
+2 execute store result score
+2 execute store result score <targets> ScoreHolder(true) AskServer
+2 execute store result score <targets> <objective> -> execute Plain(CommandArgumentType(37))
+2 execute store success
+2 execute store success score
+2 execute store success score <targets> ScoreHolder(true) AskServer
+2 execute store success score <targets> <objective> -> execute Plain(CommandArgumentType(37))
 2 execute positioned
 2 execute positioned <pos> -> execute Vec3(true)
 2 execute positioned as
