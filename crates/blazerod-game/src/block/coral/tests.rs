@@ -179,7 +179,9 @@ fn a_coral_block_written_by_setblock_asks_for_its_tick() {
         properties: Vec::new(),
         data: None,
     };
-    world.chunks.place_input(AT, &input, UPDATE_CLIENTS);
+    world
+        .chunks
+        .place_input(AT, &input, UPDATE_CLIENTS, &mut None);
     assert!(world.waits());
     world.run(100);
     assert_eq!(world.state().block(), Block::DEAD_TUBE_CORAL_BLOCK);
