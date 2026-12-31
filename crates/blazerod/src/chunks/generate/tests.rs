@@ -985,24 +985,20 @@ fn a_village_half_made_at_a_stop_is_finished_as_if_there_had_been_none() {
     assert!(whole.iter().any(|chunk| paths(chunk) > 0));
     let dir = test_dir("generate-village-stopped");
     let server = Server::with(noise_of(1), &dir, 3);
-    let mut loader = super::super::Loader::start(&server.source).unwrap();
-    let changes = asked.iter().map(|&pos| (pos, true)).collect();
-    // The center of `blocks`: the order of the decorations is that of the requests.
-    loader.request(changes, vec![ChunkPos { x: 0, z: 0 }]);
-    let decorated = |server: &Server| {
-        let features = |&&pos: &&ChunkPos| server.status(pos) == Some(ChunkStatus::FEATURES);
-        asked.iter().filter(features).count()
-    };
-    // Until the chunk the village starts in is on disk with its blocks.
+    // The first of them in the order in which they are decorated (from the center of
+    // `blocks`, then by their place), up to the one the village starts in. Asked alone,
+    // the rest cannot be made before the stop.
     let start = ChunkPos { x: 40, z: 51 };
-    while server.status(start) != Some(ChunkStatus::FEATURES) {
-        thread::sleep(Duration::from_millis(1));
-    }
-    loader.close();
+    let mut first = asked.clone();
+    first.sort_by_key(|pos| (pos.x.max(pos.z), pos.x, pos.z));
+    first.truncate(first.iter().position(|&pos| pos == start).unwrap() + 1);
+    server.blocks(&first);
     server.close();
     let server = Server::with(noise_of(1), &dir, 3);
-    let done = decorated(&server);
-    assert!((1..25).contains(&done), "{done}");
+    let features = |&&pos: &&ChunkPos| server.status(pos) == Some(ChunkStatus::FEATURES);
+    let done = asked.iter().filter(features).count();
+    assert!((first.len()..25).contains(&done), "{done}");
+    assert_eq!(server.status(start), Some(ChunkStatus::FEATURES));
     assert!(server.blocks(&asked) == whole);
     server.close();
     let held = held_by_the_files(&dir, &asked);

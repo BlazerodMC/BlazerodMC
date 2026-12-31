@@ -151,6 +151,12 @@ fn read(schema: &Schema, tag: &Tag, depth: u8) -> Option<Value> {
         Schema::VarInt(min, max) => Value::Int(tag.as_int().filter(|v| (min..=max).contains(&v))?),
         Schema::CheckedPositive => Value::Int(tag.as_int().filter(|&v| v > 0)?),
         Schema::Int => Value::Int(tag.as_int()?),
+        // The low byte, whatever the number.
+        Schema::UnsignedByte => Value::Int((tag.as_int()? as u8).into()),
+        Schema::ListOfAtMost(most, of) => {
+            let entries = elements(tag)?.filter_map(|t| read(of, &t, depth));
+            Value::List(entries.take(*most).collect())
+        }
         Schema::Effect(hidden) => read_effect(tag, *hidden)?,
         Schema::Potion(record) => match tag {
             Tag::String(_) => Value::Record(vec![
@@ -438,6 +444,10 @@ fn write(schema: &Schema, value: &Value) -> Option<Tag> {
         }
         (Schema::CheckedPositive, Value::Int(v)) => Tag::Int((*v > 0).then_some(*v)?),
         (Schema::Rgb | Schema::Int, Value::Int(v)) => Tag::Int(*v),
+        (Schema::UnsignedByte, Value::Int(v)) => Tag::Byte(u8::try_from(*v).ok()? as i8),
+        (Schema::ListOfAtMost(most, of), Value::List(values)) if values.len() <= *most => {
+            Tag::List(values.iter().map(|v| write(of, v)).collect::<Option<_>>()?)
+        }
         (Schema::Effect(_), _) => write_effect(value)?,
         (Schema::Potion(record), _) => write(record, value)?,
         (Schema::Dispatch(types, variants), Value::Record(parts)) => {
@@ -550,7 +560,11 @@ fn encode_list(of: &Schema, values: &[Value], out: &mut Vec<u8>) -> Result<(), E
 fn encode(schema: &Schema, value: &Value, out: &mut Vec<u8>) -> Result<(), Error> {
     match (schema, value) {
         (
-            Schema::VarInt(..) | Schema::CheckedPositive | Schema::Enum(..) | Schema::Holder(_),
+            Schema::VarInt(..)
+            | Schema::UnsignedByte
+            | Schema::CheckedPositive
+            | Schema::Enum(..)
+            | Schema::Holder(_),
             Value::Int(v),
         ) => VarInt(*v).encode(out),
         (Schema::Rgb | Schema::Int, Value::Int(v)) => v.encode(out),
@@ -596,7 +610,7 @@ fn encode(schema: &Schema, value: &Value, out: &mut Vec<u8>) -> Result<(), Error
             length(ids.len())?.encode(out)?;
             encode_list(&Schema::VarInt(0, i32::MAX), ids, out)
         }
-        (Schema::List(of), Value::List(values)) => {
+        (Schema::List(of) | Schema::ListOfAtMost(_, of), Value::List(values)) => {
             length(values.len())?.encode(out)?;
             encode_list(of, values, out)
         }
@@ -692,7 +706,12 @@ fn decode_entries(
 
 fn decode(schema: &Schema, reader: &mut Reader, budget: &mut Budget) -> Result<Value, Error> {
     Ok(match schema {
-        Schema::VarInt(..) => Value::Int(reader.var_int()?),
+        Schema::VarInt(..) | Schema::UnsignedByte => Value::Int(reader.var_int()?),
+        Schema::ListOfAtMost(most, of) => {
+            let count = reader.length(*most)?;
+            let entry = |r: &mut Reader, budget: &mut Budget| decode(of, r, budget);
+            Value::List(decode_entries(count, reader, budget, entry)?)
+        }
         Schema::CheckedPositive => {
             let value = reader.var_int()?;
             if value <= 0 {

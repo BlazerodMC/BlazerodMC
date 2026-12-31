@@ -41,7 +41,7 @@ use crate::tracker::Tracker;
 
 pub mod access;
 mod scoreboard;
-pub(crate) use scoreboard::SLOTS;
+pub(crate) use scoreboard::{CRITERIA, SLOTS};
 mod arrows;
 mod beds;
 mod block_events;
@@ -51,6 +51,7 @@ mod bone_meal;
 pub(crate) mod border;
 mod breaking;
 mod breathing;
+mod brushing;
 mod buckets;
 mod campfires;
 mod cauldrons;
@@ -61,6 +62,7 @@ mod cloud;
 mod column_tests;
 mod combat;
 mod commands;
+mod composters;
 #[cfg(test)]
 mod cow_bench;
 mod crafters;
@@ -88,6 +90,7 @@ mod experience;
 mod falling;
 mod fire;
 mod floating;
+mod flower_pots;
 mod fluids;
 mod freezing;
 mod furnaces;
@@ -121,6 +124,7 @@ mod precipitation;
 mod prediction;
 mod random_ticks;
 mod recipes;
+mod rockets;
 mod rules;
 mod saplings;
 mod shelves;
@@ -397,6 +401,8 @@ struct Playing {
     stabbed: std::collections::HashMap<i32, i32>,
     /// The hand and the ticks drawn of a bow just let go, for [`Game::loose_arrow`].
     looses: Option<(bool, i32)>,
+    /// What the scoreboard last counted of the player.
+    counted: scoreboard::Counted,
     /// In water or in the rain at the last tick, which Riptide asks for.
     drenched: bool,
     /// The spin attack of Riptide under way.
@@ -1135,6 +1141,7 @@ impl Game {
             level_up_at: 0,
             damage: damage::Damage::default(),
             looked: None,
+            counted: Default::default(),
             charge: combat::Charge::default(),
             death: death::Death::default(),
             command_spam: 0,
@@ -1634,6 +1641,7 @@ impl Game {
         self.tick_eating();
         self.tick_hunger();
         self.send_vitals();
+        self.count_vitals();
         self.tick_maps();
         self.next_turn();
         self.tick_deaths();

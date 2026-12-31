@@ -207,7 +207,7 @@ impl Playing {
 }
 
 impl Game {
-    /// `ServerPlayer.die`. The `show_death_messages` rule is not read; no statistics, no score.
+    /// `ServerPlayer.die`. The `show_death_messages` rule is not read; no statistics.
     pub(super) fn die(&mut self, id: i32) {
         let Some(playing) = self.players.get(&id) else {
             return;
@@ -245,6 +245,7 @@ impl Game {
         if let Ok(message) = system_chat(&message) {
             self.broadcast(&message);
         }
+        let killer = self.players.get(&id).and_then(|p| p.damage.credit);
         if let Some(playing) = self.players.get(&id)
             && playing.player.game_mode != GameType::Spectator
             && !self.rules.keep_inventory
@@ -257,6 +258,7 @@ impl Game {
             self.drop_inventory(id);
             self.award_experience(at, [0.0; 3], reward);
         }
+        self.count_death(id, killer.map(|(by, _)| by));
         self.show_to_viewers_and_self(
             id,
             Clientbound::EntityEvent(packets::EntityEvent {
@@ -411,6 +413,7 @@ impl Game {
         abilities.apply(player.game_mode);
         player.abilities = abilities;
         playing.death = Death::default();
+        playing.counted = Default::default();
         playing.damage = Default::default();
         playing.charge = Default::default();
         playing.loading = CLIENT_LOAD_TIMEOUT;
