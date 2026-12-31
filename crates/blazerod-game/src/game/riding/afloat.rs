@@ -2,10 +2,10 @@
 
 use blazerod_data::{Block, BlockState, properties};
 
+use super::tests::{accept, use_it};
 use crate::boat::Boat;
 use crate::game::Game;
 use crate::game::mobs::tests::{ready, run};
-use super::tests::{accept, use_it};
 use crate::world_change::UPDATE_ALL;
 
 /// A boat `height` blocks over the floor, three blocks south of a player, and the floor's height.
@@ -54,11 +54,11 @@ fn a_boat_in_the_air_falls_and_rests_on_the_floor() {
 }
 
 #[test]
-fn a_boat_floats_at_the_surface_and_comes_up_from_under_it() {
+fn a_boat_floats_at_the_surface_and_sinks_once_under_it() {
     let water = Block::WATER.default_state();
     let mut pool = layer(0, water);
     pool.extend(layer(1, water));
-    let (mut game, _, id, floor) = summoned(0.2, &pool);
+    let (mut game, _, id, floor) = summoned(1.6, &pool);
     ticks(&mut game, 200);
     // The surface of the upper layer is eight ninths up its cell.
     let surface = floor + 1.0 + 8.0 / 9.0;
@@ -67,6 +67,11 @@ fn a_boat_floats_at_the_surface_and_comes_up_from_under_it() {
     let before = at;
     ticks(&mut game, 20);
     assert!((boat(&game, id).position[1] - before).abs() < 0.01);
+
+    // As vanilla: one which is wholly under water goes down.
+    let (mut game, _, id, floor) = summoned(0.6, &pool);
+    ticks(&mut game, 100);
+    assert_eq!(boat(&game, id).position[1], floor);
 }
 
 #[test]

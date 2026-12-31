@@ -465,8 +465,7 @@ impl Playing {
     }
 
     /// Takes the cost of having a vehicle moved to `to` from the budget of the tick.
-    pub(super) fn charge_vehicle(&mut self, to: [f64; 3], load: &mut u64) {
-        let from = self.player.position;
+    pub(super) fn charge_vehicle(&mut self, from: [f64; 3], to: [f64; 3], load: &mut u64) {
         let price = self.price([0, 1, 2].map(|a| to[a] - from[a]));
         self.travel.spent += price;
         *load += price;

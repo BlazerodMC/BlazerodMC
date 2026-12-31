@@ -1,5 +1,5 @@
 //! A boat or a raft (`AbstractBoat`, `VehicleEntity`): where it is and the knocks it took.
-//! The game places and breaks it (`game/boats.rs`).
+//! The game places and breaks it (`game/boats.rs`); [`float`] is how one which nobody rows moves.
 
 mod float;
 mod nbt;
