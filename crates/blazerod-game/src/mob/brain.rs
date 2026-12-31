@@ -276,6 +276,7 @@ impl Mob {
     /// `ShufflingList`: the choices in the order they are tried in, the heavier ones likelier
     /// first.
     fn shuffled(&mut self, choices: &[(Behaviour, u8)]) -> [Option<Behaviour>; CHOICES] {
+        debug_assert!(choices.len() <= CHOICES, "choices would be dropped");
         let mut keyed = [(f64::INFINITY, None); CHOICES];
         for (key, &(choice, weight)) in keyed.iter_mut().zip(choices) {
             let drawn = f64::from(self.ai.random.next_float());

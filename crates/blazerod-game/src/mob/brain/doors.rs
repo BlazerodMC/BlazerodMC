@@ -23,14 +23,15 @@ impl Mob {
             let state = state_at(seen.world, at);
             opened_by_mobs(state).then(|| state.get(properties::OPEN) != Some(true))
         };
-        for at in step {
+        // The door it leaves is remembered in any case, the one ahead only if it opens it.
+        for (ahead, at) in step.into_iter().enumerate() {
             let Some(closed) = shut(at) else {
                 continue;
             };
             if closed && !self.brain.doors.contains(&(at, true)) {
                 self.brain.doors.push((at, true));
             }
-            if !self.brain.opened.contains(&at) {
+            if (ahead == 0 || closed) && !self.brain.opened.contains(&at) {
                 self.brain.opened.push(at);
             }
         }

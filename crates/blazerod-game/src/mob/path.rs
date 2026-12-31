@@ -165,18 +165,29 @@ pub(super) fn cells_wide(half: f64) -> i32 {
 }
 
 /// `getPathTypeOfMob`: the worst of the cells which a body of `size` takes.
-pub(super) fn kind_for_body(world: &impl BlockView, at: [i32; 3], size: [f64; 2]) -> Kind {
+pub(super) fn kind_for_body(
+    world: &impl BlockView,
+    at: [i32; 3],
+    size: [f64; 2],
+    doors: bool,
+) -> Kind {
     let [half, height] = size;
     let wide = cells_wide(half);
     if wide > 1 {
         return kind_for_wide_body(world, at, wide, height);
     }
-    let feet = kind_at(world, at);
+    // `WALKABLE_DOOR`, cell by cell: a shut door which it opens, if it opens any; not one
+    // which only power opens. What closes the other cell still does.
+    let kind_at = |at| match kind_at(world, at) {
+        Kind::Door if doors && opened_by_mobs(state_at(world, at)) => Kind::Walkable,
+        kind => kind,
+    };
+    let feet = kind_at(at);
     // A body under one block high fills one cell.
     let head = if height < 1.0 {
         feet
     } else {
-        kind_at(world, [at[0], at[1] + 1, at[2]])
+        kind_at([at[0], at[1] + 1, at[2]])
     };
     if feet == head {
         return feet;
@@ -293,7 +304,7 @@ pub(crate) fn start(
     // Over an edge, a corner of the box may stand where its middle does not.
     let may = |[x, z]: [f64; 2]| {
         let cell = [x.floor() as i32, cy, z.floor() as i32];
-        let kind = kind_for_body(world, cell, size);
+        let kind = kind_for_body(world, cell, size, false);
         (kind != Kind::Open && kind.malus() >= 0.0).then_some(cell)
     };
     [
@@ -442,27 +453,22 @@ struct Stride {
 impl<V: BlockView> Search<'_, V> {
     fn kind(&mut self, at: [i32; 3]) -> Kind {
         let (world, size, doors) = (self.world, self.size, self.gait.doors);
-        *self.kinds.entry(at).or_insert_with(|| {
-            let kind = kind_for_body(world, at, size);
-            // `WALKABLE_DOOR`, if no door there is one which only power opens.
-            let [x, y, z] = at;
-            let opens =
-                |cell| kind_at(world, cell) != Kind::Door || opened_by_mobs(state_at(world, cell));
-            if doors && kind == Kind::Door && opens(at) && opens([x, y + 1, z]) {
-                Kind::Walkable
-            } else {
-                kind
-            }
-        })
+        let kinds = self.kinds.entry(at);
+        *kinds.or_insert_with(|| kind_for_body(world, at, size, doors))
     }
 
-    /// Whether the node is in a doorway which was walked through shut or open: no corner is
-    /// cut by one.
+    /// Whether the node is at a shut door on its way: no corner is cut by one, though one is
+    /// by an open door.
     fn doorway(&self, landing: Landing) -> bool {
         let Landing::Onto(node) = landing else {
             return false;
         };
-        self.gait.doors && opened_by_mobs(state_at(self.world, self.nodes[node].at))
+        let [x, y, z] = self.nodes[node].at;
+        let shut = |at| {
+            let state = state_at(self.world, at);
+            opened_by_mobs(state) && state.get(properties::OPEN) != Some(true)
+        };
+        self.gait.doors && (shut([x, y, z]) || shut([x, y + 1, z]))
     }
 
     fn node(&mut self, at: [i32; 3], kind: Kind) -> usize {
@@ -690,7 +696,7 @@ pub(crate) fn find(
         found: HashMap::new(),
         kinds: HashMap::new(),
     };
-    let first = search.node(start, kind_for_body(world, start, size));
+    let first = search.node(start, kind_for_body(world, start, size, gait.doors));
     let mut open = Open::default();
     let mut closest = (distance(start, target), first);
     search.nodes[first].total = closest.0;

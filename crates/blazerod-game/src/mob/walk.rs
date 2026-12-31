@@ -343,7 +343,7 @@ impl Mob {
         // `canCutCorner`: never past a node beside what hurts.
         let cut = cut
             && !matches!(
-                path::kind_for_body(world, node, [f64::from(width) / 2.0, height.into()]),
+                path::kind_for_body(world, node, [f64::from(width) / 2.0, height.into()], false),
                 path::Kind::FireNear | path::Kind::DamagingNear
             );
         if reached || cut {

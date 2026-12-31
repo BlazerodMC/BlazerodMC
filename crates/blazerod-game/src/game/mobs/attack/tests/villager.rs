@@ -251,8 +251,12 @@ fn walks(door: &str, from: f64, to: f64) -> (bool, bool, f64) {
 
 #[test]
 fn a_villager_opens_a_door_goes_through_and_shuts_it() {
-    for (from, to) in [(3.0, 11.0), (9.0, 1.0)] {
-        let (opened, shut, z) = walks("oak_door", from, to);
+    for (door, from, to) in [
+        ("oak_door", 3.0, 11.0),
+        ("oak_door", 9.0, 1.0),
+        ("waxed_oxidized_copper_door", 3.0, 11.0),
+    ] {
+        let (opened, shut, z) = walks(door, from, to);
         assert!(opened && shut, "{from} {to}: {opened} {shut} {z}");
         assert!((z - to).abs() < 2.0, "{from} {to}: {z}");
     }

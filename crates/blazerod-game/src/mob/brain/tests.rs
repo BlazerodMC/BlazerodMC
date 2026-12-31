@@ -499,3 +499,17 @@ fn a_flight_under_way_is_not_drawn_again() {
     around.think(&mut mob, 1);
     assert_eq!(mob.brain.walk_target.get().map(|to| to.aim), Some(spot));
 }
+
+#[test]
+fn an_open_door_ahead_is_not_its_to_shut() {
+    let mut around = Around::new();
+    let at = doorway(&mut around.world, Block::OAK_DOOR);
+    let mut mob = villager();
+    mob.walk_along(&[[1, 0, 0], at]);
+    mob.mind_doors(&around.seen());
+    assert!(mob.brain.opened.is_empty() && mob.brain.doors.is_empty());
+    // The one it leaves is, open as it was.
+    mob.walk_along(&[at, [3, 0, 0]]);
+    mob.mind_doors(&around.seen());
+    assert_eq!(mob.brain.opened, [at]);
+}
