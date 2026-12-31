@@ -18,6 +18,8 @@ const ACTIVE: TrialSpawnerState = TrialSpawnerState::Active;
 /// A trial spawner at [`AT`] with a range of 6, whose player is too far to be found.
 fn spawner(mode: GameType) -> (Game, i32) {
     let (mut game, id) = world(mode, &[]);
+    // A trial spawner asks for this rule.
+    game.game_rules.values.spawn_mobs = true;
     let block = Block::TRIAL_SPAWNER.default_state();
     assert!(game.chunks.change_block(AT, block, UPDATE_ALL));
     game.chunks.write_worker(AT, false, |entry| {
@@ -287,8 +289,6 @@ fn fight(potentials: &[(&str, i32)]) -> (Game, i32) {
         entry.insert("normal_config", config);
         entry.insert("target_cooldown_length", Tag::Int(100));
     });
-    // Creatures are not to walk up to the player.
-    run(&mut game, "gamerule spawn_mobs true");
     stand(&mut game, id, [0.5, FLOOR, 2.5]);
     (game, id)
 }
@@ -343,6 +343,9 @@ fn it_makes_its_creatures_a_few_at_a_time_and_is_done_once_all_are_dead() {
     assert_eq!(left.mobs.len(), 1);
     assert!((left.spawns_at - game.time - 10).abs() <= 1);
     until(&mut game, |game| data(game).total == 3);
+    // Not won while some are alive.
+    ticks(&mut game, 30);
+    assert_eq!(state(&game), ACTIVE);
     run(&mut game, "kill @e[type=zombie]");
     ticks(&mut game, 1);
     assert_eq!(state(&game), TrialSpawnerState::WaitingForRewardEjection);
@@ -386,9 +389,22 @@ fn one_taken_too_far_is_counted_no_more() {
 fn what_the_server_lacks_is_left_out() {
     let breeze = "minecraft:breeze";
     let (mut game, _) = fight(&[(breeze, 1000), (ZOMBIE, 1)]);
+    let shown = |game: &Game| species(&data(game).next.unwrap()).map(|s| s.kind.name());
+    // Never drawn, however heavy.
+    ticks(&mut game, 1);
+    assert_eq!(shown(&game), Some(ZOMBIE));
+    // Nor kept, when a saved world names it.
+    let mut entity = Compound::new();
+    entity.insert("id", Tag::String(breeze.into()));
+    let mut saved = Compound::new();
+    saved.insert("entity", Tag::Compound(entity));
+    game.chunks.write_worker(AT, false, |entry| {
+        entry.insert("spawn_data", Tag::Compound(saved));
+    });
+    ticks(&mut game, 20);
+    assert_eq!(shown(&game), Some(ZOMBIE));
     until(&mut game, |game| data(game).total == 2);
-    let next = data(&game).next.unwrap();
-    assert_eq!(species(&next).unwrap().kind.name(), ZOMBIE);
+    assert_eq!(shown(&game), Some(ZOMBIE));
     // With nothing else it shows the creature, and wakes for nobody.
     let (mut game, id) = fight(&[(breeze, 1)]);
     ticks(&mut game, 100);
@@ -455,4 +471,24 @@ fn it_waits_for_the_entities_of_its_chunk_before_it_counts_them() {
     ticks(&mut game, 30);
     assert_eq!((data(&game).mobs.len(), data(&game).total), (2, 2));
     assert_eq!(zombies(&game).len(), 2);
+}
+
+#[test]
+fn a_position_packs_as_vanilla_packs_it() {
+    assert_eq!(packed([1, 2, 3]), 274_877_919_234);
+    assert_eq!(packed([-1, -1, -1]), -1);
+    assert_eq!(packed([-2, 0, 0]), -549_755_813_888);
+}
+
+#[test]
+fn one_left_without_a_creature_is_inactive_again() {
+    let (mut game, _) = spawner(GameType::Survival);
+    ticks(&mut game, 1);
+    assert_eq!(state(&game), WAITING);
+    game.chunks.write_worker(AT, false, |entry| {
+        entry.insert("normal_config", Tag::Compound(Compound::new()));
+        entry.insert("spawn_data", Tag::Compound(empty_data()));
+    });
+    ticks(&mut game, 20);
+    assert_eq!(state(&game), TrialSpawnerState::Inactive);
 }

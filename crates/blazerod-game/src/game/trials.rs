@@ -57,8 +57,8 @@ fn picked(random: &mut LegacyRandom, potentials: &[(i32, Compound)]) -> Option<C
     found.map(|p| p.1.clone())
 }
 
-/// The world as it is looked through (`ClipContext.Block.VISUAL`): glass, bars and powder
-/// snow hide nothing. Of the other blocks the collision shape does.
+/// The world as it is looked through (`ClipContext.Block.VISUAL`): glass and bars hide
+/// nothing. Of the other blocks the collision shape does, which powder snow has none of.
 struct Sight<'a>(&'a LoadedChunks);
 
 impl BlockView for Sight<'_> {
@@ -66,8 +66,7 @@ impl BlockView for Sight<'_> {
         let state = self.0.block_state(x, y, z)?;
         let block = state.block();
         let name = block.name();
-        let clear = block == Block::POWDER_SNOW
-            || block.placement() == "WaterloggedTransparentBlock"
+        let clear = block.placement() == "WaterloggedTransparentBlock"
             || ["glass", "glass_pane", "_bars"]
                 .iter()
                 .any(|end| name.ends_with(end));
