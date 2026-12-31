@@ -11,48 +11,48 @@
 | IA-0007 | Sensor `frog_temptations` | reports/registries.json (sensor_type) | #150 | todo | | |
 | IA-0008 | Sensor `golem_detected` | reports/registries.json (sensor_type) | #150 | todo | | |
 | IA-0009 | Sensor `hoglin_specific_sensor` | reports/registries.json (sensor_type) | #150 | todo | | |
-| IA-0010 | Sensor `hurt_by` | reports/registries.json (sensor_type) | #150 | todo | | |
+| IA-0010 | Sensor `hurt_by` | reports/registries.json (sensor_type) | #150 | done |  | `mob::brain::tests::it_stays_in_panic_while_the_one_who_hurt_it_is_within_six_blocks`, `mob::brain::tests::a_dead_or_gone_attacker_is_forgotten` |
 | IA-0011 | Sensor `is_in_water` | reports/registries.json (sensor_type) | #150 | todo | | |
 | IA-0012 | Sensor `nautilus_temptations` | reports/registries.json (sensor_type) | #150 | todo | | |
 | IA-0013 | Sensor `nearest_adult` | reports/registries.json (sensor_type) | #150 | todo | | |
 | IA-0014 | Sensor `nearest_adult_any_type` | reports/registries.json (sensor_type) | #150 | todo | | |
 | IA-0015 | Sensor `nearest_bed` | reports/registries.json (sensor_type) | #150 | todo | | |
 | IA-0016 | Sensor `nearest_items` | reports/registries.json (sensor_type) | #150 | todo | | |
-| IA-0017 | Sensor `nearest_living_entities` | reports/registries.json (sensor_type) | #150 | todo | | |
-| IA-0018 | Sensor `nearest_players` | reports/registries.json (sensor_type) | #150 | todo | | |
+| IA-0017 | Sensor `nearest_living_entities` | reports/registries.json (sensor_type) | #150 | wip |  | `game::mobs::attack::tests::villager::a_villager_minds_the_others_near_it` (lacks: only villagers look others up on demand; no sensor, follow range or sorted list) |
+| IA-0018 | Sensor `nearest_players` | reports/registries.json (sensor_type) | #150 | wip |  | `mob::brain::tests::it_looks_at_those_near_and_no_further` (lacks: no sensor) |
 | IA-0019 | Sensor `piglin_brute_specific_sensor` | reports/registries.json (sensor_type) | #150 | todo | | |
 | IA-0020 | Sensor `piglin_specific_sensor` | reports/registries.json (sensor_type) | #150 | todo | | |
 | IA-0021 | Sensor `secondary_pois` | reports/registries.json (sensor_type) | #150 | todo | | |
 | IA-0022 | Sensor `villager_babies` | reports/registries.json (sensor_type) | #150 | todo | | |
-| IA-0023 | Sensor `villager_hostiles` | reports/registries.json (sensor_type) | #150 | todo | | |
+| IA-0023 | Sensor `villager_hostiles` | reports/registries.json (sensor_type) | #150 | wip |  | `mob::brain::tests::a_zombie_in_sight_makes_it_panic_and_walk_away` (lacks: villager hostiles are zombie and husk only, at one distance) |
 | IA-0024 | Sensor `warden_entity_sensor` | reports/registries.json (sensor_type) | #151 | todo | | |
-| IA-0025 | Point of interest `armorer` | reports/registries.json (point_of_interest_type) | #151 | todo | | |
-| IA-0026 | Point of interest `bee_nest` | reports/registries.json (point_of_interest_type) | #151 | todo | | |
-| IA-0027 | Point of interest `beehive` | reports/registries.json (point_of_interest_type) | #151 | todo | | |
-| IA-0028 | Point of interest `butcher` | reports/registries.json (point_of_interest_type) | #151 | todo | | |
-| IA-0029 | Point of interest `cartographer` | reports/registries.json (point_of_interest_type) | #151 | todo | | |
-| IA-0030 | Point of interest `cleric` | reports/registries.json (point_of_interest_type) | #151 | todo | | |
-| IA-0031 | Point of interest `farmer` | reports/registries.json (point_of_interest_type) | #151 | todo | | |
-| IA-0032 | Point of interest `fisherman` | reports/registries.json (point_of_interest_type) | #151 | todo | | |
-| IA-0033 | Point of interest `fletcher` | reports/registries.json (point_of_interest_type) | #151 | todo | | |
-| IA-0034 | Point of interest `home` | reports/registries.json (point_of_interest_type) | #151 | todo | | |
-| IA-0035 | Point of interest `leatherworker` | reports/registries.json (point_of_interest_type) | #151 | todo | | |
-| IA-0036 | Point of interest `librarian` | reports/registries.json (point_of_interest_type) | #151 | todo | | |
-| IA-0037 | Point of interest `lightning_rod` | reports/registries.json (point_of_interest_type) | #151 | todo | | |
-| IA-0038 | Point of interest `lodestone` | reports/registries.json (point_of_interest_type) | #151 | todo | | |
-| IA-0039 | Point of interest `mason` | reports/registries.json (point_of_interest_type) | #151 | todo | | |
-| IA-0040 | Point of interest `meeting` | reports/registries.json (point_of_interest_type) | #151 | todo | | |
-| IA-0041 | Point of interest `nether_portal` | reports/registries.json (point_of_interest_type) | #151 | todo | | |
-| IA-0042 | Point of interest `shepherd` | reports/registries.json (point_of_interest_type) | #151 | todo | | |
-| IA-0043 | Point of interest `test_instance` | reports/registries.json (point_of_interest_type) | #151 | todo | | |
-| IA-0044 | Point of interest `toolsmith` | reports/registries.json (point_of_interest_type) | #151 | todo | | |
-| IA-0045 | Point of interest `weaponsmith` | reports/registries.json (point_of_interest_type) | #151 | todo | | |
+| IA-0025 | Point of interest `armorer` | reports/registries.json (point_of_interest_type) | #151 | wip |  | `blazerod_world::poi::tests::the_kinds_are_those_of_vanilla` (lacks: no villager claims it or takes the profession) |
+| IA-0026 | Point of interest `bee_nest` | reports/registries.json (point_of_interest_type) | #151 | wip |  | `blazerod_world::poi::tests::the_kinds_are_those_of_vanilla` (lacks: no bees) |
+| IA-0027 | Point of interest `beehive` | reports/registries.json (point_of_interest_type) | #151 | wip |  | `blazerod_world::poi::tests::the_kinds_are_those_of_vanilla` (lacks: no bees) |
+| IA-0028 | Point of interest `butcher` | reports/registries.json (point_of_interest_type) | #151 | wip |  | `blazerod_world::poi::tests::the_kinds_are_those_of_vanilla` (lacks: no villager claims it or takes the profession) |
+| IA-0029 | Point of interest `cartographer` | reports/registries.json (point_of_interest_type) | #151 | wip |  | `blazerod_world::poi::tests::the_kinds_are_those_of_vanilla` (lacks: no villager claims it or takes the profession) |
+| IA-0030 | Point of interest `cleric` | reports/registries.json (point_of_interest_type) | #151 | wip |  | `blazerod_world::poi::tests::the_kinds_are_those_of_vanilla` (lacks: no villager claims it or takes the profession) |
+| IA-0031 | Point of interest `farmer` | reports/registries.json (point_of_interest_type) | #151 | wip |  | `blazerod_world::poi::tests::the_kinds_are_those_of_vanilla` (lacks: no villager claims it or takes the profession) |
+| IA-0032 | Point of interest `fisherman` | reports/registries.json (point_of_interest_type) | #151 | wip |  | `blazerod_world::poi::tests::the_kinds_are_those_of_vanilla` (lacks: no villager claims it or takes the profession) |
+| IA-0033 | Point of interest `fletcher` | reports/registries.json (point_of_interest_type) | #151 | wip |  | `blazerod_world::poi::tests::the_kinds_are_those_of_vanilla` (lacks: no villager claims it or takes the profession) |
+| IA-0034 | Point of interest `home` | reports/registries.json (point_of_interest_type) | #151 | wip |  | `blazerod_world::poi::tests::the_kinds_are_those_of_vanilla` (lacks: no villager claims it as home or meeting point) |
+| IA-0035 | Point of interest `leatherworker` | reports/registries.json (point_of_interest_type) | #151 | wip |  | `blazerod_world::poi::tests::the_kinds_are_those_of_vanilla` (lacks: no villager claims it or takes the profession) |
+| IA-0036 | Point of interest `librarian` | reports/registries.json (point_of_interest_type) | #151 | wip |  | `blazerod_world::poi::tests::the_kinds_are_those_of_vanilla` (lacks: no villager claims it or takes the profession) |
+| IA-0037 | Point of interest `lightning_rod` | reports/registries.json (point_of_interest_type) | #151 | done |  | `game::storms::tests::a_rod_with_nothing_over_it_draws_the_bolt` |
+| IA-0038 | Point of interest `lodestone` | reports/registries.json (point_of_interest_type) | #151 | wip |  | `blazerod_world::poi::tests::the_kinds_are_those_of_vanilla` (lacks: no lodestone compass) |
+| IA-0039 | Point of interest `mason` | reports/registries.json (point_of_interest_type) | #151 | wip |  | `blazerod_world::poi::tests::the_kinds_are_those_of_vanilla` (lacks: no villager claims it or takes the profession) |
+| IA-0040 | Point of interest `meeting` | reports/registries.json (point_of_interest_type) | #151 | wip |  | `blazerod_world::poi::tests::the_kinds_are_those_of_vanilla` (lacks: no villager claims it as home or meeting point) |
+| IA-0041 | Point of interest `nether_portal` | reports/registries.json (point_of_interest_type) | #151 | wip |  | `blazerod_world::poi::tests::the_kinds_are_those_of_vanilla` (lacks: no portal uses it) |
+| IA-0042 | Point of interest `shepherd` | reports/registries.json (point_of_interest_type) | #151 | wip |  | `blazerod_world::poi::tests::the_kinds_are_those_of_vanilla` (lacks: no villager claims it or takes the profession) |
+| IA-0043 | Point of interest `test_instance` | reports/registries.json (point_of_interest_type) | #151 | wip |  | `blazerod_world::poi::tests::the_kinds_are_those_of_vanilla` (lacks: nothing uses it) |
+| IA-0044 | Point of interest `toolsmith` | reports/registries.json (point_of_interest_type) | #151 | wip |  | `blazerod_world::poi::tests::the_kinds_are_those_of_vanilla` (lacks: no villager claims it or takes the profession) |
+| IA-0045 | Point of interest `weaponsmith` | reports/registries.json (point_of_interest_type) | #151 | wip |  | `blazerod_world::poi::tests::the_kinds_are_those_of_vanilla` (lacks: no villager claims it or takes the profession) |
 | IA-0046 | Goals fully evaluated every other tick (depending on id+tickCount), otherwise only active goals requiring every tick are ticked | world/entity/Mob.java serverAiStep | #151 | done | | `mob::goals::tests::a_head_turned_by_a_command_is_left_for_one_tick`, `mob::goals::tests::a_cow_looks_at_a_player_it_sees_ten_degrees_a_tick` |
 | IA-0047 | Disabling of the MOVE/JUMP/LOOK flags when the mob is controlled by a mob passenger or is in a boat (every 5 ticks) | world/entity/Mob.java updateControlFlags | #151 | todo | | |
 | IA-0048 | Home area: radius limiting the movements of goals and brains | world/entity/Mob.java isWithinHome | #154 | todo | | |
-| IA-0049 | Melee attack of a mob: attribute damage + enchantments + weapon bonus, knockback, post-attack effects | world/entity/Mob.java doHurtTarget | #154 | wip | #963 | `a_creature_with_knockback_throws_its_target_and_slows_down` (missing: the attack damage of the held weapon, effects after the blow other than its fire and a cave spider's poison, targets other than players) |
+| IA-0049 | Melee attack of a mob: attribute damage + enchantments + weapon bonus, knockback, post-attack effects | world/entity/Mob.java doHurtTarget | #154 | wip | #963 | `a_creature_with_knockback_throws_its_target_and_slows_down`, `game::mobs::attack::tests::villager::a_zombie_walks_up_to_a_villager_and_strikes_it` (lacks: attack damage of the held weapon, post-attack effects beyond fire and poison, targets other than players and villagers) |
 | IA-0050 | Limited rotation toward a target (lookAt) | world/entity/Mob.java lookAt | #154 | done | #963 | `mob::target::tests::it_looks_at_its_target` |
-| IA-0051 | Fall height accepted in combat depending on health and difficulty | world/entity/Mob.java getMaxFallDistance | #154 | todo | | |
+| IA-0051 | Fall height accepted in combat depending on health and difficulty | world/entity/Mob.java getMaxFallDistance | #154 | done |  | `game::mobs::habits::tests::the_way_of_a_hunter_drops_as_far_as_it_dares`, `game::mobs::habits::tests::a_creature_with_a_target_drops_further_the_easier_the_fight_and_the_healthier_it_is` |
 | IA-0052 | Pathfinding malus per mob and per PathType, inherited by passengers/mounts | world/entity/Mob.java getPathfindingMalus | #154 | todo | | |
 | IA-0053 | Leashed mob: home area around the holder and walking toward it when within the elastic limit, except when panicking | world/entity/PathfinderMob.java closeRangeLeashBehaviour | #154 | todo | | |
 | IA-0054 | Tamed animal: team and alliance inherited from the owner, does not attack its owner | world/entity/TamableAnimal.java considersEntityAsAlly | #154 | todo | | |
@@ -61,19 +61,19 @@
 | IA-0057 | Persistent anger of neutral mobs: timer in game time, target remembered and saved | world/entity/NeutralMob.java updatePersistentAnger | #154 | todo | | |
 | IA-0058 | Gamerules universal_anger and forgive_dead_players; anger dropped in creative/spectator/peaceful | world/entity/NeutralMob.java isAngryAt/playerDied | #154 | todo | | |
 | IA-0059 | GoalSelector: numeric priority, exclusive MOVE/LOOK/JUMP/TARGET flags, preemption only by a higher priority over an interruptible goal | world/entity/ai/goal/GoalSelector.java tick | #158 | wip | | (missing: no goal refuses to be interrupted) |
-| IA-0060 | GoalSelector: stopping of goals with a disabled flag or that cannot continue, insertion order preserved | world/entity/ai/goal/GoalSelector.java tick | #159 | todo | | |
+| IA-0060 | GoalSelector: stopping of goals with a disabled flag or that cannot continue, insertion order preserved | world/entity/ai/goal/GoalSelector.java tick | #159 | wip |  | `mob::goals::tests::a_stroll_takes_the_legs_from_looking_around`, `mob::goals::tests::a_stroll_ends_with_its_way_and_takes_it_along` (lacks: no goal flag can be disabled) |
 | IA-0061 | Goal delays halved for goals not ticked every tick (reducedTickDelay) | world/entity/ai/goal/Goal.java adjustedTickDelay | #158 | done | | `mob::goals::tests::a_cow_looks_at_a_player_it_sees_ten_degrees_a_tick` |
 | IA-0062 | Targeting conditions: visibility, line of sight, range reduced by invisibility/discretion (min 2), allies, peaceful | world/entity/ai/targeting/TargetingConditions.java test | #162 | wip | #963 | `mob::target::tests::visibility_shortens_the_range_down_to_two_blocks`, `mob::target::tests::a_wall_hides_a_player`, `game::mobs::attack::tests::a_zombie_comes_for_a_player_who_can_be_hurt` (lacks: allies, the worn head which hides from one kind) |
 | IA-0063 | Keeping a target: follow_range, team, memory of an unseen target 60 ticks, home area | world/entity/ai/goal/target/TargetGoal.java canContinueToUse | #160 | wip | #963 | `mob::target::tests::an_unseen_target_is_kept_for_a_while`, `mob::target::tests::a_target_which_left_or_cannot_be_hurt_is_dropped` (lacks: teams, home area) |
 | IA-0064 | Target requiring a reachable path (mustReach) with a temporary cache | world/entity/ai/goal/target/TargetGoal.java canReach | #160 | todo | | |
 | IA-0065 | Retaliation: targets the last aggressor and alerts fellow mobs within follow_range (unless universal_anger) | world/entity/ai/goal/target/HurtByTargetGoal.java alertOthers | #160 | wip | #963 | `mob::target::tests::the_one_who_hurt_it_is_taken`, `game::mobs::attack::tests::a_hurt_zombie_calls_the_others` (lacks: `universal_anger`, attackers other than players) |
-| IA-0066 | Closest target of a type with a random interval and selector | world/entity/ai/goal/target/NearestAttackableTargetGoal.java findTarget | #160 | wip | #963 | `mob::target::tests::the_nearest_player_in_follow_range_is_wanted` (lacks: targets other than players) |
+| IA-0066 | Closest target of a type with a random interval and selector | world/entity/ai/goal/target/NearestAttackableTargetGoal.java findTarget | #160 | wip | #963 | `mob::target::tests::the_nearest_player_in_follow_range_is_wanted`, `game::mobs::attack::tests::villager::a_zombie_notices_a_villager_far_off` (lacks: targets other than players and villagers) |
 | IA-0067 | Iron golem: targets players with reputation ≤ -100 among nearby villagers | world/entity/ai/goal/target/DefendVillageTargetGoal.java canUse | #160 | todo | | |
 | IA-0068 | Tamed animals: attack the owner's aggressor and the owner's target | world/entity/ai/goal/target/OwnerHurtByTargetGoal.java canUse | #160 | todo | | |
 | IA-0069 | Random target only for untamed ones (wolf, cat) | world/entity/ai/goal/target/NonTameRandomTargetGoal.java canUse | #160 | todo | | |
 | IA-0070 | Witch: targets players with a cooldown and wounded raiders to heal during a raid | world/entity/ai/goal/target/NearestHealableRaiderTargetGoal.java canUse | #160 | wip | #1137 | targets players with its cooldown (missing: wounded raiders, raids are not there) |
 | IA-0071 | Reset of universal anger toward an aggressor player (gamerule universal_anger) | world/entity/ai/goal/target/ResetUniversalAngerTargetGoal.java canUse | #160 | todo | | |
-| IA-0072 | Melee attack goal: path recomputation 4-10 ticks (+5/+10 depending on distance, +15 on failure), attack every 20 ticks | world/entity/ai/goal/MeleeAttackGoal.java tick | #159 | todo | | |
+| IA-0072 | Melee attack goal: path recomputation 4-10 ticks (+5/+10 depending on distance, +15 on failure), attack every 20 ticks | world/entity/ai/goal/MeleeAttackGoal.java tick | #159 | done |  | `mob::target::tests::a_way_is_not_searched_again_at_once`, `mob::target::tests::it_strikes_once_a_second_and_raises_its_arms` |
 | IA-0073 | Panic: flight within 5×4 after panic-inducing damage; when on fire, search for water within 5 blocks | world/entity/ai/goal/PanicGoal.java canUse | #159 | done | | `mob::panic::tests::a_cow_which_was_hit_runs`, `mob::panic::tests::a_cow_on_fire_runs_to_the_nearest_water` |
 | IA-0074 | Fleeing a feared entity (16×7), faster within less than 7 blocks | world/entity/ai/goal/AvoidEntityGoal.java tick | #158 | todo | | |
 | IA-0075 | Floating in water and lava (jump) | world/entity/ai/goal/FloatGoal.java canUse | #158 | done | | `mob::goals::tests::a_cow_swims_up_and_stays_at_the_surface` |
@@ -100,7 +100,7 @@
 | IA-0096 | Cat lies on a bed / sits on a chest, lit furnace or bed | world/entity/ai/goal/CatSitOnBlockGoal.java isValidTarget | #158 | todo | | |
 | IA-0097 | Leaping at the target between 2 and 4 blocks | world/entity/ai/goal/LeapAtTargetGoal.java canUse | #159 | done | #1039 | `game::mobs::spider_tests::a_spider_leaps_at_a_target_a_few_blocks_away` |
 | IA-0098 | Ocelot/cat: stealthy approach and leap onto the prey | world/entity/ai/goal/OcelotAttackGoal.java tick | #159 | todo | | |
-| IA-0099 | Generic ranged attack with a cadence depending on distance | world/entity/ai/goal/RangedAttackGoal.java tick | #159 | todo | | |
+| IA-0099 | Generic ranged attack with a cadence depending on distance | world/entity/ai/goal/RangedAttackGoal.java tick | #159 | wip |  | `game::mobs::witch_tests::a_witch_goes_for_a_player_and_throws` (lacks: only the witch, at one interval) |
 | IA-0100 | Bow: keeping distance, sideways movement (strafe), cadence depending on difficulty | world/entity/ai/goal/RangedBowAttackGoal.java tick | #159 | wip | #1022 | `mob::bow::tests::it_keeps_its_distance`, `mob::bow::tests::it_shoots_every_three_seconds`, `mob::bow::tests::a_strafe_moves_sideways` (lacks: the pull by the time the bow was drawn, which is always full here; a creature it rides) |
 | IA-0101 | Crossbow: charge, wait, shoot, approach if out of range | world/entity/ai/goal/RangedCrossbowAttackGoal.java tick | #159 | todo | | |
 | IA-0102 | Spear used in a charge by mobs, approach then retreat | world/entity/ai/goal/SpearUseGoal.java tick | #160 | todo | | |
@@ -122,15 +122,15 @@
 | IA-0118 | Wolf begs (tilts its head) in front of a player holding meat/bone | world/entity/ai/goal/BegGoal.java canUse | #158 | todo | | |
 | IA-0119 | Raiders join the raid and recruit the others | world/entity/ai/goal/PathfindToRaidGoal.java tick | #159 | todo | | |
 | IA-0120 | MoveControl: max rotation 90°/tick, jump if step higher than step_height or low obstacle | world/entity/ai/control/MoveControl.java tick | #158 | done | | `mob::walk::tests::a_cow_jumps_up_a_step_on_its_way` |
-| IA-0121 | MoveControl: sideways movement (strafe) cancelled if the targeted cell is not walkable | world/entity/ai/control/MoveControl.java tick | #158 | todo | | |
-| IA-0122 | LookControl: max rotation speeds, pitch reset, clamping of the head to the body while navigating | world/entity/ai/control/StandardLookControl.java tick | #158 | wip | | (missing: no test of the head held to the body on a way) |
-| IA-0123 | Body rotation: follows the head beyond 75°, realigns after 10 ticks of stable head | world/entity/ai/control/BodyRotationControl.java clientTick | #157 | todo | | |
-| IA-0124 | JumpControl: jump impulse applied once per request | world/entity/ai/control/JumpControl.java tick | #157 | todo | | |
+| IA-0121 | MoveControl: sideways movement (strafe) cancelled if the targeted cell is not walkable | world/entity/ai/control/MoveControl.java tick | #158 | done |  | `mob::bow::tests::a_strafe_moves_sideways` |
+| IA-0122 | LookControl: max rotation speeds, pitch reset, clamping of the head to the body while navigating | world/entity/ai/control/StandardLookControl.java tick | #158 | done |  | `mob::walk::tests::the_head_stays_within_75_degrees_of_the_body_while_walking`, `mob::goals::tests::a_cow_looks_at_a_player_it_sees_ten_degrees_a_tick`, `mob::goals::tests::a_head_with_nothing_to_look_at_comes_back_to_the_body` |
+| IA-0123 | Body rotation: follows the head beyond 75°, realigns after 10 ticks of stable head | world/entity/ai/control/BodyRotationControl.java clientTick | #157 | done |  | `mob::goals::tests::the_body_follows_the_head_then_faces_where_it_stays` |
+| IA-0124 | JumpControl: jump impulse applied once per request | world/entity/ai/control/JumpControl.java tick | #157 | done |  | `mob::goals::tests::a_cow_jumps_from_the_ground_and_not_again_for_ten_ticks` |
 | IA-0125 | Flight control (flying speed, gravity off, hovering) | world/entity/ai/control/FlyingMoveControl.java tick | #157 | todo | | |
 | IA-0126 | Smooth swimming control (limited pitch, speed depending on the remaining angle) | world/entity/ai/control/SmoothSwimmingMoveControl.java tick | #158 | todo | | |
 | IA-0127 | Smooth swimming look limited around the body | world/entity/ai/control/SmoothSwimmingLookControl.java tick | #158 | todo | | |
-| IA-0128 | Random positions: 10 attempts weighted by walk target value, direction toward/away from a point | world/entity/ai/util/RandomPos.java generateRandomPos | #162 | todo | | |
-| IA-0129 | Ground positions: rejected if outside the home area, water, unstable or malus cell, moved out of solid blocks | world/entity/ai/util/LandRandomPos.java generateRandomPosTowardDirection | #162 | todo | | |
+| IA-0128 | Random positions: 10 attempts weighted by walk target value, direction toward/away from a point | world/entity/ai/util/RandomPos.java generateRandomPos | #162 | wip |  | `mob::walk::tests::spots::the_spots_are_those_vanilla_picks` (lacks: positions toward a point) |
+| IA-0129 | Ground positions: rejected if outside the home area, water, unstable or malus cell, moved out of solid blocks | world/entity/ai/util/LandRandomPos.java generateRandomPosTowardDirection | #162 | wip |  | `mob::walk::tests::spots::the_spots_are_those_vanilla_picks`, `mob::walk::tests::a_stroll_goes_to_grass_and_keeps_out_of_water` (lacks: home area) |
 | IA-0130 | Air/water and hover positions for flyers | world/entity/ai/util/HoverRandomPos.java getPos | #162 | todo | | |
 | IA-0131 | Search limit: max length = max(follow_range, 16), visited nodes = length × 16 | world/entity/ai/navigation/PathNavigation.java updatePathfinderMaxVisitedNodes | #161 | done | | `mob::path::tests::one_search_looks_at_sixteen_nodes_a_block_of_follow_range_at_most` `game::mobs::habits::tests::a_way_is_sought_with_the_creatures_own_follow_range_and_nature` |
 | IA-0132 | Path recomputation at most every 20 ticks after a block change near the route | world/entity/ai/navigation/PathNavigation.java recomputePath/shouldRecomputePath | #161 | todo | | |
@@ -140,12 +140,12 @@
 | IA-0136 | Path types with default malus (water 8, fire 16, dangerous neighbor 8, breach 4, sticky 8, blocked -1) | world/level/pathfinder/PathType.java | #167 | wip | | (missing: no breach type) |
 | IA-0137 | Classification of a block into a path type by tags, fluid, fire, doors (wooden/iron/open), fences, walls, fence gates | world/level/pathfinder/WalkNodeEvaluator.java getPathTypeFromState | #167 | done | | `mob::path::tests::vectors::the_ways_are_those_vanilla_finds` |
 | IA-0138 | Open cell above the ground: type inherited from the block below and the neighbors (damage, fire/lava, water edge) | world/level/pathfinder/WalkNodeEvaluator.java getPathTypeStatic/checkNeighbourBlocks | #167 | done | | `mob::path::tests::each_block_is_of_its_kind`, `mob::path::tests::vectors::the_ways_are_those_vanilla_finds` |
-| IA-0139 | Path type over the mob's box: fence/rail priority, maximum malus, case of large mobs near danger (missing: large mobs near danger) | world/level/pathfinder/WalkNodeEvaluator.java getPathTypeOfMob | #167 | wip | | `mob::path::tests::vectors::the_ways_are_those_vanilla_finds` |
-| IA-0140 | Walkable neighbors: 4 cardinals + diagonals with corner rules (doors, large mobs, posts) | world/level/pathfinder/WalkNodeEvaluator.java getNeighbors/isDiagonalValid | #167 | wip | | `mob::path::tests::a_diagonal_does_not_cut_a_corner`, `mob::path::tests::vectors::the_ways_are_those_vanilla_finds` (missing: only walkers one block wide) |
+| IA-0139 | Path type over the mob's box: fence/rail priority, maximum malus, case of large mobs near danger (missing: large mobs near danger) | world/level/pathfinder/WalkNodeEvaluator.java getPathTypeOfMob | #167 | wip |  | `mob::path::tests::vectors::the_ways_are_those_vanilla_finds` (lacks: no test of a large mob near danger) |
+| IA-0140 | Walkable neighbors: 4 cardinals + diagonals with corner rules (doors, large mobs, posts) | world/level/pathfinder/WalkNodeEvaluator.java getNeighbors/isDiagonalValid | #167 | wip |  | `mob::path::tests::a_diagonal_does_not_cut_a_corner`, `mob::path::tests::vectors::the_ways_are_those_vanilla_finds`, `mob::path::tests::a_wide_body_goes_through_a_gap_of_two_and_not_of_one` (lacks: no test of a diagonal for a walker over one block wide) |
 | IA-0141 | One-block jump (height max(1.125, step)) with a collision test for narrow mobs | world/level/pathfinder/WalkNodeEvaluator.java tryJumpOn | #167 | done | | `mob::path::tests::a_wall_is_gone_around_and_a_step_climbed`, `mob::path::tests::vectors::the_ways_are_those_vanilla_finds` |
 | IA-0142 | Fall limited to the mob's max fall height; going down underwater for mobs that do not float | world/level/pathfinder/WalkNodeEvaluator.java tryFindFirstGroundNodeBelow | #167 | done | | `mob::path::tests::a_way_drops_no_further_than_the_walker_dares` `mob::path::tests::only_one_which_does_not_swim_goes_down_into_the_water` |
 | IA-0143 | Partial passage: fences and closed doors tested by swept collision | world/level/pathfinder/WalkNodeEvaluator.java canReachWithoutCollision | #167 | todo | | |
-| IA-0144 | Doors: opening, passing, floating, walking over fences configurable per mob | world/level/pathfinder/NodeEvaluator.java | #167 | todo | | |
+| IA-0144 | Doors: opening, passing, floating, walking over fences configurable per mob | world/level/pathfinder/NodeEvaluator.java | #167 | wip |  | `mob::brain::tests::a_door_is_not_held_from_far_and_only_villagers_open_them`, `mob::path::tests::only_one_which_does_not_swim_goes_down_into_the_water` (lacks: walking over fences) |
 | IA-0145 | Start node depending on position on the ground, in water or corners of the box | world/level/pathfinder/WalkNodeEvaluator.java getStart | #167 | done | | `mob::path::tests::vectors::the_ways_are_those_vanilla_finds` |
 | IA-0146 | A*: heuristic ×1.5, cost = distance + malus, stop at reachRange (Manhattan), limit on visited nodes and on length | world/level/pathfinder/PathFinder.java findPath | #167 | done | | `mob::path::tests::one_search_looks_at_256_nodes_at_most`, `mob::path::tests::vectors::the_ways_are_those_vanilla_finds` |
 | IA-0147 | Partial path toward the best target when none is reached (choice among several targets) | world/level/pathfinder/PathFinder.java findPath/reconstructPath | #167 | wip | | (missing: one target a search) |
@@ -159,23 +159,23 @@
 | IA-0155 | Flying navigation with direct movement if the line is clear | world/entity/ai/navigation/FlyingPathNavigation.java tick | #160 | todo | | |
 | IA-0156 | Water and amphibious navigation, specific stable destinations | world/entity/ai/navigation/WaterBoundPathNavigation.java | #161 | todo | | |
 | IA-0157 | Path malus specific to each species (testable table: bee, blaze, strider, warden, fox, etc.) | world/entity/Mob.java setPathfindingMalus | #154 | todo | | |
-| IA-0158 | Brain: tick order (memory expiration, sensors, starting behaviors by priority, ticking the active ones) | world/entity/ai/Brain.java tick | #154 | todo | | |
-| IA-0159 | Memories with time to live, present/absent/registered statuses, empty collections erased | world/entity/ai/Brain.java setMemoryInternal | #154 | todo | | |
-| IA-0160 | Activities: core always active + one activity depending on memory conditions, erasure of memories on stop | world/entity/ai/Brain.java setActiveActivityIfPossible | #154 | todo | | |
-| IA-0161 | Schedule: activity taken from an environment attribute re-evaluated at most every 20 ticks | world/entity/ai/Brain.java updateActivityFromSchedule | #154 | todo | | |
+| IA-0158 | Brain: tick order (memory expiration, sensors, starting behaviors by priority, ticking the active ones) | world/entity/ai/Brain.java tick | #154 | wip |  | `mob::brain::tests::the_behaviours_of_a_kind_are_by_priority`, `mob::brain::tests::a_memory_with_a_time_to_live_is_forgotten_at_its_end` (lacks: no test of the order of the steps of a tick) |
+| IA-0159 | Memories with time to live, present/absent/registered statuses, empty collections erased | world/entity/ai/Brain.java setMemoryInternal | #154 | wip |  | `mob::brain::tests::a_memory_with_a_time_to_live_is_forgotten_at_its_end` (lacks: registered and absent statuses, collections, no behaviour sets an expiry) |
+| IA-0160 | Activities: core always active + one activity depending on memory conditions, erasure of memories on stop | world/entity/ai/Brain.java setActiveActivityIfPossible | #154 | wip |  | `mob::brain::tests::a_panic_at_night_ends_in_rest`, `mob::brain::tests::the_start_of_a_panic_drops_what_it_was_at` (lacks: activities by memory conditions, erasure on stop) |
+| IA-0161 | Schedule: activity taken from an environment attribute re-evaluated at most every 20 ticks | world/entity/ai/Brain.java updateActivityFromSchedule | #154 | wip |  | `mob::brain::tests::a_new_hour_is_read_after_a_second` (lacks: not read from the environment attribute; work and meet stand as idle) |
 | IA-0162 | Persistence of the brain's serializable memories with TTL | world/entity/ai/Brain.java pack | #154 | todo | | |
-| IA-0163 | Behavior: random min-max duration, entry conditions, timeout | world/entity/ai/behavior/Behavior.java tryStart | #155 | todo | | |
-| IA-0164 | GateBehavior: fixed or weighted shuffled order, run only one or all | world/entity/ai/behavior/GateBehavior.java tryStart | #155 | todo | | |
-| IA-0165 | Shuffled weighted list (draw random^(1/weight)) | world/entity/ai/behavior/ShufflingList.java shuffle | #156 | todo | | |
-| IA-0166 | Sensors: period of 20 ticks by default with a random initial offset | world/entity/ai/sensing/Sensor.java tick | #161 | todo | | |
+| IA-0163 | Behavior: random min-max duration, entry conditions, timeout | world/entity/ai/behavior/Behavior.java tryStart | #155 | done |  | `mob::brain::tests::a_target_is_looked_at_for_a_while_only`, `mob::brain::tests::a_child_at_play_gives_a_walk_up_sooner` |
+| IA-0164 | GateBehavior: fixed or weighted shuffled order, run only one or all | world/entity/ai/behavior/GateBehavior.java tryStart | #155 | wip |  | `mob::brain::tests::every_choice_of_a_full_run_one_is_tried` (lacks: ordered and run-all gates) |
+| IA-0165 | Shuffled weighted list (draw random^(1/weight)) | world/entity/ai/behavior/ShufflingList.java shuffle | #156 | done |  | `mob::brain::tests::the_heavier_choices_mostly_come_first`, `mob::brain::tests::every_choice_of_a_full_run_one_is_tried` |
+| IA-0166 | Sensors: period of 20 ticks by default with a random initial offset | world/entity/ai/sensing/Sensor.java tick | #161 | wip |  | `mob::brain::tests::what_is_new_is_noticed_at_the_next_reading_only` (lacks: no test of the period nor of the random first offset) |
 | IA-0167 | Line of sight cache per tick | world/entity/ai/sensing/Sensing.java hasLineOfSight | #161 | todo | | |
-| IA-0168 | Nearby living entities sensor (follow_range range), sorted by distance, visibility remembered | world/entity/ai/sensing/NearestLivingEntitySensor.java doTick | #161 | todo | | |
-| IA-0169 | Player sensor: nearby, nearest visible, nearest attackable | world/entity/ai/sensing/PlayerSensor.java doTick | #161 | todo | | |
+| IA-0168 | Nearby living entities sensor (follow_range range), sorted by distance, visibility remembered | world/entity/ai/sensing/NearestLivingEntitySensor.java doTick | #161 | wip |  | `game::mobs::attack::tests::villager::a_villager_minds_the_others_near_it` (lacks: only villagers look others up on demand; no sensor, follow range or sorted list) |
+| IA-0169 | Player sensor: nearby, nearest visible, nearest attackable | world/entity/ai/sensing/PlayerSensor.java doTick | #161 | wip |  | `mob::brain::tests::it_looks_at_those_near_and_no_further` (lacks: no sensor) |
 | IA-0170 | Nearest wanted item sensor (32×16×32, visible) | world/entity/ai/sensing/NearestItemSensor.java doTick | #161 | todo | | |
-| IA-0171 | Last damage and aggressor sensor, erased if dead or out of the world | world/entity/ai/sensing/HurtBySensor.java doTick | #161 | todo | | |
+| IA-0171 | Last damage and aggressor sensor, erased if dead or out of the world | world/entity/ai/sensing/HurtBySensor.java doTick | #161 | done |  | `mob::brain::tests::it_stays_in_panic_while_the_one_who_hurt_it_is_within_six_blocks`, `mob::brain::tests::a_dead_or_gone_attacker_is_forgotten` |
 | IA-0172 | Tempter sensor (item held by a player, tempt_range attribute range) | world/entity/ai/sensing/TemptingSensor.java doTick | #161 | todo | | |
 | IA-0173 | Nearest adult sensor (following an adult), any-type variant | world/entity/ai/sensing/AdultSensor.java doTick | #161 | todo | | |
-| IA-0174 | Villager hostiles sensor with a distance per type | world/entity/ai/sensing/VillagerHostilesSensor.java isClose | #162 | todo | | |
+| IA-0174 | Villager hostiles sensor with a distance per type | world/entity/ai/sensing/VillagerHostilesSensor.java isClose | #162 | wip |  | `mob::brain::tests::a_zombie_in_sight_makes_it_panic_and_walk_away` (lacks: villager hostiles are zombie and husk only, at one distance) |
 | IA-0175 | Visible baby villagers sensor | world/entity/ai/sensing/VillagerBabiesSensor.java doTick | #162 | todo | | |
 | IA-0176 | Detected golem sensor (golem_detected_recently memory) | world/entity/ai/sensing/GolemSensor.java checkForNearbyGolem | #161 | todo | | |
 | IA-0177 | Nearest free bed sensor for babies | world/entity/ai/sensing/NearestBedSensor.java doTick | #161 | todo | | |
@@ -186,12 +186,12 @@
 | IA-0182 | Axolotl and frog attackables sensors | world/entity/ai/sensing/AxolotlAttackablesSensor.java isMatchingEntity | #161 | todo | | |
 | IA-0183 | Breeze and warden attackable sensor (targets with players prioritized) | world/entity/ai/sensing/WardenEntitySensor.java doTick | #162 | todo | | |
 | IA-0184 | Presence in water sensor and generic nearby mobs sensor (armadillo) | world/entity/ai/sensing/MobSensor.java doTick | #161 | todo | | |
-| IA-0185 | MoveToTargetSink: computes and follows the path to walk_target, remembers unreachability, cooldown up to 40 ticks | world/entity/ai/behavior/MoveToTargetSink.java checkExtraStartConditions | #155 | todo | | |
-| IA-0186 | LookAtTargetSink: turns the head toward look_target | world/entity/ai/behavior/LookAtTargetSink.java tick | #155 | todo | | |
-| IA-0187 | Brain random strolling (10×7), land/water/flight and swimming variants | world/entity/ai/behavior/RandomStroll.java stroll | #156 | todo | | |
-| IA-0188 | Walk target from the look target | world/entity/ai/behavior/SetWalkTargetFromLookTarget.java create | #156 | todo | | |
-| IA-0189 | Sometimes looking at a nearby entity / interacting with it | world/entity/ai/behavior/SetEntityLookTargetSometimes.java create | #156 | todo | | |
-| IA-0190 | RunOne, DoNothing, TriggerGate: weighted choice of a waiting behavior | world/entity/ai/behavior/TriggerGate.java triggerOneShuffled | #157 | todo | | |
+| IA-0185 | MoveToTargetSink: computes and follows the path to walk_target, remembers unreachability, cooldown up to 40 ticks | world/entity/ai/behavior/MoveToTargetSink.java checkExtraStartConditions | #155 | wip |  | `mob::brain::tests::one_walk_runs_at_a_time`, `mob::brain::tests::a_way_is_dropped_once_walked_and_taken_again_as_the_target_moves` (lacks: unreachability remembered, cooldown) |
+| IA-0186 | LookAtTargetSink: turns the head toward look_target | world/entity/ai/behavior/LookAtTargetSink.java tick | #155 | done |  | `mob::brain::tests::the_nearest_in_sight_is_the_one_looked_at_and_the_head_turns`, `mob::brain::tests::what_is_looked_at_is_dropped_out_of_sight` |
+| IA-0187 | Brain random strolling (10×7), land/water/flight and swimming variants | world/entity/ai/behavior/RandomStroll.java stroll | #156 | wip |  | `mob::brain::tests::a_calm_one_strolls_and_rests_by_turns` (lacks: water, flight and swimming variants) |
+| IA-0188 | Walk target from the look target | world/entity/ai/behavior/SetWalkTargetFromLookTarget.java create | #156 | wip |  | (lacks: no test of it alone) |
+| IA-0189 | Sometimes looking at a nearby entity / interacting with it | world/entity/ai/behavior/SetEntityLookTargetSometimes.java create | #156 | wip |  | `mob::brain::tests::it_walks_up_to_another_villager_and_stops_two_blocks_off` (lacks: the interval of "sometimes") |
+| IA-0190 | RunOne, DoNothing, TriggerGate: weighted choice of a waiting behavior | world/entity/ai/behavior/TriggerGate.java triggerOneShuffled | #157 | wip |  | `mob::brain::tests::every_choice_of_a_full_run_one_is_tried`, `mob::brain::tests::a_calm_one_strolls_and_rests_by_turns` (lacks: TriggerGate) |
 | IA-0191 | Animal panic (100-120 ticks, 5×4) | world/entity/ai/behavior/AnimalPanic.java start | #154 | todo | | |
 | IA-0192 | Breeding by brain: partner within 3 blocks, 60-110 ticks | world/entity/ai/behavior/AnimalMakeLove.java tick | #154 | todo | | |
 | IA-0193 | Following a tempter with a 100-tick cooldown | world/entity/ai/behavior/FollowTemptation.java tick | #155 | todo | | |
@@ -207,7 +207,7 @@
 | IA-0203 | Temporary pacification | world/entity/ai/behavior/BecomePassiveIfMemoryPresent.java create | #155 | todo | | |
 | IA-0204 | Celebration if the target is dead, forgiveness according to gamerule | world/entity/ai/behavior/StartCelebratingIfTargetDead.java create | #156 | todo | | |
 | IA-0205 | Going to the wanted item with a cooldown | world/entity/ai/behavior/GoToWantedItem.java create | #155 | todo | | |
-| IA-0206 | Wooden door opened/closed along the path, held open for others | world/entity/ai/behavior/InteractWithDoor.java create | #155 | todo | | |
+| IA-0206 | Wooden door opened/closed along the path, held open for others | world/entity/ai/behavior/InteractWithDoor.java create | #155 | done |  | `game::mobs::attack::tests::villager::a_villager_opens_a_door_goes_through_and_shuts_it`, `mob::brain::tests::a_door_behind_it_is_shut_unless_another_comes_through` |
 | IA-0207 | Long jump to a random position or a preferred block (goat, frog) | world/entity/ai/behavior/LongJumpToRandomPos.java tick | #155 | todo | | |
 | IA-0208 | Goat charge (ramming): preparation, impact, knockback | world/entity/ai/behavior/RamTarget.java tick | #156 | todo | | |
 | IA-0209 | Frog croaking | world/entity/ai/behavior/Croak.java tick | #155 | todo | | |
@@ -217,7 +217,7 @@
 | IA-0213 | Staying close to a followed target (flight/happy ghast/allay) | world/entity/ai/behavior/StayCloseToTarget.java create | #156 | todo | | |
 | IA-0214 | Carrying and throwing items to the target (allay) | world/entity/ai/behavior/GoAndGiveItemsToTarget.java tick | #155 | todo | | |
 | IA-0215 | Copper golem: transport of items between containers, visited/unreachable positions remembered, max stack 16 | world/entity/ai/behavior/TransportItemsBetweenContainers.java tick | #157 | todo | | |
-| IA-0216 | Buoyancy swimming by brain | world/entity/ai/behavior/Swim.java tick | #156 | todo | | |
+| IA-0216 | Buoyancy swimming by brain | world/entity/ai/behavior/Swim.java tick | #156 | wip |  | `mob::goals::tests::a_cow_swims_up_and_stays_at_the_surface` (lacks: no test of a villager floating) |
 | IA-0217 | Villager: acquisition of a free POI within 48 blocks with batched attempts and exponential backoff of failures | world/entity/ai/behavior/AcquirePoi.java create | #154 | todo | | |
 | IA-0218 | Villager: taking a profession from the potential job site and losing the profession without a job site or XP | world/entity/ai/behavior/AssignProfessionFromJobSite.java create | #154 | todo | | |
 | IA-0219 | Villager: giving up a profession (ResetProfession) | world/entity/ai/behavior/ResetProfession.java create | #156 | todo | | |
@@ -232,8 +232,8 @@
 | IA-0228 | Villager: strolling around the job site and secondary job sites | world/entity/ai/behavior/StrollAroundPoi.java create | #156 | todo | | |
 | IA-0229 | Villager: returning to the nearest bed, otherwise indoor strolling or, outside the village, toward the village | world/entity/ai/behavior/SetClosestHomeAsWalkTarget.java create | #156 | todo | | |
 | IA-0230 | Villager: moving to a remembered block (POI abandoned if unreachable for too long) | world/entity/ai/behavior/SetWalkTargetFromBlockMemory.java create | #156 | todo | | |
-| IA-0231 | Villager: sleeping in the bed, waking up, 100-tick cooldown after waking | world/entity/ai/behavior/SleepInBed.java checkExtraStartConditions | #156 | todo | | |
-| IA-0232 | Villager: waking up outside the rest period | world/entity/ai/behavior/WakeUp.java create | #157 | todo | | |
+| IA-0231 | Villager: sleeping in the bed, waking up, 100-tick cooldown after waking | world/entity/ai/behavior/SleepInBed.java checkExtraStartConditions | #156 | wip |  | `mob::brain::tests::one_saved_asleep_stays_until_something_frightens_it` (lacks: no villager goes to bed; cooldown after waking) |
+| IA-0232 | Villager: waking up outside the rest period | world/entity/ai/behavior/WakeUp.java create | #157 | done |  | `mob::brain::tests::one_saved_asleep_wakes_with_the_day`, `game::mobs::attack::tests::villager::a_bed_is_free_again_once_its_sleeper_is_up` |
 | IA-0233 | Babies: jumping on beds (3-6 jumps) | world/entity/ai/behavior/JumpOnBed.java tick | #155 | todo | | |
 | IA-0234 | Babies: playing tag (max 5 chasers) | world/entity/ai/behavior/PlayTagWithOtherKids.java create | #155 | todo | | |
 | IA-0235 | Villagers: gathering and chatting at the bell (exchange of gossips) | world/entity/ai/behavior/SocializeAtBell.java create | #156 | todo | | |
@@ -242,23 +242,23 @@
 | IA-0238 | Villagers: showing trade items to the player | world/entity/ai/behavior/ShowTradesToPlayer.java tick | #156 | todo | | |
 | IA-0239 | Villagers: following and looking at the player during trading | world/entity/ai/behavior/LookAndFollowTradingPlayerSink.java tick | #155 | todo | | |
 | IA-0240 | Villagers: gifts to the hero of the village (600-6600 ticks, table per profession) | world/entity/ai/behavior/GiveGiftToHero.java tick | #155 | todo | | |
-| IA-0241 | Villagers: panic (injury or nearby hostile), golem summoning, calm at 36² of distance | world/entity/ai/behavior/VillagerPanicTrigger.java tick | #157 | todo | | |
-| IA-0242 | Villagers: calming down | world/entity/ai/behavior/VillagerCalmDown.java create | #157 | todo | | |
+| IA-0241 | Villagers: panic (injury or nearby hostile), golem summoning, calm at 36² of distance | world/entity/ai/behavior/VillagerPanicTrigger.java tick | #157 | wip |  | `game::mobs::attack::tests::villager::a_villager_flees_a_zombie`, `mob::brain::tests::it_stays_in_panic_while_the_one_who_hurt_it_is_within_six_blocks` (lacks: golem summoning) |
+| IA-0242 | Villagers: calming down | world/entity/ai/behavior/VillagerCalmDown.java create | #157 | done |  | `mob::brain::tests::a_zombie_past_eight_blocks_or_hidden_leaves_it_calm`, `mob::brain::tests::a_panic_at_night_ends_in_rest` |
 | IA-0243 | Bell: hearing it, hide activity, hiding 300 ticks | world/entity/ai/behavior/SetHiddenState.java create | #156 | todo | | |
 | IA-0244 | Villagers: ringing the bell when a raid approaches (95%) | world/entity/ai/behavior/RingBell.java create | #156 | todo | | |
 | IA-0245 | Villagers: reacting to the bell outside a raid | world/entity/ai/behavior/ReactToBell.java create | #156 | todo | | |
 | IA-0246 | Villagers: finding a hiding place (bed) during a raid | world/entity/ai/behavior/LocateHidingPlace.java create | #155 | todo | | |
 | IA-0247 | Villagers: switching to pre-raid / raid and back | world/entity/ai/behavior/SetRaidStatus.java create | #156 | todo | | |
 | IA-0248 | Villagers: celebration after victory (fireworks) | world/entity/ai/behavior/CelebrateVillagersSurvivedRaid.java tick | #155 | todo | | |
-| IA-0249 | Villagers: strolling bounded to the village and toward the closest village | world/entity/ai/behavior/VillageBoundRandomStroll.java create | #157 | todo | | |
-| IA-0250 | Villager activity packages (core, work, play, rest, meet, idle, panic, pre_raid, raid, hide) with priorities | world/entity/ai/behavior/VillagerGoalPackages.java | #157 | todo | | |
+| IA-0249 | Villagers: strolling bounded to the village and toward the closest village | world/entity/ai/behavior/VillageBoundRandomStroll.java create | #157 | wip |  | `mob::brain::tests::a_calm_one_strolls_and_rests_by_turns` (lacks: not bounded to the village nor toward the closest one) |
+| IA-0250 | Villager activity packages (core, work, play, rest, meet, idle, panic, pre_raid, raid, hide) with priorities | world/entity/ai/behavior/VillagerGoalPackages.java | #157 | wip |  | `mob::brain::tests::the_schedule_of_the_grown_and_of_children` (lacks: work, meet, pre_raid, raid, hide) |
 | IA-0251 | Warden: emerging, digging away after absence of stimulus, sniffing, roar, sonic boom | world/entity/ai/behavior/warden/SonicBoom.java tick | #157 | todo | | |
 | IA-0252 | Warden: emerging on spawn | world/entity/ai/behavior/warden/Emerging.java start | #157 | todo | | |
 | IA-0253 | Warden: burrowing and disappearing | world/entity/ai/behavior/warden/Digging.java stop | #157 | todo | | |
 | IA-0254 | Warden: sniffing and locating a target | world/entity/ai/behavior/warden/Sniffing.java stop | #157 | todo | | |
 | IA-0255 | Warden: roar before attack and forced dismount | world/entity/ai/behavior/warden/Roar.java tick | #157 | todo | | |
-| IA-0256 | Monsters in full light accumulate inaction faster (accelerated despawn) | world/entity/monster/Monster.java updateNoActionTime | #165 | todo | | |
-| IA-0257 | Slimes/magma cubes: periodic jump, random direction, chase, floating | world/entity/monster/cubemob/AbstractCubeMob.java getJumpDelay | #165 | partial | #1173 | `game::mobs::cube_tests` (missing: magma cubes, golems, passengers) |
+| IA-0256 | Monsters in full light accumulate inaction faster (accelerated despawn) | world/entity/monster/Monster.java updateNoActionTime | #165 | done |  | `game::mobs::habits::tests::the_light_tires_a_monster_left_alone` |
+| IA-0257 | Slimes/magma cubes: periodic jump, random direction, chase, floating | world/entity/monster/cubemob/AbstractCubeMob.java getJumpDelay | #165 | wip | #1173 | `game::mobs::cube_tests` (missing: magma cubes, golems, passengers) |
 | IA-0258 | Sulfur cube: looks for items, attracted by temptation | world/entity/monster/cubemob/SulfurCube.java SulfurCubeSearchForItemsGoal | #165 | todo | | |
 | IA-0259 | Zombie reinforcements on hard when injured: 50 position attempts at 7-40 blocks, cumulative chance penalty | world/entity/monster/zombie/Zombie.java hurtServer | #166 | todo | | |
 | IA-0260 | Zombie tramples and destroys turtle eggs | world/entity/monster/zombie/Zombie.java ZombieAttackTurtleEggGoal | #166 | todo | | |
@@ -300,7 +300,7 @@
 | IA-0296 | Casting cycle (preparation, duration, cooldown) of spellcaster illagers | world/entity/monster/illager/SpellcasterIllager.java SpellcasterUseSpellGoal | #166 | todo | | |
 | IA-0297 | Warden: anger per entity (0-150) with decay, agitation/anger thresholds, persisted | world/entity/monster/warden/AngerManagement.java increaseAnger | #166 | todo | | |
 | IA-0298 | Warden: listening to vibrations and contact increasing anger, periodic blinding (darkness) | world/entity/monster/warden/Warden.java increaseAngerAt/applyDarknessAround | #166 | todo | | |
-| IA-0299 | Walk target value of animals: grass 10, otherwise a light-dependent cost | world/entity/animal/Animal.java getWalkTargetValue | #162 | todo | | |
+| IA-0299 | Walk target value of animals: grass 10, otherwise a light-dependent cost | world/entity/animal/Animal.java getWalkTargetValue | #162 | done |  | `mob::walk::tests::a_monster_strolls_to_the_dark_and_an_animal_to_the_light`, `mob::walk::tests::a_stroll_goes_to_grass_and_keeps_out_of_water` |
 | IA-0300 | Wolf: does not want to attack creepers, ghasts, armor stands, allied pets | world/entity/animal/wolf/Wolf.java wantsToAttack | #164 | todo | | |
 | IA-0301 | Wolf: targets sheep, foxes, rabbits, baby turtles and skeletons; flees strong llamas | world/entity/animal/wolf/Wolf.java registerGoals | #164 | todo | | |
 | IA-0302 | Wolf: angry pack, increased health/attributes once tamed, shaking off after water | world/entity/animal/wolf/Wolf.java applyTamingSideEffects | #164 | todo | | |
@@ -339,11 +339,11 @@
 | IA-0335 | Raider joins a nearby raid every 20 ticks; natural witches excluded | world/entity/raid/Raider.java aiStep/finalizeSpawn | #167 | todo | | |
 | IA-0336 | Raider: picks up the banner of the dead leader and becomes leader | world/entity/raid/Raider.java ObtainRaidLeaderBannerGoal | #167 | todo | | |
 | IA-0337 | Raider: roams the village, celebrates victory, holds its position outside a raid | world/entity/raid/Raider.java RaiderMoveThroughVillageGoal/HoldGroundAttackGoal | #167 | todo | | |
-| IA-0338 | POI: 13 job sites, bed, bell (32 tickets, range 6), hives, portal, lodestone, lightning rod and their block states | world/entity/ai/village/poi/PoiTypes.java register | #162 | todo | | |
+| IA-0338 | POI: 13 job sites, bed, bell (32 tickets, range 6), hives, portal, lodestone, lightning rod and their block states | world/entity/ai/village/poi/PoiTypes.java register | #162 | done |  | `blazerod_world::poi::tests::the_kinds_are_those_of_vanilla` |
 | IA-0339 | POI: tickets (take/release), search by radius, square, chunk, closest, random | world/entity/ai/village/poi/PoiManager.java take/findClosest | #162 | wip | #1148 | `loaded_chunks::poi::tests::claims_are_taken_and_given_back_and_their_chunk_is_to_be_written`, `loaded_chunks::poi::tests::the_order_is_by_chunk_then_height_and_the_closest_comes_first` (missing: random) |
 | IA-0340 | POI: distance in sections to the village (propagation 0-6) defining isVillage/isCloseToVillage | world/entity/ai/village/poi/PoiManager.java sectionsToVillage | #162 | done | #1148 | `loaded_chunks::poi::tests::a_village_is_near_a_claimed_bed_bell_or_job_block` |
 | IA-0341 | POI: update on block placement/breaking and verification on chunk load | world/entity/ai/village/poi/PoiManager.java checkConsistencyWithBlocks | #162 | done | #1131 | `chunks::save::tests::a_point_of_interest_placed_is_saved_and_removed_with_its_block`, `chunks::save::tests::a_section_left_not_valid_is_read_again_and_written` |
-| IA-0342 | POI: saving per section (poi files) with validity and free tickets | world/entity/ai/village/poi/PoiSection.java pack | #162 | todo | | |
+| IA-0342 | POI: saving per section (poi files) with validity and free tickets | world/entity/ai/village/poi/PoiSection.java pack | #162 | done |  | `blazerod::chunks::save::tests::a_point_of_interest_placed_is_saved_and_removed_with_its_block`, `blazerod_world::poi::tests::the_file_is_written_as_vanilla_writes_it_and_read_back` |
 | IA-0343 | Gossips: 5 types with weight, cap, daily decay and loss on transfer | world/entity/ai/gossip/GossipType.java | #160 | todo | | |
 | IA-0344 | Gossips: transfer of 10 entries max drawn by weight, threshold 2, once per 1200 ticks | world/entity/ai/gossip/GossipContainer.java transferFrom | #160 | todo | | |
 | IA-0345 | Gossips: decay every 24000 ticks and persistence | world/entity/npc/villager/Villager.java maybeDecayGossip | #166 | todo | | |
@@ -360,7 +360,7 @@
 | IA-0356 | Perched dragon: immunity to projectiles, takeoff after cumulative damage (25% of health) | world/entity/boss/enderdragon/phases/AbstractDragonSittingPhase.java onHurt | #164 | todo | | |
 | IA-0357 | Dragon takeoff, player charge and hovering phases | world/entity/boss/enderdragon/phases/DragonChargePlayerPhase.java doServerTick | #164 | todo | | |
 | IA-0358 | Dragon: reaction to destroyed crystals (strafing the player) | world/entity/boss/enderdragon/phases/DragonHoldingPatternPhase.java onCrystalDestroyed | #164 | todo | | |
-| IA-0359 | Path drawing and speed reduced to the walk_target memory: acceptable end distance and speed | world/entity/ai/memory/WalkTarget.java | #160 | todo | | |
+| IA-0359 | Path drawing and speed reduced to the walk_target memory: acceptable end distance and speed | world/entity/ai/memory/WalkTarget.java | #160 | wip |  | `mob::brain::tests::a_way_is_dropped_once_walked_and_taken_again_as_the_target_moves`, `mob::brain::tests::it_walks_up_to_another_villager_and_stops_two_blocks_off` (lacks: no test of the speed of the way) |
 | IA-0360 | Remembered visible entities: search for the closest/all matching a predicate | world/entity/ai/memory/NearestVisibleLivingEntities.java | #160 | todo | | |
 | IA-0361 | Camel brain: panic, random sitting wait, strolling, temptation | world/entity/animal/camel/CamelAi.java updateActivity | #162 | todo | | |
 | IA-0362 | Happy ghast brain: panic, temptation, flight near home | world/entity/animal/happyghast/HappyGhastAi.java updateActivity | #163 | todo | | |
@@ -370,12 +370,12 @@
 | IA-0366 | Nautilus brain: tamed/wild, temptation, combat | world/entity/animal/nautilus/NautilusAi.java updateActivity | #163 | todo | | |
 | IA-0367 | Hoglin/zoglin/piglin brain: priority of the fight, flee, celebrate, admire activities | world/entity/monster/piglin/PiglinAi.java updateActivity | #166 | todo | | |
 | IA-0368 | Warden brain: priority emerging, digging, roar, fight, investigation, sniffing | world/entity/monster/warden/WardenAi.java updateActivity | #166 | todo | | |
-| IA-0369 | Husk/stray/parched/bogged: arrows with their own effects (slowness, poison, weakness) | world/entity/monster/skeleton/Parched.java getArrow | #166 | todo | | |
+| IA-0369 | Husk/stray/parched/bogged: arrows with their own effects (slowness, poison, weakness) | world/entity/monster/skeleton/Parched.java getArrow | #166 | wip |  | `game::mobs::skeleton_kinds_tests::the_arrows_of_a_stray_slow_and_those_of_a_bogged_poison` (lacks: parched) |
 | IA-0370 | Dolphin: plays and throws items, swims with the player (dolphin's grace) | world/entity/animal/dolphin/Dolphin.java DolphinSwimWithPlayerGoal | #163 | todo | | |
 | IA-0371 | Vex: copies its summoner's target | world/entity/monster/Vex.java VexCopyOwnerTargetGoal | #165 | todo | | |
 | IA-0372 | Strider: goes to lava and adjusts speed depending on cold | world/entity/monster/Strider.java StriderGoToLavaGoal | #165 | todo | | |
 | IA-0373 | Vindicator/pillager: illagers allied with each other and do not attack each other | world/entity/monster/illager/AbstractIllager.java considersEntityAsAlly | #165 | todo | | |
 | IA-0374 | Giant: no AI behavior | world/entity/monster/Giant.java | #165 | todo | | |
-| IA-0375 | Villager schedule by timeline: adult rest/work/gathering/idling, baby with play slots | world/timeline/Timelines.java VILLAGER_SCHEDULE | #167 | todo | | |
+| IA-0375 | Villager schedule by timeline: adult rest/work/gathering/idling, baby with play slots | world/timeline/Timelines.java VILLAGER_SCHEDULE | #167 | done |  | `mob::brain::tests::the_schedule_of_the_grown_and_of_children` |
 | IA-0376 | Trap skeleton horse: triggered by a nearby player, spawns lightning and skeleton riders | world/entity/animal/equine/SkeletonTrapGoal.java tick | #163 | todo | | |
 | IA-0377 | Warden: anger per suspect capped at 150, calm/agitated (40)/angry (80) levels | world/entity/monster/warden/AngerManagement.java increaseAnger | #166 | todo | | |
