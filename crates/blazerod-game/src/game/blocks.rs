@@ -62,6 +62,11 @@ impl Game {
                 self.tick_dropper(tick.pos);
                 continue;
             }
+            if tick.kind == Block::CRAFTER {
+                self.chunks.has_run(&tick);
+                self.tick_crafter(tick.pos);
+                continue;
+            }
             // Barrels and chests count who looks into them.
             if tick.kind == Block::ENDER_CHEST || container::kind(tick.kind).is_some() {
                 let [x, y, z] = tick.pos;
