@@ -163,6 +163,16 @@ pub struct Region<'a> {
     writes: Option<Vec<([i32; 3], BlockState, u32)>>,
     /// The faces at the edge of what was built, kept with them.
     edges: Vec<([i32; 3], usize)>,
+    /// How fences and the like join a block which a feature put beside them.
+    connect: Joins,
+}
+
+/// A [`Connect`] which is a function.
+pub type Joins = fn(&Region<'_>, [i32; 3], BlockState, usize, BlockState) -> BlockState;
+
+/// The connections of a region which was given none.
+fn as_it_is(_: &Region<'_>, _: [i32; 3], state: BlockState, _: usize, _: BlockState) -> BlockState {
+    state
 }
 
 impl<'a> Region<'a> {
@@ -190,7 +200,17 @@ impl<'a> Region<'a> {
             visits: 0,
             writes: None,
             edges: Vec::new(),
+            connect: as_it_is,
         }
+    }
+
+    /// Has the features built from now on join the blocks around them as `connect` says.
+    pub fn join_with(&mut self, connect: Joins) {
+        self.connect = connect;
+    }
+
+    pub(crate) fn connect(&self) -> Joins {
+        self.connect
     }
 
     /// The middle chunk, in chunk coordinates.
