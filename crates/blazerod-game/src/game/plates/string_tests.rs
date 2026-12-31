@@ -1,0 +1,240 @@
+//! Tripwire: two hooks on their posts with string between them, and what walks into it.
+
+use blazerod_data::{Block, BlockState, Item, SoundEvent, properties};
+use blazerod_nbt::Compound;
+use blazerod_world::save::GameType;
+
+use crate::block::Direction;
+use crate::collision::BlockView;
+use crate::game::Game;
+use crate::game::movement::tests::{FLOOR, packets, world};
+use crate::inventory::Stack;
+use crate::world_change::UPDATE_ALL;
+use blazerod_protocol::play::Clientbound;
+
+const Y: i32 = FLOOR as i32;
+/// Where the first post stands: the string goes `along` from it.
+const POST: [i32; 3] = [2, Y, 8];
+
+struct Line {
+    game: Game,
+    id: i32,
+    along: Direction,
+    /// The blocks of string.
+    long: usize,
+}
+
+impl Line {
+    fn at(&self, steps: usize) -> [i32; 3] {
+        (0..steps).fold(POST, |pos, _| self.along.from(pos))
+    }
+
+    fn state(&self, [x, y, z]: [i32; 3]) -> BlockState {
+        self.game.chunks.block_state(x, y, z).expect("a chunk")
+    }
+
+    fn set(&mut self, at: [i32; 3], state: BlockState) {
+        self.game.chunks.change_block(at, state, UPDATE_ALL);
+    }
+
+    fn hook(&self, towards: Direction) -> BlockState {
+        let hook = Block::TRIPWIRE_HOOK.default_state();
+        let name = match towards {
+            Direction::East => "east",
+            Direction::West => "west",
+            Direction::South => "south",
+            _ => "north",
+        };
+        hook.with_property("facing", name).expect("hook")
+    }
+
+    /// The posts and hooks, `long` blocks of string between them, a lamp behind the first post.
+    fn new(along: Direction, long: usize) -> Self {
+        let (game, id) = world(GameType::Creative, &[]);
+        let mut line = Self {
+            game,
+            id,
+            along,
+            long,
+        };
+        let stone = Block::STONE.default_state();
+        line.set(POST, stone);
+        line.set(line.lamp(), Block::REDSTONE_LAMP.default_state());
+        line.set(line.at(long + 3), stone);
+        line.set(line.at(1), line.hook(along));
+        line.set(line.at(long + 2), line.hook(along.opposite()));
+        for steps in 0..long {
+            line.set(line.at(steps + 2), Block::TRIPWIRE.default_state());
+        }
+        line.stand([20.5, FLOOR, 20.5]);
+        line.run(1);
+        line
+    }
+
+    fn lamp(&self) -> [i32; 3] {
+        self.along.opposite().from(POST)
+    }
+
+    fn stand(&mut self, position: [f64; 3]) {
+        let playing = self.game.players.get_mut(&self.id).expect("there");
+        playing.player.position = position;
+    }
+
+    /// In the middle of the string's block `steps` from the first post.
+    fn in_string(&self, steps: usize) -> [f64; 3] {
+        let [x, _, z] = self.at(steps);
+        [f64::from(x) + 0.5, FLOOR, f64::from(z) + 0.5]
+    }
+
+    fn run(&mut self, ticks: usize) {
+        for _ in 0..ticks {
+            self.game.tick();
+        }
+    }
+
+    /// Whether the hooks, both of them, are strung and feel something.
+    fn hooks(&self) -> [[bool; 2]; 2] {
+        [1, self.long + 2].map(|steps| {
+            let state = self.state(self.at(steps));
+            [properties::ATTACHED, properties::POWERED].map(|p| state.get(p) == Some(true))
+        })
+    }
+
+    fn lit(&self) -> bool {
+        self.state(self.lamp()).get(properties::LIT) == Some(true)
+    }
+
+    /// The sounds the player has been told of since the last look.
+    fn heard(&mut self) -> Vec<(i32, f32, f32)> {
+        let told = packets(&mut self.game, self.id);
+        let sounds = told.iter().filter_map(|packet| match packet {
+            Clientbound::Sound(sound) => {
+                Some((sound.sound.registered()?, sound.volume, sound.pitch))
+            }
+            _ => None,
+        });
+        sounds.collect()
+    }
+
+    fn strung(&self) -> bool {
+        (0..self.long)
+            .all(|steps| self.state(self.at(steps + 2)).get(properties::ATTACHED) == Some(true))
+    }
+}
+
+const STRUNG: [[bool; 2]; 2] = [[true, false]; 2];
+const PRESSED: [[bool; 2]; 2] = [[true, true]; 2];
+const LOOSE: [[bool; 2]; 2] = [[false, false]; 2];
+
+#[test]
+fn a_string_between_two_hooks_is_strung_and_gives_a_signal_while_walked_through() {
+    for along in [Direction::East, Direction::South] {
+        let mut line = Line::new(along, 3);
+        assert_eq!(line.hooks(), STRUNG, "{along:?}");
+        assert!(line.strung() && !line.lit());
+        line.heard();
+        line.stand(line.in_string(3));
+        line.run(1);
+        assert_eq!(line.hooks(), PRESSED, "{along:?}");
+        assert!(line.lit());
+        let on = i32::from(SoundEvent::BLOCK_TRIPWIRE_CLICK_ON.id());
+        let clicks = line.heard().into_iter().filter(|s| s.0 == on);
+        assert_eq!(
+            clicks.map(|s| (s.1, s.2)).collect::<Vec<_>>(),
+            [(0.4, 0.6); 2]
+        );
+        // Still pressed while they stay, well past the 10 ticks between two looks.
+        line.run(25);
+        assert_eq!(line.hooks(), PRESSED);
+        line.stand([20.5, FLOOR, 20.5]);
+        line.run(25);
+        assert_eq!(line.hooks(), STRUNG, "{along:?}");
+        assert!(!line.lit());
+        let off = i32::from(SoundEvent::BLOCK_TRIPWIRE_CLICK_OFF.id());
+        let clicks = line.heard().into_iter().filter(|s| s.0 == off);
+        assert_eq!(
+            clicks.map(|s| (s.1, s.2)).collect::<Vec<_>>(),
+            [(0.4, 0.5); 2]
+        );
+    }
+}
+
+#[test]
+fn an_item_is_felt_and_a_spectator_is_not() {
+    let mut line = Line::new(Direction::East, 2);
+    let sword = Item::from_name("minecraft:iron_sword").expect("item");
+    let stack = Stack::new(sword, 1, Compound::new());
+    let at = line.in_string(2);
+    let mut item = line.game.new_item(at, stack);
+    item.velocity = [0.0; 3];
+    line.game.add_item(item);
+    line.run(2);
+    assert_eq!(line.hooks(), PRESSED);
+
+    let mut line = Line::new(Direction::East, 2);
+    line.game
+        .players
+        .get_mut(&line.id)
+        .expect("there")
+        .player
+        .game_mode = GameType::Spectator;
+    line.stand(line.in_string(2));
+    line.run(2);
+    assert_eq!(line.hooks(), STRUNG);
+}
+
+#[test]
+fn a_strung_string_is_a_thin_line() {
+    let mut line = Line::new(Direction::East, 2);
+    let [x, _, z] = line.in_string(2);
+    for (above, pressed) in [(0.2, false), (0.15, true)] {
+        line.stand([x, FLOOR + above, z]);
+        line.run(1);
+        assert_eq!(line.hooks() == PRESSED, pressed, "{above}");
+    }
+}
+
+#[test]
+fn a_cut_string_gives_a_pulse_but_not_one_disarmed_by_shears() {
+    let mut line = Line::new(Direction::East, 3);
+    line.set(line.at(3), Block::AIR.default_state());
+    // The hooks are told of a string in use, and see that it is gone 10 ticks later.
+    assert_eq!(line.hooks(), PRESSED);
+    assert!(line.lit());
+    line.run(30);
+    assert_eq!(line.hooks(), LOOSE);
+    assert!(!line.lit());
+
+    let mut line = Line::new(Direction::East, 3);
+    let at = line.at(3);
+    let state = line.state(at);
+    line.game.chunks.disarm_string(at, state);
+    line.set(at, Block::AIR.default_state());
+    assert!(!line.lit());
+    assert_eq!(line.hooks(), LOOSE);
+}
+
+#[test]
+fn a_hook_which_goes_lets_the_other_go_but_not_the_string() {
+    let mut line = Line::new(Direction::East, 3);
+    line.set(line.at(1), Block::AIR.default_state());
+    let other = line.state(line.at(5));
+    assert_eq!(other.get(properties::ATTACHED), Some(false));
+    // Vanilla stops as it finds the hook gone, before it comes to the string.
+    assert!(line.strung());
+}
+
+#[test]
+fn hooks_reach_across_forty_blocks_of_string_and_need_at_least_one() {
+    for (long, hooks) in [(40, STRUNG), (41, LOOSE), (1, STRUNG), (0, LOOSE)] {
+        let line = Line::new(Direction::South, long);
+        assert_eq!(line.hooks(), hooks, "{long}");
+    }
+}
+
+#[test]
+fn a_string_without_its_posts_hook_breaks_with_the_post() {
+    let mut line = Line::new(Direction::East, 2);
+    line.set(POST, Block::AIR.default_state());
+    assert!(line.state(line.at(1)).air());
+}

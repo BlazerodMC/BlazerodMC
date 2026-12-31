@@ -510,6 +510,12 @@ impl Game {
         if let Some(above) = placed.above {
             self.chunks.change_block(top, above, UPDATE_ALL);
         }
+        // `TripWireHookBlock.setPlacedBy`.
+        if placed.state.block() == blazerod_data::Block::TRIPWIRE_HOOK {
+            let state = placed.state;
+            self.chunks
+                .check_hooks(placed.pos, state, false, false, None);
+        }
         if placed.state.block() == blazerod_data::Block::DECORATED_POT {
             // The item's own `pot_decorations`: four bricks, which vanilla writes too.
             let mut sherds = Compound::new();

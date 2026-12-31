@@ -34,7 +34,6 @@ const REFUSED: &[(&str, &str)] = &[
          dead_horn_coral_fan tube_coral_block brain_coral_block bubble_coral_block \
          fire_coral_block horn_coral_block",
     ),
-    ("tripwire is not written", "string tripwire_hook"),
     ("scaffolding is not written", "scaffolding"),
     (
         "its behaviour is not written",

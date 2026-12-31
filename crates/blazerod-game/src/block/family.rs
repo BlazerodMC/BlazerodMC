@@ -115,6 +115,32 @@ pub(super) fn state<V: BlockView>(
             Some(state) => Ok(state),
             None => watered(base),
         },
+        "TripWireBlock" => Direction::ALL
+            .into_iter()
+            .filter(|towards| !matches!(towards, Direction::Down | Direction::Up))
+            .try_fold(base, |state, towards| {
+                let next = context.state(towards.from(pos))?;
+                let side = match towards {
+                    Direction::North => properties::NORTH,
+                    Direction::South => properties::SOUTH,
+                    Direction::West => properties::WEST,
+                    _ => properties::EAST,
+                };
+                with(state, side, redstone::string_connects(next, towards))
+            }),
+        // Out of the first wall looked at which holds it.
+        "TripWireHookBlock" => {
+            for towards in context.directions() {
+                if matches!(towards, Direction::Down | Direction::Up) {
+                    continue;
+                }
+                let state = with(base, properties::FACING, towards.opposite().facing())?;
+                if attach::survives(context, pos, state)? {
+                    return Ok(state);
+                }
+            }
+            Err(Refusal::Denied)
+        }
         "TurtleEggBlock" => Ok(one_more(context, block, properties::EGGS)?.unwrap_or(base)),
         "SnowLayerBlock" => Ok(one_more(context, block, properties::LAYERS)?.unwrap_or(base)),
         "HugeMushroomBlock" => Direction::ALL.into_iter().try_fold(base, |state, towards| {
