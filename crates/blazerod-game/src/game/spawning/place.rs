@@ -244,17 +244,11 @@ impl Game {
             Some(SpawnRule::ColdMonster) => {
                 self.dark_enough([x, y, z])
                     && below.is_some_and(BlockState::valid_spawn)
-                    && (self.cold_underground([x, y, z]) || self.sky_above_snow([x, y, z]))
+                    && (cold_underground(self.biome_at([x, y, z]))
+                        || self.sky_above_snow([x, y, z]))
             }
             None => false,
         }
-    }
-
-    /// The biomes of `spawns_cold_variants_underground`.
-    fn cold_underground(&self, pos: [i32; 3]) -> bool {
-        let tag = "minecraft:spawns_cold_variants_underground";
-        self.biome_at(pos)
-            .is_some_and(|biome| biome_tagged(biome, tag))
     }
 
     /// Whether the sky is seen from `pos`, or from the top of the powder snow it is under.
@@ -372,3 +366,9 @@ pub(in crate::game) fn spawn_bounds(species: &Species, [cx, y, cz]: [f64; 3]) ->
 
 #[cfg(test)]
 mod tests;
+
+/// The biomes where the sky is not asked for (`spawns_cold_variants_underground`).
+pub(in crate::game) fn cold_underground(biome: Option<u16>) -> bool {
+    let tag = "minecraft:spawns_cold_variants_underground";
+    biome.is_some_and(|biome| biome_tagged(biome, tag))
+}
