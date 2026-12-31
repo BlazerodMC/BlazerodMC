@@ -64,7 +64,7 @@
 | ENT-0060 | `furnace_minecart` entity | reports/registries.json (entity_type) | #123 | todo | | |
 | ENT-0061 | `ghast` entity | reports/registries.json (entity_type) | #123 | todo | | |
 | ENT-0062 | `giant` entity | reports/registries.json (entity_type) | #123 | todo | | |
-| ENT-0063 | `glow_item_frame` entity | reports/registries.json (entity_type) | #123 | todo | | |
+| ENT-0063 | `glow_item_frame` entity | reports/registries.json (entity_type) | #123 | done | | `game::frames::tests` |
 | ENT-0064 | `glow_squid` entity | reports/registries.json (entity_type) | #123 | todo | | |
 | ENT-0065 | `goat` entity | reports/registries.json (entity_type) | #123 | todo | | |
 | ENT-0066 | `guardian` entity | reports/registries.json (entity_type) | #123 | todo | | |
@@ -79,7 +79,7 @@
 | ENT-0075 | `iron_golem` entity | reports/registries.json (entity_type) | #124 | todo | | |
 | ENT-0076 | `item` entity | reports/registries.json (entity_type) | #124 | todo | | |
 | ENT-0077 | `item_display` entity | reports/registries.json (entity_type) | #124 | todo | | |
-| ENT-0078 | `item_frame` entity | reports/registries.json (entity_type) | #124 | todo | | |
+| ENT-0078 | `item_frame` entity | reports/registries.json (entity_type) | #124 | done | | `game::frames::tests` |
 | ENT-0079 | `jungle_boat` entity | reports/registries.json (entity_type) | #124 | wip | | `game::boats::tests::a_boat_is_set_where_the_player_looks_and_leaves_their_hand` (missing: nobody rides it, and it does not float or fall) |
 | ENT-0080 | `jungle_chest_boat` entity | reports/registries.json (entity_type) | #124 | todo | | |
 | ENT-0081 | `leash_knot` entity | reports/registries.json (entity_type) | #124 | todo | | |
@@ -418,7 +418,7 @@
 | ENT-0414 | Lingering potion: effect cloud | world/entity/projectile/throwableitemprojectile/ThrownLingeringPotion.java onHitAsPotion | #178 | done | #861 | `game::cloud::tests::those_in_it_are_given_the_effects_once_it_has_waited` |
 | ENT-0415 | Water potion: extinguishes fires, candles, campfires, entities, hurts sensitive ones, rehydrates | world/entity/projectile/throwableitemprojectile/AbstractThrownPotion.java affectEntitiesAround | #178 | wip | | `game::thrown::splash::tests::water_puts_out_fires_candles_and_campfires` (missing: nothing sensitive to water is hurt, no axolotl) |
 | ENT-0416 | Firework rocket: random duration, ascent, angled shot (crossbow) | world/entity/projectile/FireworkRocketEntity.java tick | #177 | done | #1156 | `game::crossbow::tests::a_rocket_of_a_hand_is_loaded_and_flies_at_1_6` |
-| ENT-0417 | Firework rocket: elytra boost | world/entity/projectile/FireworkRocketEntity.java tick | #177 | todo | | |
+| ENT-0417 | Firework rocket: elytra boost | world/entity/projectile/FireworkRocketEntity.java tick | #177 | done | #1181 | `game::gliding::tests::a_rocket_used_in_a_glide_pushes_and_stays_with_the_glider` |
 | ENT-0418 | Firework rocket: explosion and area damage with line of sight | world/entity/projectile/FireworkRocketEntity.java dealExplosionDamage | #177 | done | #1135 | `game::rockets::tests::a_blast_hurts_less_the_farther_and_more_with_more_stars` |
 | ENT-0419 | Fishing hook: cast, floating, hooking, stop if the rod is absent or > 32 blocks | world/entity/projectile/FishingHook.java tick | #177 | todo | | |
 | ENT-0420 | Fishing: wait, approach, bite with rain, sky and Lure | world/entity/projectile/FishingHook.java catchingFish | #177 | todo | | |
@@ -480,13 +480,13 @@
 | ENT-0476 | Display: common data (transformation, interpolation, culling, light) and NBT | world/entity/Display.java readAdditionalSaveData | #130 | todo | | |
 | ENT-0477 | Block and item display: NBT and metadata | world/entity/Display.java BlockDisplay | #131 | todo | | |
 | ENT-0478 | Text display: line width, background, opacity, alignment, flags | world/entity/Display.java TextDisplay | #131 | todo | | |
-| ENT-0479 | Hanging entities: support check every 100 ticks, falls as an item | world/entity/decoration/BlockAttachedEntity.java tick | #138 | todo | | |
-| ENT-0480 | Hanging entities: broken by hit, push or movement, protections (mayInteract, mob_griefing, water) | world/entity/decoration/BlockAttachedEntity.java hurtServer | #138 | todo | | |
-| ENT-0481 | Hanging entities: valid placement, solid support, no overlap, rotation | world/entity/decoration/HangingEntity.java survives | #139 | todo | | |
-| ENT-0482 | Item frame: pose, rotation 0-7, comparator output | world/entity/decoration/ItemFrame.java interact | #139 | todo | | |
-| ENT-0483 | Item frame: item ejected on hit, drop chance, invulnerable fixed frame | world/entity/decoration/ItemFrame.java hurtServer | #139 | todo | | |
+| ENT-0479 | Hanging entities: support check every 100 ticks, falls as an item | world/entity/decoration/BlockAttachedEntity.java tick | #138 | done | | |
+| ENT-0480 | Hanging entities: broken by hit, push or movement, protections (mayInteract, mob_griefing, water) | world/entity/decoration/BlockAttachedEntity.java hurtServer | #138 | wip | | |
+| ENT-0481 | Hanging entities: valid placement, solid support, no overlap, rotation | world/entity/decoration/HangingEntity.java survives | #139 | wip | | |
+| ENT-0482 | Item frame: pose, rotation 0-7, comparator output | world/entity/decoration/ItemFrame.java interact | #139 | wip | | `game::frames::tests` (missing: comparators do not read it) |
+| ENT-0483 | Item frame: item ejected on hit, drop chance, invulnerable fixed frame | world/entity/decoration/ItemFrame.java hurtServer | #139 | wip | | `game::frames::tests` (missing: arrows do not strike it) |
 | ENT-0484 | Item frame: map (enlarged box, marker on the map, tracking limit) | world/entity/decoration/ItemFrame.java removeFramedMap | #139 | todo | | |
-| ENT-0485 | Item frame: NBT (Item, ItemRotation, ItemDropChance, Invisible, Fixed) | world/entity/decoration/ItemFrame.java addAdditionalSaveData | #139 | todo | | |
+| ENT-0485 | Item frame: NBT (Item, ItemRotation, ItemDropChance, Invisible, Fixed) | world/entity/decoration/ItemFrame.java addAdditionalSaveData | #139 | done | | `game::frames::tests` |
 | ENT-0486 | Painting: variant chosen among the largest that fit | world/entity/decoration/painting/Painting.java create | #139 | todo | | |
 | ENT-0487 | Painting: box according to size, item on destruction, NBT | world/entity/decoration/painting/Painting.java calculateBoundingBox | #139 | todo | | |
 | ENT-0488 | Leash knot: attaches and detaches mobs on a fence, shears, disappears without a leash | world/entity/decoration/LeashFenceKnotEntity.java interact | #139 | todo | | |
@@ -509,7 +509,7 @@
 | ENT-0505 | Boat placement by raycast, free space required | world/item/BoatItem.java use | #140 | todo | | |
 | ENT-0506 | Minecart placement on rail | world/item/MinecartItem.java useOn | #141 | todo | | |
 | ENT-0507 | Armor stand placement with rotation in 45° steps | world/item/ArmorStandItem.java useOn | #140 | todo | | |
-| ENT-0508 | Item frame and painting placement on a face | world/item/HangingEntityItem.java useOn | #140 | todo | | |
+| ENT-0508 | Item frame and painting placement on a face | world/item/HangingEntityItem.java useOn | #140 | wip | | `game::frames::tests` (missing: paintings) |
 | ENT-0509 | Cushion placement | world/item/CushionItem.java useOn | #140 | todo | | |
 | ENT-0510 | End crystal placement on obsidian or bedrock, restarting the fight | world/item/EndCrystalItem.java useOn | #140 | todo | | |
 | ENT-0511 | Leash on a fence: creates the knot and transfers the mobs | world/item/LeadItem.java bindPlayerMobs | #141 | todo | | |

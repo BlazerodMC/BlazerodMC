@@ -1,8 +1,9 @@
 //! Firework rockets: used on a block (`FireworkRocketItem.useOn`), heard as they leave, and going
-//! off with a blast which hurts (`FireworkRocketEntity`).
+//! off with a blast which hurts (`FireworkRocketEntity`). Used in a glide, it goes with the glider
+//! and pushes them.
 
-use blazerod_data::SoundEvent;
 use blazerod_data::synced::DAMAGE_TYPE;
+use blazerod_data::{Item, SoundEvent};
 use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::clientbound::EntityEvent;
 use blazerod_protocol::play::entity::EntityValue;
@@ -10,11 +11,13 @@ use blazerod_text::Text;
 
 use std::sync::Arc;
 
-use super::Game;
 use super::damage::{Placed, Through};
+use super::entities::{listed, ticks};
 use super::equipment::for_others;
+use super::gliding::look;
 use super::movement::View;
 use super::place::{Click, towards};
+use super::{Game, Playing};
 use crate::block::redstone::OTHER_ON_TARGET;
 use crate::collision::Bounds;
 use crate::entities::{Entity, section};
@@ -22,11 +25,13 @@ use crate::inventory::{Slot, wire_stack};
 use crate::raycast::clip_colliders;
 use crate::rocket::{Rocket, SIZE};
 use crate::thrown::Struck;
+use blazerod_protocol::common::serverbound::MainHand;
 
 /// `SoundSource.AMBIENT`.
 const AMBIENT_SOURCE: i32 = 8;
 /// `FireworkRocketEntity.DATA_ID_FIREWORKS_ITEM` and `DATA_SHOT_AT_ANGLE`.
 const DATA_ITEM: u8 = 8;
+const DATA_ATTACHED: u8 = 9;
 const DATA_SHOT: u8 = 10;
 /// The entity event at which the client draws the blasts.
 const BURST: i8 = 17;
@@ -39,6 +44,12 @@ pub(super) fn data(rocket: &Rocket) -> Vec<(u8, EntityValue<'static>)> {
     let stack = for_others(&Arc::new(wire_stack(&rocket.stack)));
     let item = EntityValue::ItemStack(Arc::unwrap_or_clone(stack));
     let mut values = vec![(DATA_ITEM, item)];
+    if let Some(glider) = rocket.attached {
+        values.push((
+            DATA_ATTACHED,
+            EntityValue::OptionalUnsignedInt(Some(glider)),
+        ));
+    }
     if rocket.shot {
         values.push((DATA_SHOT, EntityValue::Boolean(true)));
     }
@@ -60,6 +71,10 @@ impl Game {
         let Some(playing) = self.players.get_mut(&id) else {
             return false;
         };
+        // In a glide, the use of the item alone lights it.
+        if playing.gliding() {
+            return false;
+        }
         let consumes = !playing.player.abilities.instabuild;
         let owner = playing.uuid;
         let inventory = playing.player.inventory();
@@ -88,6 +103,94 @@ impl Game {
         true
     }
 
+    /// The rocket of `slot`, used in a glide (`FireworkRocketItem.use`): it goes with the player.
+    pub(super) fn rocket_in_glide(&mut self, id: i32, slot: usize) {
+        let Some(playing) = self.players.get_mut(&id) else {
+            return;
+        };
+        let owner = playing.uuid;
+        let at = playing.player.position;
+        let Slot::Stack(stack) = &playing.player.inventory().slots[slot] else {
+            return;
+        };
+        let (stack, one) = (stack.clone(), stack.with_count(1));
+        if !playing.player.abilities.instabuild {
+            if !playing.player.inventory_mut().take_one(slot) {
+                playing.body.equipment.refresh();
+                return;
+            }
+            playing.send_slots(&[slot]);
+        }
+        playing.start_cooldown(&stack);
+        self.last_entity_id += 1;
+        let entity = self.last_entity_id;
+        let uuid = self.random_uuid();
+        let mut rocket = Rocket::new(entity, uuid, at, one, &mut self.entities.random);
+        (rocket.owner, rocket.owner_id) = (Some(owner), id);
+        rocket.attached = Some(id);
+        self.add_entity(rocket);
+    }
+
+    /// Before the tick of the entities: each rocket which goes with a glider is where they are
+    /// now when it looks for whom it meets, as `FireworkRocketEntity.tick` moves it first.
+    pub(super) fn push_gliders(&mut self) {
+        let rockets = self.entities.store.of::<Rocket>();
+        let ids: Vec<i32> = rockets
+            .iter()
+            .filter(|one| one.attached.is_some_and(|glider| glider != 0))
+            .map(|one| one.id)
+            .collect();
+        for id in ids {
+            let (chunks, tickets) = (&self.chunks, &self.tickets);
+            let Some(at) = self.entities.store.index(id) else {
+                continue;
+            };
+            let [x, _, z] = section(self.entities.store.entry(at).entity.body().position);
+            if !ticks(chunks, tickets, [x, z]) {
+                continue;
+            }
+            self.push_glider(at);
+            let (chunks, tickets) = (&self.chunks, &self.tickets);
+            self.entities
+                .store
+                .reindex(at, &|chunk| listed(chunks, tickets, chunk));
+        }
+    }
+
+    /// A rocket which goes with a glider pushes them along their look and goes where their hand
+    /// is (`FireworkRocketEntity.tick`).
+    fn push_glider(&mut self, at: usize) {
+        let Some(rocket) = self.entities.store.at_mut::<Rocket>(at) else {
+            return;
+        };
+        let Some(glider) = rocket.attached else {
+            return;
+        };
+        let playing = self.players.get_mut(&glider);
+        let Some(playing) = playing.filter(|one| one.player.health > 0.0) else {
+            rocket.attached = Some(0);
+            return;
+        };
+        let mut hand = [0.0; 3];
+        if playing.gliding() {
+            let ahead = look(playing.player.yaw, playing.player.pitch);
+            for (speed, ahead) in playing.body.velocity.iter_mut().zip(ahead) {
+                *speed += ahead * 0.1 + (ahead * 1.5 - *speed) * 0.5;
+            }
+            // `getHandHoldingItemAngle`: half a block to the side of the hand which holds one.
+            let holds = |playing: &mut Playing, offhand| {
+                let held = playing.held(offhand);
+                held.is_some_and(|one| one.kind.item == Item::FIREWORK_ROCKET)
+            };
+            let off_alone = holds(playing, true) && !holds(playing, false);
+            let right = (playing.client.main_hand == MainHand::Right) != off_alone;
+            let turned = playing.player.yaw + if right { 80.0 } else { -80.0 };
+            hand = look(turned, 0.0).map(|side| side * 0.5);
+        }
+        rocket.position = std::array::from_fn(|a| playing.player.position[a] + hand[a]);
+        rocket.velocity = playing.body.velocity;
+    }
+
     /// What the rocket at the place `at` has to say: it left, it met something or its time is
     /// over. False if it is not a rocket.
     pub(super) fn rocket_event(&mut self, at: usize) -> bool {
@@ -98,7 +201,7 @@ impl Game {
         let (first, spent) = (rocket.life == 1, rocket.spent());
         let (struck, blasts) = (rocket.struck.take(), rocket.blasts());
         let silent = rocket.tag("Silent").and_then(blazerod_nbt::Tag::as_int) == Some(1);
-        let (id, owner) = (rocket.id, rocket.owner);
+        let (id, owner, glider) = (rocket.id, rocket.owner, rocket.attached);
         if first && !silent {
             let sound = i32::from(SoundEvent::ENTITY_FIREWORK_ROCKET_LAUNCH.id());
             self.play_sound(None, position, sound, AMBIENT_SOURCE, 3.0, 1.0);
@@ -123,7 +226,7 @@ impl Game {
         };
         self.send_to_viewers(id, &Clientbound::EntityEvent(event));
         if blasts > 0 {
-            self.blast(id, position, owner, blasts);
+            self.blast(id, position, owner, glider, blasts);
         }
         if let Some(rocket) = self.entities.store.get_mut::<Rocket>(id) {
             rocket.removed = true;
@@ -132,7 +235,15 @@ impl Game {
     }
 
     /// `dealExplosionDamage`: what is within 5 blocks and seen is hurt, less the farther it is.
-    fn blast(&mut self, id: i32, center: [f64; 3], owner: Option<u128>, blasts: usize) {
+    /// The glider it goes with takes all of it, however they stand.
+    fn blast(
+        &mut self,
+        id: i32,
+        center: [f64; 3],
+        owner: Option<u128>,
+        glider: Option<i32>,
+        blasts: usize,
+    ) {
         let amount = 5.0 + blasts as f32 * 2.0;
         let attacker = owner.and_then(|owner| {
             let mut players = self.players.iter();
@@ -145,7 +256,22 @@ impl Game {
         };
         let name = self.entity_name(id);
         let name = name.unwrap_or_else(|| Text::translatable("entity.minecraft.firework_rocket"));
+        let through = |away| Through {
+            id,
+            position: center,
+            velocity: away,
+            name: name.clone(),
+            knocks: false,
+            pierces: false,
+        };
+        if let Some(glider) = glider.filter(|glider| self.players.contains_key(glider)) {
+            let through = through([0.0; 3]);
+            self.damaged_by(glider, kind, amount, attacker, Some(through));
+        }
         for near in self.around_blast(center) {
+            if Some(near.id) == glider {
+                continue;
+            }
             let squared: f64 = (0..3).map(|a| (near.position[a] - center[a]).powi(2)).sum();
             if squared > RADIUS * RADIUS {
                 continue;
@@ -164,14 +290,7 @@ impl Game {
             // Whom it hurts is thrown away from the rocket.
             let away: [f64; 3] = std::array::from_fn(|a| near.position[a] - center[a]);
             if near.player {
-                let through = Through {
-                    id,
-                    position: center,
-                    velocity: away,
-                    name: name.clone(),
-                    knocks: false,
-                    pierces: false,
-                };
+                let through = through(away);
                 self.damaged_by(near.id, kind, damage, attacker, Some(through));
             } else {
                 let direct = Some((id, away));

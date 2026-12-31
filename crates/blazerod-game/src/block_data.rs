@@ -137,6 +137,22 @@ pub(crate) fn taken(block: Block) -> bool {
     fresh(block, [0; 3]).is_some()
 }
 
+/// Whether [`load`] keeps a part of the previous entry, which `data` does not say.
+pub(crate) fn keeps_old(block: Block, data: &Compound) -> bool {
+    let compound = |key| matches!(data.get(key), Some(Tag::Compound(_)));
+    block == Block::SPAWNER && data.get("SpawnData").is_none()
+        || block == Block::VAULT && !(compound("shared_data") && compound("server_data"))
+}
+
+/// What one command has read of its data, so that a `/fill` reads it once for all its blocks.
+pub(crate) type Read = Option<(Block, Compound)>;
+
+#[cfg(test)]
+thread_local! {
+    /// How many times this thread has read a block entity.
+    pub(crate) static READS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
 /// Whether this server reads all of the `block_entity_data` of an item: the blocks of its type
 /// take data, and lose none of this one.
 pub(crate) fn reads(value: Option<&Tag>) -> bool {
@@ -159,6 +175,8 @@ pub(crate) fn load(
     previous: Option<&Compound>,
     data: &Compound,
 ) -> Result<Compound, Unsupported> {
+    #[cfg(test)]
+    READS.with(|reads| reads.set(reads.get() + 1));
     let mut entry = fresh(block, pos).ok_or(Unsupported)?;
     if let Some(Tag::Compound(found)) = data.get("components")
         && !found.is_empty()
@@ -166,8 +184,10 @@ pub(crate) fn load(
         entry.insert("components", Tag::Compound(components(found)?));
     }
     let kept = |key| data.get(key).or_else(|| previous?.get(key));
-    // Held as a container, but not one which takes a loot table or a name.
-    if block == Block::CHISELED_BOOKSHELF {
+    if block == Block::DECORATED_POT {
+        pot_fields(data, &mut entry)?;
+    } else if block == Block::CHISELED_BOOKSHELF {
+        // Held as a container, but not one which takes a loot table or a name.
         items(block, data, &mut entry)?;
         let last = data.get("last_interacted_slot").and_then(number);
         let last = Tag::Int(last.map_or(-1, |slot| slot as i32));
@@ -255,6 +275,34 @@ fn item(data: &Compound, key: &str, entry: &mut Compound) -> Result<(), Unsuppor
     Ok(())
 }
 
+/// `DecoratedPotBlockEntity.loadAdditional`: its sherds, and a loot table or else its stack.
+fn pot_fields(data: &Compound, entry: &mut Compound) -> Result<(), Unsupported> {
+    if let Some(sherds @ Tag::Compound(_)) = data.get("sherds") {
+        entry.insert("sherds", sherds.clone());
+    }
+    if !loot_table(data, entry) {
+        return item(data, "item", entry);
+    }
+    Ok(())
+}
+
+/// `tryLoadLootTable`: the table of `data` and its seed, a `long`. False without a table.
+fn loot_table(data: &Compound, entry: &mut Compound) -> bool {
+    let table = data.get("LootTable").filter(|t| identifier(t).is_some());
+    let Some(table) = table else {
+        return false;
+    };
+    entry.insert("LootTable", table.clone());
+    let seed = data.get("LootTableSeed").and_then(|seed| match seed {
+        Tag::Long(seed) => Some(*seed),
+        other => number(other).map(|seed| seed as i64),
+    });
+    if let Some(seed) = seed.filter(|&seed| seed != 0) {
+        entry.insert("LootTableSeed", Tag::Long(seed));
+    }
+    true
+}
+
 /// `ContainerHelper.loadAllItems`: an entry which cannot be read, or whose slot is not in the
 /// container, is left out.
 fn items(block: Block, data: &Compound, entry: &mut Compound) -> Result<(), Unsupported> {
@@ -298,18 +346,9 @@ fn container_fields(
     if let Some(lock @ Tag::Compound(_)) = data.get("lock") {
         entry.insert("lock", lock.clone());
     }
-    let table = data.get("LootTable").filter(|t| identifier(t).is_some());
     let takes_loot = FurnaceKind::of(block).is_none() && block != Block::BREWING_STAND;
-    if let Some(table) = table.filter(|_| takes_loot) {
+    if takes_loot && loot_table(data, entry) {
         *entry = without(entry, &["Items"]);
-        entry.insert("LootTable", table.clone());
-        let seed = data.get("LootTableSeed").and_then(|seed| match seed {
-            Tag::Long(seed) => Some(*seed),
-            other => number(other).map(|seed| seed as i64),
-        });
-        if let Some(seed) = seed.filter(|&seed| seed != 0) {
-            entry.insert("LootTableSeed", Tag::Long(seed));
-        }
     } else {
         items(block, data, entry)?;
     }
