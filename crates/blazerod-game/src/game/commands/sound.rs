@@ -136,12 +136,9 @@ impl Game {
                 .into_iter()
                 .collect(),
         };
-        let Stance {
-            position: at,
-            rotation: turned,
-            ..
-        } = self.stance(source);
-        let at = asked.pos.map_or(at, |pos| pos.place(at, turned));
+        let stance = self.stance(source);
+        let Stance { position: at, .. } = stance;
+        let at = asked.pos.map_or(at, |pos| stance.place(pos));
         let range = f64::from(if asked.volume > 1.0 {
             16.0 * asked.volume
         } else {

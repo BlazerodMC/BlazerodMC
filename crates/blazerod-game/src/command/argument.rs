@@ -77,8 +77,16 @@ pub enum ArgumentType {
     Compound,
     /// `EntityAnchorArgument`: `eyes` or `feet`.
     Anchor,
+    /// `SwizzleArgument`: some of the axes `x`, `y` and `z`.
+    Swizzle,
     /// `DimensionArgument`: an identifier, checked by the command.
     Dimension,
+    /// `ObjectiveArgument`: a word, the command looks for it.
+    Objective,
+    /// `ObjectiveCriteriaArgument`: of the criteria, `dummy` is served.
+    Criterion,
+    /// `ScoreboardSlotArgument`.
+    ScoreboardSlot,
     /// `ComponentArgument`: a text in SNBT.
     Component,
     /// `ResourceArgument` of the enchantments.
@@ -167,6 +175,8 @@ pub enum Value {
     Compound(Box<Compound>),
     /// Whether the anchor is the eyes.
     Anchor(bool),
+    /// Which of `x`, `y` and `z` are named.
+    Axes([bool; 3]),
     Dimension(String),
     Component(Box<Text>),
     Particle(Box<Particle>),
@@ -363,10 +373,14 @@ impl ArgumentType {
             Self::EntityType => Value::EntityType(entity_type(reader)?),
             Self::Compound => Value::Compound(Box::new(compound(reader)?)),
             Self::Anchor => anchor(reader)?,
+            Self::Swizzle => axes(reader)?,
             Self::Dimension => Value::Dimension(item::identifier(reader)?.as_str().to_owned()),
             Self::Time(min) => Value::Integer(time(reader, min)?),
             Self::Clock => Value::Clock(resource(reader, &WORLD_CLOCK.registry)?),
             Self::Component => Value::Component(Box::new(component(reader)?)),
+            Self::Objective => Value::String(String::from_utf16_lossy(reader.unquoted())),
+            Self::Criterion => criterion(reader)?,
+            Self::ScoreboardSlot => scoreboard_slot(reader)?,
             Self::Enchantment => Value::Enchantment(resource(reader, &ENCHANTMENT.registry)?),
             Self::Recipe => Value::Recipe(recipe(reader)?),
             Self::Attribute => Value::Attribute(resource(reader, &Attribute::REGISTRY)?),
@@ -444,9 +458,13 @@ impl ArgumentType {
             ),
             Self::Compound => Argument::Plain(CommandArgumentType::NBT_COMPOUND_TAG),
             Self::Anchor => Argument::Plain(CommandArgumentType::ENTITY_ANCHOR),
+            Self::Swizzle => Argument::Plain(CommandArgumentType::SWIZZLE),
             Self::Dimension => Argument::Plain(CommandArgumentType::DIMENSION),
             Self::Clock => Argument::Resource(registry_name(&WORLD_CLOCK.registry)),
             Self::Component => Argument::Plain(CommandArgumentType::COMPONENT),
+            Self::Objective => Argument::Plain(CommandArgumentType::OBJECTIVE),
+            Self::Criterion => Argument::Plain(CommandArgumentType::OBJECTIVE_CRITERIA),
+            Self::ScoreboardSlot => Argument::Plain(CommandArgumentType::SCOREBOARD_SLOT),
             Self::Enchantment => Argument::Resource(registry_name(&ENCHANTMENT.registry)),
             Self::Recipe => {
                 Argument::Resource(Identifier::parse(RECIPES).expect("a constant identifier"))
@@ -696,6 +714,33 @@ fn compound(reader: &mut Reader) -> Result<Compound, SyntaxError> {
 const MAX_COMPONENT_DEPTH: usize = 64;
 
 /// `ComponentArgument.parse`. The `selector` and `nbt` contents are not read here, and refused.
+/// `ObjectiveCriteriaArgument.parse`: up to the next space.
+fn criterion(reader: &mut Reader) -> Result<Value, SyntaxError> {
+    let start = reader.cursor;
+    let mut name = Vec::new();
+    while let Some(c) = reader.peek().filter(|&c| c != u16::from(b' ')) {
+        reader.cursor += 1;
+        name.push(c);
+    }
+    let name = String::from_utf16_lossy(&name);
+    if name == "dummy" {
+        return Ok(Value::String(name));
+    }
+    reader.cursor = start;
+    Err(SyntaxError::new("argument.criteria.invalid", start).arg(name))
+}
+
+fn scoreboard_slot(reader: &mut Reader) -> Result<Value, SyntaxError> {
+    let name = String::from_utf16_lossy(reader.unquoted());
+    match crate::game::SLOTS.iter().position(|&slot| slot == name) {
+        Some(slot) => Ok(Value::Integer(i32::try_from(slot).unwrap_or_default())),
+        None => {
+            let error = SyntaxError::new("argument.scoreboardDisplaySlot.invalid", reader.cursor);
+            Err(error.arg(name))
+        }
+    }
+}
+
 fn component(reader: &mut Reader) -> Result<Text, SyntaxError> {
     let start = reader.cursor;
     let found = snbt::parse_argument_within(reader.input, start, MAX_COMPONENT_DEPTH);
@@ -805,6 +850,20 @@ fn anchor(reader: &mut Reader) -> Result<Value, SyntaxError> {
             Err(SyntaxError::new("argument.anchor.invalid", start).arg(name))
         }
     }
+}
+
+/// `SwizzleArgument.parse`: each axis once, up to the next space.
+fn axes(reader: &mut Reader) -> Result<Value, SyntaxError> {
+    let mut named = [false; 3];
+    while let Some(c) = reader.peek().filter(|&c| c != u16::from(b' ')) {
+        reader.cursor += 1;
+        let axis = b"xyz".iter().position(|&axis| c == u16::from(axis));
+        match axis.filter(|&axis| !named[axis]) {
+            Some(axis) => named[axis] = true,
+            None => return Err(SyntaxError::new("arguments.swizzle.invalid", reader.cursor)),
+        }
+    }
+    Ok(Value::Axes(named))
 }
 
 /// `WorldCoordinate.parseDouble`: with `center`, a whole number which is not relative is the

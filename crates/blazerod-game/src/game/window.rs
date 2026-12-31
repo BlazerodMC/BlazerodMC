@@ -639,7 +639,7 @@ impl Game {
 
     /// After a click of `id`: what their window holds goes back into the containers, and those
     /// who look into one of them see it.
-    pub(super) fn keep_containers(&mut self, id: i32) {
+    pub(super) fn keep_containers(&mut self, id: i32, taking: bool) {
         let Some(playing) = self.players.get_mut(&id) else {
             return;
         };
@@ -663,7 +663,7 @@ impl Game {
             Some(Slot::Stack(stack)) => stack.count,
             _ => 0,
         };
-        let taken = furnace.filter(|&pos| {
+        let taken = furnace.filter(|_| taking).filter(|&pos| {
             let was = self.chunks.container(pos).and_then(|held| held.get(RESULT));
             count(was) > count(held.get(RESULT))
         });

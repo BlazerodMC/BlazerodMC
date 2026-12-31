@@ -51,6 +51,13 @@ impl Items<'_> {
 
     /// `Ingredient.CODEC`: an item, a `#…` tag or a list of items.
     pub(crate) fn ingredient(&self, value: &Value) -> Result<String> {
+        let ids = self.ids(value)?;
+        let ids: Vec<String> = ids.iter().map(|id| format!("Item({id})")).collect();
+        Ok(format!("&[{}]", ids.join(",")))
+    }
+
+    /// The items of an ingredient, sorted: what [`Self::ingredient`] writes.
+    pub(crate) fn ids(&self, value: &Value) -> Result<Vec<u16>> {
         let mut ids = Vec::new();
         match value {
             Value::String(name) => match name.strip_prefix('#') {
@@ -75,8 +82,8 @@ impl Items<'_> {
         if ids.first().is_none_or(|&id| id == 0) {
             return Err(format!("ingredient empty or with air: {value}").into());
         }
-        let ids: Vec<String> = ids.iter().map(|id| format!("Item({id})")).collect();
-        Ok(format!("&[{}]", ids.join(",")))
+        let ids = ids.into_iter().map(u16::try_from);
+        Ok(ids.collect::<std::result::Result<_, _>>()?)
     }
 }
 

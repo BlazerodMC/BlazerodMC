@@ -91,7 +91,7 @@
 | IA-0087 | Following another mob (parrot) | world/entity/ai/goal/FollowMobGoal.java canUse | #158 | todo | | |
 | IA-0088 | Following a riding player (boat/mount) for dolphins/nautiluses | world/entity/ai/goal/FollowPlayerRiddenEntityGoal.java tick | #158 | todo | | |
 | IA-0089 | Llama caravan: following in line from a leashed llama, length limit and abandonment beyond 26 blocks | world/entity/ai/goal/LlamaFollowCaravanGoal.java canUse | #159 | todo | | |
-| IA-0090 | Eating grass (1/1000, 1/50 for a baby): short grass destroyed or grass block turned into dirt, wool regrows, mob_griefing | world/entity/ai/goal/EatBlockGoal.java tick | #158 | todo | | |
+| IA-0090 | Eating grass (1/1000, 1/50 for a baby): short grass destroyed or grass block turned into dirt, wool regrows, mob_griefing | world/entity/ai/goal/EatBlockGoal.java tick | #158 | done | | `mob::wool::tests::a_sheep_on_grass_eats_now_and_then_a_lamb_far_more_often`, `game::mobs::wool::tests::a_bite_takes_the_plant_or_the_grass_and_brings_the_wool_back` |
 | IA-0091 | Breaking wooden doors (zombies/vindicators) depending on difficulty, mob_griefing and duration | world/entity/ai/goal/BreakDoorGoal.java tick | #158 | todo | | |
 | IA-0092 | Opening then closing the doors passed through | world/entity/ai/goal/OpenDoorGoal.java tick | #159 | todo | | |
 | IA-0093 | Fleeing the sun to a covered spot and restricting exposed paths | world/entity/ai/goal/FleeSunGoal.java getHidePos | #158 | todo | | |
@@ -101,7 +101,7 @@
 | IA-0097 | Leaping at the target between 2 and 4 blocks | world/entity/ai/goal/LeapAtTargetGoal.java canUse | #159 | todo | | |
 | IA-0098 | Ocelot/cat: stealthy approach and leap onto the prey | world/entity/ai/goal/OcelotAttackGoal.java tick | #159 | todo | | |
 | IA-0099 | Generic ranged attack with a cadence depending on distance | world/entity/ai/goal/RangedAttackGoal.java tick | #159 | todo | | |
-| IA-0100 | Bow: keeping distance, sideways movement (strafe), cadence depending on difficulty | world/entity/ai/goal/RangedBowAttackGoal.java tick | #159 | wip | #PR | `mob::bow::tests::it_keeps_its_distance`, `mob::bow::tests::it_shoots_every_three_seconds`, `mob::bow::tests::a_strafe_moves_sideways` (lacks: the pull by the time the bow was drawn, which is always full here; a creature it rides) |
+| IA-0100 | Bow: keeping distance, sideways movement (strafe), cadence depending on difficulty | world/entity/ai/goal/RangedBowAttackGoal.java tick | #159 | wip | #1022 | `mob::bow::tests::it_keeps_its_distance`, `mob::bow::tests::it_shoots_every_three_seconds`, `mob::bow::tests::a_strafe_moves_sideways` (lacks: the pull by the time the bow was drawn, which is always full here; a creature it rides) |
 | IA-0101 | Crossbow: charge, wait, shoot, approach if out of range | world/entity/ai/goal/RangedCrossbowAttackGoal.java tick | #159 | todo | | |
 | IA-0102 | Spear used in a charge by mobs, approach then retreat | world/entity/ai/goal/SpearUseGoal.java tick | #160 | todo | | |
 | IA-0103 | Using an item (drinking a potion/milk) on a condition | world/entity/ai/goal/UseItemGoal.java canUse | #160 | todo | | |
@@ -266,7 +266,7 @@
 | IA-0262 | Drowned with a trident at range | world/entity/monster/zombie/Drowned.java performRangedAttack | #166 | todo | | |
 | IA-0263 | Frostbite: ranged attack and slowing/freezing | world/entity/monster/zombie/Frostbite.java performRangedAttack | #166 | todo | | |
 | IA-0264 | Zombified piglin: alerts fellow mobs, persistent anger, spawn in the Nether | world/entity/monster/zombie/ZombifiedPiglin.java alertOthers | #166 | todo | | |
-| IA-0265 | Skeleton: bow or melee depending on the weapon, fleeing the sun and wolves | world/entity/monster/skeleton/AbstractSkeleton.java reassessWeaponGoal | #166 | wip | #PR | `game::mobs::attack::tests::bow::a_skeleton_shoots_a_player`, `game::mobs::attack::tests::bow::it_shoots_only_with_a_bow_and_lowers_it` (lacks: melee without a bow, fleeing the sun and wolves, the drop of its bow) |
+| IA-0265 | Skeleton: bow or melee depending on the weapon, fleeing the sun and wolves | world/entity/monster/skeleton/AbstractSkeleton.java reassessWeaponGoal | #166 | wip | #1022 | `game::mobs::attack::tests::bow::a_skeleton_shoots_a_player`, `game::mobs::attack::tests::bow::it_shoots_only_with_a_bow_and_lowers_it` (lacks: melee without a bow, fleeing the sun and wolves, the drop of its bow) |
 | IA-0266 | Wither skeleton: stone sword, wither effect, targets piglins | world/entity/monster/skeleton/WitherSkeleton.java doHurtTarget | #166 | todo | | |
 | IA-0267 | Spider: neutral in full light, leap, climbing, unaffected by cobwebs | world/entity/monster/spider/Spider.java SpiderTargetGoal | #166 | todo | | |
 | IA-0268 | Cave spider: poison depending on difficulty | world/entity/monster/spider/CaveSpider.java doHurtTarget | #166 | todo | | |

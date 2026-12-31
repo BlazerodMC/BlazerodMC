@@ -375,6 +375,8 @@ fn a_player_enters_a_new_normal_world_with_the_setting() {
     // The first one is enough: the others only take the time of a debug build.
     chunks(&mut client, 1);
     server.stop();
+    // The stop says how far it got, to the last step.
+    server.read_until(|line| line.contains("Stop: connections closed in "));
     // The decorations have changed them: they are saved.
     assert!(region_folder(&server.dir).join("r.0.0.mca").exists());
 }
