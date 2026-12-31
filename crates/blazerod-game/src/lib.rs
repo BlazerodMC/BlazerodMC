@@ -66,6 +66,7 @@ pub mod tool;
 pub mod tracker;
 mod trial_spawner;
 mod vault;
+pub mod wind_charge;
 mod world_change;
 
 /// The levels which the data a client or a command brings, and the world keeps, may nest. A

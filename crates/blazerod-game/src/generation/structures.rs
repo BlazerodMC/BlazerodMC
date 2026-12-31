@@ -48,8 +48,8 @@ fn set_reaches(state: &StructureState, set: usize, offset: [i32; 2]) -> bool {
 
 /// Whether a start of another chunk is not there to be built: land saved before its
 /// structure was written has none, and vanilla lays none over it (`createReferences` reads
-/// the starts which the chunks hold). Only villages and strongholds came to worlds which
-/// had land.
+/// the starts which the chunks hold). Only villages, strongholds and trail ruins came to
+/// worlds which had land.
 fn never_started(structure: &Structure, start: &Start, pos: ChunkPos, stored: Stored<'_>) -> bool {
     let [x, z] = start.chunk;
     let there = ChunkPos { x, z };
@@ -318,6 +318,18 @@ mod tests {
         overworld_with(|_| {})
     }
 
+    /// The overworld of seed 1 whose jigsaw structures are the villages alone: trial
+    /// chambers and trail ruins lie under and beside them, with references and ground of
+    /// their own.
+    fn villages_alone() -> NoiseGenerator {
+        overworld_with(|structures| {
+            for structure in &mut structures.structures {
+                let beside = ["minecraft:trail_ruins", "minecraft:trial_chambers"];
+                structure.written &= !beside.contains(&structure.name.as_str());
+            }
+        })
+    }
+
     /// The overworld of seed 1, its structures changed by `adjust`.
     fn overworld_with(adjust: fn(&mut Structures)) -> NoiseGenerator {
         seeded_with(1, adjust)
@@ -356,7 +368,7 @@ mod tests {
     fn a_village_is_located_saved_and_referred_to() {
         const NAME: &str = "minecraft:village_plains";
         let origin = [0, 64, 0];
-        let generator = overworld();
+        let generator = villages_alone();
         let ([x, y, z], name) = generator.closest_structure(origin, &[NAME]).unwrap();
         assert_eq!((name, x % 16, y, z % 16), (NAME, 0, 0, 0));
         let source = ChunkPos {
@@ -406,7 +418,7 @@ mod tests {
     #[test]
     fn the_ground_of_a_village_is_shaped() {
         const NAME: &str = "minecraft:village_plains";
-        let [plain, shaped] = [without_villages(), overworld()];
+        let [plain, shaped] = [without_villages(), villages_alone()];
         let ([x, _, z], _) = shaped.closest_structure([0, 64, 0], &[NAME]).unwrap();
         let start = [x >> 4, z >> 4];
         let beside = ChunkPos {
@@ -731,6 +743,28 @@ mod tests {
             }
         }
         assert_eq!(frames, 12);
+    }
+
+    /// Held back, no jungle temple starts; switched on, `/locate` gives the chunk of one.
+    #[test]
+    fn a_jungle_temple_is_located_once_switched_on() {
+        const NAME: &str = "minecraft:jungle_pyramid";
+        let origin = [0, 64, 0];
+        assert_eq!(overworld().closest_structure(origin, &[NAME]), None);
+        let generator = overworld_with(|structures| {
+            for structure in &mut structures.structures {
+                structure.written |= structure.name == NAME;
+            }
+        });
+        let ([x, _, z], _) = generator.closest_structure(origin, &[NAME]).unwrap();
+        let chunk = [x >> 4, z >> 4];
+        let at = ChunkPos {
+            x: chunk[0],
+            z: chunk[1],
+        };
+        let held = generator.new_structures(at, &|_| None);
+        let start = nbt::read_start(&held, NAME, 0, StructureType::JungleTemple, chunk);
+        assert_eq!(start.unwrap().pieces.len(), 1);
     }
 
     #[test]

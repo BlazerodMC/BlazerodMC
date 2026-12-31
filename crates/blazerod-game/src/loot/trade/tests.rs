@@ -65,6 +65,9 @@ fn an_offer_is_saved_as_vanilla_saves_it() {
         buy: paid(Item::EMERALD, 3),
         buy_b: None,
         sell: Stack::plain(Item::BREAD, 6),
+        uses: 0,
+        demand: 0,
+        special_price: 0,
         max_uses: 4,
         xp: 1,
         price_multiplier: 0.0,
@@ -203,6 +206,7 @@ fn a_cartographer_offers_no_explorer_map() {
 #[test]
 fn the_offers_of_a_seed_are_those_of_vanilla() {
     let mut sets = std::collections::BTreeSet::new();
+    let mut met = std::collections::BTreeSet::new();
     for line in VECTORS.lines() {
         let mut parts = line.splitn(5, ' ');
         let [job, level, variant, seed, saved] =
@@ -211,7 +215,9 @@ fn the_offers_of_a_seed_are_those_of_vanilla() {
         let set = trade_set(job, level).expect("a set");
         let mut sequences = RandomSequences::default();
         let random = sequences.get(&set.sequence, seed.parse().unwrap());
-        let drawn = set.offers(&format!("minecraft:{variant}"), random);
+        let taken = set.taken(&format!("minecraft:{variant}"), random);
+        met.extend(taken.iter().map(|one| (set.sequence.clone(), one.0)));
+        let drawn: Vec<Offer> = taken.into_iter().map(|one| one.1).collect();
         let mut ours = Compound::new();
         if !drawn.is_empty() {
             let drawn = drawn.iter().map(Offer::save).collect();
@@ -227,6 +233,10 @@ fn the_offers_of_a_seed_are_those_of_vanilla() {
         sets.insert((job, level));
     }
     assert_eq!(sets.len(), 65);
+    // Every trade which can give something: all of them but the ten explorer maps.
+    let all = SETS.values().flat_map(|set| &set.trades);
+    let maps = all.clone().filter(|one| matches!(one.given, Given::Map));
+    assert_eq!((all.count(), maps.count(), met.len()), (297, 10, 287));
 }
 
 /// Without maps, three levels of a cartographer have one trade to give where vanilla has two.
@@ -236,5 +246,88 @@ fn a_cartographer_without_maps_has_levels_of_one_offer() {
         for offers in drawn("minecraft:cartographer", level, PLAINS).take(20) {
             assert_eq!(offers.len(), count, "level {level}");
         }
+    }
+}
+
+fn parsed(text: &str) -> Tag {
+    let units: Vec<u16> = text.encode_utf16().collect();
+    snbt::parse_argument(&units, 0).expect("SNBT").0
+}
+
+/// What vanilla drew is read back as it was written.
+#[test]
+fn an_offer_read_is_the_offer_saved() {
+    let mut read = 0;
+    for line in VECTORS.lines() {
+        let Tag::Compound(saved) = parsed(line.splitn(5, ' ').nth(4).expect("SNBT")) else {
+            panic!("{line}");
+        };
+        let Some(Tag::List(recipes)) = saved.get("Recipes") else {
+            continue;
+        };
+        for one in recipes {
+            assert_eq!(&Offer::load(one).expect("an offer").save(), one, "{line}");
+            read += 1;
+        }
+    }
+    assert!(read > 500, "{read}");
+}
+
+/// `getModifiedCostCount`: demand raises the first price, never lowers it, the special price
+/// goes either way, and the whole stays between one and a stack.
+#[test]
+fn demand_and_special_price_change_what_is_asked() {
+    let asked = |count: i32, demand: i32, special: i32| {
+        let offer = parsed(&format!(
+            "{{buy:{{id:\"minecraft:wheat\",count:{count}}},sell:{{id:\"minecraft:emerald\"}},\
+             priceMultiplier:0.1f,demand:{demand},specialPrice:{special}}}"
+        ));
+        Offer::load(&offer).expect("an offer").cost()
+    };
+    assert_eq!(asked(20, 0, 0), 20);
+    assert_eq!(asked(20, 10, 0), 40);
+    assert_eq!(asked(20, 10, -5), 35);
+    assert_eq!(asked(21, 3, 2), 29);
+    assert_eq!(asked(20, -10, 0), 20);
+    assert_eq!(asked(60, 100, 0), 64);
+    assert_eq!(asked(20, 0, -100), 1);
+    assert_eq!(asked(20, i32::MAX, i32::MAX), 64);
+    assert_eq!(asked(20, 0, i32::MIN), 1);
+}
+
+/// `ItemCost.test`: the item, and every component which the price names.
+#[test]
+fn a_price_with_components_takes_the_item_which_has_them() {
+    let offer = parsed(
+        "{buy:{id:\"minecraft:potion\",components:\
+         {\"minecraft:potion_contents\":{potion:\"minecraft:water\"}}},\
+         sell:{id:\"minecraft:emerald\"}}",
+    );
+    let buy = Offer::load(&offer).expect("an offer").buy;
+    let potion = |data: &str| {
+        let Tag::Compound(raw) = parsed(data) else {
+            panic!("{data}");
+        };
+        Stack::new(Item::POTION, 1, raw)
+    };
+    let water = "{components:{\"minecraft:potion_contents\":{potion:\"minecraft:water\"}}}";
+    assert!(buy.takes(&potion(water)));
+    assert!(!buy.takes(&potion(&water.replace("water", "awkward"))));
+    assert!(!buy.takes(&potion("{}")));
+    assert!(!buy.takes(&Stack::plain(Item::GLASS_BOTTLE, 1)));
+}
+
+/// A price of no item or less is no price: the entry is not an offer, on either side.
+#[test]
+fn an_entry_with_a_price_of_nothing_is_no_offer() {
+    let load = |first: i32, second: i32| {
+        Offer::load(&parsed(&format!(
+            "{{buy:{{id:\"minecraft:wheat\",count:{first}}},\
+             buyB:{{id:\"minecraft:book\",count:{second}}},sell:{{id:\"minecraft:emerald\"}}}}"
+        )))
+    };
+    assert!(load(1, 1).is_some());
+    for (first, second) in [(0, 1), (-1, 1), (1, 0), (1, -5)] {
+        assert_eq!(load(first, second), None, "{first} {second}");
     }
 }

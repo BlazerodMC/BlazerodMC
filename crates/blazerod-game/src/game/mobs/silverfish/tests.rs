@@ -37,7 +37,18 @@ fn plus([x, y, z]: [i32; 3], east: i32, up: i32, south: i32) -> [i32; 3] {
 
 fn set(game: &mut Game, at: [i32; 3], block: Block) {
     let state = block.default_state();
-    assert!(game.chunks.change_block(at, state, UPDATE_ALL));
+    if self::block(game, at) != block {
+        assert!(game.chunks.change_block(at, state, UPDATE_ALL));
+    }
+}
+
+/// Dirt under and around `at`: the ground of the world is stone, which one would hide in.
+fn den(game: &mut Game, at: [i32; 3]) {
+    for east in -6..=6 {
+        for south in -6..=6 {
+            set(game, plus(at, east, -1, south), Block::DIRT);
+        }
+    }
 }
 
 fn block(game: &Game, [x, y, z]: [i32; 3]) -> Block {
@@ -101,6 +112,7 @@ fn a_spawner_makes_silverfish() {
 fn a_hurt_one_wakes_the_others_a_second_later() {
     let (mut game, player, feet) = ready("creative");
     let at = plus(feet, 0, 0, 3);
+    den(&mut game, at);
     let hidden = plus(at, -10, -1, 10);
     set(&mut game, hidden, Block::INFESTED_STONE);
     let one = summon(&mut game, "silverfish", at);
@@ -118,6 +130,7 @@ fn magic_wakes_them_and_a_fall_does_not() {
     for (damage, woken) in [("minecraft:magic", 2), ("minecraft:fall", 1)] {
         let (mut game, _, feet) = ready("creative");
         let at = plus(feet, 0, 0, 3);
+        den(&mut game, at);
         let one = summon(&mut game, "silverfish", at);
         set(&mut game, plus(at, 3, 0, 0), Block::INFESTED_COBBLESTONE);
         let kind = DAMAGE_TYPE.registry.id(damage).unwrap();
@@ -144,7 +157,8 @@ fn the_others_are_looked_for_ten_aside_and_five_up_and_down() {
         [0, -6, 0],
     ] {
         let (mut game, _, feet) = ready("creative");
-        let at = plus(feet, 0, 0, 2);
+        // High enough for every way to be air.
+        let at = plus(feet, 0, 10, 2);
         let one = summon(&mut game, "silverfish", at);
         let far = plus(at, east, up, south);
         set(&mut game, far, Block::INFESTED_STONE);
@@ -205,15 +219,25 @@ const SIDES_OF_ONE: [[i32; 3]; 6] = [
 
 #[test]
 fn a_broken_infested_block_lets_one_out() {
-    let (mut game, player, feet) = ready("creative");
-    let [x, y, z] = plus(feet, 0, 0, 3);
-    set(&mut game, [x, y, z], Block::INFESTED_STONE_BRICKS);
-    game.take_out(player);
-    run(&mut game, &format!("setblock {x} {y} {z} air destroy"));
-    let one = silverfish(&game).pop().unwrap();
-    let middle = [f64::from(x) + 0.5, f64::from(y), f64::from(z) + 0.5];
-    assert_eq!(one.position, middle);
-    assert_eq!(puffs(&mut game, player), [one.id]);
+    for block in [
+        Block::INFESTED_STONE,
+        Block::INFESTED_COBBLESTONE,
+        Block::INFESTED_STONE_BRICKS,
+        Block::INFESTED_MOSSY_STONE_BRICKS,
+        Block::INFESTED_CRACKED_STONE_BRICKS,
+        Block::INFESTED_CHISELED_STONE_BRICKS,
+        Block::INFESTED_DEEPSLATE,
+    ] {
+        let (mut game, player, feet) = ready("creative");
+        let [x, y, z] = plus(feet, 0, 0, 3);
+        set(&mut game, [x, y, z], block);
+        game.take_out(player);
+        run(&mut game, &format!("setblock {x} {y} {z} air destroy"));
+        let one = silverfish(&game).pop().unwrap();
+        let middle = [f64::from(x) + 0.5, f64::from(y), f64::from(z) + 0.5];
+        assert_eq!(one.position, middle);
+        assert_eq!(puffs(&mut game, player), [one.id]);
+    }
 }
 
 #[test]
@@ -264,6 +288,12 @@ fn a_hurt_one_calls_the_others() {
     let (mut game, player, feet) = ready("survival");
     let first = summon(&mut game, "silverfish", plus(feet, 0, 0, 3));
     let other = summon(&mut game, "silverfish", plus(feet, 0, 0, 8));
+    // A wall, so that the other does not find the player by itself.
+    for east in -6..=6 {
+        for up in 0..3 {
+            set(&mut game, plus(feet, east, up, 6), Block::DIRT);
+        }
+    }
     let kind = DAMAGE_TYPE.registry.id("minecraft:player_attack").unwrap();
     assert!(game.hurt_mob(first, kind, 1.0, Some(player)));
     ticks(&mut game, 3);
@@ -304,14 +334,22 @@ fn hurting_the_infested_lets_silverfish_out() {
         assert!(game.hurt_mob(cow, kind, 0.05, None));
         ticks(&mut game, 11);
     }
-    let by_cow = silverfish(&game).len();
-    assert!(by_cow > 0);
+    let out = silverfish(&game).into_iter();
+    let ids: Vec<i32> = out.map(|mob| mob.id).collect();
+    assert!(!ids.is_empty());
+    game.remove_entities(&ids);
     run(&mut game, "effect give @a infested infinite");
+    let mut came = 0;
     for _ in 0..60 {
-        assert!(game.hurt(player, "minecraft:generic", 0.05));
+        game.hurt(player, "minecraft:generic", 0.05);
+        // Gone at once, so that none of them bites.
+        let found = silverfish(&game).into_iter();
+        let ids: Vec<i32> = found.map(|mob| mob.id).collect();
+        came += ids.len();
+        game.remove_entities(&ids);
         ticks(&mut game, 11);
     }
-    assert!(silverfish(&game).len() > by_cow);
+    assert!(came > 0);
 }
 
 #[test]

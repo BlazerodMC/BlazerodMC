@@ -201,6 +201,10 @@ impl Tracked {
                 Mirror::thrown(id, interval, &now, bobber.owner_id),
                 Vec::new(),
             ),
+            Entity::WindCharge(charge) => (
+                Mirror::thrown(id, interval, &now, charge.owner_id),
+                Vec::new(),
+            ),
             Entity::Tnt(entity) => (Mirror::orb(id, interval, &now), tnt::data(entity)),
             Entity::Boat(boat) => (Mirror::new(id, interval, &now), boats::data(boat)),
             Entity::Frame(frame) => (
@@ -277,6 +281,7 @@ impl Tracked {
             | Entity::Falling(_)
             | Entity::Bolt(_)
             | Entity::OminousItem(_)
+            | Entity::WindCharge(_)
             | Entity::Rocket(_) => self.unsent.then(|| self.data.clone()),
             // Compared with what was last told, so that no change of a creature is forgotten.
             Entity::Mob(mob) => Some(mobs::changes(mob, &self.data)).filter(|now| !now.is_empty()),
@@ -624,6 +629,7 @@ impl Game {
         self.strike_with_arrows();
         self.lose_pearls();
         self.break_thrown();
+        self.burst_wind_charges();
         self.look_from_clouds();
         self.strike_lightning();
         self.sound_arrows();

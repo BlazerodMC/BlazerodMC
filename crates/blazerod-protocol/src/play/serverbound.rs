@@ -186,6 +186,13 @@ packet! {
 }
 
 packet! {
+    /// `ServerboundSelectTradePacket`: a trade picked in the list of the merchant window.
+    pub struct SelectTrade {
+        pub item: VarInt,
+    }
+}
+
+packet! {
     /// `ServerboundContainerButtonClickPacket`: a button of the open window.
     pub struct ContainerButtonClick {
         pub container_id: VarInt,
@@ -239,6 +246,14 @@ packet! {
     /// `ServerboundRenameItemPacket`: the name typed at an anvil.
     pub struct RenameItem<'a> {
         pub name: McString<'a>,
+    }
+}
+
+packet! {
+    /// `ServerboundSetBeaconPacket`: the two powers chosen, as `minecraft:mob_effect` ids.
+    pub struct SetBeacon {
+        pub primary: Option<VarInt>,
+        pub secondary: Option<VarInt>,
     }
 }
 
@@ -414,8 +429,6 @@ pub const UNHANDLED: &[i32] = &[
     id::PICK_ITEM_FROM_BLOCK,
     id::PICK_ITEM_FROM_ENTITY,
     id::SEEN_ADVANCEMENTS,
-    id::SELECT_TRADE,
-    id::SET_BEACON,
     id::SET_COMMAND_BLOCK,
     id::SET_COMMAND_MINECART,
     id::SET_GAME_RULE,

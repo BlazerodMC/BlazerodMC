@@ -1,7 +1,7 @@
 //! What is done to a sheep and what it does to the world: shearing and dyeing by hand
 //! (`Sheep.mobInteract`), the grass it eats, and the colour of a lamb.
 
-use blazerod_data::{Block, Item, SoundEvent};
+use blazerod_data::{Block, EntityType, Item, SoundEvent};
 use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::clientbound::EntityEvent;
 use blazerod_worldgen::random::RandomSource;
@@ -32,6 +32,11 @@ impl Game {
         let Some(mob) = self.entities.store.get::<Mob>(target) else {
             return false;
         };
+        let bogged = mob.species.kind == EntityType::BOGGED;
+        if bogged && stack.kind.item == Item::SHEARS && !mob.shorn() {
+            self.shear(id, target, offhand, stack);
+            return true;
+        }
         if !mob.species.wool {
             return false;
         }
@@ -53,7 +58,7 @@ impl Game {
     }
 
     fn shear(&mut self, id: i32, target: i32, offhand: bool, tool: &Stack) {
-        self.shear_fleece(target, tool, PLAYERS_SOURCE);
+        self.shear_off(target, tool, PLAYERS_SOURCE);
         let slot = self
             .players
             .get(&id)
@@ -76,7 +81,8 @@ impl Game {
         let section = |by: i32| cell.map(|c| c.saturating_add(by) >> 4);
         let ready = |_, entity: &Entity| match entity {
             Entity::Mob(mob) => {
-                let fleece = mob.species.wool && !mob.shorn() && !mob.baby();
+                let shearable = mob.species.wool || mob.species.kind == EntityType::BOGGED;
+                let fleece = shearable && !mob.shorn() && !mob.baby();
                 let there = meets(entity.body().bounds(), space);
                 fleece && !entity.removed() && !mob.dead() && there
             }
@@ -88,8 +94,42 @@ impl Game {
         let Some(target) = found.first().map(|&at| store.entry(at).entity.id()) else {
             return false;
         };
-        self.shear_fleece(target, tool, BLOCKS_SOURCE);
+        self.shear_off(target, tool, BLOCKS_SOURCE);
         true
+    }
+
+    /// `Shearable.shear`: the fleece of a sheep, or the mushrooms of a bogged.
+    fn shear_off(&mut self, target: i32, tool: &Stack, source: i32) {
+        match self.mobs().get(target).map(|mob| mob.species.kind) {
+            Some(EntityType::BOGGED) => self.shear_mushrooms(target, tool, source),
+            _ => self.shear_fleece(target, tool, source),
+        }
+    }
+
+    /// The mushrooms fall from over its head.
+    fn shear_mushrooms(&mut self, target: i32, tool: &Stack, source: i32) {
+        let Some(mob) = self.entities.store.get_mut::<Mob>(target) else {
+            return;
+        };
+        mob.set_shorn(true);
+        let [x, y, z] = mob.position;
+        let height = f64::from(mob.dimensions()[1]);
+        let sound = i32::from(SoundEvent::ENTITY_BOGGED_SHEAR.id());
+        self.play_entity_sound(None, target, [x, y, z], sound, source, 1.0, 1.0);
+        let context = Context {
+            tool: Some(Tool {
+                item: tool.kind.item,
+                enchantments: &[],
+            }),
+            this_entity: true,
+            ..Context::default()
+        };
+        let table = "minecraft:shearing/bogged";
+        for stack in self.roll_entity_loot(table, Some(table), &context) {
+            let mut item = self.new_item([x, y + height, z], stack);
+            item.pickup_delay = DEFAULT_PICKUP_DELAY;
+            self.add_item(item);
+        }
     }
 
     fn shear_fleece(&mut self, target: i32, tool: &Stack, source: i32) {

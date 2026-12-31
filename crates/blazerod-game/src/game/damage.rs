@@ -85,6 +85,11 @@ impl Damage {
         }
     }
 
+    /// Forgets where a smash or a burst was, whatever the grace (`resetCurrentImpulseContext`).
+    pub(super) fn forget(&mut self) {
+        (self.impulse, self.grace) = (None, 0);
+    }
+
     /// Forgets where a smash started, once its grace is over (`tryResetCurrentImpulseContext`).
     pub(super) fn settle(&mut self) {
         if self.grace == 0 {
@@ -100,7 +105,7 @@ impl Damage {
         };
         let counted = distance.min(from[1] - y);
         if counted <= 0.0 {
-            (self.impulse, self.grace) = (None, 0);
+            self.forget();
         } else {
             self.settle();
         }
@@ -672,7 +677,7 @@ impl Game {
             return false;
         }
         let [x, y, z] = player.position;
-        (playing.damage.impulse, playing.damage.grace) = (None, 0);
+        playing.damage.forget();
         let under = View::new(&self.chunks).state(cell([x, y - f64::from(0.2_f32), z]));
         let sound = if damage > 4 {
             SoundEvent::ENTITY_PLAYER_BIG_FALL

@@ -133,6 +133,13 @@ fn serverbound_packets_match_vanilla() {
         }),
     );
     check(
+        "35010100",
+        S::SetBeacon(SetBeacon {
+            primary: Some(VarInt(1)),
+            secondary: None,
+        }),
+    );
+    check(
         "260000000000000005",
         S::PingRequest(PingRequest { time: 5 }),
     );
