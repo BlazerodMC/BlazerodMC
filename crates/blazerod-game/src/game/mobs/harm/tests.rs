@@ -208,7 +208,10 @@ fn a_fall_is_reckoned_by_the_attributes_of_the_creature() {
     assert_eq!(with("safe_fall_distance", 20), 10.0);
     assert_eq!(with("safe_fall_distance", 8), 8.0);
     assert_eq!(with("fall_damage_multiplier", 0), 10.0);
-    assert_eq!(with("fall_damage_multiplier", 2), 0.0);
+    // Two blocks too far, at twice the price.
+    let both = "{attributes:[{id:\"minecraft:safe_fall_distance\",base:8d},\
+        {id:\"minecraft:fall_damage_multiplier\",base:2d}]}";
+    assert_eq!(dropped(both, None), 6.0);
     let boost = "effect give @e[type=cow] minecraft:jump_boost 60 3";
     assert_eq!(dropped("{}", Some(boost)), 7.0);
 }
