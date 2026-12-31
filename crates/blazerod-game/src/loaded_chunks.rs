@@ -209,6 +209,14 @@ impl LoadedChunk {
         self.saved.as_deref()
     }
 
+    /// The structures which start in the chunk and those which reach it.
+    pub(crate) fn structures(&self) -> Option<&Compound> {
+        match &self.saved {
+            Some(saved) => saved.structures(),
+            None => self.unfinished().map(|unfinished| &unfinished.structures),
+        }
+    }
+
     /// `incrementInhabitedTime`, once for the game time `now`. It has nothing written by
     /// itself, as in vanilla.
     pub(crate) fn live(&self, now: i64) {
@@ -655,6 +663,14 @@ impl LoadedChunks {
         for pos in all {
             self.want(pos, false);
         }
+    }
+
+    /// Gives a loaded chunk the structures a test wants it to have.
+    #[cfg(test)]
+    pub(crate) fn set_structures(&mut self, pos: ChunkPos, structures: Compound) {
+        let held = self.chunks.get_mut(&pos).and_then(Option::as_mut);
+        let loaded = held.and_then(|held| held.0.as_mut().ok()).expect("loaded");
+        Arc::make_mut(loaded).saved_mut().set_structures(structures);
     }
 
     /// Whether the column at `x`, `z` is within the world border.

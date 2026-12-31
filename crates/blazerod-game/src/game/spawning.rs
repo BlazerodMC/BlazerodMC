@@ -14,6 +14,7 @@ use blazerod_worldgen::random::{LegacyRandom, RandomSource};
 
 mod first;
 mod lists;
+mod overrides;
 pub(super) mod place;
 
 use super::Game;
