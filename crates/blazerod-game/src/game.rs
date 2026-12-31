@@ -133,6 +133,7 @@ mod saplings;
 mod shelves;
 mod signs;
 mod sleeping;
+mod snacks;
 mod sound_blocks;
 mod spawn_eggs;
 mod spawners;
