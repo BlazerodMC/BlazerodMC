@@ -15,7 +15,7 @@ use blazerod_worldgen::random::RandomSource;
 use blazerod_worldgen::region::{ProtoChunk, Region};
 
 use super::Game;
-use crate::block::{Direction, has_tag};
+use crate::block::{Direction, has_tag, light_now};
 use crate::collision::BlockView;
 use crate::fluid::left_by;
 use crate::generation::{registries, templates::connect};
@@ -289,7 +289,11 @@ impl Game {
         let Some(Ok(mut around)) = around.map(<[ProtoChunk; 9]>::try_from) else {
             return false;
         };
+        // What a tree asks of the light is what was there before it (`getRawBrightness`).
+        let chunks = &self.chunks;
+        let light = |pos| light_now(chunks, pos, 0);
         let mut region = Region::new(&mut around);
+        region.light_with(&light);
         // A tree grown beside a fence joins it.
         region.join_with(connect);
         region.record_writes();

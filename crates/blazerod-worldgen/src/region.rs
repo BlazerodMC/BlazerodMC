@@ -169,6 +169,17 @@ pub struct Region<'a> {
     edges: Vec<([i32; 3], usize)>,
     /// How fences and the like join a block which a feature put beside them.
     connect: Joins,
+    /// The light of a region over chunks which have some.
+    light: Option<Light<'a>>,
+}
+
+/// What says how lit a block is.
+struct Light<'a>(&'a dyn Fn([i32; 3]) -> u8);
+
+impl std::fmt::Debug for Light<'_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("Light")
+    }
 }
 
 /// A [`Connect`] which is a function.
@@ -205,7 +216,14 @@ impl<'a> Region<'a> {
             writes: None,
             edges: Vec::new(),
             connect: as_it_is,
+            light: None,
         }
+    }
+
+    /// Says how lit the blocks are, over chunks of a running world. Without it nothing
+    /// is lit, as while chunks are made.
+    pub fn light_with(&mut self, light: &'a dyn Fn([i32; 3]) -> u8) {
+        self.light = Some(Light(light));
     }
 
     /// Has the features built from now on join the blocks around them as `connect` says.
@@ -420,6 +438,10 @@ impl<'a> Region<'a> {
 }
 
 impl Level for Region<'_> {
+    fn raw_brightness(&self, pos: [i32; 3]) -> u8 {
+        self.light.as_ref().map_or(0, |light| (light.0)(pos))
+    }
+
     fn block(&self, [x, y, z]: [i32; 3]) -> BlockState {
         if !self.holds(y) {
             return Block::VOID_AIR.default_state();

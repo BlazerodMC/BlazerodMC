@@ -1,6 +1,6 @@
 //! The `canSurvive` rules of the blocks which features place or ask `would_survive`
-//! about. Crops, which ask for light, fire, which asks what burns around it, and the
-//! blocks no feature places have none.
+//! about, and of crops. Fire, which asks what burns around it, and the blocks no
+//! feature places have none.
 
 use blazerod_data::{Aabb, Block, BlockState, Fluid};
 
@@ -57,6 +57,9 @@ pub(super) enum Survival {
     Facing,
     Carpet,
     MossyCarpet,
+    /// `CropBlock`: farmland under it and a light of 8, which nothing has while chunks
+    /// are made.
+    Crop(&'static [u16]),
     Snow {
         never: &'static [u16],
         always: &'static [u16],
@@ -220,6 +223,7 @@ impl Survival {
             "AbstractCrystalClusterBlock" | "BaseCoralWallFanBlock" => Self::Facing,
             "SeaPickleBlock" => return soil(Self::Plant),
             "CarpetBlock" => Self::Carpet,
+            "CropBlock" => Self::Crop(block_tag("minecraft:supports_crops")?),
             "MossyCarpetBlock" => Self::MossyCarpet,
             "SnowLayerBlock" => Self::Snow {
                 never: block_tag("minecraft:cannot_support_snow_layer")?,
@@ -286,6 +290,7 @@ impl Survival {
                 sturdy(against, face, FULL)
             }
             Self::Carpet => !below.air(),
+            Self::Crop(soil) => level.raw_brightness(pos) >= 8 && in_block_tag(soil, below),
             Self::MossyCarpet => {
                 if property(state, "bottom") == "true" {
                     !below.air()

@@ -127,6 +127,10 @@ pub trait Level {
     fn min_y(&self) -> i32;
     /// The highest block of the dimension.
     fn max_y(&self) -> i32;
+    /// `getRawBrightness` with no darkening: 0 where the chunks have no light yet.
+    fn raw_brightness(&self, _pos: [i32; 3]) -> u8 {
+        0
+    }
 
     /// Whether `y` is within the dimension (`!isOutsideBuildHeight`).
     fn holds(&self, y: i32) -> bool {

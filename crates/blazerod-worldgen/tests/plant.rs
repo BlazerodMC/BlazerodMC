@@ -112,7 +112,8 @@ fn hostile_plants_are_refused() {
 /// A block whose survival rule is not written leaves the kind unwritten, as any other.
 #[test]
 fn a_block_without_a_rule_is_not_placed() {
-    let wheat = json!({"type": "simple_block", "to_place": {"id": "minecraft:wheat"}});
-    let features = with(&[], wheat).unwrap();
+    // No feature places a ladder, so its rule is not soon written.
+    let ladder = json!({"type": "simple_block", "to_place": {"id": "minecraft:ladder"}});
+    let features = with(&[], ladder).unwrap();
     assert_eq!(features.unwritten(), ["minecraft:simple_block"]);
 }
