@@ -7,8 +7,8 @@ use blazerod_data::synced::{
 use blazerod_data::{
     Attribute, CommandArgumentType, EntityType, MobEffect, Registry, STRUCTURE_TAGS, WORLDGEN,
 };
-use blazerod_nbt::write_network;
 use blazerod_nbt::{Compound, Tag, snbt};
+use blazerod_nbt::{MAX_DEPTH, write_network};
 use blazerod_protocol::Identifier;
 use blazerod_protocol::commands::{Argument, Bounds, EntityFlags};
 use blazerod_protocol::play::particle::Particle;
@@ -387,7 +387,7 @@ impl ArgumentType {
             Self::Offset => Value::Vec3(vec3(reader, false)?),
             Self::Particle => Value::Particle(Box::new(particle::parse(reader)?)),
             Self::EntityType => Value::EntityType(entity_type(reader)?),
-            Self::Compound => Value::Compound(Box::new(compound(reader)?)),
+            Self::Compound => Value::Compound(Box::new(compound(reader, MAX_DEPTH)?)),
             Self::Anchor => anchor(reader)?,
             Self::Swizzle => axes(reader)?,
             Self::Operation => operation(reader)?,
@@ -725,10 +725,10 @@ fn entity_type(reader: &mut Reader) -> Result<EntityType, SyntaxError> {
     })
 }
 
-/// `CompoundTagArgument.parse`.
-fn compound(reader: &mut Reader) -> Result<Compound, SyntaxError> {
+/// `CompoundTagArgument.parse`, nested `depth` deep at most.
+pub(super) fn compound(reader: &mut Reader, depth: usize) -> Result<Compound, SyntaxError> {
     let start = reader.cursor;
-    let found = snbt::parse_argument(reader.input, start);
+    let found = snbt::parse_argument_within(reader.input, start, depth);
     let (tag, end) = found.map_err(|error| {
         let found = SyntaxError::new(error.key, error.cursor);
         match error.arg {

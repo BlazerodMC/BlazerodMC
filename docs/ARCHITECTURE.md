@@ -372,6 +372,8 @@ as `applyComponentsFromItemStack` does (name, lock, contents, loot table, the re
 `block_entity_data` is not applied yet, and no other block entity takes any: such a stack is refused,
 so that nothing is lost.
 
+**The data of a block** (`block_data.rs`). `/setblock` and `/fill` take it in braces (`BlockInput.place`). It is not copied into the entry as it came: each type of block entity reads what vanilla's reads, the rest is dropped, and what is not written is back at its default (the next creature of a spawner and the two records of a vault stay, as vanilla). The entry then replaces the old one and what runs beside the chunk (a container, a spawner, a vault) is read from it again; it counts as a change if it differs from the old one read the same way. Read for the containers, signs, campfires, shelves, chiseled bookshelves, spawners, trial spawners, vaults, banners, comparators, enchanting tables and jukeboxes; another block entity refuses the line, and a block without one forgets its data. The tag nests 64 deep at most (**deviation**, vanilla 512), and an item in it is kept only as a creative client's stack would be. A component, of an item or of the block, which cannot be read, saved and sent back refuses the line (**deviation**: vanilla drops what it cannot decode).
+
 **Containers** (`container`, `loaded_chunks/containers.rs`). Barrels, chests, trapped and copper
 chests get their entry in the chunk's `block_entities` with their block and lose it with it. Their
 items become stacks, kept beside the chunks and not in them (a chunk handed to the writer would be

@@ -6,6 +6,7 @@
 
 pub mod arrow;
 pub mod block;
+mod block_data;
 mod block_entity;
 pub mod bobber;
 pub mod body;

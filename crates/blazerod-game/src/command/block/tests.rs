@@ -6,8 +6,7 @@ use super::*;
 /// program outside the repository: for `state`, the line, then `ok`, the cursor, the id of
 /// the state and the properties given, or `err`, the cursor, the key and the arguments;
 /// for `state-suggest`, the line, where the suggestions start and them, a long list being
-/// its size, first and last. The `{` which vanilla offers is left out: the data of a block
-/// is not taken.
+/// its size, first and last.
 #[test]
 fn blocks_are_read_and_completed_as_vanilla_does() {
     let mut cases = 0;
@@ -29,10 +28,9 @@ fn blocks_are_read_and_completed_as_vanilla_does() {
                 0..=20 => values.join(" "),
                 many => format!("#{many} {} {}", values[0], values[many - 1]),
             };
-            let vanilla = fields[3].strip_suffix(" {").unwrap_or(fields[3]);
             assert_eq!(
                 (start.to_string().as_str(), shown.as_str()),
-                (fields[2], vanilla),
+                (fields[2], fields[3]),
                 "{row}"
             );
             continue;
@@ -64,16 +62,26 @@ fn blocks_are_read_and_completed_as_vanilla_does() {
 }
 
 #[test]
-fn the_data_of_a_block_is_refused() {
-    let units: Vec<u16> = "chest[facing=east]{Items:[]}".encode_utf16().collect();
+fn the_data_of_a_block_is_read_and_a_filter_takes_none() {
+    let units = |line: &str| line.encode_utf16().collect::<Vec<u16>>();
+    let input = units("chest[facing=east]{Items:[]}");
     let mut reader = Reader {
-        input: &units,
+        input: &input,
         cursor: 0,
     };
-    let error = parse_state(&mut reader).unwrap_err();
-    assert_eq!(error.cursor(), 18);
-    let text = Text::translatable("The data of a block is not supported yet");
-    assert_eq!(error.message(), text);
+    assert!(parse_state(&mut reader).unwrap().data.is_some());
+    assert_eq!(reader.cursor, input.len());
+    for (line, at) in [("chest[facing=east]{Items:[]}", 18), ("#planks{}", 7)] {
+        let input = units(line);
+        let mut reader = Reader {
+            input: &input,
+            cursor: 0,
+        };
+        let error = parse_predicate(&mut reader).unwrap_err();
+        assert_eq!(error.cursor(), at, "{line}");
+        let text = Text::translatable("The data of a block is not supported yet");
+        assert_eq!(error.message(), text);
+    }
 }
 
 /// `block_predicate.tsv` holds what vanilla's `BlockStateParser` answers to a filter, from
