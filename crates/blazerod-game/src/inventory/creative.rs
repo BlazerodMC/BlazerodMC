@@ -170,7 +170,10 @@ impl Stack {
     /// Whether the client may hold less than this stack: `stripped` if its components were left
     /// out of what was sent, to fit in a frame.
     fn partial(&self, stripped: bool) -> bool {
-        !self.kind.form().is_full() || stripped && !components_in(&self.kind.raw).is_empty()
+        !self.kind.form().is_full()
+            || stripped && !components_in(&self.kind.raw).is_empty()
+            // A new copy of it is refused: the server's own is what moves.
+            || too_deep(self)
     }
 
     /// Whether `asked` is the copy a client has of this stack, the count aside.
@@ -179,6 +182,15 @@ impl Stack {
         self.kind.item == asked.kind.item
             && (self.kind.sent() == asked_for || stripped && asked_for.is_empty())
     }
+}
+
+/// The levels which the entry of a stack a client brings may nest. A stack lies deeper in a file
+/// than in the player's own (in a chest, in a box in that chest, in bundles in that box): the
+/// rest of the [`MAX_DEPTH`] levels which are read is for what holds it.
+const MAX_STACK_DEPTH: usize = 256;
+
+fn too_deep(stack: &Stack) -> bool {
+    stack.kind.raw.nests_more_than(MAX_STACK_DEPTH)
 }
 
 /// The stacks a creative client has taken from their slot while it only had a partial copy of
@@ -325,6 +337,9 @@ impl Inventory {
                 None => {
                     let mut new = asked;
                     self.adopt(&mut new);
+                    if too_deep(&new) && !self.shares(&new) {
+                        return false;
+                    }
                     if !new.kind.charge(&originals.held, HELD_BUDGET) {
                         return false;
                     }
@@ -369,7 +384,21 @@ impl Inventory {
         }
         let mut new = asked;
         self.adopt(&mut new);
+        if too_deep(&new) && !self.shares(&new) {
+            return None;
+        }
         new.kind.charge(&originals.held, HELD_BUDGET).then_some(new)
+    }
+
+    /// Whether `stack` is a copy of one which the player has in a slot or on the cursor.
+    fn shares(&self, stack: &Stack) -> bool {
+        let slots = self.slots.iter().filter_map(|slot| match slot {
+            Slot::Stack(held) => Some(held),
+            _ => None,
+        });
+        slots
+            .chain(&self.cursor)
+            .any(|held| Arc::ptr_eq(&held.kind, &stack.kind))
     }
 
     /// `held` leaves its slot. If the client already put its copy elsewhere, in the same tick
@@ -945,5 +974,62 @@ mod tests {
         assert!(held_bytes(&originals) > 31 << 20);
         drop(thrown);
         assert_eq!(held_bytes(&originals), 0);
+    }
+
+    /// A stick whose entry nests `levels` compounds: it, its components, then `custom_data`.
+    fn nested(levels: usize) -> Stack {
+        let below = levels - 3;
+        let mut data = vec![10];
+        for _ in 0..below {
+            data.extend([10, 0, 0]);
+        }
+        data.resize(data.len() + below + 1, 0);
+        kept("minecraft:stick", 1, &[(Kind::CUSTOM_DATA, &data)])
+    }
+
+    #[test]
+    fn a_client_brings_no_stack_deeper_than_a_box_can_hold() {
+        assert!(!too_deep(&nested(MAX_STACK_DEPTH)));
+        assert!(too_deep(&nested(MAX_STACK_DEPTH + 1)));
+        for (levels, taken) in [(MAX_STACK_DEPTH, true), (MAX_STACK_DEPTH + 1, false)] {
+            let (mut inventory, mut originals) = (holding(&[]), Originals::default());
+            let stack = Some(nested(levels));
+            assert_eq!(inventory.creative_set(36, stack, 0, &mut originals), taken);
+            assert_eq!(inventory.slots[0] != Slot::Empty, taken);
+            let thrown = inventory.creative_drop(nested(levels + 1), &mut originals);
+            assert_eq!(thrown.is_some(), levels < MAX_STACK_DEPTH);
+        }
+    }
+
+    /// One from an older file: the client moves it, throws it or copies it, it stays.
+    #[test]
+    fn a_deep_stack_already_held_does_not_vanish() {
+        let deep = nested(MAX_STACK_DEPTH + 1);
+        let held = |inventory: &Inventory, slot: usize| match &inventory.slots[slot] {
+            Slot::Stack(stack) => stack.kind == deep.kind,
+            _ => false,
+        };
+        let holding = || {
+            let (mut inventory, originals) = (holding(&[]), Originals::default());
+            inventory.slots[0] = Slot::Stack(deep.clone());
+            (inventory, originals)
+        };
+        let copy = || Some(nested(MAX_STACK_DEPTH + 1));
+        // Picked up, then put down.
+        let (mut inventory, mut originals) = holding();
+        assert!(inventory.creative_set(36, None, 0, &mut originals));
+        originals.end_tick();
+        assert!(inventory.creative_set(37, copy(), 0, &mut originals));
+        assert!(held(&inventory, 1));
+        // A swap whose other packet comes first.
+        let (mut inventory, mut originals) = holding();
+        assert!(inventory.creative_set(37, copy(), 0, &mut originals));
+        assert!(inventory.creative_set(36, None, 0, &mut originals));
+        assert!(held(&inventory, 1));
+        // Thrown from the cursor.
+        let (mut inventory, mut originals) = holding();
+        assert!(inventory.creative_set(36, None, 0, &mut originals));
+        let thrown = inventory.creative_drop(copy().unwrap(), &mut originals);
+        assert!(thrown.is_some_and(|thrown| thrown.kind == deep.kind));
     }
 }
