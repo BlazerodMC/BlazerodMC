@@ -3,8 +3,9 @@
 use blazerod_world::ChunkPos;
 
 use super::*;
+use crate::command::BlockInput;
 use crate::fluid::tests::chunks_to;
-use crate::world_change::UPDATE_ALL;
+use crate::world_change::{UPDATE_ALL, UPDATE_CLIENTS};
 
 const AT: [i32; 3] = [0, 64, 0];
 const SIDES: [[i32; 3]; 6] = [
@@ -167,4 +168,18 @@ fn coral_plants_and_fans_go_with_what_holds_them() {
     world.set(AT, dry(Block::TUBE_CORAL_BLOCK));
     world.set([0, 63, 0], Block::AIR.default_state());
     assert_eq!(world.state().block(), Block::TUBE_CORAL_BLOCK);
+}
+
+#[test]
+fn a_coral_block_written_by_setblock_asks_for_its_tick() {
+    let mut world = World::new();
+    // As `/setblock` writes it.
+    let input = BlockInput {
+        state: Block::TUBE_CORAL_BLOCK.default_state(),
+        properties: Vec::new(),
+    };
+    world.chunks.place_input(AT, &input, UPDATE_CLIENTS);
+    assert!(world.waits());
+    world.run(100);
+    assert_eq!(world.state().block(), Block::DEAD_TUBE_CORAL_BLOCK);
 }
