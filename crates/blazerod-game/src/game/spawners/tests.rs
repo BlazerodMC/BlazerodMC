@@ -37,8 +37,6 @@ fn dungeon(fields: &str) -> (Game, i32) {
     }
     game.chunks.keep_block_entity(AT, entry);
     game.chunks.hold_spawner(AT);
-    // What it makes is told apart from what the night brings by itself.
-    game.game_rules.values.spawn_monsters = false;
     for _ in 0..2 {
         game.tick();
     }
@@ -250,7 +248,6 @@ fn cleared(game: &mut Game) -> bool {
 #[test]
 fn an_egg_on_a_placed_spawner_lasts_past_the_first_batch() {
     let (mut game, player) = world(GameType::Creative, &[]);
-    game.game_rules.values.spawn_monsters = false;
     game.set_day_time(18_000);
     let at = [2, Y, 0];
     game.chunks

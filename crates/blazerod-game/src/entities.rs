@@ -892,6 +892,7 @@ impl Store {
                     if let Some(mob) = self.at_mut::<Mob>(at) {
                         mob.darken = around.darken;
                         mob.peaceful = around.peaceful;
+                        mob.difficulty = around.difficulty;
                         mob.tick(world, collider, around.followers, around.min_y);
                     }
                 }

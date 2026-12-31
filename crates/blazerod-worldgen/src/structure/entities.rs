@@ -1,17 +1,18 @@
 //! The entities of the templates of jigsaw pieces (`StructureTemplate.placeEntities`):
 //! whoever lives in a village, written into its chunk as it was saved in the template, at
-//! its new place, with a new UUID. Vanilla makes the entity and then saves it: it reads
-//! this and writes its own back.
-//!
-//! Not drawn yet (`finalizeSpawn`): the variant, colour and left-handedness which some
-//! kinds draw anew. A villager keeps the type and profession of its template, as in
-//! vanilla, whose data counts as final once saved.
+//! its new place, with a new UUID and finished as a creature of a structure is. Vanilla
+//! makes the entity and then saves it: it reads this and writes its own back.
+
+mod finalize;
+
+pub use finalize::sheep_color;
 
 use blazerod_data::Template;
 use blazerod_nbt::{Compound, Tag};
 
 use super::{BoundingBox, pool::turned_place, template::Rotation};
-use crate::random::{LegacyRandom, RandomSource, position_seed};
+use crate::biome::hash_seed;
+use crate::random::{LegacyRandom, PositionalFactory, RandomSource, position_seed};
 use crate::region::Region;
 
 /// The most an entity of one of vanilla's templates takes.
@@ -25,7 +26,9 @@ pub(super) fn place(
     rotation: Rotation,
     bounds: BoundingBox,
     seed: i64,
+    level_random: &PositionalFactory,
 ) {
+    let zoom_seed = hash_seed(seed);
     for (index, entity) in template.entities.iter().enumerate() {
         let block = turned_place(entity.block, rotation);
         let block = [0, 1, 2].map(|a| position[a].wrapping_add(block[a]));
@@ -43,6 +46,8 @@ pub(super) fn place(
         let at = position_seed(block[0], block[1], block[2]) ^ seed;
         let uuid = uuid(&mut LegacyRandom::new(at.wrapping_add(index as i64)));
         saved.insert("UUID", Tag::IntArray(uuid));
+        finalize::upgrade(&mut saved);
+        finalize::finalize(&mut saved, region, level_random, zoom_seed, pos);
         region.add_entity(block, saved);
     }
 }
@@ -102,6 +107,8 @@ mod tests {
     use super::*;
     use crate::region::ProtoChunk;
 
+    const FACTORY: PositionalFactory = PositionalFactory::Legacy { seed: 3 };
+
     fn air() -> [ProtoChunk; 9] {
         std::array::from_fn(|i| {
             let pos = ChunkPos {
@@ -152,7 +159,7 @@ mod tests {
                 max: [15, 319, 15],
             };
             let region = &mut Region::new(&mut protos);
-            place(region, template, [8, 64, 8], rotation, bounds, 7);
+            place(region, template, [8, 64, 8], rotation, bounds, 7, &FACTORY);
             let cows = &protos[4].entities;
             assert_eq!(cows.len(), 2, "{rotation:?}");
             let pos = [8.0 + turned_x, 64.0 + y, 8.0 + turned_z];
@@ -186,7 +193,7 @@ mod tests {
         };
         let region = &mut Region::new(&mut protos);
         let turn = Rotation::ThreeQuarters;
-        place(region, template, [8, 64, 8], turn, bounds, 7);
+        place(region, template, [8, 64, 8], turn, bounds, 7, &FACTORY);
         let turned = protos[4].entities[0].get("Rotation");
         let angles = [270.0, 0.0].map(Tag::Float).to_vec();
         assert_eq!(turned, Some(&Tag::List(angles)));
@@ -203,7 +210,15 @@ mod tests {
             let mut protos = air();
             let bounds = BoundingBox { min, max };
             let region = &mut Region::new(&mut protos);
-            place(region, template, [8, 64, 8], Rotation::None, bounds, 7);
+            place(
+                region,
+                template,
+                [8, 64, 8],
+                Rotation::None,
+                bounds,
+                7,
+                &FACTORY,
+            );
             protos[4].entities.len()
         };
         // Both cows of this pen may stand in one block.

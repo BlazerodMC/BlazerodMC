@@ -366,16 +366,44 @@ fn what_is_not_written_is_refused() {
             list(vec![rule.clone(); MAX_RULES + 1]),
             "rules",
         ),
+        // The limit is that of all the processors of a list together.
         (
             well(json!("a:l")),
-            json!({"processors": [{"processor_type": "block_rot", "integrity": 0.5}]}),
+            json!({"processors": vec![
+                list(vec![rule.clone(); MAX_RULES / 2 + 1])["processors"][0].clone();
+                2]}),
+            "rules",
+        ),
+        (
+            well(json!("a:l")),
+            json!({"processors": [{"processor_type": "gravity"}]}),
             "not supported",
         ),
         (
             well(json!("a:l")),
-            json!({"processors": [{"processor_type": "rule", "rules": []},
-                {"processor_type": "rule", "rules": []}]}),
-            "more than one processor",
+            json!({"processors": [{"processor_type": "block_rot"}]}),
+            "integrity",
+        ),
+        (
+            well(json!("a:l")),
+            json!({"processors": [{"processor_type": "block_rot", "integrity": 1.5}]}),
+            "integrity",
+        ),
+        (
+            well(json!("a:l")),
+            json!({"processors": [{"processor_type": "block_rot", "integrity": 0.5, "rottable_blocks": "a:none"}]}),
+            "unknown blocks",
+        ),
+        (
+            well(json!("a:l")),
+            json!({"processors": [{"processor_type": "protected_blocks", "value": "#a:none"}]}),
+            "unknown tag",
+        ),
+        (
+            well(json!("a:l")),
+            json!({"processors": vec![json!({"processor_type": "rule", "rules": []});
+                MAX_PROCESSORS + 1]}),
+            "processors",
         ),
         (
             well(json!("a:l")),
@@ -433,6 +461,80 @@ fn what_is_not_written_is_refused() {
         json!({"a:l": list(vec![rule; MAX_RULES])}),
     );
     assert!(Pools::load(&taken, &["a:p"]).is_ok());
+}
+
+/// The blocks of the well through `processors`, over [`Ground`].
+fn processed(processors: Value) -> Vec<Placed> {
+    let element = (single(WELL, processors), 1);
+    let registries = pack(json!({"a:p": pool("a:p", &[element])}), json!({}));
+    let pools = Pools::load(&registries, &["a:p"]).unwrap();
+    let Element::Template(piece) = &pools.pool(0).elements[0] else {
+        panic!("not a template");
+    };
+    piece.blocks([3, 62, -7], Rotation::None, &Ground)
+}
+
+#[test]
+fn processors_apply_one_after_another() {
+    let change = |from: &str, to: &str| {
+        json!({"processor_type": "rule", "rules": [{
+            "input_predicate": {"predicate_type": "block_match", "block": from},
+            "location_predicate": {"predicate_type": "always_true"},
+            "output_state": to}]})
+    };
+    let count =
+        |blocks: &[Placed], of: Block| blocks.iter().filter(|one| one.state.block() == of).count();
+    let plain = processed(json!([]));
+    let sandstone = count(&plain, Block::SANDSTONE);
+    assert!(sandstone > 0);
+    // The second sees what the first left.
+    let both = json!([change("sandstone", "stone"), change("stone", "dirt"),]);
+    assert_eq!(count(&processed(both), Block::DIRT), sandstone);
+}
+
+#[test]
+fn protected_blocks_are_not_written_over() {
+    // `replaceable` holds the air and the water of the ground, not its grass blocks.
+    let kept = processed(json!([{"processor_type": "protected_blocks", "value": "#replaceable"}]));
+    let under = |one: &Placed| Ground.block(one.pos).block() != Block::GRASS_BLOCK;
+    let plain = processed(json!([]));
+    assert!(plain.iter().any(under));
+    assert!(!kept.iter().any(under));
+    assert_eq!(kept.len(), plain.iter().filter(|one| !under(one)).count());
+}
+
+#[test]
+fn a_block_rots_by_the_draw_of_its_place() {
+    let rot = |integrity: f32| json!([{"processor_type": "block_rot", "integrity": integrity}]);
+    let plain = processed(json!([]));
+    let stays = |one: &&Placed| {
+        let [x, y, z] = one.pos;
+        LegacyRandom::new(position_seed(x, y, z)).next_float() <= 0.5
+    };
+    let left: Vec<Placed> = plain.iter().filter(stays).copied().collect();
+    assert!(!left.is_empty() && left.len() < plain.len());
+    assert_eq!(processed(rot(0.5)), left);
+    // Each processor draws from a source of its own, seeded by the place: a second of the
+    // same draws the same value and takes nothing more.
+    let half = json!({"processor_type": "block_rot", "integrity": 0.5});
+    assert_eq!(processed(json!([half.clone(), half])), left);
+    assert_eq!(processed(rot(1.0)), plain);
+    // What is not among the rottable blocks stays whatever the draw.
+    let only = json!([{"processor_type": "block_rot", "integrity": 0.0,
+        "rottable_blocks": ["sandstone"]}]);
+    let others = plain
+        .iter()
+        .filter(|one| one.state.block() != Block::SANDSTONE);
+    assert_eq!(processed(only), others.copied().collect::<Vec<_>>());
+    // Those of a tag, too.
+    let slabs = json!([{"processor_type": "block_rot", "integrity": 0.0,
+        "rottable_blocks": "#slabs"}]);
+    let left = processed(slabs);
+    assert!(left.len() < plain.len());
+    let others = plain
+        .iter()
+        .filter(|one| one.state.block() != Block::SANDSTONE_SLAB);
+    assert_eq!(left, others.copied().collect::<Vec<_>>());
 }
 
 /// The villages have only legacy elements: the two kinds on a template with a data marker.
