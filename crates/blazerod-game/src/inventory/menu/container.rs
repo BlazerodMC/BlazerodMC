@@ -7,7 +7,7 @@ use std::sync::Arc;
 use super::super::stack::Kind;
 use super::{
     Bench, Inventory, Slot, Stack, anvil, cartography, enchanting, grindstone, loom, smithing,
-    stonecutter,
+    stonecutter, trading,
 };
 use crate::inventory::ALL;
 
@@ -39,6 +39,7 @@ impl Inventory {
             (Some(Bench::Anvil(_)), _) => anvil::SLOTS,
             (Some(Bench::Enchanting(_)), _) => enchanting::SLOTS,
             (Some(Bench::Cartography), _) => cartography::SLOTS,
+            (Some(Bench::Trading), _) => trading::SLOTS,
             (_, 0) => super::MENU_SLOTS,
             (_, slots) => slots + 36,
         }
@@ -51,6 +52,7 @@ impl Inventory {
 
     pub(super) fn close_window(&mut self) {
         self.bench = None;
+        self.trading = Default::default();
         self.furnace = None;
         self.typed_name = None;
         self.kept = None;

@@ -100,7 +100,7 @@
 | ENT-0096 | `oak_chest_boat` entity | reports/registries.json (entity_type) | #125 | todo | | |
 | ENT-0097 | `ocelot` entity | reports/registries.json (entity_type) | #125 | todo | | |
 | ENT-0098 | `ominous_item_spawner` entity | reports/registries.json (entity_type) | #1109 | done | | `it_warns_then_lets_its_item_go`, `it_is_saved_with_its_item_until_it_lets_go`, `those_who_see_it_are_told_its_item` |
-| ENT-0099 | `painting` entity | reports/registries.json (entity_type) | #125 | todo | | |
+| ENT-0099 | `painting` entity | reports/registries.json (entity_type) | #125 | done | | `game::frames::painting_tests` |
 | ENT-0100 | `pale_oak_boat` entity | reports/registries.json (entity_type) | #125 | wip | | `game::boats::tests::a_boat_is_set_where_the_player_looks_and_leaves_their_hand` (missing: nobody rides it, and it does not float or fall) |
 | ENT-0101 | `pale_oak_chest_boat` entity | reports/registries.json (entity_type) | #125 | todo | | |
 | ENT-0102 | `panda` entity | reports/registries.json (entity_type) | #125 | todo | | |
@@ -480,15 +480,15 @@
 | ENT-0476 | Display: common data (transformation, interpolation, culling, light) and NBT | world/entity/Display.java readAdditionalSaveData | #130 | todo | | |
 | ENT-0477 | Block and item display: NBT and metadata | world/entity/Display.java BlockDisplay | #131 | todo | | |
 | ENT-0478 | Text display: line width, background, opacity, alignment, flags | world/entity/Display.java TextDisplay | #131 | todo | | |
-| ENT-0479 | Hanging entities: support check every 100 ticks, falls as an item | world/entity/decoration/BlockAttachedEntity.java tick | #138 | done | | |
+| ENT-0479 | Hanging entities: support check every 100 ticks, falls as an item | world/entity/decoration/BlockAttachedEntity.java tick | #138 | done | | `game::frames::tests`, `game::frames::painting_tests` |
 | ENT-0480 | Hanging entities: broken by hit, push or movement, protections (mayInteract, mob_griefing, water) | world/entity/decoration/BlockAttachedEntity.java hurtServer | #138 | wip | | |
 | ENT-0481 | Hanging entities: valid placement, solid support, no overlap, rotation | world/entity/decoration/HangingEntity.java survives | #139 | wip | | |
 | ENT-0482 | Item frame: pose, rotation 0-7, comparator output | world/entity/decoration/ItemFrame.java interact | #139 | wip | | `game::frames::tests` (missing: comparators do not read it) |
 | ENT-0483 | Item frame: item ejected on hit, drop chance, invulnerable fixed frame | world/entity/decoration/ItemFrame.java hurtServer | #139 | wip | | `game::frames::tests` (missing: arrows do not strike it) |
 | ENT-0484 | Item frame: map (enlarged box, marker on the map, tracking limit) | world/entity/decoration/ItemFrame.java removeFramedMap | #139 | todo | | |
 | ENT-0485 | Item frame: NBT (Item, ItemRotation, ItemDropChance, Invisible, Fixed) | world/entity/decoration/ItemFrame.java addAdditionalSaveData | #139 | done | | `game::frames::tests` |
-| ENT-0486 | Painting: variant chosen among the largest that fit | world/entity/decoration/painting/Painting.java create | #139 | todo | | |
-| ENT-0487 | Painting: box according to size, item on destruction, NBT | world/entity/decoration/painting/Painting.java calculateBoundingBox | #139 | todo | | |
+| ENT-0486 | Painting: variant chosen among the largest that fit | world/entity/decoration/painting/Painting.java create | #139 | done | | `game::frames::painting_tests` |
+| ENT-0487 | Painting: box according to size, item on destruction, NBT | world/entity/decoration/painting/Painting.java calculateBoundingBox | #139 | done | | `game::frames::painting_tests` |
 | ENT-0488 | Leash knot: attaches and detaches mobs on a fence, shears, disappears without a leash | world/entity/decoration/LeashFenceKnotEntity.java interact | #139 | todo | | |
 | ENT-0489 | Cushion: sitting down and getting up | world/entity/decoration/Cushion.java interact | #138 | todo | | |
 | ENT-0490 | Cushion: support required, destruction by fire, lava, lightning, adventure mode | world/entity/decoration/Cushion.java wouldSurviveAt | #139 | todo | | |
@@ -509,7 +509,7 @@
 | ENT-0505 | Boat placement by raycast, free space required | world/item/BoatItem.java use | #140 | todo | | |
 | ENT-0506 | Minecart placement on rail | world/item/MinecartItem.java useOn | #141 | todo | | |
 | ENT-0507 | Armor stand placement with rotation in 45° steps | world/item/ArmorStandItem.java useOn | #140 | todo | | |
-| ENT-0508 | Item frame and painting placement on a face | world/item/HangingEntityItem.java useOn | #140 | wip | | `game::frames::tests` (missing: paintings) |
+| ENT-0508 | Item frame and painting placement on a face | world/item/HangingEntityItem.java useOn | #140 | done | | `game::frames::tests`, `game::frames::painting_tests` |
 | ENT-0509 | Cushion placement | world/item/CushionItem.java useOn | #140 | todo | | |
 | ENT-0510 | End crystal placement on obsidian or bedrock, restarting the fight | world/item/EndCrystalItem.java useOn | #140 | todo | | |
 | ENT-0511 | Leash on a fence: creates the knot and transfers the mobs | world/item/LeadItem.java bindPlayerMobs | #141 | todo | | |
@@ -626,7 +626,7 @@
 | ENT-0622 | Raider equipment bonus according to the omen level (enchantments, witch, vindicator) | world/entity/raid/Raider.java applyRaidBuffs | #169 | todo | | |
 | ENT-0623 | raids gamerule and raid persistence (data saved per world, ids) | world/entity/raid/Raids.java tick/load | #169 | todo | | |
 | ENT-0624 | Special prices according to reputation × multiplier and hero of the village | world/entity/npc/villager/Villager.java updateSpecialPrices | #169 | todo | | |
-| ENT-0625 | Opening trading: refused if baby, asleep, no offers; talked_to_villager statistic | world/entity/npc/villager/Villager.java mobInteract | #169 | wip | #1174 | `game::mobs::villager_tests::a_nitwit_and_one_whose_offers_are_empty_say_no` (missing: the window, asleep, the statistic) |
+| ENT-0625 | Opening trading: refused if baby, asleep, no offers; talked_to_villager statistic | world/entity/npc/villager/Villager.java mobInteract | #169 | wip | #1197 | `game::mobs::villager_tests::a_nitwit_and_one_whose_offers_are_empty_say_no`, `game::window::trading_tests::a_click_opens_the_window_and_sends_the_offers` (missing: asleep, the statistic) |
 | ENT-0626 | Restocking: twice a day, 2400 ticks apart, demand update and catch-up | world/entity/npc/villager/Villager.java restock/shouldRestock | #169 | todo | | |
 | ENT-0627 | Villager XP and levels, regeneration on level up, 3-6 orbs (+5) | world/entity/npc/villager/Villager.java rewardTradeXp | #169 | todo | | |
 | ENT-0628 | Offers drawn from trade sets per profession and level (with or without duplicates, random sequence) | world/entity/npc/villager/AbstractVillager.java addOffersFromTradeSet | #169 | wip | #1174 | `loot::trade::tests::the_offers_of_a_seed_are_those_of_vanilla`, `game::mobs::villager_tests::the_first_click_on_one_with_a_job_draws_its_offers_once` (missing: explorer maps, the wandering trader) |

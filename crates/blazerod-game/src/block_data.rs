@@ -119,7 +119,7 @@ pub(crate) fn reset_implicit(block: Block, entry: &mut Compound) {
 }
 
 /// The entry of `block` at `pos` before any data.
-fn fresh(block: Block, pos: [i32; 3]) -> Option<Compound> {
+pub(crate) fn fresh(block: Block, pos: [i32; 3]) -> Option<Compound> {
     if let Some(kind) = container::kind(block) {
         return Some(container::entity(kind, pos));
     }

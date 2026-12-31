@@ -48,8 +48,8 @@ fn set_reaches(state: &StructureState, set: usize, offset: [i32; 2]) -> bool {
 
 /// Whether a start of another chunk is not there to be built: land saved before its
 /// structure was written has none, and vanilla lays none over it (`createReferences` reads
-/// the starts which the chunks hold). Only villages and strongholds came to worlds which
-/// had land.
+/// the starts which the chunks hold). Only villages, strongholds and trail ruins came to
+/// worlds which had land.
 fn never_started(structure: &Structure, start: &Start, pos: ChunkPos, stored: Stored<'_>) -> bool {
     let [x, z] = start.chunk;
     let there = ChunkPos { x, z };

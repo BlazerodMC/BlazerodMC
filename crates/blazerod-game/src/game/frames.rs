@@ -1,6 +1,8 @@
-//! Item frames: hung from their items, clicked, hit, and taken down.
+//! Item frames and paintings: hung from their items, clicked, hit, and taken down.
 
+use blazerod_data::synced::TAGS;
 use blazerod_data::{Block, Item, SoundEvent};
+use blazerod_nbt::Tag;
 use blazerod_protocol::BlockPos;
 use blazerod_protocol::play::entity::EntityValue;
 use blazerod_world::save::GameType;
@@ -12,7 +14,7 @@ use super::place::{Click, towards};
 use crate::block::Direction;
 use crate::collision::{BlockView, Bounds, Collider, Mover};
 use crate::entities::{Entity, section};
-use crate::hanging::{Frame, frame_box};
+use crate::hanging::{Canvas, Frame};
 use crate::inventory::{Slot, Stack, wire};
 
 /// `Entity`'s flags, and the bit which hides it.
@@ -21,17 +23,23 @@ const INVISIBLE: i8 = 0x20;
 const DATA_DIRECTION: u8 = 8;
 const DATA_ITEM: u8 = 9;
 const DATA_ROTATION: u8 = 10;
+const DATA_PAINTING: u8 = 9;
 /// What `handleInteract` allows beyond the reach of the player.
 const BEYOND: f64 = 3.0;
 
 /// What players are told of a frame.
 pub(super) fn data(frame: &Frame) -> Vec<(u8, EntityValue<'static>)> {
+    let facing = (DATA_DIRECTION, EntityValue::Direction(frame.facing as i32));
+    if let Some(canvas) = frame.painting {
+        let picture = EntityValue::PaintingVariant(canvas.variant.into());
+        return vec![facing, (DATA_PAINTING, picture)];
+    }
     let slot = frame.item.clone().map_or(Slot::Empty, Slot::Stack);
     let flags = frame
         .invisible
         .then_some((FLAGS, EntityValue::Byte(INVISIBLE)));
     let shown = [
-        (DATA_DIRECTION, EntityValue::Direction(frame.facing as i32)),
+        facing,
         (DATA_ITEM, EntityValue::ItemStack(wire(&slot))),
         (DATA_ROTATION, EntityValue::Int(frame.rotation.into())),
     ];
@@ -53,7 +61,7 @@ impl Game {
         self.entities.store.of()
     }
 
-    /// `HangingEntityItem.useOn` of an item frame. False where nothing comes of it at all.
+    /// `HangingEntityItem.useOn` of an item frame or a painting. False where nothing comes of it at all.
     pub(super) fn hang_frame(
         &mut self,
         id: i32,
@@ -71,16 +79,34 @@ impl Game {
         let Slot::Stack(stack) = &inventory.slots[slot] else {
             return false;
         };
-        let glow = stack.kind.item == Item::GLOW_ITEM_FRAME;
+        let item = stack.kind.item;
+        // The picture which the item carries, over the one drawn.
+        let asked = match stack.patch("painting/variant") {
+            Some(Some(Tag::String(name))) => Canvas::named(&name.to_string_lossy()),
+            _ => None,
+        };
         if !heights.contains(&block[1]) {
             return false;
         }
         let uuid = self.random_uuid();
-        let frame = Frame::new(self.last_entity_id + 1, uuid, glow, block, facing);
+        let number = self.last_entity_id + 1;
+        let frame = if item == Item::PAINTING {
+            if matches!(facing, Direction::Down | Direction::Up) {
+                return true;
+            }
+            self.paint(number, uuid, block, facing)
+                .map(|drawn| match asked {
+                    Some(canvas) => Frame::painting(number, uuid, block, facing, canvas),
+                    None => drawn,
+                })
+        } else {
+            let glow = item == Item::GLOW_ITEM_FRAME;
+            Some(Frame::new(number, uuid, glow, block, facing))
+        };
         // What may not hang there uses the click up all the same (`CONSUME`).
-        if !self.border.holds_block(block[0], block[2]) || !self.holds_frame(&frame) {
+        let Some(frame) = frame.filter(|frame| self.may_hang(frame)) else {
             return true;
-        }
+        };
         let Some(playing) = self.players.get_mut(&id) else {
             return true;
         };
@@ -89,7 +115,9 @@ impl Game {
             *playing.player.inventory_mut() = inventory;
             playing.body.equipment.touch();
         }
-        let sound = if glow {
+        let sound = if frame.painting.is_some() {
+            SoundEvent::ENTITY_PAINTING_PLACE
+        } else if frame.glow {
             SoundEvent::ENTITY_GLOW_ITEM_FRAME_PLACE
         } else {
             SoundEvent::ENTITY_ITEM_FRAME_PLACE
@@ -101,13 +129,48 @@ impl Game {
         true
     }
 
-    /// `ItemFrame.survives`: nothing in its way, something solid behind it, and no other frame
-    /// where it is (two which look different ways never meet).
+    /// `Painting.create`: of the pictures which may be placed and would fit here, one of the
+    /// largest, drawn.
+    fn paint(&mut self, id: i32, uuid: u128, block: [i32; 3], facing: Direction) -> Option<Frame> {
+        let of_paintings = |tags: &&blazerod_data::synced::RegistryTags| {
+            tags.registry == "minecraft:painting_variant"
+        };
+        let tags = TAGS.iter().find(of_paintings)?.tags;
+        let (_, placeable) = tags
+            .iter()
+            .find(|(name, _)| *name == "minecraft:placeable")?;
+        let mut fits: Vec<(i32, Frame)> = placeable
+            .iter()
+            .filter_map(|&variant| Canvas::of(variant))
+            .map(|canvas| {
+                let area = canvas.width * canvas.height;
+                (area, Frame::painting(id, uuid, block, facing, canvas))
+            })
+            .filter(|(_, painting)| self.may_hang(painting))
+            .collect();
+        let largest = fits.iter().map(|fit| fit.0).max()?;
+        fits.retain(|fit| fit.0 == largest);
+        let drawn = self.entities.random.next_int_bounded(fits.len() as i32);
+        Some(fits.swap_remove(drawn as usize).1)
+    }
+
+    /// `canBePlaced`: all of it within the border, and holding there.
+    fn may_hang(&self, frame: &Frame) -> bool {
+        let bounds = frame.shape();
+        let cell = |c: f64| c.floor() as i32;
+        let within = |x: f64, z: f64| self.border.holds_block(cell(x), cell(z));
+        within(bounds.min[0], bounds.min[2])
+            && within(bounds.max[0] - 1.0e-7, bounds.max[2] - 1.0e-7)
+            && self.holds_frame(frame)
+    }
+
+    /// `survives`: nothing in its way, something solid behind all of it, and no other which it
+    /// may not share its place with: two paintings never do, and no two looking the same way.
     fn holds_frame(&self, frame: &Frame) -> bool {
         if frame.fixed {
             return true;
         }
-        let bounds = frame_box(frame.block, frame.facing);
+        let bounds = frame.shape();
         let within = Bounds {
             min: bounds.min.map(|c| c + 1.0e-7),
             max: bounds.max.map(|c| c - 1.0e-7),
@@ -116,26 +179,39 @@ impl Game {
             return false;
         }
         let step = frame.facing.from([0; 3]);
-        let [x, y, z]: [i32; 3] = std::array::from_fn(|a| frame.block[a] - step[a]);
-        // What cannot be looked at leaves it where it is.
-        let Some(state) = self.chunks.block_state(x, y, z) else {
-            return true;
-        };
+        // The cells behind: that of a frame, or all which a painting covers.
+        let cells: [[i32; 2]; 3] = std::array::from_fn(|a| {
+            let back = f64::from(step[a]) * 0.5;
+            [within.min[a] - back, within.max[a] - back].map(|c| c.floor() as i32)
+        });
         let flat = !matches!(frame.facing, Direction::Down | Direction::Up);
-        let diode = matches!(state.block(), Block::REPEATER | Block::COMPARATOR);
-        if !(state.legacy_solid() || flat && diode) {
-            return false;
+        for x in cells[0][0]..=cells[0][1] {
+            for y in cells[1][0]..=cells[1][1] {
+                for z in cells[2][0]..=cells[2][1] {
+                    // What cannot be looked at leaves it where it is.
+                    let Some(state) = self.chunks.block_state(x, y, z) else {
+                        continue;
+                    };
+                    let diode = matches!(state.block(), Block::REPEATER | Block::COMPARATOR);
+                    if !(state.legacy_solid() || flat && diode) {
+                        return false;
+                    }
+                }
+            }
         }
         let mut found = Vec::new();
+        // A painting stands up to two blocks from its edge.
         self.entities.store.find(
-            section(bounds.min.map(|c| c - 1.0)),
-            section(bounds.max.map(|c| c + 1.0)),
+            section(bounds.min.map(|c| c - 4.0)),
+            section(bounds.max.map(|c| c + 4.0)),
             None,
             |_, entity| match entity {
                 Entity::Frame(other) => {
                     !other.removed
                         && other.id != frame.id
-                        && inside(&frame_box(other.block, other.facing), &bounds)
+                        && (other.facing == frame.facing
+                            || other.painting.is_some() && frame.painting.is_some())
+                        && inside(&other.shape(), &bounds)
                 }
                 _ => false,
             },
@@ -145,7 +221,7 @@ impl Game {
     }
 
     fn frame_sound(&mut self, frame: &Frame, sound: SoundEvent) {
-        let at = middle(&frame_box(frame.block, frame.facing));
+        let at = middle(&frame.shape());
         self.play_sound(None, at, i32::from(sound.id()), NEUTRAL_SOURCE, 1.0, 1.0);
     }
 
@@ -154,7 +230,10 @@ impl Game {
         let Some(frame) = self.entities.store.get::<Frame>(target) else {
             return;
         };
-        let bounds = frame_box(frame.block, frame.facing);
+        if frame.painting.is_some() {
+            return;
+        }
+        let bounds = frame.shape();
         let (fixed, full, [x, _, z]) = (frame.fixed, frame.item.is_some(), frame.block);
         if !self.border.holds_block(x, z) {
             return;
@@ -210,7 +289,7 @@ impl Game {
         let Some(frame) = self.entities.store.get::<Frame>(target) else {
             return;
         };
-        let bounds = frame_box(frame.block, frame.facing);
+        let bounds = frame.shape();
         let (fixed, full, block) = (frame.fixed, frame.item.is_some(), frame.block);
         let invulnerable = frame.invulnerable();
         let [x, y, z] = block;
@@ -263,6 +342,17 @@ impl Game {
         }
         frame.removed = true;
         let frame = frame.clone();
+        if frame.painting.is_some() {
+            // Neither its sound nor its item without `entity_drops`.
+            if self.game_rules.values.entity_drops {
+                self.frame_sound(&frame, SoundEvent::ENTITY_PAINTING_BREAK);
+                if !creative {
+                    let own = Stack::plain(Item::PAINTING, 1);
+                    self.drop_from_frame(&frame, Some(own), None);
+                }
+            }
+            return true;
+        }
         self.frame_sound(
             &frame,
             if frame.glow {
@@ -292,7 +382,7 @@ impl Game {
         }
         let item = item.filter(|_| self.entities.random.next_float() < frame.drop_chance);
         let step = frame.facing.from([0; 3]);
-        let mut at = middle(&frame_box(frame.block, frame.facing));
+        let mut at = middle(&frame.shape());
         at[0] += f64::from(step[0]) * f64::from(0.15_f32);
         at[2] += f64::from(step[2]) * f64::from(0.15_f32);
         if frame.facing == Direction::Down {
@@ -318,7 +408,7 @@ impl Game {
     }
 
     /// A blast takes down whole whatever is not fixed to stay. That of `owner`, a creative
-    /// player, goes through `Invulnerable` and gives nothing.
+    /// player, goes through `Fixed` and `Invulnerable` and gives nothing.
     pub(super) fn frame_in_blast(&mut self, target: i32, owner: Option<i32>) {
         let Some(frame) = self.entities.store.get::<Frame>(target) else {
             return;
@@ -326,11 +416,13 @@ impl Game {
         let owner = owner.and_then(|id| self.players.get(&id));
         let creative = owner.is_some_and(|playing| playing.player.abilities.instabuild);
         let spared = frame.invulnerable() && !creative;
-        if !frame.fixed && !spared && self.break_frame(target, creative) {
+        if (!frame.fixed || creative) && !spared && self.break_frame(target, creative) {
             self.remove_entities(&[target]);
         }
     }
 }
 
+#[cfg(test)]
+mod painting_tests;
 #[cfg(test)]
 mod tests;

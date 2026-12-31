@@ -1,0 +1,266 @@
+use blazerod_nbt::{Compound, Tag, snbt};
+use blazerod_text::{Color, Content, english_message};
+use blazerod_world::save::GameType;
+
+use super::pretty::pretty;
+use crate::game::Game;
+use crate::game::movement::tests::world;
+use crate::game::tests::join;
+
+fn flat() -> Game {
+    world(GameType::Creative, &[]).0
+}
+
+fn run(game: &mut Game, line: &str) -> (String, Option<i32>) {
+    let output = game.run_console(line, true);
+    (output.lines.join("\n"), output.result)
+}
+
+fn said(key: &str, args: &[&str]) -> String {
+    format!("System chat: {}", english_message(key, args))
+}
+
+/// The answer to `line`, a `data get` of the block at 2 -60 3 which succeeds.
+fn block_query(game: &mut Game, line: &str, shown: &str) -> Option<i32> {
+    let (told, result) = run(game, line);
+    let wanted = said("commands.data.block.query", &["2", "-60", "3", shown]);
+    assert_eq!(told, wanted, "{line}");
+    result
+}
+
+fn tag(text: &str) -> Tag {
+    let units: Vec<u16> = text.encode_utf16().collect();
+    snbt::parse_argument(&units, 0).unwrap().0
+}
+
+/// The plain text of `pretty`, and the colored pieces of it.
+fn shown(value: &Tag) -> (String, Vec<(String, Option<Color>)>) {
+    let text = pretty(value);
+    let mut pieces = Vec::new();
+    for child in &text.children {
+        let Content::Literal(piece) = &child.content else {
+            panic!("{child:?}");
+        };
+        let color = child.style().and_then(|style| style.color);
+        pieces.push((piece.to_string(), color));
+    }
+    (
+        pieces.iter().map(|(piece, _)| piece.as_str()).collect(),
+        pieces,
+    )
+}
+
+#[test]
+fn a_tag_is_shown_as_vanilla_writes_it() {
+    let wrote = |text: &str| shown(&tag(text)).0;
+    for (value, expected) in [
+        ("{}", "{}"),
+        ("[]", "[]"),
+        (
+            "{a:1b,b:2s,c:3,d:4L,e:1.5f,f:2.5d,g:\"x\"}",
+            "{a: 1b, b: 2s, c: 3, d: 4L, e: 1.5f, f: 2.5d, g: \"x\"}",
+        ),
+        ("[B;1b,-2b]", "[B; 1b, -2b]"),
+        ("[I;1,2]", "[I; 1, 2]"),
+        ("[L;1L]", "[L; 1L]"),
+        ("[B;]", "[B;]"),
+        ("[{a:1},{}]", "[{a: 1}, {}]"),
+        ("{\"a b\":1,\"c.d+e_f-g\":2}", "{\"a b\": 1, c.d+e_f-g: 2}"),
+    ] {
+        assert_eq!(wrote(value), expected, "{value}");
+    }
+}
+
+#[test]
+fn the_parts_of_a_tag_have_the_colors_of_vanilla() {
+    let pieces = shown(&tag("{k:[B;1b],s:\"v\"}")).1;
+    let colored: Vec<(&str, Color)> = pieces
+        .iter()
+        .filter_map(|(piece, color)| Some((piece.as_str(), (*color)?)))
+        .collect();
+    assert_eq!(
+        colored,
+        [
+            ("k", Color::AQUA),
+            ("B", Color::RED),
+            ("1", Color::GOLD),
+            ("b", Color::RED),
+            ("s", Color::AQUA),
+            ("v", Color::GREEN),
+        ]
+    );
+}
+
+#[test]
+fn what_is_long_or_deep_is_folded() {
+    let ints = |count: i32| Tag::IntArray((0..count).collect());
+    let written = shown(&ints(128)).0;
+    assert!(written.ends_with("126, 127]"), "{written}");
+    let written = shown(&ints(129)).0;
+    assert!(written.ends_with("126, 127,<...>]"), "{written}");
+    // A list of numbers stays whole, and so does a long one of anything.
+    for element in [Tag::Int(7), Tag::String("x".into())] {
+        let list = Tag::List(vec![element; 200]);
+        assert!(!shown(&list).0.contains("<...>"));
+    }
+    let nested = |levels: usize| {
+        let mut value = Tag::Int(1);
+        for level in 0..levels {
+            value = if level % 2 == 0 {
+                Tag::List(vec![value])
+            } else {
+                let mut compound = Compound::new();
+                compound.insert("a", value);
+                Tag::Compound(compound)
+            };
+        }
+        value
+    };
+    // 64 levels are shown, what is under them is not.
+    assert!(!shown(&nested(64)).0.contains("<...>"));
+    assert!(shown(&nested(65)).0.contains("<...>"));
+    assert!(shown(&nested(66)).0.contains("<...>"));
+}
+
+#[test]
+fn data_get_answers_with_a_block_entity_and_what_a_path_leads_to() {
+    let mut game = flat();
+    let placed =
+        "setblock 2 -60 3 minecraft:chest{Items:[{Slot:4b,id:\"minecraft:stone\",count:3}]}";
+    assert_eq!(run(&mut game, placed).1, Some(1));
+    let block = "data get block 2 -60 3";
+    let (told, result) = run(&mut game, block);
+    assert_eq!(result, Some(1));
+    for part in [
+        "id: \"minecraft:chest\"",
+        "x: 2",
+        "y: -60",
+        "z: 3",
+        "count: 3",
+    ] {
+        assert!(told.contains(part), "{part} in {told}");
+    }
+    assert!(!told.contains("keepPacked"), "{told}");
+    // The result is the number, or how much there is in it.
+    for (path, shown, result) in [
+        ("y", "-60", -60),
+        ("Items[0].count", "3", 3),
+        ("Items[-1].count", "3", 3),
+        ("Items[].count", "3", 3),
+        ("Items[{Slot:4b}].count", "3", 3),
+        ("Items[0].id", "\"minecraft:stone\"", 15),
+        ("\"Items\"[0].Slot", "4b", 4),
+        ("Items[{count:3}].Slot", "4b", 4),
+        ("{id:\"minecraft:chest\"}.z", "3", 3),
+    ] {
+        let line = format!("{block} {path}");
+        assert_eq!(block_query(&mut game, &line, shown), Some(result), "{path}");
+    }
+    assert_eq!(run(&mut game, &format!("{block} Items")).1, Some(1));
+    assert_eq!(run(&mut game, &format!("{block} Items[0]")).1, Some(3));
+}
+
+#[test]
+fn a_scale_multiplies_a_number_and_rounds_it_down() {
+    let mut game = flat();
+    run(&mut game, "setblock 2 -60 3 minecraft:chest");
+    let scaled = |game: &mut Game, scale: &str, shown: &str, result: i32| {
+        let (told, got) = run(game, &format!("data get block 2 -60 3 y {scale}"));
+        let value = result.to_string();
+        let wanted = said(
+            "commands.data.block.get",
+            &["y", "2", "-60", "3", shown, &value],
+        );
+        assert_eq!((told, got), (wanted, Some(result)), "{scale}");
+    };
+    scaled(&mut game, "1", "1.00", -60);
+    scaled(&mut game, "0.1", "0.10", -6);
+    // Down, not towards zero, and a tie of the decimal form goes up.
+    scaled(&mut game, "0.125", "0.13", -8);
+    scaled(&mut game, "-0.5", "-0.50", 30);
+}
+
+#[test]
+fn data_get_says_why_it_cannot_answer() {
+    let mut game = flat();
+    run(&mut game, "setblock 2 -60 3 minecraft:chest");
+    for (line, key, args) in [
+        ("block 2 -60 4", "commands.data.block.invalid", &[][..]),
+        ("block 2 -61 3", "commands.data.block.invalid", &[]),
+        ("block 2 4000 3", "argument.pos.outofworld", &[]),
+        ("block 5000 -60 3", "argument.pos.unloaded", &[]),
+        (
+            "entity @e[type=minecraft:pig,limit=1]",
+            "argument.entity.notfound.entity",
+            &[],
+        ),
+        (
+            "block 2 -60 3 Items[0]",
+            "arguments.nbtpath.nothing_found",
+            &["Items[0]"],
+        ),
+        (
+            "block 2 -60 3 no.where",
+            "arguments.nbtpath.nothing_found",
+            &["no"],
+        ),
+        (
+            "block 2 -60 3 {x:9}",
+            "arguments.nbtpath.nothing_found",
+            &["{x:9}"],
+        ),
+        ("block 2 -60 3 id 2", "commands.data.get.invalid", &["id"]),
+    ] {
+        let (told, result) = run(&mut game, &format!("data get {line}"));
+        assert_eq!((told, result), (said(key, args), None), "{line}");
+    }
+    run(
+        &mut game,
+        "setblock 2 -60 3 minecraft:chest{Items:[{Slot:0b,id:\"minecraft:stone\"},{Slot:1b,id:\"minecraft:dirt\"}]}",
+    );
+    let (told, _) = run(&mut game, "data get block 2 -60 3 Items[].id");
+    assert_eq!(told, said("commands.data.get.multiple", &[]));
+}
+
+#[test]
+fn data_get_answers_with_a_creature_and_a_player() {
+    let mut game = flat();
+    let id = join(&mut game, 7);
+    let name = game.players[&id].name.clone();
+    run(
+        &mut game,
+        "summon minecraft:pig 2 -60 3 {CustomName:\"Bob\"}",
+    );
+    let pig = "data get entity @e[type=minecraft:pig,limit=1]";
+    let (told, result) = run(&mut game, pig);
+    assert_eq!(result, Some(1));
+    assert!(told.starts_with("System chat: Bob has the following entity data: {"));
+    assert!(told.contains("Pos: [2.5d, -60.0d, 3.5d]"), "{told}");
+    // The entry of its chunk names its kind, the data of the entity does not.
+    let (told, _) = run(&mut game, &format!("{pig} id"));
+    assert_eq!(told, said("arguments.nbtpath.nothing_found", &["id"]));
+
+    let (told, result) = run(&mut game, &format!("data get entity {name} SelectedItem"));
+    assert_eq!(
+        told,
+        said("arguments.nbtpath.nothing_found", &["SelectedItem"])
+    );
+    assert_eq!(result, None);
+    run(&mut game, &format!("give {name} minecraft:stone 5"));
+    let held = format!("data get entity {name} SelectedItem");
+    let (told, result) = run(&mut game, &held);
+    let shown = "{id: \"minecraft:stone\", count: 5}";
+    let wanted = said("commands.data.entity.query", &[&name, shown]);
+    assert_eq!((told, result), (wanted, Some(2)));
+    let (told, _) = run(&mut game, &format!("data get entity {name} DataVersion"));
+    assert_eq!(
+        told,
+        said("arguments.nbtpath.nothing_found", &["DataVersion"])
+    );
+    let (told, result) = run(&mut game, &format!("data get entity {name} Health 10"));
+    let wanted = said(
+        "commands.data.entity.get",
+        &["Health", &name, "10.00", "200"],
+    );
+    assert_eq!((told, result), (wanted, Some(200)));
+}

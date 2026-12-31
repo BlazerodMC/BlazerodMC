@@ -25,6 +25,7 @@ mod place;
 mod property_sets;
 mod smithing;
 mod stonecutter;
+mod trading;
 pub(crate) use anvil::{Kept, hover_name};
 pub(crate) use cartography::{Charts, MapFacts, PENDING, Post};
 pub(crate) use crafting::BUILD_BUDGET;
@@ -38,6 +39,7 @@ pub(crate) use place::Placed;
 pub(crate) use property_sets::property_sets;
 pub(super) use smithing::Smithed;
 pub(crate) use stonecutter::{Bench, recipes_sent};
+pub(crate) use trading::Trading;
 
 /// Slots of `InventoryMenu`, and those of the armor and the off hand.
 pub const MENU_SLOTS: usize = 46;
@@ -169,11 +171,15 @@ impl Inventory {
     /// Applies `change`, and undoes it if it returns false.
     pub(super) fn transaction(&mut self, change: impl FnOnce(&mut Self) -> bool) -> bool {
         let before = (self.slots.clone(), self.cursor.clone());
+        let trading = self.trades().then(|| self.trading.clone());
         let thrown = self.thrown.len();
         self.charts.left = false;
         let done = change(self);
         if !done {
             (self.slots, self.cursor) = before;
+            if let Some(trading) = trading {
+                self.trading = trading;
+            }
             self.thrown.truncate(thrown);
         } else {
             for grid in &GRIDS {
@@ -352,6 +358,8 @@ impl Inventory {
             anvil::index(menu)
         } else if let Some(Bench::Enchanting(_)) = self.bench {
             enchanting::index(menu)
+        } else if self.trades() {
+            trading::index(menu)
         } else if self.bench.is_some() {
             table_index(menu)
         } else {
@@ -767,6 +775,13 @@ impl Inventory {
             },
             // `ItemCombinerMenu.quickMoveStack`: both inputs take anything, so nothing goes
             // between the storage and the hotbar.
+            // `MerchantMenu.quickMoveStack`: the result and the price go to the storage,
+            // which only moves to the hotbar and back.
+            _ if self.trades() => match menu {
+                0..trading::STORAGE => trading::STORAGE..trading::SLOTS,
+                trading::STORAGE..trading::HOTBAR => trading::HOTBAR..trading::SLOTS,
+                _ => trading::STORAGE..trading::HOTBAR,
+            },
             _ if let Some(Bench::Anvil(_)) = self.bench => match menu {
                 0..anvil::STORAGE => anvil::STORAGE..anvil::SLOTS,
                 _ => 0..anvil::INPUTS,
@@ -956,6 +971,10 @@ impl Inventory {
         let Some(mut carried) = self.cursor.clone() else {
             return;
         };
+        // `MerchantMenu.canTakeItemForPickAll`: a double click gathers from no slot.
+        if self.trades() {
+            return;
+        }
         if self
             .slot_at(menu)
             .is_some_and(|slot| self.slots[slot] != Slot::Empty && self.may_pickup(slot, who))

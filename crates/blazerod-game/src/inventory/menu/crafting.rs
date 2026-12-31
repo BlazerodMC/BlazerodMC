@@ -41,8 +41,9 @@ pub(in crate::inventory) struct Grid {
 
 /// The 2 × 2 grid of `InventoryMenu`, the 3 × 3 one of `CraftingMenu`, then the inputs of
 /// `StonecutterMenu`, `SmithingMenu`, `LoomMenu`, `GrindstoneMenu`, `AnvilMenu`,
-/// `EnchantmentMenu` (which has no result: its place is kept empty) and `CartographyTableMenu`.
-pub(in crate::inventory) const GRIDS: [Grid; 9] = [
+/// `EnchantmentMenu` (which has no result: its place is kept empty), `CartographyTableMenu` and
+/// `MerchantMenu`.
+pub(in crate::inventory) const GRIDS: [Grid; 10] = [
     Grid {
         result: SLOTS,
         cells: SLOTS + 1..SLOTS + 5,
@@ -88,6 +89,11 @@ pub(in crate::inventory) const GRIDS: [Grid; 9] = [
         cells: SLOTS + 35..SLOTS + 37,
         width: 2,
     },
+    Grid {
+        result: SLOTS + 37,
+        cells: SLOTS + 38..SLOTS + 40,
+        width: 2,
+    },
 ];
 pub(super) const OWN: usize = 0;
 pub(super) const TABLE: usize = 1;
@@ -98,6 +104,7 @@ pub(super) const GRIND: usize = 5;
 pub(super) const ANVIL: usize = 6;
 pub(super) const ENCHANT: usize = 7;
 pub(super) const CARTOGRAPHY: usize = 8;
+pub(super) const TRADE: usize = 9;
 
 /// The grid whose result is shown by `slot`.
 pub(super) fn grid_of(slot: usize) -> Option<&'static Grid> {
@@ -126,6 +133,9 @@ impl Inventory {
         }
         if grid.result == GRIDS[CARTOGRAPHY].result {
             return self.refresh_cartography();
+        }
+        if grid.result == GRIDS[TRADE].result {
+            return self.refresh_trade();
         }
         let recipe = craft_with(
             grid.width,
@@ -198,6 +208,9 @@ impl Inventory {
         }
         if grid.result == GRIDS[CARTOGRAPHY].result {
             return self.chart();
+        }
+        if grid.result == GRIDS[TRADE].result {
+            return self.trade();
         }
         let cells = &self.slots[grid.cells.clone()];
         let recipe = craft_with(grid.width, cells, &self.charts.maps);
