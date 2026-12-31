@@ -143,6 +143,10 @@ pub enum TerrainAdjustment {
     Encapsulate,
 }
 
+/// The jigsaw structures whose pieces are read, and which start nowhere until a comparison
+/// with vanilla has been made.
+const NOT_COMPARED: [&str; 1] = ["minecraft:trial_chambers"];
+
 /// A `worldgen/structure`.
 #[derive(Debug)]
 pub struct Structure {
@@ -226,8 +230,9 @@ impl Structures {
                 pools.is_ok_and(|pools| pools.can_be_saved())
             };
             structure.jigsaw = structure.jigsaw.take().filter(readable);
-            // The villages: the others ask for what is not written.
-            structure.written |= structure.jigsaw.is_some();
+            // What is read starts, but for those not yet compared with vanilla.
+            structure.written |=
+                structure.jigsaw.is_some() && !NOT_COMPARED.contains(&structure.name.as_str());
         }
         let starts: Vec<&str> = structures
             .iter()
