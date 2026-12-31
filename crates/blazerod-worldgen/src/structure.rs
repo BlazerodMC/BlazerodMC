@@ -122,6 +122,7 @@ impl StructureType {
                 | Self::Shipwreck
                 | Self::OceanRuin
                 | Self::Igloo
+                | Self::Stronghold
         )
     }
 
@@ -147,8 +148,9 @@ pub enum TerrainAdjustment {
 
 /// The structures whose pieces are read, and which start nowhere until a comparison with
 /// vanilla has been made.
-const NOT_COMPARED: [&str; 3] = [
+const NOT_COMPARED: [&str; 4] = [
     "minecraft:jungle_pyramid",
+    "minecraft:stronghold",
     "minecraft:trail_ruins",
     "minecraft:trial_chambers",
 ];

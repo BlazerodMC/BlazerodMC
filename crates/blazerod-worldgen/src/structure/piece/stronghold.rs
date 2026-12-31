@@ -1,6 +1,10 @@
 //! `StrongholdPieces`: where the rooms, the corridors and the stairs of a stronghold are.
 
-use super::{BoundingBox, Facing};
+mod place;
+
+pub(super) use place::place;
+
+use super::{BoundingBox, Facing, Piece, PieceKind};
 use crate::random::{LegacyRandom, Random, RandomSource, WorldgenRandom};
 
 /// How many pieces from the first one a branch goes.
@@ -81,6 +85,20 @@ pub struct Laid {
     pub bounds: BoundingBox,
     pub facing: Facing,
     pub gen_depth: i32,
+}
+
+impl Laid {
+    /// The piece of a start which is built of it.
+    #[must_use]
+    pub fn piece(self) -> Piece {
+        Piece {
+            kind: PieceKind::Stronghold(self.room),
+            bounds: self.bounds,
+            facing: Some(self.facing),
+            gen_depth: self.gen_depth,
+            height_position: -1,
+        }
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -497,5 +515,31 @@ impl Builder<'_> {
         let steps = clear + 1;
         let bounds = long(steps);
         (bounds.min[1] > 1).then_some((Room::Filler { steps }, bounds))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// `isOkBox`: a piece starts above 10.
+    #[test]
+    fn a_piece_starts_no_lower_than_eleven() {
+        let mut random = WorldgenRandom::new(Random::Legacy(LegacyRandom::new(0)));
+        let builder = Builder {
+            random: &mut random,
+            pieces: Vec::new(),
+            pending: Vec::new(),
+            left: Vec::new(),
+            made: [0; WEIGHTS.len()],
+            previous: None,
+            imposed: None,
+        };
+        let at = |y| BoundingBox {
+            min: [0, y, 0],
+            max: [4, y + 4, 4],
+        };
+        assert!(builder.fits(&at(11)));
+        assert!(!builder.fits(&at(10)));
     }
 }

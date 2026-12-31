@@ -157,6 +157,8 @@ pub enum PieceKind {
     RuinedPortal(ruined_portal::Portal),
     /// `minecraft:jigsaw`: an element of a template pool.
     Jigsaw(Box<jigsaw::Part>),
+    /// A part of a stronghold.
+    Stronghold(stronghold::Room),
 }
 
 /// One piece of a structure.
@@ -305,6 +307,12 @@ impl Piece {
                 jigsaw::place(part, placing);
                 None
             }
+            PieceKind::Stronghold(room) => {
+                let mut room = *room;
+                stronghold::place(self, &mut room, placing);
+                self.kind = PieceKind::Stronghold(room);
+                None
+            }
         }
     }
 
@@ -409,6 +417,11 @@ impl Piece {
             return state;
         };
         let mut state = state;
+        // A mirrored door hangs from its other side.
+        if mirrored && let Some(hinge) = value(state, "hinge") {
+            let other = if hinge == "left" { "right" } else { "left" };
+            state = state.with_property("hinge", other).unwrap_or(state);
+        }
         // `LEFT_RIGHT` turns what faces along `z` around, and swaps left with right.
         if mirrored && facing % 2 == 0 {
             facing += 2;
