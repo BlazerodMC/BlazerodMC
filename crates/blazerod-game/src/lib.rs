@@ -58,4 +58,5 @@ mod timeline;
 mod tnt;
 pub mod tool;
 pub mod tracker;
-pub mod world_change;
+pub mod vault;
+mod world_change;

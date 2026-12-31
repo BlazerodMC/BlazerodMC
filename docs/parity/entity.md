@@ -149,7 +149,7 @@
 | ENT-0145 | `tropical_fish` entity | reports/registries.json (entity_type) | #127 | todo | | |
 | ENT-0146 | `turtle` entity | reports/registries.json (entity_type) | #127 | todo | | |
 | ENT-0147 | `vex` entity | reports/registries.json (entity_type) | #127 | todo | | |
-| ENT-0148 | `villager` entity | reports/registries.json (entity_type) | #127 | wip | #1092 | `mob::villager::tests::a_saved_villager_is_written_back_with_nothing_lost`, `game::mobs::villager_tests::a_jobless_one_shakes_its_head_at_the_main_hand_for_two_seconds` (lacks: strolling, fleeing, the brain, jobs, trading, breeding, gossip) |
+| ENT-0148 | `villager` entity | reports/registries.json (entity_type) | #127 | wip | #1092, #1114 | `mob::villager::tests::a_saved_villager_is_written_back_with_nothing_lost`, `game::mobs::villager_tests::a_jobless_one_shakes_its_head_at_the_main_hand_for_two_seconds` `game::mobs::attack::tests::villager::a_villager_flees_a_zombie` (lacks: the brain, jobs, trading, breeding, gossip) |
 | ENT-0149 | `vindicator` entity | reports/registries.json (entity_type) | #127 | todo | | |
 | ENT-0150 | `wandering_trader` entity | reports/registries.json (entity_type) | #127 | todo | | |
 | ENT-0151 | `warden` entity | reports/registries.json (entity_type) | #127 | todo | | |
@@ -385,7 +385,7 @@
 | ENT-0381 | Data-driven damage types: msgId, difficulty scaling, exhaustion, sound effects | world/damagesource/DamageType.java | #130 | todo | | |
 | ENT-0382 | Scaling of damage taken by the player according to difficulty | world/damagesource/DamageSource.java scalesWithDifficulty | #130 | todo | | |
 | ENT-0383 | Damage source position (direct or explicit) and responsible entity | world/damagesource/DamageSource.java getSourcePosition | #130 | todo | | |
-| ENT-0384 | Armor formula: toughness, 20% floor, effectiveness modified by enchantment (Breach) | world/damagesource/CombatRules.java getDamageAfterAbsorb | #130 | todo | | |
+| ENT-0384 | Armor formula: toughness, 20% floor, effectiveness modified by enchantment (Breach) | world/damagesource/CombatRules.java getDamageAfterAbsorb | #130 | done | #1101 | `breach_weakens_the_armor_of_a_player_and_of_a_creature` |
 | ENT-0385 | Magic protection formula (cap 20) | world/damagesource/CombatRules.java getDamageAfterMagicAbsorb | #130 | todo | | |
 | ENT-0386 | Combat tracker: entries, end after 100 or 300 ticks, start and end packets | world/damagesource/CombatTracker.java recheckStatus | #130 | todo | | |
 | ENT-0387 | Death messages: significant fall, assisted, fall location, named item | world/damagesource/CombatTracker.java getDeathMessage | #130 | done | #894 | game::combat::tests::a_death_names_the_killer_and_the_named_weapon, game::death::tests |

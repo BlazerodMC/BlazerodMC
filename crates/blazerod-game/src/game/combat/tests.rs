@@ -1320,3 +1320,228 @@ fn smite_counts_in_a_blow_on_the_undead() {
     let (plain, smitten) = (lost(""), lost("\"minecraft:smite\":2"));
     assert!(smitten > plain + 4.0, "{plain} {smitten}");
 }
+
+/// A player in the whole diamond armor, 20 points and 8 of toughness.
+fn armored(game: &mut Game, id: i32) {
+    for (slot, piece) in [
+        (36, "boots"),
+        (37, "leggings"),
+        (38, "chestplate"),
+        (39, "helmet"),
+    ] {
+        give(
+            game,
+            id,
+            slot,
+            &format!("{{id:\"minecraft:diamond_{piece}\",count:1}}"),
+        );
+    }
+}
+
+/// `CombatRules.getDamageAfterAbsorb`: Breach takes 0.15 a level from the share of the armor.
+#[test]
+fn breach_weakens_the_armor_of_a_player_and_of_a_creature() {
+    let lost = |levels: &str| {
+        let (mut game, attacker, victim) = duel();
+        armored(&mut game, victim);
+        give(&mut game, attacker, 0, &blade("diamond_sword", levels));
+        charged_hit(&mut game, attacker, victim);
+        20.0 - health(&game, victim)
+    };
+    // 20 - 7 / 4 points of armor are 0.73 of the blow.
+    for (levels, share) in [("", 0.73_f32), ("\"minecraft:breach\":2", 0.43)] {
+        let taken = lost(levels);
+        assert!((taken - 7.0 * (1.0 - share)).abs() < 1.0e-4, "{taken}");
+    }
+
+    // The 2 points of a zombie are nothing left under Breach I, and no less than nothing.
+    let of_zombie = |levels: &str| {
+        let (mut game, attacker, _) = duel();
+        give(&mut game, attacker, 0, &blade("diamond_sword", levels));
+        ticks(&mut game, 30);
+        let [x, y, z] = [EAST[0], EAST[1], EAST[2] + 1.0];
+        game.run_console(
+            &format!("summon zombie {x:?} {y:?} {z:?} {{NoAI:1b}}"),
+            true,
+        );
+        let zombie = game.mobs().iter().next().unwrap().id;
+        let whole = game.mobs().get(zombie).unwrap().health;
+        attack(&mut game, attacker, zombie);
+        whole - game.mobs().get(zombie).unwrap().health
+    };
+    assert!(of_zombie("") < 7.0);
+    assert_eq!(of_zombie("\"minecraft:breach\":1"), 7.0);
+}
+
+/// The weapon of a creature counts as that of a player, and that of an arrow is what shot it.
+#[test]
+fn breach_of_a_creature_and_of_what_shot_an_arrow() {
+    let struck = |levels: &str| {
+        let (mut game, _, victim) = duel();
+        armored(&mut game, victim);
+        let [x, y, z] = EAST;
+        let hand = blade("iron_sword", levels);
+        game.run_console(
+            &format!("summon zombie {x:?} {y:?} {z:?} {{NoAI:1b,equipment:{{mainhand:{hand}}}}}"),
+            true,
+        );
+        let zombie = game.mobs().iter().next().unwrap().id;
+        heal(&mut game, victim);
+        let mob = game.entities.store.get_mut::<Mob>(zombie).unwrap();
+        mob.hunt.blow = Some(victim);
+        game.mob_attacks();
+        20.0 - health(&game, victim)
+    };
+    assert!(struck("\"minecraft:breach\":4") > 2.0 * struck(""));
+
+    let (mut game, _, victim) = duel();
+    let raw = |text: &str| {
+        let units: Vec<u16> = text.encode_utf16().collect();
+        match snbt::parse_argument(&units, 0).unwrap().0 {
+            Tag::Compound(raw) => raw,
+            _ => panic!("{text}"),
+        }
+    };
+    let breach = raw("{components:{\"minecraft:enchantments\":{\"minecraft:breach\":2}}}");
+    let stack = crate::inventory::Stack::new(blazerod_data::Item::BOW, 1, breach);
+    for (number, item) in [
+        (900_000, blazerod_data::Item::ARROW),
+        (900_001, blazerod_data::Item::TRIDENT),
+    ] {
+        let ammunition = crate::inventory::Stack::new(item, 1, Compound::new());
+        let mut arrow = crate::arrow::Arrow::new(number, 1, SPAWN, ammunition);
+        arrow.weapon = Some(stack.clone());
+        game.add_entity(arrow);
+    }
+    let share = game.armor_effectiveness(Some(900_000), EntityType::PLAYER);
+    assert_eq!(share, -0.3);
+    // A trident is its own weapon.
+    game.entities
+        .store
+        .get_mut::<crate::arrow::Arrow>(900_001)
+        .unwrap()
+        .kind = EntityType::TRIDENT;
+    assert_eq!(
+        game.armor_effectiveness(Some(900_001), EntityType::PLAYER),
+        0.0
+    );
+    assert_eq!(
+        game.armor_effectiveness(Some(victim), EntityType::PLAYER),
+        0.0
+    );
+}
+
+/// The `post_attack` of Bane of Arthropods: Slowness IV for 1.5 s, up to half a second more a
+/// level, on what it is made for.
+#[test]
+fn bane_of_arthropods_slows_what_it_strikes() {
+    let slowed = |creature: &str, levels: &str| {
+        let (mut game, attacker, _) = duel();
+        give(&mut game, attacker, 0, &blade("wooden_sword", levels));
+        ticks(&mut game, 30);
+        let [x, y, z] = [EAST[0], EAST[1], EAST[2] + 1.0];
+        game.run_console(
+            &format!("summon {creature} {x:?} {y:?} {z:?} {{NoAI:1b}}"),
+            true,
+        );
+        let id = game.mobs().iter().next().unwrap().id;
+        attack(&mut game, attacker, id);
+        let mob = game.mobs().get(id).unwrap();
+        let slow = mob.effects.get(MobEffect::SLOWNESS);
+        slow.map(|slow| (slow.duration, slow.amplifier))
+    };
+    let bane = "\"minecraft:bane_of_arthropods\":1";
+    assert_eq!(slowed("spider", bane), Some((30, 3)));
+    assert_eq!(slowed("spider", ""), None);
+    assert_eq!(slowed("cow", bane), None);
+    let (duration, amplifier) =
+        slowed("spider", "\"minecraft:bane_of_arthropods\":4").expect("slowed");
+    assert!(
+        (30..=70).contains(&duration) && amplifier == 3,
+        "{duration}"
+    );
+}
+
+/// The sweep and the spear run the `post_attack` of the weapon too.
+#[test]
+fn bane_of_arthropods_slows_through_a_sweep_and_a_spear() {
+    let slowed = |game: &Game, id: i32| {
+        let mob = game.mobs().get(id).unwrap();
+        mob.effects.get(MobEffect::SLOWNESS).is_some()
+    };
+    let spider = |game: &mut Game, at: [f64; 3]| {
+        let [x, y, z] = at;
+        game.run_console(
+            &format!("summon spider {x:?} {y:?} {z:?} {{NoAI:1b}}"),
+            true,
+        );
+        game.mobs().iter().next().unwrap().id
+    };
+    let bane = "\"minecraft:bane_of_arthropods\":1";
+
+    let (mut game, attacker, victim) = duel();
+    give(&mut game, attacker, 0, &blade("iron_sword", bane));
+    ticks(&mut game, 30);
+    let beside = spider(&mut game, [EAST[0], EAST[1], EAST[2] + 0.8]);
+    charged_hit(&mut game, attacker, victim);
+    assert!(slowed(&game, beside), "sweep");
+
+    let (mut game, attacker, near, far) = spear_line();
+    for id in [near, far] {
+        place(&mut game, id, [0.5, FLOOR, 8.5], 0.0);
+    }
+    give(&mut game, attacker, 0, &blade("iron_spear", bane));
+    ticks(&mut game, 30);
+    let ahead = spider(&mut game, [3.5, FLOOR, 0.5]);
+    // Down at it: a spider is lower than the eyes.
+    game.players.get_mut(&attacker).unwrap().player.pitch = 20.0;
+    jab(&mut game, attacker);
+    assert!(slowed(&game, ahead), "spear");
+}
+
+/// The length of the slowness is drawn anew each time, between 1.5 s and what the level allows.
+#[test]
+fn the_slowness_of_bane_lasts_between_its_bounds() {
+    let (mut game, attacker, _) = duel();
+    let sword = blade("wooden_sword", "\"minecraft:bane_of_arthropods\":4");
+    give(&mut game, attacker, 0, &sword);
+    let Slot::Stack(sword) = game.players[&attacker].player.inventory().slots[0].clone() else {
+        panic!("no sword");
+    };
+    game.run_console(&format!("summon spider 3.5 {FLOOR} 3.5 {{NoAI:1b}}"), true);
+    let id = game.mobs().iter().next().unwrap().id;
+    let lengths: Vec<i32> = (0..200)
+        .map(|_| {
+            game.remove_mob_effect(id, None);
+            game.after_blow(id, Some(&sword));
+            let mob = game.mobs().get(id).unwrap();
+            mob.effects
+                .get(MobEffect::SLOWNESS)
+                .expect("slowed")
+                .duration
+        })
+        .collect();
+    let (shortest, longest) = (lengths.iter().min(), lengths.iter().max());
+    assert!(matches!(shortest, Some(30..=34)), "{shortest:?}");
+    assert!(matches!(longest, Some(56..=60)), "{longest:?}");
+}
+
+/// An arrow which strikes reads Breach on the bow which shot it.
+#[test]
+fn a_shot_arrow_goes_through_armor_by_the_breach_of_its_bow() {
+    let lost = |levels: &str| {
+        let (mut game, _, victim) = duel();
+        armored(&mut game, victim);
+        heal(&mut game, victim);
+        let [x, y, z] = [EAST[0], EAST[1] + 3.0, EAST[2]];
+        let bow = blade("bow", levels);
+        game.run_console(
+            &format!("summon arrow {x:?} {y:?} {z:?} {{Motion:[0.0d,-2.0d,0.0d],weapon:{bow}}}"),
+            true,
+        );
+        ticks(&mut game, 3);
+        20.0 - health(&game, victim)
+    };
+    let (plain, breached) = (lost(""), lost("\"minecraft:breach\":4"));
+    assert!(plain > 0.0 && breached > 2.0 * plain, "{plain} {breached}");
+}

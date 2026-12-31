@@ -166,3 +166,15 @@ fn an_egg_on_one_makes_a_young_villager_with_its_data() {
         Some(&Tag::Byte(0))
     );
 }
+
+/// The test world is of one biome, whose villagers are not those of the plains.
+#[test]
+fn a_new_one_takes_the_look_of_its_biome() {
+    let (game, _, id) = villager("");
+    let [kind, ..] = mob(&game, id).villager_data();
+    let biome = game.biome_at(mob(&game, id).position.map(|c| c.floor() as i32));
+    let mut there = mob(&game, id).clone();
+    there.born_in(biome);
+    assert_eq!(kind, there.villager_data()[0]);
+    assert_ne!(kind, Mob::UNSETTLED[0]);
+}

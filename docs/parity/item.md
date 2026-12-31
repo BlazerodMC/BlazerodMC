@@ -53,7 +53,7 @@
 | ITM-0049 | Item `PlaceOnFluidBlockItem`: lily_pad, frogspawn | world/item/PlaceOnFluidBlockItem.java | #69 | wip #988 | | `game::place::water_plant_tests` |
 | ITM-0050 | Item `PlayerHeadItem`: player_head | world/item/PlayerHeadItem.java | #69 | todo | | |
 | ITM-0051 | Item `PotionItem`: potion | world/item/PotionItem.java | #69 | wip | #641 | `game::eating::tests::potions::a_potion_gives_its_effects_and_leaves_its_bottle` |
-| ITM-0052 | Item `ScaffoldingBlockItem`: scaffolding | world/item/ScaffoldingBlockItem.java | #69 | todo | | |
+| ITM-0052 | Item `ScaffoldingBlockItem`: scaffolding | world/item/ScaffoldingBlockItem.java | #69 | wip | #1102 | `game::place::scaffolding_tests` (missing: a click from inside the block while sneaking, the message at the build limit) |
 | ITM-0053 | Item `ShearsItem`: shears | world/item/ShearsItem.java | #69 | todo | | |
 | ITM-0054 | Item `ShieldItem`: shield | world/item/ShieldItem.java | #69 | done | #894 | game::combat::tests::shield |
 | ITM-0055 | Item `SmithingTemplateItem`: netherite_upgrade_smithing_template, sentry_armor_trim_smithing_template, dune_armor_trim_smithing_template, coast_armor_trim_smithing_template, wild_armor_trim_smithing_template, ward_armor_trim_smithing_template (+13) | world/item/SmithingTemplateItem.java | #69 | todo | | |
@@ -230,7 +230,7 @@
 | ITM-0226 | `change_item_damage` enchantment effect | reports/registries.json (enchantment_entity_effect_type) | #145 | todo | | |
 | ITM-0227 | `damage_entity` enchantment effect | reports/registries.json (enchantment_entity_effect_type) | #145 | todo | | |
 | ITM-0228 | `explode` enchantment effect | reports/registries.json (enchantment_entity_effect_type) | #145 | todo | | |
-| ITM-0229 | `ignite` enchantment effect | reports/registries.json (enchantment_entity_effect_type) | #145 | done | #1031 | `knockback_and_fire_aspect_act_on_who_is_struck` |
+| ITM-0229 | `ignite` enchantment effect | reports/registries.json (enchantment_entity_effect_type) | #145 | wip | #1031 | `knockback_and_fire_aspect_act_on_who_is_struck` (missing: `ignite` is read from `post_attack` only) |
 | ITM-0230 | `play_sound` enchantment effect | reports/registries.json (enchantment_entity_effect_type) | #145 | todo | | |
 | ITM-0231 | `replace_block` enchantment effect | reports/registries.json (enchantment_entity_effect_type) | #145 | todo | | |
 | ITM-0232 | `replace_disk` enchantment effect | reports/registries.json (enchantment_entity_effect_type) | #145 | todo | | |
@@ -363,10 +363,10 @@
 | ITM-0359 | `village_snowy` map marker | reports/registries.json (map_decoration_type) | #92 | todo | | |
 | ITM-0360 | `village_taiga` map marker | reports/registries.json (map_decoration_type) | #92 | todo | | |
 | ITM-0361 | `aqua_affinity` enchantment | data/minecraft/enchantment/aqua_affinity.json | #142 | done | #894 | game::breaking::tests::the_speed_follows_the_enchantments_the_water_and_the_ground |
-| ITM-0362 | `bane_of_arthropods` enchantment | data/minecraft/enchantment/bane_of_arthropods.json | #142 | todo | | |
+| ITM-0362 | `bane_of_arthropods` enchantment | data/minecraft/enchantment/bane_of_arthropods.json | #142 | done | #1101 | `bane_of_arthropods_slows_what_it_strikes` |
 | ITM-0363 | `binding_curse` enchantment | data/minecraft/enchantment/binding_curse.json | #142 | done | #894 | inventory::menu::tests::a_binding_curse_holds_the_armor_outside_creative |
 | ITM-0364 | `blast_protection` enchantment | data/minecraft/enchantment/blast_protection.json | #142 | todo | | |
-| ITM-0365 | `breach` enchantment | data/minecraft/enchantment/breach.json | #142 | todo | | |
+| ITM-0365 | `breach` enchantment | data/minecraft/enchantment/breach.json | #142 | done | #1101 | `breach_weakens_the_armor_of_a_player_and_of_a_creature`, `breach_of_a_creature_and_of_what_shot_an_arrow` |
 | ITM-0366 | `channeling` enchantment (a rod it strikes is not powered yet) | data/minecraft/enchantment/channeling.json | #142 | wip | | `game::bolts::tests::channeling_calls_a_bolt_on_who_is_hurt_under_the_sky_in_a_thunderstorm` |
 | ITM-0367 | `density` enchantment | data/minecraft/enchantment/density.json | #142 | done | #1031 | `what_smite_and_density_add` |
 | ITM-0368 | `depth_strider` enchantment | data/minecraft/enchantment/depth_strider.json | #142 | todo | | |
@@ -506,7 +506,7 @@
 | ITM-0502 | Lead: attach held mobs to a fence (knot) | world/item/LeadItem.java bindPlayerMobs | #95 | todo | | |
 | ITM-0503 | Name tag: renames an entity and makes it persistent | world/item/NameTagItem.java interactLivingEntity | #96 | todo | | |
 | ITM-0504 | Minecart placed on a rail, refused if collision (experimental movement) | world/item/MinecartItem.java useOn | #96 | todo | | |
-| ITM-0505 | Scaffolding: extension in the targeted direction, max distance 7 | world/item/ScaffoldingBlockItem.java updatePlacementContext | #96 | todo | | |
+| ITM-0505 | Scaffolding: extension in the targeted direction, max distance 7 | world/item/ScaffoldingBlockItem.java updatePlacementContext | #96 | wip | #1102 | `game::place::scaffolding_tests` (missing: a click from inside the block while sneaking, the message at the build limit) |
 | ITM-0506 | Blocks placed on water (lily pad) by aiming at the source | world/item/PlaceOnFluidBlockItem.java use | #96 | wip #988 | | `game::place::water_plant_tests` |
 | ITM-0507 | Powder snow bucket: places a block and returns the bucket | world/item/SolidBucketItem.java useOn | #96 | todo | | |
 | ITM-0508 | Shears: stop plant growth | world/item/ShearsItem.java useOn | #96 | todo | | |

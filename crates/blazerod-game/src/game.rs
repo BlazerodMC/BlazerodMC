@@ -104,6 +104,7 @@ mod treasure;
 pub(crate) use treasure::is_map;
 #[cfg(test)]
 mod broken_tests;
+mod buttons;
 pub(crate) mod mobs;
 mod movement;
 mod night;
@@ -130,6 +131,7 @@ mod spawners;
 mod spawning;
 mod thrown;
 mod traversal;
+mod vaults;
 
 mod visibility;
 pub(crate) mod wear;
@@ -1586,6 +1588,7 @@ impl Game {
         self.tend_bobbers();
         self.tick_entities();
         self.press_plates();
+        self.press_buttons();
         self.tilt_leaves();
         self.tick_block_entities();
         self.tick_sign_editors();

@@ -172,7 +172,7 @@ pub(crate) fn tick(
     }
 }
 
-/// `ButtonBlock.checkPressed`, with no arrow to hold the button down: there are none yet.
+/// `ButtonBlock.checkPressed`. The game asks first whether an arrow holds the button down.
 fn released(state: BlockState) -> Option<Ticked> {
     let opening = state.block().opening()?;
     let up = state.set(properties::POWERED, false)?;

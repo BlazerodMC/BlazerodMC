@@ -91,7 +91,7 @@
 | DAT-0087 | `empty` loot entry | reports/registries.json (loot_pool_entry_type) | #88 | done | #427 | `loot::tests::rolls_match_vanilla` |
 | DAT-0088 | `group` loot entry | reports/registries.json (loot_pool_entry_type) | #88 | done | #427 | `loot::tests::rolls_match_vanilla` |
 | DAT-0089 | `item` loot entry | reports/registries.json (loot_pool_entry_type) | #88 | done | #427 | `loot::tests::rolls_match_vanilla` |
-| DAT-0090 | `loot_table` loot entry | reports/registries.json (loot_pool_entry_type) | #88 | todo | | |
+| DAT-0090 | `loot_table` loot entry | reports/registries.json (loot_pool_entry_type) | #88 | wip | #1099 | `a_named_table_gives_all_it_would` (missing: a table written in place) |
 | DAT-0091 | `sequence` loot entry | reports/registries.json (loot_pool_entry_type) | #88 | done | #427 | `loot::tests::rolls_match_vanilla` |
 | DAT-0092 | `slots` loot entry | reports/registries.json (loot_pool_entry_type) | #88 | todo | | |
 | DAT-0093 | `tag` loot entry | reports/registries.json (loot_pool_entry_type) | #88 | todo | | |
