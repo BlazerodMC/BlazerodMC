@@ -286,3 +286,21 @@ fn what_a_file_holds_beside_the_chunk_is_neither_read_nor_lost() {
     }
     assert_eq!(root.get("mod:data"), Some(&Tag::Int(7)));
 }
+
+#[test]
+fn claims_are_taken_and_given_back_between_none_and_all() {
+    let mut pois = ChunkPois::scan(&village());
+    for _ in 0..32 {
+        assert!(pois.take(BELL));
+    }
+    assert!(!pois.take(BELL));
+    assert_eq!(pois.get(BELL), Some(record("minecraft:meeting", 0)));
+    for _ in 0..32 {
+        assert!(pois.release(BELL));
+    }
+    assert!(!pois.release(BELL));
+    assert_eq!(pois.get(BELL), Some(record("minecraft:meeting", 32)));
+    // Where there is nothing.
+    assert!(!pois.take([-40, 4, -20]));
+    assert!(!pois.release([-40, 4, -20]));
+}

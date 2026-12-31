@@ -34,6 +34,7 @@ mod containers;
 mod detectors;
 mod lecterns;
 mod pistons;
+pub mod poi;
 pub(crate) mod spawners;
 mod workers;
 pub(crate) use containers::News;
@@ -132,6 +133,16 @@ impl LoadedChunk {
     #[must_use]
     pub fn pois(&self) -> &ChunkPois {
         &self.pois
+    }
+
+    /// Changes the claims of one of its points of interest: it is then to be written.
+    fn change_claim(&mut self, at: [i32; 3], change: fn(&mut ChunkPois, [i32; 3]) -> bool) -> bool {
+        let changed = change(&mut self.pois, at);
+        if changed {
+            self.saved_mut();
+            *self.unsaved.get_mut() = true;
+        }
+        changed
     }
 
     /// Takes what its `poi` file says. A section which was to be read again has the chunk

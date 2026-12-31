@@ -631,9 +631,10 @@ fn write_points_of_interest(code: &mut String, types: &Map<String, Value>) -> Re
     for (index, (name, kind)) in types.iter().enumerate() {
         let tickets = number(&kind[0])?;
         let range = number(&kind[1])?;
+        let tags: Vec<_> = array(&kind[3])?.iter().map(text).collect::<Result<_>>()?;
         writeln!(
             code,
-            "PoiKind {{ name: {name:?}, max_tickets: {tickets}, valid_range: {range} }},"
+            "PoiKind {{ name: {name:?}, max_tickets: {tickets}, valid_range: {range}, tags: &{tags:?} }},"
         )?;
         for state in array(&kind[2])? {
             if states.insert(number(state)?, index).is_some() {

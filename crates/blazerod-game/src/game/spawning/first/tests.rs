@@ -170,7 +170,7 @@ fn saved(kind: &str, uuid: i32) -> Compound {
 
 /// A cow, which we hold, and a villager, which we do not.
 fn pair() -> Vec<Compound> {
-    vec![saved("minecraft:cow", 1), saved("minecraft:witch", 2)]
+    vec![saved("minecraft:cow", 1), saved("minecraft:warden", 2)]
 }
 
 /// The chunk at the origin keeps [`pair`] from its generation, and no chunk makes animals.
