@@ -2183,7 +2183,9 @@ fn crossbow_shot(game: &mut Game, id: i32, levels: &[(&str, i32)]) {
 #[test]
 fn a_piercing_arrow_goes_through_and_stops_in_one_more() {
     for (level, struck, left) in [(1, 2, 0), (4, 3, 1)] {
-        let (mut game, id, _) = duel(GameType::Creative);
+        let (mut game, id, other) = duel(GameType::Creative);
+        // Out of the way: a player who cannot be hurt turns an arrow back.
+        game.players.get_mut(&other).unwrap().player.position = [8.5, FLOOR, 8.5];
         for z in [3.0, 4.2, 6.5] {
             game.run_console(&format!("summon cow 0.5 {FLOOR} {z:?} {{NoAI:1b}}"), true);
         }

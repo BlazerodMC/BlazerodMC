@@ -43,6 +43,8 @@ const CRITICAL: i8 = 1;
 const DATA_IN_GROUND: u8 = 10;
 /// `PIERCE_LEVEL`.
 const DATA_PIERCE: u8 = 9;
+/// Someone an arrow meets, and where.
+type Hit = (i32, [f64; 3]);
 /// `Arrow.ID_EFFECT_COLOR`.
 const DATA_COLOR: u8 = 11;
 /// The ticks after which a tipped arrow in the ground is a plain one, and the entity event then.
@@ -369,7 +371,7 @@ impl Game {
         if self.arrows().is_empty() {
             return;
         }
-        let met: Vec<(i32, Vec<(i32, [f64; 3])>)> = self
+        let met: Vec<(i32, Vec<Hit>)> = self
             .entities
             .store
             .live_mut()
@@ -387,7 +389,7 @@ impl Game {
 
     /// The hits of one tick of an arrow (`stepMoveAndHit`): one which pierces goes on to the
     /// next, and past them all to the end of its way.
-    fn strike_in_turn(&mut self, arrow_id: i32, hits: &[(i32, [f64; 3])]) {
+    fn strike_in_turn(&mut self, arrow_id: i32, hits: &[Hit]) {
         let Some(from) = self
             .entities
             .store
