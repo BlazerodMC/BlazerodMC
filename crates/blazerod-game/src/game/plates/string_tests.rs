@@ -4,18 +4,21 @@ use blazerod_data::{Block, BlockState, Item, SoundEvent, properties};
 use blazerod_nbt::Compound;
 use blazerod_world::save::GameType;
 
+use super::Felt;
 use crate::block::Direction;
-use crate::collision::BlockView;
+use crate::collision::{BlockView, Bounds};
+use crate::fluid::tests::chunks_to;
 use crate::game::Game;
 use crate::game::breaking::tests::{dig, hold};
 use crate::game::movement::tests::{FLOOR, packets, world};
 use crate::game::place::tests::{builder, click_face, give};
 use crate::inventory::Stack;
-use crate::world_change::UPDATE_ALL;
+use crate::world_change::{UPDATE_ALL, UPDATE_KNOWN_SHAPE};
 use blazerod_protocol::BlockPos;
 use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::serverbound::Direction as Face;
 use blazerod_protocol::play::serverbound::PlayerActionKind as Kind;
+use blazerod_world::ChunkPos;
 
 const Y: i32 = FLOOR as i32;
 /// Where the first post stands: the string goes `along` from it.
@@ -369,4 +372,37 @@ fn a_string_joins_string_on_the_four_sides_and_a_hook_only_if_it_faces_back() {
         game.chunks.change_block(next, air, UPDATE_ALL);
         assert!(!joined(&game), "{name}");
     }
+}
+
+#[test]
+fn a_line_which_runs_out_of_the_loaded_chunks_is_left_as_it_is() {
+    // Loaded up to 31: the line goes on at 32.
+    let mut chunks = chunks_to(2);
+    let at = [29, 64, 0];
+    let hook = Block::TRIPWIRE_HOOK.default_state();
+    let hook = hook.with_property("facing", "east").expect("hook");
+    let hook = hook.with_property("attached", "true").expect("hook");
+    let string = Block::TRIPWIRE.default_state();
+    chunks.change_block([30, 64, 0], string, UPDATE_KNOWN_SHAPE);
+    chunks.change_block([31, 64, 0], string, UPDATE_KNOWN_SHAPE);
+    assert_eq!(chunks.block_state(32, 64, 0), None);
+    chunks.change_block(at, hook, UPDATE_KNOWN_SHAPE);
+    chunks.check_hooks(at, hook, false, true, None);
+    assert_eq!(chunks.block_state(29, 64, 0), Some(hook));
+    let chunk = ChunkPos { x: 1, z: 0 };
+    assert!(chunks.ticks.waits(chunk, at, Block::TRIPWIRE_HOOK));
+}
+
+#[test]
+fn a_creature_two_blocks_high_costs_one_entry_for_each_cell() {
+    let mut felt = Felt::default();
+    let body = Bounds {
+        min: [8.2, f64::from(Y), 8.2],
+        max: [8.8, f64::from(Y) + 1.95, 8.8],
+    };
+    felt.add(&body, true);
+    assert_eq!(felt.cells.len(), 2);
+    let feet = felt.cells[&[8, Y, 8]];
+    assert_eq!((feet.all, feet.living), (1, 1));
+    assert!(feet.loose && feet.strung);
 }

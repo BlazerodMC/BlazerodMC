@@ -775,6 +775,8 @@ mod every_block;
 #[cfg(test)]
 mod plant_tests;
 #[cfg(test)]
+mod scaffolding_tests;
+#[cfg(test)]
 mod small_tests;
 #[cfg(test)]
 pub(super) mod tests;
