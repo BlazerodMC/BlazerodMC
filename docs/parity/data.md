@@ -407,7 +407,7 @@
 | DAT-0403 | Health, absorption, effects, attributes, equipment and sleep persisted | world/entity/LivingEntity.java addAdditionalSaveData | #245 | todo | | |
 | DAT-0404 | Effects persisted with hidden effect | world/effect/MobEffectInstance.java asDetails | #245 | done | #597 | `effect::tests::what_a_file_holds_is_read_and_written_as_vanilla`, `player::tests::effects_are_read_written_back_and_die_with_the_player` |
 | DAT-0405 | Recipe loading, exclusion of non-placeable recipes and those disabled by feature flags | world/item/crafting/RecipeManager.java finalizeRecipeLoading | #84 | todo | | |
-| DAT-0406 | Scoreboard persisted and reloaded (objectives, scores, slots, teams) | server/ServerScoreboard.java load | #242 | wip | #1070 | `players::tests::the_scoreboard_of_a_world_is_read_and_saved` |
+| DAT-0406 | Scoreboard persisted and reloaded (objectives, scores, slots, teams) | server/ServerScoreboard.java load | #242 | wip | #1070 | `the_scoreboard_of_a_world_is_read_and_saved` (missing: teams are written back as read, not served) |
 | DAT-0407 | Scoreboard saved only if modified | server/ServerScoreboard.java storeToSaveDataIfDirty | #242 | done | #1070 | `game::scoreboard::saving::tests::only_a_change_is_written` |
 | DAT-0408 | Read-only scores for automatic criteria | world/scores/Scoreboard.java getOrCreatePlayerScore | #260 | done | #1070 | `game::scoreboard::saving::tests::what_is_not_served_is_written_back` |
 | DAT-0409 | Objectives updated by criterion (death, health, stats, etc.) | world/scores/Scoreboard.java forAllObjectives | #260 | todo | | |
@@ -733,7 +733,7 @@
 | DAT-0729 | Persistent score: its own value, lock, display name and format | world/scores/Score.java pack | #260 | todo | | |
 | DAT-0730 | Holders prefixed with # hidden from display | world/scores/PlayerScoreEntry.java isHidden | #260 | todo | | |
 | DAT-0731 | 19 display slots, including one sidebar per team color | world/scores/DisplaySlot.java DisplaySlot | #260 | done | #1042 | `scoreboard::tests::every_display_slot_is_taken` |
-| DAT-0732 | Scoreboard save: objectives, scores, slots and teams | world/scores/ScoreboardSaveData.java CODEC | #260 | wip | #1070 | `game::scoreboard::saving::tests::what_is_not_served_is_written_back` |
+| DAT-0732 | Scoreboard save: objectives, scores, slots and teams | world/scores/ScoreboardSaveData.java CODEC | #260 | wip | #1070 | `what_is_not_served_is_written_back` (missing: teams are written back as read, not served) |
 | DAT-0733 | Feedback name of a holder: display name with the score name on hover | world/scores/ScoreHolder.java getFeedbackDisplayName | #260 | todo | | |
 | DAT-0734 | teamkill.<color> and killedByTeam.<color> criteria | world/scores/criteria/ObjectiveCriteria.java registerForEveryTeamColor | #260 | todo | | |
 | DAT-0735 | Read-only health criterion rendered as hearts, player state criteria not modifiable | world/scores/criteria/ObjectiveCriteria.java registerCustom | #260 | todo | | |
