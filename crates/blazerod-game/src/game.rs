@@ -51,6 +51,7 @@ mod bone_meal;
 pub(crate) mod border;
 mod breaking;
 mod breathing;
+mod brushing;
 mod buckets;
 mod campfires;
 mod cauldrons;
