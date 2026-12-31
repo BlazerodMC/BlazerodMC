@@ -32,11 +32,13 @@ pub(crate) use brushables::{Stroke, brushable, take_out};
 mod comparators;
 mod containers;
 mod detectors;
+mod lecterns;
 mod pistons;
 pub(crate) mod spawners;
 mod workers;
 pub(crate) use containers::News;
 pub(crate) use containers::chunk_of;
+pub(crate) use lecterns::{page, page_count};
 pub(crate) use pistons::Moving;
 
 /// Between two handovers to writing of the same chunk, outside a full save

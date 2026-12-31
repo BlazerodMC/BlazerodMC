@@ -11,6 +11,7 @@ use blazerod_world::save::GameType;
 use super::Source;
 use crate::collision::{BlockView, Bounds};
 use crate::entities::Entity;
+use crate::entities::flying::{Flying, by_flight};
 use crate::game::Game;
 use crate::game::damage::{Placed, Through};
 use crate::game::movement::View;
@@ -162,28 +163,24 @@ impl Game {
         };
         let push = reach.push(resistance);
         let entity = &mut store.entry_mut(at).entity;
-        let still = match entity {
-            // One which is stuck stays, and a cloud does not move.
-            Entity::Arrow(arrow) => arrow.in_ground,
-            Entity::Cloud(_) | Entity::Bolt(_) | Entity::Bobber(_) => true,
-            _ => false,
-        };
+        let still = by_flight!(&*entity, one => !one.blown(), {
+            Entity::Cloud(_) | Entity::Bolt(_) => true,
+            Entity::Item(_) | Entity::Orb(_) | Entity::Mob(_) => false,
+            Entity::Falling(_) | Entity::Tnt(_) => false,
+        });
         if still || entity.removed() || !push.iter().all(|by| by.is_finite()) {
             return;
         }
         let body = entity.body_mut();
         body.velocity = std::array::from_fn(|a| body.velocity[a] + push[a]);
-        match entity {
+        by_flight!(entity, one => *one.steer().2 = true, {
             Entity::Item(item) => item.needs_sync = true,
             Entity::Orb(orb) => orb.needs_sync = true,
             Entity::Mob(mob) => mob.needs_sync = true,
-            Entity::Arrow(arrow) => arrow.needs_sync = true,
-            Entity::Thrown(thrown) => thrown.needs_sync = true,
             Entity::Falling(block) => block.needs_sync = true,
             Entity::Tnt(tnt) => tnt.needs_sync = true,
-            Entity::Rocket(rocket) => rocket.needs_sync = true,
-            Entity::Cloud(_) | Entity::Bolt(_) | Entity::Bobber(_) => {}
-        }
+            Entity::Cloud(_) | Entity::Bolt(_) => {},
+        })
     }
 
     /// An item or an orb wears out; the others take no harm from it.

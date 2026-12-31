@@ -182,7 +182,7 @@ impl Game {
     }
 
     /// `entityInside` of the plates which are up and have something in their cell: a player, or
-    /// an entity which ticks.
+    /// an entity which ticks. Of the strings too, and of the hoppers an item is in.
     pub(super) fn press_plates(&mut self) {
         let entities = self.entities.store.live().filter_map(|entry| {
             // A cloud presses nothing by itself: it never applies the blocks it is in
@@ -192,16 +192,27 @@ impl Game {
             }
             let body = entry.entity.body();
             let chunk = [0, 2].map(|i| (body.position[i].floor() as i32) >> 4);
-            ticks(&self.chunks, &self.tickets, chunk).then(|| body.bounds())
+            let item = match &entry.entity {
+                Entity::Item(item) => Some(item.id),
+                _ => None,
+            };
+            ticks(&self.chunks, &self.tickets, chunk).then(|| (body.bounds(), item))
         });
         let mut seen = HashSet::new();
         let mut up = Vec::new();
         let mut strings = Vec::new();
-        for body in self.player_boxes().chain(entities) {
+        let mut hoppers = Vec::new();
+        let players = self.player_boxes().map(|body| (body, None));
+        for (body, item) in players.chain(entities) {
             for cell @ [x, y, z] in cells(&body) {
                 let Some(state) = self.chunks.block_state(x, y, z) else {
                     continue;
                 };
+                if let Some(item) = item
+                    && state.block() == Block::HOPPER
+                {
+                    hoppers.push((cell, item));
+                }
                 if plate_signal(state) == Some(0) && seen.insert(cell) {
                     up.push(cell);
                 }
@@ -216,6 +227,9 @@ impl Game {
                     strings.push(cell);
                 }
             }
+        }
+        for (pos, item) in hoppers {
+            self.item_in_hopper(pos, item);
         }
         if up.is_empty() && strings.is_empty() {
             return;
