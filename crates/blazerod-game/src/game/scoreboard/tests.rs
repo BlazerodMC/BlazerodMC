@@ -162,3 +162,58 @@ fn what_is_not_served_is_an_error_of_the_line() {
     assert!(unknown.0[0].contains("left"), "{:?}", unknown.0);
     assert_eq!(run(&mut game, "scoreboard objectives list").1, Some(0));
 }
+
+/// The title and the render type a client is given with an objective.
+#[test]
+fn an_objective_is_sent_with_its_title() {
+    let (mut game, id) = flat();
+    run(
+        &mut game,
+        "scoreboard objectives add a dummy {text:\"Points\"}",
+    );
+    run(&mut game, "scoreboard objectives setdisplay sidebar a");
+    let out = game.take_out(id);
+    let sent = out.iter().find_map(|out| {
+        let Out::Packet(body) = out else { return None };
+        match Clientbound::decode(body).unwrap() {
+            Clientbound::SetObjective(p) => p.shown.map(|shown| {
+                let title = blazerod_nbt::read_network(shown.display.0, 1 << 16)
+                    .unwrap()
+                    .0;
+                (title, shown.render.0, shown.has_format)
+            }),
+            _ => None,
+        }
+    });
+    let title = blazerod_text::Text::literal("Points").to_nbt();
+    assert_eq!(sent, Some((Some(title), 0, false)));
+}
+
+#[test]
+fn every_display_slot_is_taken() {
+    let (mut game, id) = flat();
+    run(&mut game, "scoreboard objectives add a dummy");
+    for (number, slot) in crate::game::SLOTS.iter().enumerate() {
+        run(
+            &mut game,
+            &format!("scoreboard objectives setdisplay {slot} a"),
+        );
+        let heard = sent(&mut game, id);
+        assert_eq!(heard.last(), Some(&format!("slot {number} a")), "{slot}");
+    }
+}
+
+/// The name is shown when the mouse is over the title in a message.
+#[test]
+fn a_listed_objective_names_itself_on_hover() {
+    let display = blazerod_text::Text::literal("Score");
+    let objective = super::Objective::new("points".into(), display, super::Criterion::Dummy);
+    let shown = format!(
+        "{:?}",
+        crate::game::commands::scoreboard::formatted(&objective)
+    );
+    assert!(
+        shown.contains("ShowText") && shown.contains("points"),
+        "{shown}"
+    );
+}

@@ -28,8 +28,8 @@ pub static SKELETON: Species = Species {
         Voice {
             hurt: SoundEvent::ENTITY_SKELETON_HURT,
             death: SoundEvent::ENTITY_SKELETON_DEATH,
-            ambient: SoundEvent::ENTITY_SKELETON_AMBIENT,
-            step: SoundEvent::ENTITY_SKELETON_STEP,
+            ambient: Some(SoundEvent::ENTITY_SKELETON_AMBIENT),
+            step: Some(SoundEvent::ENTITY_SKELETON_STEP),
             eat: None,
         },
     )],
@@ -41,6 +41,7 @@ pub static SKELETON: Species = Species {
     food: None,
     lure: None,
     wool: false,
+    lays: None,
     goals: &[
         (4, Goal::Bow(1.0)),
         (5, Goal::Stroll(1.0)),

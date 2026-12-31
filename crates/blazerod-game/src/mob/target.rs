@@ -44,7 +44,7 @@ pub(crate) struct Hunt {
     pub(super) asked: Option<u32>,
     pub(super) recalc: i32,
     pub(super) cooldown: i32,
-    pub(super) pathed: Option<[f64; 3]>,
+    pub(crate) pathed: Option<[f64; 3]>,
     pub(super) raising: u32,
     /// Its arms are raised (`Mob.isAggressive`).
     pub(crate) aggressive: bool,
@@ -245,7 +245,10 @@ impl Mob {
         }
         // `ZombieAttackGoal`: the arms go up half way to the next blow.
         self.hunt.raising += 1;
-        self.hunt.aggressive = self.hunt.raising >= 5 && self.hunt.cooldown < 10;
+        let zombie = self.species.kind == EntityType::ZOMBIE;
+        if zombie {
+            self.hunt.aggressive = self.hunt.raising >= 5 && self.hunt.cooldown < 10;
+        }
     }
 }
 

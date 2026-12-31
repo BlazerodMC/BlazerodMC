@@ -9,6 +9,7 @@ use std::collections::{HashMap, HashSet};
 
 use blazerod_nbt::Compound;
 use blazerod_world::ChunkPos;
+use blazerod_world::saved_chunk::SavedChunk;
 
 use super::Game;
 use super::entities::Entities;
@@ -87,23 +88,55 @@ impl Game {
         }
         let stored = !entities.is_empty();
         let mut others = Vec::new();
-        for data in entities {
-            let spare = self.random_uuid();
-            let id = self.last_entity_id + 1;
-            let Some(entity) = Entity::load(id, &data, spare) else {
-                others.push(data);
-                continue;
-            };
-            let uuid = entity.uuid();
-            if self.entities.store.holds(uuid) {
-                log::warn!("UUID of added entity already exists: {uuid:032x}");
-                continue;
-            }
-            self.last_entity_id += 1;
-            self.add_entity(entity);
-        }
+        others.extend(entities.into_iter().filter_map(|data| self.enter(data)));
         let read = Chunk::Read { others, stored };
         self.entities.files.chunks.insert(pos, read);
+    }
+
+    /// One saved entity into the world. Given back if it is of a kind we cannot hold.
+    fn enter(&mut self, data: Compound) -> Option<Compound> {
+        let spare = self.random_uuid();
+        let id = self.last_entity_id + 1;
+        let Some(entity) = Entity::load(id, &data, spare) else {
+            return Some(data);
+        };
+        let uuid = entity.uuid();
+        if self.entities.store.holds(uuid) {
+            log::warn!("UUID of added entity already exists: {uuid:032x}");
+            return None;
+        }
+        self.last_entity_id += 1;
+        self.add_entity(entity);
+        None
+    }
+
+    /// The entities which the generation of a chunk kept in it enter the world, after those
+    /// of its file (`ChunkMap`: `addWorldGenChunkEntities`). False: that file is not read
+    /// yet, and they wait.
+    pub(super) fn enter_generated(&mut self, pos: ChunkPos) -> bool {
+        let loaded = self.chunks.get(pos).and_then(|chunk| chunk.saved());
+        if !loaded.is_some_and(SavedChunk::keeps_entities) {
+            return true;
+        }
+        if !matches!(
+            self.entities.files.chunks.get(&pos),
+            Some(Chunk::Read { .. })
+        ) {
+            return false;
+        }
+        let entities = self.chunks.take_entities(pos);
+        let entities = entities.into_iter().filter_map(|data| self.enter(data));
+        let new: Vec<_> = entities.collect();
+        if let Some(Chunk::Read { others, .. }) = self.entities.files.chunks.get_mut(&pos) {
+            for data in new {
+                // Its file has it already if the chunk was not written after the last time.
+                let uuid = data.get("UUID");
+                if uuid.is_none() || others.iter().all(|other| other.get("UUID") != uuid) {
+                    others.push(data);
+                }
+            }
+        }
+        true
     }
 
     /// The autosave: the chunks read are written and keep their entities. Those never asked for
@@ -181,7 +214,7 @@ impl Game {
                 *stored = !empty;
             }
         }
-        self.remove_entities(&gone);
+        self.unload_entities(&gone);
     }
 }
 

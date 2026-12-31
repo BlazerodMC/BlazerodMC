@@ -7,6 +7,7 @@ use std::{
 };
 
 use blazerod_data::{Block, BlockState, Fluid};
+use blazerod_nbt::Compound;
 use blazerod_world::{
     chunk::Chunk,
     heightmap::{Heightmap as Map, HeightmapType},
@@ -56,6 +57,8 @@ pub struct ProtoChunk {
     pub block_data: BTreeMap<[i32; 3], &'static [u8]>,
     /// The minecarts with a chest which structures put in it, with their loot.
     pub minecarts: Vec<([i32; 3], Loot)>,
+    /// The entities which the templates of structures put in it, as saved.
+    pub entities: Vec<Compound>,
     /// Those of `block_entities` written since the chunk was made or read back: what its
     /// file held for them is not theirs.
     pub new_block_entities: BTreeSet<[i32; 3]>,
@@ -92,6 +95,7 @@ impl ProtoChunk {
             spawners: BTreeMap::new(),
             block_data: BTreeMap::new(),
             minecarts: Vec::new(),
+            entities: Vec::new(),
             new_block_entities: BTreeSet::new(),
         }
     }
@@ -344,6 +348,13 @@ impl<'a> Region<'a> {
     pub fn set_block_data(&mut self, pos: [i32; 3], data: &'static [u8]) {
         if let Some(index) = self.index(pos[0], pos[2]) {
             self.chunks[index].block_data.insert(pos, data);
+        }
+    }
+
+    /// Adds a saved entity to the chunk of `pos`.
+    pub fn add_entity(&mut self, pos: [i32; 3], entity: Compound) {
+        if let Some(index) = self.index(pos[0], pos[2]) {
+            self.chunks[index].entities.push(entity);
         }
     }
 

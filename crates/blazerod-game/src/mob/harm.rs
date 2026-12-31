@@ -45,7 +45,7 @@ impl Mob {
         }
     }
 
-    /// Set through this, whoever sets it: what players see of it follows.
+    /// Set through this, whoever sets it. Players see it at the end of the next tick.
     pub(crate) fn set_fire(&mut self, ticks: i32) {
         self.fire = ticks;
     }

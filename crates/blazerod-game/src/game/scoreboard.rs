@@ -1,15 +1,18 @@
 //! The scoreboard (`Scoreboard`, `ServerScoreboard`): its objectives and what each display
 //! slot shows. A client is told of an objective only while some slot shows it.
-//!
-//! Nothing is saved yet: the scoreboard of a world's `scoreboard.dat` is left as it is.
 
-use blazerod_nbt::write_network;
+use blazerod_nbt::{Compound, write_network};
 use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::clientbound::{SetDisplayObjective, SetObjective, ShownObjective};
 use blazerod_protocol::{McString, RawNbt, VarInt};
+use std::collections::BTreeMap;
+
 use blazerod_text::Text;
 
 use super::{Game, Out, Playing, encoded};
+
+mod saving;
+mod scores;
 
 /// The names of the display slots (`DisplaySlot`), in the order of their numbers.
 pub(crate) const SLOTS: [&str; 19] = [
@@ -38,11 +41,72 @@ pub(crate) const SLOTS: [&str; 19] = [
 const ADD: u8 = 0;
 const REMOVE: u8 = 1;
 
-/// An objective of the criterion `dummy`, the only one so far.
+/// What an objective counts (`ObjectiveCriteria`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(super) enum Criterion {
+    /// Only commands change it.
+    Dummy,
+    /// Players change it too, with `trigger`, when enabled.
+    Trigger,
+    /// A criterion of a vanilla world which counts nothing here yet.
+    Other(String),
+}
+
+impl Criterion {
+    fn named(name: &str) -> Self {
+        match name {
+            "dummy" => Self::Dummy,
+            "trigger" => Self::Trigger,
+            _ => Self::Other(name.to_owned()),
+        }
+    }
+
+    fn name(&self) -> &str {
+        match self {
+            Self::Dummy => "dummy",
+            Self::Trigger => "trigger",
+            Self::Other(name) => name,
+        }
+    }
+
+    /// Commands may not change the scores of what the game alone counts.
+    pub fn is_read_only(&self) -> bool {
+        let read_only = ["health", "food", "air", "armor", "xp", "level"];
+        read_only.contains(&self.name())
+    }
+}
+
+#[derive(Debug)]
+pub(super) struct Score {
+    value: i32,
+    /// `trigger` is refused until `players enable` takes this off.
+    locked: bool,
+    /// The entry of the file it was read from, empty if it was made here.
+    saved: Compound,
+}
+
 #[derive(Debug)]
 pub(super) struct Objective {
     pub name: String,
     pub display: Text,
+    pub criterion: Criterion,
+    /// Scores drawn as hearts and not as numbers (`RenderType`).
+    hearts: bool,
+    /// Its entry in the file, which holds more than is served. Nothing changes an objective.
+    saved: Compound,
+}
+
+impl Objective {
+    pub fn new(name: String, display: Text, criterion: Criterion) -> Self {
+        let saved = saving::packed(&name, &criterion, &display);
+        Self {
+            name,
+            display,
+            criterion,
+            hearts: false,
+            saved,
+        }
+    }
 }
 
 #[derive(Debug, Default)]
@@ -51,6 +115,12 @@ pub(super) struct Scoreboard {
     objectives: Vec<Objective>,
     /// The objective shown in each slot of [`SLOTS`].
     slots: [Option<String>; SLOTS.len()],
+    /// The scores of each holder, by objective.
+    scores: BTreeMap<String, BTreeMap<String, Score>>,
+    /// What the file holds besides, teams first: written back as read.
+    kept: Compound,
+    /// Something is not in the file yet.
+    changed: bool,
 }
 
 impl Scoreboard {
@@ -65,6 +135,35 @@ impl Scoreboard {
     /// Adds an objective under a name which none has.
     pub fn add(&mut self, objective: Objective) {
         self.objectives.push(objective);
+        self.changed = true;
+    }
+
+    /// The names of the holders, in order.
+    pub fn holders(&self) -> impl Iterator<Item = &str> {
+        self.scores.keys().map(String::as_str)
+    }
+
+    /// The scores of `holder`, by objective.
+    pub fn scores_of(&self, holder: &str) -> impl Iterator<Item = (&str, i32)> {
+        let scores = self.scores.get(holder).into_iter().flatten();
+        scores.map(|(objective, score)| (objective.as_str(), score.value))
+    }
+
+    pub fn score(&self, holder: &str, objective: &str) -> Option<i32> {
+        Some(self.scores.get(holder)?.get(objective)?.value)
+    }
+
+    pub fn is_enabled(&self, holder: &str, objective: &str) -> bool {
+        let score = self.scores.get(holder).and_then(|all| all.get(objective));
+        score.is_some_and(|score| !score.locked)
+    }
+
+    /// Locks an enabled score, and gives its value: `None` if it is not enabled.
+    pub fn lock(&mut self, holder: &str, objective: &str) -> Option<i32> {
+        let score = self.scores.get_mut(holder)?.get_mut(objective)?;
+        let open = !std::mem::replace(&mut score.locked, true);
+        self.changed |= open;
+        open.then_some(score.value)
     }
 
     pub fn shown(&self, slot: usize) -> Option<&str> {
@@ -86,7 +185,7 @@ fn objective_packet(objective: &Objective, change: u8) -> Option<Out> {
         Some(ShownObjective {
             display: RawNbt(&nbt),
             // `RenderType.INTEGER`, and no number format.
-            render: VarInt(0),
+            render: VarInt(objective.hearts.into()),
             has_format: false,
         })
     };
@@ -113,14 +212,21 @@ impl Game {
         }
     }
 
-    /// `getStartTrackingPackets`: the objective, then the slots which show it.
+    /// `getStartTrackingPackets`: the objective, the slots which show it, then its scores.
     fn start_packets(&self, name: &str) -> Vec<Out> {
         let added = self.scoreboard.get(name);
         let added = added.and_then(|objective| objective_packet(objective, ADD));
         let slots = self.scoreboard.slots.iter().enumerate();
         let slots = slots.filter(|(_, shown)| shown.as_deref() == Some(name));
         let slots = slots.filter_map(|(slot, _)| slot_packet(slot, Some(name)));
-        added.into_iter().chain(slots).collect()
+        let scores = self
+            .scoreboard
+            .scores
+            .iter()
+            .filter_map(|(holder, scores)| {
+                scores::score_packet(holder, name, scores.get(name)?.value)
+            });
+        added.into_iter().chain(slots).chain(scores).collect()
     }
 
     /// `updateEntireScoreboard`, for who joins: each objective shown, once.
@@ -143,6 +249,7 @@ impl Game {
             return;
         };
         let old = std::mem::replace(place, objective.clone());
+        self.scoreboard.changed |= old != objective;
         let mut packets = Vec::new();
         if let Some(old) = old.filter(|old| objective.as_ref() != Some(old)) {
             if self.scoreboard.is_shown(&old) {
@@ -169,6 +276,10 @@ impl Game {
             }
         }
         self.scoreboard.objectives.retain(|one| one.name != name);
+        self.scoreboard.changed = true;
+        for scores in self.scoreboard.scores.values_mut() {
+            scores.remove(name);
+        }
     }
 }
 

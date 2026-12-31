@@ -1,12 +1,13 @@
-//! The crossbow (`CrossbowItem`): held until it is loaded, then shot by the next use. Fireworks,
-//! multishot and piercing are not there.
+//! The crossbow (`CrossbowItem`): held until it is loaded, then shot by the next use. Fireworks
+//! are not there.
 
-use blazerod_data::{Item, SoundEvent};
+use blazerod_data::{EntityType, Item, SoundEvent};
 use blazerod_nbt::{Compound, Tag};
 use blazerod_worldgen::random::RandomSource;
 
 use super::arrows::is_arrow;
 use super::buckets::view;
+use super::combat::enchanted::enchanted;
 use super::eating::{HELD_UP, PLAYERS_SOURCE};
 use super::{Game, Playing};
 use crate::arrow::{Arrow, Pickup};
@@ -19,6 +20,12 @@ const INTANGIBLE: &str = "intangible_projectile";
 const POWER: f32 = 3.15;
 /// The arrows one shot can take from a stack written by hand: the rest stay loaded.
 const MOST: usize = 64;
+
+/// What the `component` of the enchantments of `stack` makes of `base`: how many it shoots,
+/// how far apart, how many bodies it goes through.
+fn counted(stack: &Stack, component: &str, base: f32) -> f32 {
+    enchanted(Some(stack), component, None, EntityType::PLAYER, base)
+}
 
 /// `getChargeDuration`: 1.25 seconds, a quarter less for each level of quick charge.
 fn charge_time(stack: &Stack) -> i32 {
@@ -115,7 +122,15 @@ impl Game {
             None => ammunition.with_component(INTANGIBLE, Some(Tag::Compound(Compound::new()))),
         };
         let entry = ammunition.with_count(1).entry();
-        let list = Tag::List(vec![Tag::Compound(entry)]);
+        // Multishot: the others cost nothing and cannot be picked up.
+        let count = counted(crossbow, "minecraft:projectile_count", 1.0) as usize;
+        let free = ammunition.with_component(INTANGIBLE, Some(Tag::Compound(Compound::new())));
+        let mut list = vec![Tag::Compound(entry)];
+        list.resize(
+            count.clamp(1, MOST),
+            Tag::Compound(free.with_count(1).entry()),
+        );
+        let list = Tag::List(list);
         let into = playing.hand_slot(offhand);
         let filled = crossbow.with_component(CHARGED, Some(list));
         playing.player.inventory_mut().slots[into] = Slot::Stack(filled);
@@ -154,8 +169,18 @@ impl Game {
         playing.send_slots(&[slot]);
         // The arrows remember the crossbow without what is in it.
         let weapon = crossbow.with_component(CHARGED, None);
+        // `performShooting`: the first along the look, then on either side in turn.
+        let spread = counted(&weapon, "minecraft:projectile_spread", 0.0);
+        let others = shots.len() - 1;
+        let step = match others {
+            0 => 0.0,
+            _ => 2.0 * spread / others as f32,
+        };
+        let offset = (others % 2) as f32 * step / 2.0;
         for (index, ammunition) in shots.into_iter().enumerate() {
-            self.fire(id, &weapon, &ammunition, index);
+            let side = if index % 2 == 1 { -1.0 } else { 1.0 };
+            let angle = offset + side * index.div_ceil(2) as f32 * step;
+            self.fire(id, &weapon, &ammunition, (index, angle));
             self.damage_item(id, slot, 1);
             let holds = self
                 .players
@@ -168,14 +193,24 @@ impl Game {
     }
 
     /// One arrow of a shot: along the look, without the movement of the shooter, always critical.
-    fn fire(&mut self, id: i32, crossbow: &Stack, ammunition: &Stack, index: usize) {
+    fn fire(
+        &mut self,
+        id: i32,
+        crossbow: &Stack,
+        ammunition: &Stack,
+        (index, angle): (usize, f32),
+    ) {
         let Some(playing) = self.players.get(&id) else {
             return;
         };
         let player = &playing.player;
         let [x, y, z] = player.position;
         let eyes = y + f64::from(playing.size().eye);
-        let aim = view(player.yaw, player.pitch);
+        let aim = turned(
+            view(player.yaw, player.pitch),
+            view(player.yaw, player.pitch - 90.0),
+            angle,
+        );
         let (owner, at) = (playing.uuid, player.position);
         let tangible = !ammunition.has_component(INTANGIBLE);
         let uuid = self.random_uuid();
@@ -192,7 +227,9 @@ impl Game {
             true => Pickup::Allowed,
             false => Pickup::CreativeOnly,
         };
-        arrow.weapon = Some(crossbow.clone());
+        arrow.fired_from(crossbow.clone());
+        let pierce = counted(crossbow, "minecraft:projectile_piercing", 0.0);
+        arrow.pierce = pierce.clamp(0.0, f32::from(i8::MAX)) as u8;
         (arrow.owner, arrow.owner_id) = (Some(owner), id);
         // `getShotPitch`: the arrows beside the first one are higher and lower.
         let pitch = match index {
@@ -206,6 +243,21 @@ impl Game {
         self.play_sound(None, at, sound, PLAYERS_SOURCE, 1.0, pitch);
         self.add_entity(arrow);
     }
+}
+
+/// `look` turned by `degrees` around `up`, which is at right angles to it.
+fn turned(look: [f64; 3], up: [f64; 3], degrees: f32) -> [f64; 3] {
+    if degrees == 0.0 {
+        return look;
+    }
+    let (sine, cosine) = degrees.to_radians().sin_cos();
+    let [v, k] = [look, up].map(|of| of.map(|c| c as f32));
+    let across = [
+        k[1] * v[2] - k[2] * v[1],
+        k[2] * v[0] - k[0] * v[2],
+        k[0] * v[1] - k[1] * v[0],
+    ];
+    std::array::from_fn(|a| f64::from(v[a] * cosine + across[a] * sine))
 }
 
 #[cfg(test)]

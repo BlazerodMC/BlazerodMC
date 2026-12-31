@@ -102,6 +102,7 @@ fn the_shot_follows_the_difficulty() {
         let mut damage = 0.0;
         let mut most: f64 = 0.0;
         let mut rise = 0.0;
+        let mut furthest: f64 = 0.0;
         for _ in 0..200 {
             change(&mut game, id, |mob| mob.bow.shot = Some(player));
             std::mem::swap(&mut game.entities.random, &mut draws);
@@ -114,6 +115,7 @@ fn the_shot_follows_the_difficulty() {
                 arrow.base_damage
             );
             damage += arrow.base_damage;
+            furthest = furthest.max((arrow.base_damage - mean).abs());
             let [x, _, z] = arrow.velocity;
             most = most.max((x / z).abs());
             rise += arrow.velocity[1] / z.abs();
@@ -124,6 +126,7 @@ fn the_shot_follows_the_difficulty() {
         );
         // Six times wider on easy than on hard.
         assert!(most < wide && most > wide / 4.0, "{difficulty} {most}");
+        assert!(furthest > 0.3, "{difficulty} {furthest}");
         // From the eyes to the chest, and a fifth of the distance above it.
         assert!((rise / 200.0 - 0.096).abs() < 0.01, "{difficulty} {rise}");
     }
@@ -299,4 +302,30 @@ fn a_silent_skeleton_shoots_without_a_sound() {
     );
     let sent = packets(&mut game, player);
     assert!(sent.iter().all(|one| !one.contains(&sound)), "{sent:?}");
+}
+
+/// The enchantments of the bow it holds go with its arrow: Flame as it leaves, Power and Punch
+/// where it arrives.
+#[test]
+fn a_skeleton_shoots_with_the_enchantments_of_its_bow() {
+    let (mut game, player) = ready();
+    let id = archer(&mut game, player, [0.0, 5.0]);
+    let plain = shot(&mut game, id, player);
+    assert!(plain.fire <= 0);
+    let [x, y, z] = game.players[&player].player.position;
+    let bow = "{id:\"minecraft:bow\",count:1,components:{\"minecraft:enchantments\":\
+               {\"minecraft:flame\":1,\"minecraft:power\":2}}}";
+    let line = format!(
+        "summon skeleton {x} {y} {} {{NoAI:1b,equipment:{{mainhand:{bow}}}}}",
+        z + 5.0
+    );
+    run(&mut game, &line);
+    let armed = game.mobs().iter().last().unwrap().id;
+    let arrow = shot(&mut game, armed, player);
+    assert_eq!(arrow.fire, 2000);
+    let weapon = arrow.weapon.expect("the bow");
+    assert_eq!(
+        crate::tool::enchantment(Some(&weapon), "minecraft:power"),
+        2
+    );
 }

@@ -11,6 +11,7 @@
 mod bamboo;
 mod blob;
 mod coral;
+mod crevasse;
 mod decorate;
 mod disk;
 mod dungeon;
@@ -171,6 +172,7 @@ pub enum Kind {
     MonsterRoom(&'static [u16]),
     Geode(Box<geode::Geode>),
     Coral(coral::Coral),
+    Crevasse(Box<crevasse::Crevasse>),
     Mushroom(Box<mushroom::Mushroom>),
     /// `template`.
     Template(Box<stamp::Stamp>),
@@ -219,6 +221,7 @@ impl Kind {
             Self::MonsterRoom(kept) => dungeon::place(region, random, origin, kept),
             Self::Geode(geode) => geode.place(region, random, origin),
             Self::Coral(coral) => coral.place(region, random, origin),
+            Self::Crevasse(crevasse) => crevasse.place(region, random, origin),
             Self::Mushroom(mushroom) => mushroom.place(region, random, origin),
             Self::Template(stamp) => stamp.place(region, random, origin),
             Self::Fossil(fossil) => fossil.place(region, random, origin),
@@ -265,6 +268,7 @@ impl Kind {
             Self::MonsterRoom(_) => dungeon::COST,
             Self::Geode(geode) => geode.cost(),
             Self::Coral(coral) => coral.cost(),
+            Self::Crevasse(crevasse) => crevasse.cost(),
             Self::Mushroom(mushroom) => mushroom.cost(),
             Self::Template(stamp) => stamp.cost(),
             Self::Fossil(fossil) => fossil.cost(),
@@ -366,6 +370,9 @@ impl Kind {
             "minecraft:huge_brown_mushroom" | "minecraft:huge_red_mushroom" => {
                 let red = name.as_deref() == Some("minecraft:huge_red_mushroom");
                 Self::Mushroom(Box::new(mushroom::Mushroom::from_json(json, loader, red)?))
+            }
+            "minecraft:crevasse" => {
+                Self::Crevasse(Box::new(crevasse::Crevasse::from_json(json, loader)?))
             }
             "minecraft:underwater_magma" => Self::UnderwaterMagma(magma::Magma::from_json(json)?),
             "minecraft:multiface_growth" => {

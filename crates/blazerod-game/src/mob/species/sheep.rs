@@ -25,8 +25,8 @@ pub static SHEEP: Species = Species {
         Voice {
             hurt: SoundEvent::ENTITY_SHEEP_HURT,
             death: SoundEvent::ENTITY_SHEEP_DEATH,
-            ambient: SoundEvent::ENTITY_SHEEP_AMBIENT,
-            step: SoundEvent::ENTITY_SHEEP_STEP,
+            ambient: Some(SoundEvent::ENTITY_SHEEP_AMBIENT),
+            step: Some(SoundEvent::ENTITY_SHEEP_STEP),
             eat: None,
         },
     )],
@@ -37,6 +37,7 @@ pub static SHEEP: Species = Species {
     spawn: None,
     food: Some("minecraft:sheep_food"),
     lure: None,
+    lays: None,
     wool: true,
     goals: &[
         (0, Goal::Float),

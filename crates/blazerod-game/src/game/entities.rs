@@ -416,8 +416,14 @@ impl Game {
         }
     }
 
-    /// Takes `ids` out of the world, telling in that order those who saw them.
+    /// Destroys the entities `ids`: they leave the world and lose their scores.
     pub(super) fn remove_entities(&mut self, ids: &[i32]) {
+        self.forget_scores(ids);
+        self.unload_entities(ids);
+    }
+
+    /// Takes `ids` out of the world, telling in that order those who saw them.
+    pub(super) fn unload_entities(&mut self, ids: &[i32]) {
         let players = &mut self.players;
         let store = &mut self.entities.store;
         store.remove(ids, |tracked| tracked.leave(players));
@@ -483,7 +489,6 @@ impl Game {
         }
 
         self.bring_back_tridents();
-        self.mob_habits();
         let followers = self.followers();
         let targets = self.targets();
         let (game_time, darken) = (self.time, self.sky_darken());
@@ -525,7 +530,10 @@ impl Game {
         let gone = pass.gone;
         self.sound_mobs();
         self.graze_mobs();
+        self.lay_eggs();
         self.harm_mobs();
+        // After their tick and its harm: what the sun sets alight is first hurt in the next one.
+        self.mob_habits();
         self.mob_attacks();
         self.show_growth();
         self.bear_young();
@@ -540,6 +548,7 @@ impl Game {
         self.strike_lightning();
         self.sound_arrows();
         self.wash_out_arrows();
+        self.douse_arrows();
 
         let (chunks, tickets) = (&self.chunks, &self.tickets);
         let mut updates = Vec::new();

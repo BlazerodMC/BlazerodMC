@@ -510,6 +510,16 @@ impl Game {
         if let Some(above) = placed.above {
             self.chunks.change_block(top, above, UPDATE_ALL);
         }
+        // `TripWireHookBlock.setPlacedBy`.
+        if placed.state.block() == blazerod_data::Block::TRIPWIRE_HOOK {
+            let state = placed.state;
+            self.chunks
+                .check_hooks(placed.pos, state, false, false, None);
+        }
+        // `CoralBlock.getStateForPlacement`: the full blocks ask for their tick as they are placed.
+        if placed.state.block().class() == "CoralBlock" {
+            self.chunks.coral_asks_tick(placed.pos, placed.state);
+        }
         if placed.state.block() == blazerod_data::Block::DECORATED_POT {
             // The item's own `pot_decorations`: four bricks, which vanilla writes too.
             let mut sherds = Compound::new();
@@ -521,6 +531,18 @@ impl Game {
             let mut pot = Compound::new();
             pot.insert("sherds", Tag::Compound(sherds));
             self.chunks.fill_container(placed.pos, pot);
+        }
+        // `setPlacedBy` of a crafter placed where it has a signal.
+        if placed.state.block() == Block::CRAFTER
+            && placed.state.get(properties::TRIGGERED) == Some(true)
+        {
+            self.chunks.crafter_signalled(placed.pos);
+            self.chunks.schedule_tick(
+                placed.pos,
+                Block::CRAFTER,
+                4,
+                blazerod_world::ticks::NORMAL_PRIORITY,
+            );
         }
         // `setPlacedBy` of a repeater or a comparator.
         self.chunks.diode_placed(placed.pos);
@@ -626,8 +648,11 @@ impl Game {
     }
 
     /// `level.playSound` of an entity: it goes where the entity `entity`, now at `at`, goes.
+    /// Wherever vanilla names an entity and not a point, this and not [`Self::play_sound`].
+    #[expect(clippy::too_many_arguments, reason = "the fields of the packet")]
     pub(super) fn play_entity_sound(
         &mut self,
+        except: Option<i32>,
         entity: i32,
         at: [f64; 3],
         event: i32,
@@ -643,7 +668,7 @@ impl Game {
             pitch,
             seed: self.sound_seed(at),
         });
-        self.send_in_earshot(None, at, volume, &packet);
+        self.send_in_earshot(except, at, volume, &packet);
     }
 
     /// [`Self::play_sound`], of a sound which may be given by its name, with its seed.

@@ -406,6 +406,8 @@ pub struct LoadedChunks {
     pub(crate) asked_events: Vec<([i32; 3], Block, u8, u8)>,
     /// The bells which have been rung, to be heard.
     pub(crate) rings: Vec<[i32; 3]>,
+    /// The tripwire hooks which were heard: where, the sound event and its pitch.
+    pub(crate) hook_sounds: Vec<([i32; 3], i32, f32)>,
     /// The big dripleaves which were heard going down (`true`) or coming back.
     pub(crate) tilts: Vec<([i32; 3], bool)>,
     /// The game time, set by the tick.
@@ -955,6 +957,23 @@ impl LoadedChunks {
     /// The chunks which may still await their first animals.
     pub(crate) fn unpopulated(&mut self) -> &mut VecDeque<ChunkPos> {
         &mut self.unpopulated
+    }
+
+    /// The entities which the generation of `pos` wrote, which its file no longer keeps.
+    pub(crate) fn take_entities(&mut self, pos: ChunkPos) -> Vec<Compound> {
+        let Some(Some((Ok(chunk), _))) = self.chunks.get_mut(&pos) else {
+            return Vec::new();
+        };
+        if !chunk.saved().is_some_and(SavedChunk::keeps_entities) {
+            return Vec::new();
+        }
+        let Some(saved) = &mut Arc::make_mut(chunk).saved else {
+            return Vec::new();
+        };
+        let entities = saved.take_entities();
+        touch(chunk);
+        self.mark_changed(pos);
+        entities
     }
 
     /// The first animals of `pos` have been made: it is written as `full`.

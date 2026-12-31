@@ -322,6 +322,8 @@ pub(super) struct Placed {
     pub(super) creature: bool,
     /// The direct entity is no projectile, for what its loot asks.
     pub(super) no_projectile: bool,
+    /// What it came through is not its cause too, as a primed TNT which nobody lit.
+    pub(super) uncaused: bool,
 }
 
 /// What a hit came through, as an arrow: the direct entity of the damage source.
@@ -332,6 +334,8 @@ pub(super) struct Through {
     pub(super) name: Text,
     /// Its weapon item knocks players back even with no damage.
     pub(super) knocks: bool,
+    /// An arrow of Piercing, which no shield stops.
+    pub(super) pierces: bool,
 }
 
 impl Game {
@@ -430,7 +434,11 @@ impl Game {
         let at = placed.at.or(at).or(from.as_ref().map(|from| from.2));
         // `blockUsingItem` is not for a projectile: it pushes and disables nothing.
         let striker = attacker.filter(|_| direct.is_none());
-        let block = self.block(id, kind, damage.max(0.0), striker, at);
+        let pierces = direct.as_ref().is_some_and(|through| through.pierces);
+        let block = match pierces {
+            true => None,
+            false => self.block(id, kind, damage.max(0.0), striker, at),
+        };
         let blocked = block.is_some();
         let damage = damage - block.as_ref().map_or(0.0, |block| block.stopped);
         let Some(playing) = self.players.get_mut(&id) else {
@@ -520,7 +528,7 @@ impl Game {
             let mut source = cause.map_or(0, |cause| cause + 1);
             // A projectile whose shooter is gone is its own cause.
             let struck = direct.as_ref().map_or(source, |through| through.id + 1);
-            if source == 0 {
+            if source == 0 && !placed.uncaused {
                 source = struck;
             }
             // The sound of the block stands for the damage event.

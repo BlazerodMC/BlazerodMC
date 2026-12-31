@@ -8,7 +8,7 @@
 | ENT-0004 | `area_effect_cloud` entity | reports/registries.json (entity_type) | #121 | wip | | `cloud::tests::it_waits_then_looks_every_fifth_tick_and_ends` (missing: the whole entity has not been compared) |
 | ENT-0005 | `armadillo` entity | reports/registries.json (entity_type) | #121 | todo | | |
 | ENT-0006 | `armor_stand` entity | reports/registries.json (entity_type) | #121 | todo | | |
-| ENT-0007 | `arrow` entity | reports/registries.json (entity_type) | #121 | wip | | `game::arrows::tests::a_drawn_bow_spends_an_arrow_wears_and_shoots` (missing: no Power, Punch, Flame or Piercing; presses no button) |
+| ENT-0007 | `arrow` entity | reports/registries.json (entity_type) | #121 | wip | | `a_drawn_bow_spends_an_arrow_wears_and_shoots`, `power_makes_an_arrow_hurt_more_and_punch_throw_further` (missing: no Piercing; presses no button) |
 | ENT-0008 | `axolotl` entity | reports/registries.json (entity_type) | #121 | todo | | |
 | ENT-0009 | `bamboo_chest_raft` entity | reports/registries.json (entity_type) | #121 | todo | | |
 | ENT-0010 | `bamboo_raft` entity | reports/registries.json (entity_type) | #121 | todo | | |
@@ -28,13 +28,13 @@
 | ENT-0024 | `cherry_boat` entity | reports/registries.json (entity_type) | #122 | todo | | |
 | ENT-0025 | `cherry_chest_boat` entity | reports/registries.json (entity_type) | #122 | todo | | |
 | ENT-0026 | `chest_minecart` entity | reports/registries.json (entity_type) | #122 | todo | | |
-| ENT-0027 | `chicken` entity | reports/registries.json (entity_type) | #122 | todo | | |
+| ENT-0027 | `chicken` entity | reports/registries.json (entity_type) | #122 | wip | | `game::mobs::fowl::tests::a_chicken_is_shown_with_its_size_health_and_looks` |
 | ENT-0028 | `cod` entity | reports/registries.json (entity_type) | #122 | todo | | |
 | ENT-0029 | `command_block_minecart` entity | reports/registries.json (entity_type) | #122 | todo | | |
 | ENT-0030 | `copper_golem` entity | reports/registries.json (entity_type) | #122 | todo | | |
 | ENT-0031 | `cow` entity | reports/registries.json (entity_type) | #122 | todo | | |
 | ENT-0032 | `creaking` entity | reports/registries.json (entity_type) | #122 | todo | | |
-| ENT-0033 | `creeper` entity | reports/registries.json (entity_type) | #122 | todo | | |
+| ENT-0033 | `creeper` entity | reports/registries.json (entity_type) | #122 | wip | #1048 | `game::mobs::attack::tests::creeper::a_creeper_comes_and_blows_up`, `game::mobs::attack::tests::creeper::a_lit_creeper_blows_up` (lacks: fleeing cats, the sound of its steps, falls which hasten it) |
 | ENT-0034 | `cushion` entity | reports/registries.json (entity_type) | #122 | todo | | |
 | ENT-0035 | `dark_oak_boat` entity | reports/registries.json (entity_type) | #122 | todo | | |
 | ENT-0036 | `dark_oak_chest_boat` entity | reports/registries.json (entity_type) | #122 | todo | | |
@@ -42,7 +42,7 @@
 | ENT-0038 | `donkey` entity | reports/registries.json (entity_type) | #122 | todo | | |
 | ENT-0039 | `dragon_fireball` entity | reports/registries.json (entity_type) | #122 | todo | | |
 | ENT-0040 | `drowned` entity | reports/registries.json (entity_type) | #122 | todo | | |
-| ENT-0041 | `egg` entity | reports/registries.json (entity_type) | #122 | wip | | `game::thrown::tests::creative_spends_none_and_an_egg_is_an_egg` (missing: no chicken comes out) |
+| ENT-0041 | `egg` entity | reports/registries.json (entity_type) | #122 | done | | `game::mobs::fowl::tests::a_thrown_egg_gives_no_chick_one_or_four_of_the_look_of_the_egg` |
 | ENT-0042 | `elder_guardian` entity | reports/registries.json (entity_type) | #122 | todo | | |
 | ENT-0043 | `end_crystal` entity | reports/registries.json (entity_type) | #122 | todo | | |
 | ENT-0044 | `ender_dragon` entity | reports/registries.json (entity_type) | #122 | todo | | |
@@ -54,7 +54,7 @@
 | ENT-0050 | `experience_bottle` entity | reports/registries.json (entity_type) | #123 | done | | `game::thrown::tests::a_bottle_of_experience_breaks_into_orbs` |
 | ENT-0051 | `experience_orb` entity (missing: an orb cannot be destroyed by damage) | reports/registries.json (entity_type) | #123 | wip | #565, #572 | an_award_makes_orbs_which_the_players_near_see, an_orb_of_a_file_lives_and_goes_back_once |
 | ENT-0052 | `eye_of_ender` entity | reports/registries.json (entity_type) | #123 | todo | | |
-| ENT-0053 | `falling_block` entity | reports/registries.json (entity_type) | #123 | wip | #947 | it_is_saved_in_its_fall_and_read_back, one_is_summoned_as_sand_or_as_the_block_of_its_data (missing: falling hurts nothing) |
+| ENT-0053 | `falling_block` entity | reports/registries.json (entity_type) | #123 | wip | #947 | it_is_saved_in_its_fall_and_read_back, one_is_summoned_as_sand_or_as_the_block_of_its_data (missing: no passage through portals) |
 | ENT-0054 | `fireball` entity | reports/registries.json (entity_type) | #123 | todo | | |
 | ENT-0055 | `firework_rocket` entity | reports/registries.json (entity_type) | #123 | todo | | |
 | ENT-0056 | `fishing_bobber` entity | reports/registries.json (entity_type) | #123 | todo | | |
@@ -123,7 +123,7 @@
 | ENT-0119 | `shulker` entity | reports/registries.json (entity_type) | #126 | todo | | |
 | ENT-0120 | `shulker_bullet` entity | reports/registries.json (entity_type) | #126 | todo | | |
 | ENT-0121 | `silverfish` entity | reports/registries.json (entity_type) | #126 | todo | | |
-| ENT-0122 | `skeleton` entity | reports/registries.json (entity_type) | #126 | todo | | |
+| ENT-0122 | `skeleton` entity | reports/registries.json (entity_type) | #126 | wip | #1022 | `a_skeleton_shoots_with_the_enchantments_of_its_bow` (missing: no melee without a bow, does not flee the sun or wolves, drops no bow) |
 | ENT-0123 | `skeleton_horse` entity | reports/registries.json (entity_type) | #126 | todo | | |
 | ENT-0124 | `slime` entity | reports/registries.json (entity_type) | #126 | todo | | |
 | ENT-0125 | `small_fireball` entity | reports/registries.json (entity_type) | #126 | todo | | |
@@ -142,7 +142,7 @@
 | ENT-0138 | `sulfur_cube` entity | reports/registries.json (entity_type) | #126 | todo | | |
 | ENT-0139 | `tadpole` entity | reports/registries.json (entity_type) | #126 | todo | | |
 | ENT-0140 | `text_display` entity | reports/registries.json (entity_type) | #126 | todo | | |
-| ENT-0141 | `tnt` entity | reports/registries.json (entity_type) | #127 | wip | | it_is_saved_and_read_back, clients_are_told_its_fuse_and_another_block (missing: does not explode) |
+| ENT-0141 | `tnt` entity | reports/registries.json (entity_type) | #127 | wip | | `it_is_saved_and_read_back`, `clients_are_told_its_fuse_and_another_block`, `a_signal_lights_it_and_it_goes_after_its_fuse` (missing: currents do not push it) |
 | ENT-0142 | `tnt_minecart` entity | reports/registries.json (entity_type) | #127 | todo | | |
 | ENT-0143 | `trader_llama` entity | reports/registries.json (entity_type) | #127 | todo | | |
 | ENT-0144 | `trident` entity | reports/registries.json (entity_type) | #127 | wip | | `game::arrows::tests::a_trident_let_go_after_ten_ticks_is_thrown_worn_by_one` (missing: no Channeling or Impaling) |
@@ -178,8 +178,8 @@
 | ENT-0174 | `burning_time` attribute | reports/registries.json (attribute) | #128 | todo | | |
 | ENT-0175 | `camera_distance` attribute | reports/registries.json (attribute) | #128 | todo | | |
 | ENT-0176 | `entity_interaction_range` attribute | reports/registries.json (attribute) | #128 | todo | | |
-| ENT-0177 | `explosion_knockback_resistance` attribute | reports/registries.json (attribute) | #128 | todo | | |
-| ENT-0178 | `fall_damage_multiplier` attribute | reports/registries.json (attribute) | #128 | wip | #894 | (missing: read for players only) |
+| ENT-0177 | `explosion_knockback_resistance` attribute | reports/registries.json (attribute) | #128 | done | #1025 | `a_creature_which_resists_is_not_thrown` |
+| ENT-0178 | `fall_damage_multiplier` attribute | reports/registries.json (attribute) | #128 | done | #1085 | `game::mobs::harm::tests::a_fall_is_reckoned_by_the_attributes_of_the_creature` |
 | ENT-0179 | `flying_speed` attribute | reports/registries.json (attribute) | #128 | todo | | |
 | ENT-0180 | `follow_range` attribute | reports/registries.json (attribute) | #128 | wip | #963 | mob::path::tests::a_way_is_as_long_as_the_follow_range (missing: the path search takes the range of the kind, whatever the attribute says) |
 | ENT-0181 | `friction_modifier` attribute | reports/registries.json (attribute) | #128 | todo | | |
@@ -194,7 +194,7 @@
 | ENT-0190 | `movement_speed` attribute | reports/registries.json (attribute) | #129 | done | #854 | mob::walk::tests::a_cow_walks_at_the_speed_of_its_attribute |
 | ENT-0191 | `name_tag_distance` attribute | reports/registries.json (attribute) | #129 | todo | | |
 | ENT-0192 | `oxygen_bonus` attribute | reports/registries.json (attribute) | #129 | todo | | |
-| ENT-0193 | `safe_fall_distance` attribute | reports/registries.json (attribute) | #129 | wip | #894 | (missing: read for players only) |
+| ENT-0193 | `safe_fall_distance` attribute | reports/registries.json (attribute) | #129 | done | #1085 | `game::mobs::harm::tests::a_fall_is_reckoned_by_the_attributes_of_the_creature` |
 | ENT-0194 | `scale` attribute | reports/registries.json (attribute) | #129 | done | #926 | game::commands::attribute::tests::the_scale_of_a_player_changes_their_box_and_their_eyes, game::commands::attribute::tests::the_scale_of_a_creature_changes_its_box_and_its_eyes_and_stays_in_its_file |
 | ENT-0195 | `sneaking_speed` attribute | reports/registries.json (attribute) | #129 | todo | | |
 | ENT-0196 | `spawn_reinforcements` attribute | reports/registries.json (attribute) | #129 | todo | | |
@@ -253,7 +253,7 @@
 | ENT-0249 | Fire immunity delay (negative ticks) rearmed when the entity is no longer on fire | world/entity/Entity.java applyEffectsFromBlocks | #131 | wip | | `game::hazards::tests::fire_catches_after_a_second_burns_after_and_water_puts_it_out` (missing: creatures do not rearm the delay) |
 | ENT-0250 | Extinguishing by rain or a block with the extinguish sound (at most 1 per 20 ticks) | world/entity/Entity.java playEntityOnFireExtinguishedSound | #131 | done | #652 | `game::weather::tests::the_rain_puts_out_a_burning_player_who_is_under_it`, `game::hazards::tests::fire_catches_after_a_second_burns_after_and_water_puts_it_out` |
 | ENT-0251 | Lava: set on fire 15 s, 4 damage and burning sound | world/entity/Entity.java lavaHurt | #131 | wip | | `game::hazards::tests::lava_sets_on_fire_and_the_game_rule_of_fire_spares` (missing: dropped items are not burnt) |
-| ENT-0252 | Lightning: +1 fire tick, 8 s if zero, 5 damage | world/entity/Entity.java thunderHit | #131 | wip | | `game::bolts::tests::a_bolt_is_seen_harms_those_around_and_goes` |
+| ENT-0252 | Lightning: +1 fire tick, 8 s if zero, 5 damage | world/entity/Entity.java thunderHit | #131 | done | #986 | `a_creature_struck_may_catch_fire`, `whom_a_bolt_strikes_above_and_below_and_how_they_burn` |
 | ENT-0253 | Below the world (minY-64): entity removed (4 damage per tick for living ones) | world/entity/Entity.java checkBelowWorld | #131 | wip | | `game::breathing::tests::the_void_hurts_everyone` (missing: TNT in the void is not removed) |
 | ENT-0254 | move: no-physics mode (direct movement without collision) | world/entity/Entity.java move | #131 | todo | | |
 | ENT-0255 | Swept collision per axis against blocks, entities and the world border, axis order according to the movement | world/entity/Entity.java collide | #131 | todo | | |
@@ -348,7 +348,7 @@
 | ENT-0344 | Absorption consumed before health, damage stats | world/entity/LivingEntity.java actuallyHurt | #135 | wip | #621 | `game::effects::tests::absorption_hearts_go_before_health_and_the_effect_with_them` (missing: no damage statistics) |
 | ENT-0345 | Equipment wear according to damage | world/entity/LivingEntity.java doHurtEquipment | #135 | todo | | |
 | ENT-0346 | Knockback: resistance, direction from source/projectile, vertical component on the ground (missing: a test of the direction from a projectile) | world/entity/LivingEntity.java knockback | #135 | wip | #894 | `game::combat::tests::a_hit_hurts_knocks_back_and_is_heard`, `game::combat::tests::knockback_resistance_and_the_air_change_the_throw` |
-| ENT-0347 | Extra knockback from attacks and the Knockback enchantment | world/entity/LivingEntity.java causeExtraKnockback | #135 | wip | | `game::combat::tests::a_hit_of_a_sprinting_player_throws_further_and_ends_the_sprint` (missing: no Knockback enchantment) |
+| ENT-0347 | Extra knockback from attacks and the Knockback enchantment | world/entity/LivingEntity.java causeExtraKnockback | #135 | done | #1031 | `a_weapon_with_knockback_throws_along_the_eyes_of_the_attacker`, `a_hit_of_a_sprinting_player_throws_further_and_ends_the_sprint` |
 | ENT-0348 | Charge/spear attack (kinetic, stab): damage, knockback, dismounting | world/entity/LivingEntity.java stabAttack | #135 | wip | | `game::combat::tests::a_spear_jabs_through_everyone_in_line` (missing: no dismounting) |
 | ENT-0349 | Totem of undying (hands) with effects and animation | world/entity/LivingEntity.java checkTotemDeathProtection | #135 | todo | | |
 | ENT-0350 | Death: kill score, loot, event, pose, log of named entities | world/entity/LivingEntity.java die | #135 | todo | | |
@@ -401,16 +401,16 @@
 | ENT-0397 | Projectiles: PROJECTILE_SHOOT and PROJECTILE_LAND events, reaction of the hit block | world/entity/projectile/Projectile.java onHit | #177 | todo | | |
 | ENT-0398 | Movement raycast against blocks and entities with growing margin (0 to 0.3) | world/entity/projectile/ProjectileUtil.java getHitResult | #177 | done | | `arrow::tests::a_near_miss_counts_once_the_arrow_has_flown_a_while` |
 | ENT-0399 | Thrown projectiles: gravity, air/water inertia, bubbles on the first tick | world/entity/projectile/ThrowableProjectile.java tick | #177 | done | #894 | `thrown::tests::it_falls_and_slows_as_it_flies` |
-| ENT-0400 | Arrows: sweep, collision with several entities in order, piercing | world/entity/projectile/arrow/AbstractArrow.java stepMoveAndHit | #177 | wip | | `arrow::tests::the_nearest_on_the_way_is_met_and_the_shooter_only_once_left` (missing: no Piercing, Power, Punch or Flame) |
-| ENT-0401 | Arrows: damage = speed x base, random critical, enchantments, fire, knockback | world/entity/projectile/arrow/AbstractArrow.java onHitEntity | #177 | wip | | `arrow::tests::damage_comes_from_the_speed_and_a_critical_draw_adds_to_it`, `game::arrows::tests::an_arrow_hurts_the_player_it_meets_and_stays_in_them_a_while`, `game::arrows::tests::an_arrow_hurts_a_creature_throws_it_and_kills_it` (missing: no Piercing, Power, Punch or Flame) |
+| ENT-0400 | Arrows: sweep, collision with several entities in order, piercing | world/entity/projectile/arrow/AbstractArrow.java stepMoveAndHit | #177 | wip | | `the_nearest_on_the_way_is_met_and_the_shooter_only_once_left` (missing: no Piercing) |
+| ENT-0401 | Arrows: damage = speed x base, random critical, enchantments, fire, knockback | world/entity/projectile/arrow/AbstractArrow.java onHitEntity | #177 | done | #1040 | `damage_comes_from_the_speed_and_a_critical_draw_adds_to_it`, `an_arrow_hurts_a_creature_throws_it_and_kills_it`, `power_makes_an_arrow_hurt_more_and_punch_throw_further` |
 | ENT-0402 | Arrows: stuck in a block, shaking, fall if the block is removed, despawn at 1200 ticks | world/entity/projectile/arrow/AbstractArrow.java tick | #178 | done | | `arrow::tests::it_falls_when_the_block_goes`, `arrow::tests::it_stops_just_short_of_the_block_it_strikes_and_lasts_1200_ticks` |
 | ENT-0403 | Arrows: pickup (allowed, creative, forbidden) and returned item | world/entity/projectile/arrow/AbstractArrow.java playerTouch | #178 | done | | `game::arrows::tests::an_arrow_in_the_ground_shakes_thuds_and_is_picked_up_again` |
 | ENT-0404 | Tipped arrows: effects applied, color fading after 600 ticks on the ground | world/entity/projectile/arrow/Arrow.java doPostHurtEffects | #178 | done | #869 | game::arrows::tests::a_tipped_arrow_gives_an_eighth_of_its_effects, game::arrows::tests::a_tipped_arrow_in_the_ground_washes_out |
 | ENT-0405 | Spectral arrow: glowing 200 ticks | world/entity/projectile/arrow/SpectralArrow.java doPostHurtEffects | #178 | done | | `game::arrows::tests::a_spectral_arrow_makes_its_target_glow` |
 | ENT-0406 | Trident: damage, a single hit, return by Loyalty, drop if owner invalid | world/entity/projectile/arrow/ThrownTrident.java tick | #178 | done | #941, #961 | game::arrows::tests::a_trident_hurts_once_turns_off_and_stays, game::arrows::tests::loyalty_brings_a_trident_back_to_the_hand, game::arrows::tests::a_trident_with_loyalty_stays_and_one_left_behind_is_anybodys |
-| ENT-0407 | Trident: enchantment effects on impact (Channeling lightning, block) | world/entity/projectile/arrow/ThrownTrident.java hitBlockEnchantmentEffects | #178 | todo | | |
+| ENT-0407 | Trident: enchantment effects on impact (Channeling lightning, block) | world/entity/projectile/arrow/ThrownTrident.java hitBlockEnchantmentEffects | #178 | done | #999 | `a_thrown_trident_of_channeling_calls_a_bolt_on_a_creature_in_a_thunderstorm`, `a_thrown_trident_of_channeling_calls_a_bolt_on_a_lightning_rod` |
 | ENT-0408 | Snowball, ice ball: damage (blaze, speed) and particles | world/entity/projectile/throwableitemprojectile/ThrowableBallProjectile.java onHitEntity | #178 | wip | | `game::thrown::tests::a_snowball_pushes_a_creature_north_south_east_and_west_without_harm` (missing: a blaze is not hurt) |
-| ENT-0409 | Egg: 1/8 for one chick, 1/32 for four, variant of the item | world/entity/projectile/throwableitemprojectile/ThrownEgg.java onHit | #178 | todo | | |
+| ENT-0409 | Egg: 1/8 for one chick, 1/32 for four, variant of the item | world/entity/projectile/throwableitemprojectile/ThrownEgg.java onHit | #178 | done | #1041 | `a_thrown_egg_gives_no_chick_one_or_four_of_the_look_of_the_egg` |
 | ENT-0410 | Ender pearl: teleport, 5 damage, endermite 5%, cross-dimension | world/entity/projectile/throwableitemprojectile/ThrownEnderpearl.java onHit | #178 | wip | | `game::thrown::tests::a_pearl_brings_its_thrower_where_it_fell_and_hurts_them` (missing: no endermite, one dimension) |
 | ENT-0411 | Ender pearl: chunk tickets, disappearance on death, persistence with the player | world/entity/projectile/throwableitemprojectile/ThrownEnderpearl.java tick | #178 | wip | | `game::thrown::tests::the_pearls_of_the_dead_vanish_unless_the_rule_says_no` (missing: no chunk ticket follows a pearl, none is saved with the player) |
 | ENT-0412 | Bottle o' enchanting: 3 to 11 points thrown according to the face | world/entity/projectile/throwableitemprojectile/ThrownExperienceBottle.java onHit | #178 | done | | `game::thrown::tests::a_bottle_of_experience_breaks_into_orbs` |
@@ -517,7 +517,7 @@
 | ENT-0513 | Eye of ender thrown toward the structure | world/item/EnderEyeItem.java use | #140 | todo | | |
 | ENT-0514 | Throwing pearl, egg, snowball, bottle o' enchanting, potions (power and angle per item) | world/item/ExperienceBottleItem.java use | #140 | done | #849, #879 | game::thrown::tests, game::thrown::splash::tests |
 | ENT-0515 | Wind charge: launch by the player or the dispenser | world/item/WindChargeItem.java use | #141 | todo | | |
-| ENT-0516 | Bow: power according to duration, critical at full charge | world/item/BowItem.java releaseUsing | #140 | todo | | |
+| ENT-0516 | Bow: power according to duration, critical at full charge | world/item/BowItem.java releaseUsing | #140 | done | | `a_drawn_bow_spends_an_arrow_wears_and_shoots`, `damage_comes_from_the_speed_and_a_critical_draw_adds_to_it` |
 | ENT-0517 | Crossbow: loading, sounds, arrow or rocket shot | world/item/CrossbowItem.java performShooting | #140 | wip | | `game::crossbow::tests::a_crossbow_loads_one_arrow_and_shoots_it_at_the_next_use` (missing: no rockets or Multishot) |
 | ENT-0518 | Projectile weapons: multishot, spread, ammunition consumption, durability | world/item/ProjectileWeaponItem.java shoot | #141 | todo | | |
 | ENT-0519 | Trident: throw or riptide in water or rain | world/item/TridentItem.java releaseUsing | #141 | done | #941, #976 | game::arrows::tests::riptide_throws_the_wet_player_and_keeps_the_trident, game::arrows::tests::riptide_asks_for_water_or_rain |
@@ -578,7 +578,7 @@
 | ENT-0574 | End of curing: villager restored (profession, offers, gossips), reputation, nausea | world/entity/monster/zombie/ZombieVillager.java finishConversion | #140 | todo | | |
 | ENT-0575 | Skeleton in powder snow converted into stray | world/entity/monster/skeleton/Skeleton.java startFreezeConversion | #140 | todo | | |
 | ENT-0576 | Shearable bogged (mushrooms) | world/entity/monster/skeleton/Bogged.java shear | #139 | todo | | |
-| ENT-0577 | Creeper: fuse, explosion (×2 when charged by lightning), flint and steel, cloud of its effects, mob heads | world/entity/monster/Creeper.java explodeCreeper | #139 | todo | | |
+| ENT-0577 | Creeper: fuse, explosion (×2 when charged by lightning), flint and steel, cloud of its effects, mob heads | world/entity/monster/Creeper.java explodeCreeper | #139 | wip | #1048 | `game::mobs::attack::tests::creeper::a_creeper_comes_and_blows_up`, `game::mobs::attack::tests::creeper::a_lit_creeper_blows_up`, `game::mobs::attack::tests::creeper::lightning_charges_it` (lacks: the cloud of its effects, mob heads) |
 | ENT-0578 | Zombification of hoglins and piglins outside the Nether (delay, gamerule/attribute) | world/entity/monster/piglin/AbstractPiglin.java finishConversion | #139 | todo | | |
 | ENT-0579 | Breeding: feeding puts in love (600 ticks), radiating hearts, cancelled if age is non-zero | world/entity/animal/Animal.java mobInteract/setInLove | #137 | done | | `game::mobs::interact::tests::wheat_from_either_hand_puts_a_cow_in_love`, `game::mobs::breed::tests::two_cows_in_love_come_together_and_have_one_calf` |
 | ENT-0580 | Birth: baby, 6000-tick cooldown, 1-7 XP (mob_drops), statistic and criterion | world/entity/animal/Animal.java finalizeSpawnChildFromBreeding | #137 | wip | | `game::mobs::breed::tests::two_cows_in_love_come_together_and_have_one_calf` (missing: no statistic or advancement) |
@@ -599,7 +599,7 @@
 | ENT-0595 | Struck pig becomes a persistent zombified piglin | world/entity/animal/pig/Pig.java thunderHit | #138 | todo | | |
 | ENT-0596 | Mooshroom: stew, suspicious stew (flower), shearing into a cow, lightning changing the color | world/entity/animal/cow/MushroomCow.java mobInteract/thunderHit | #137 | todo | | |
 | ENT-0597 | Milking cows and goats with a bucket | world/entity/animal/cow/AbstractCow.java mobInteract | #137 | todo | | |
-| ENT-0598 | Chicken: lays an egg every 6000-12000 ticks, slowed fall | world/entity/animal/chicken/Chicken.java aiStep | #137 | todo | | |
+| ENT-0598 | Chicken: lays an egg every 6000-12000 ticks, slowed fall | world/entity/animal/chicken/Chicken.java aiStep | #137 | done | | `game::mobs::fowl::tests::a_chicken_lays_the_egg_of_its_look_with_a_pop`, `mob::fowl::tests::a_bird_falls_slower_and_a_cow_does_not` |
 | ENT-0599 | Jockey chicken: does not lay and can despawn | world/entity/animal/chicken/Chicken.java removeWhenFarAway | #137 | todo | | |
 | ENT-0600 | Sheep: spawn color according to biome, color mixing on breeding | world/entity/animal/sheep/SheepColorSpawnRules.java | #138 | done | | `game::mobs::wool::tests::the_colors_of_a_new_world_go_by_the_climate`, `game::mobs::wool::tests::a_lamb_has_the_mixed_color_of_its_parents` |
 | ENT-0601 | Sheep: shearing, regrowth by grazing, accelerated growth | world/entity/animal/sheep/Sheep.java ate/shear | #138 | done | | `game::mobs::wool::tests::shears_take_the_wool_of_a_grown_sheep_once`, `game::mobs::wool::tests::a_bite_takes_the_plant_or_the_grass_and_brings_the_wool_back` |

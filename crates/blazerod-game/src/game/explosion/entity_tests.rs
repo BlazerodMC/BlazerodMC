@@ -367,3 +367,91 @@ fn tnt_which_burns_down_destroys_what_the_tick_has_still_to_reach() {
         );
     }
 }
+
+/// The cause and the direct entity of the hit told, each its id plus one.
+fn named(game: &mut Game, id: i32) -> Vec<(i32, i32)> {
+    packets(game, id)
+        .into_iter()
+        .filter_map(|packet| match packet {
+            Clientbound::DamageEvent(hit) => Some((hit.source_cause.0, hit.source_direct.0)),
+            _ => None,
+        })
+        .collect()
+}
+
+/// A TNT nobody lit is what hits, and nobody's doing; a creature which blows up is both.
+#[test]
+fn an_explosion_names_no_cause_but_who_stands_behind_it() {
+    let cases = [(false, false, 0), (false, true, 1000), (true, false, 1000)];
+    for (owned, creature, cause) in cases {
+        let (mut game, id) = beside(GameType::Survival);
+        summon(&mut game, "cow 3.5 -60 0.5 {NoAI:1b}");
+        packets(&mut game, id);
+        let source = Source {
+            direct: Some((999, Text::literal("boom"))),
+            owner: owned.then_some(id),
+            creature,
+        };
+        game.explode_from(CENTER, 4.0, Interaction::None, &source);
+        let cause = if owned { id + 1 } else { cause };
+        let told = named(&mut game, id);
+        assert_eq!(told, [(cause, 1000); 2], "{owned} {creature}");
+    }
+}
+
+/// The motion the client of `id` is left with: each packet of the tick in turn, as it applies
+/// them, adds a push or sets the whole.
+fn motion_left(game: &mut Game, id: i32) -> [f64; 3] {
+    let mut left = [0.0; 3];
+    for packet in packets(game, id) {
+        match packet {
+            Clientbound::AddEntityMotion(motion) if motion.entity_id.0 == id => {
+                let by = motion.impulse;
+                left = [left[0] + by.x, left[1] + by.y, left[2] + by.z];
+            }
+            Clientbound::SetEntityMotion(motion) if motion.entity_id.0 == id => {
+                let to = motion.movement;
+                left = [to.x, to.y, to.z];
+            }
+            _ => {}
+        }
+    }
+    left
+}
+
+/// The motion of the hurt comes after the push and sets the whole: it has to hold it. Of a TNT
+/// (no cause), of one a player lit and of a creature which blows up.
+#[test]
+fn a_player_hurt_by_an_explosion_is_left_thrown() {
+    for (owned, creature) in [(false, false), (true, false), (false, true)] {
+        let (mut game, id) = beside(GameType::Survival);
+        let source = Source {
+            direct: Some((999, Text::literal("boom"))),
+            owner: owned.then_some(id),
+            creature,
+        };
+        game.explode_from(CENTER, 4.0, Interaction::None, &source);
+        game.tick();
+        // 5 across of the 8 it reaches, all of it seen, as the push alone.
+        let [x, _, _] = motion_left(&mut game, id);
+        assert!(x > 0.3, "{owned} {creature}: {x}");
+    }
+}
+
+/// Who flies or looks on is neither told a push nor moved by the server.
+#[test]
+fn the_velocity_of_a_player_holds_the_push_only_when_they_are_pushed() {
+    let cases = [
+        (GameType::Creative, true, false),
+        (GameType::Creative, false, true),
+        (GameType::Spectator, true, false),
+    ];
+    for (mode, flying, pushed) in cases {
+        let (mut game, id) = beside(mode);
+        game.players.get_mut(&id).unwrap().player.abilities.flying = flying;
+        game.explode(CENTER, 4.0, Interaction::None);
+        let [x, _, _] = game.players[&id].body.velocity;
+        assert_eq!(x > 0.3, pushed, "{mode:?} {flying}: {x}");
+        assert_eq!(push(&mut game, id).is_some(), pushed, "{mode:?} {flying}");
+    }
+}

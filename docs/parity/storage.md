@@ -45,7 +45,7 @@
 | STO-0041 | Persistence of the border (world_border) | world/level/border/WorldBorder.java applyInitialSettings | #39 | done | | `players::tests::the_world_border_is_read_and_saved`, `game::border::tests::what_is_read_is_written_back` |
 | STO-0042 | Persistence of the fight state | world/level/dimension/end/EnderDragonFight.java createDefault | #40 | todo | | |
 | STO-0043 | Persistent custom boss bars | server/bossevents/CustomBossEvents.java load | #39 | todo | | |
-| STO-0044 | Persistence of the scoreboard | world/scores/ScoreboardSaveData.java setData | #41 | todo | | |
+| STO-0044 | Persistence of the scoreboard | world/scores/ScoreboardSaveData.java setData | #41 | done | #1070 | `players::tests::the_scoreboard_of_a_world_is_read_and_saved` |
 | STO-0045 | Command storage (/data storage) by namespace | world/level/storage/CommandStorage.java set | #41 | todo | | |
 | STO-0046 | Map identifiers and persistence | world/level/saveddata/maps/MapIndex.java getNextMapId | #41 | todo | | |
 | STO-0047 | NBT persistence of the spawner | world/level/BaseSpawner.java save | #39 | todo | | |
