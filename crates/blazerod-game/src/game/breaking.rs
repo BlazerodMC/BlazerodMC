@@ -546,6 +546,10 @@ impl Game {
         if creative {
             self.take_other_half(id, pos, state);
         }
+        // `TripWireBlock.playerWillDestroy`.
+        if state.block() == Block::TRIPWIRE && item == Item::SHEARS {
+            self.chunks.disarm_string([pos.x, pos.y, pos.z], state);
+        }
         let changed = self
             .chunks
             .change_block([pos.x, pos.y, pos.z], left_by(state), UPDATE_ALL);

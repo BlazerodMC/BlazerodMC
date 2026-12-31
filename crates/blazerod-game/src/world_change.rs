@@ -561,6 +561,10 @@ impl LoadedChunks {
             self.release_detector(scheduled.pos);
             return None;
         }
+        if state.block() == Block::TRIPWIRE_HOOK {
+            self.hook_tick(scheduled.pos, state);
+            return None;
+        }
         if state.block().class() == "ObserverBlock" {
             self.observer_tick(scheduled.pos, state);
             return None;

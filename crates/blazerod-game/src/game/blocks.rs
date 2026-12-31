@@ -80,6 +80,11 @@ impl Game {
                 self.tick_fire(tick.pos);
                 continue;
             }
+            if tick.kind == Block::TRIPWIRE {
+                self.chunks.has_run(&tick);
+                self.tick_string(tick.pos, &mut weighing);
+                continue;
+            }
             if tick.kind.opening().is_some_and(|kind| kind.plate.is_some()) {
                 self.chunks.has_run(&tick);
                 let [x, y, z] = tick.pos;
@@ -141,6 +146,7 @@ impl Game {
         }
         self.send_rings();
         self.send_tilts();
+        self.send_hook_sounds();
         for (pos, event, data) in std::mem::take(&mut self.chunks.level_events) {
             self.level_event(event, pos, data);
         }

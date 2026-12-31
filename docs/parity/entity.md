@@ -178,7 +178,7 @@
 | ENT-0174 | `burning_time` attribute | reports/registries.json (attribute) | #128 | todo | | |
 | ENT-0175 | `camera_distance` attribute | reports/registries.json (attribute) | #128 | todo | | |
 | ENT-0176 | `entity_interaction_range` attribute | reports/registries.json (attribute) | #128 | todo | | |
-| ENT-0177 | `explosion_knockback_resistance` attribute | reports/registries.json (attribute) | #128 | todo | | |
+| ENT-0177 | `explosion_knockback_resistance` attribute | reports/registries.json (attribute) | #128 | done | #1025 | `a_creature_which_resists_is_not_thrown` |
 | ENT-0178 | `fall_damage_multiplier` attribute | reports/registries.json (attribute) | #128 | done | #1085 | `game::mobs::harm::tests::a_fall_is_reckoned_by_the_attributes_of_the_creature` |
 | ENT-0179 | `flying_speed` attribute | reports/registries.json (attribute) | #128 | todo | | |
 | ENT-0180 | `follow_range` attribute | reports/registries.json (attribute) | #128 | wip | #963 | mob::path::tests::a_way_is_as_long_as_the_follow_range (missing: the path search takes the range of the kind, whatever the attribute says) |
