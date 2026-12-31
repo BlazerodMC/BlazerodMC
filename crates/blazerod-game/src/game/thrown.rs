@@ -84,6 +84,9 @@ impl Game {
         if stack.kind.item == blazerod_data::Item::FISHING_ROD {
             return self.use_rod(id, offhand);
         }
+        if stack.kind.item == blazerod_data::Item::FIREWORK_ROCKET {
+            return self.rocket_in_glide(id, slot);
+        }
         if stack.kind.item == blazerod_data::Item::WIND_CHARGE {
             return self.throw_wind_charge(id, slot);
         }
@@ -227,6 +230,10 @@ impl Game {
         if playing.player.health <= 0.0 || playing.player.sleeping.is_some() {
             return;
         }
+        self.get_off(id);
+        let Some(playing) = self.players.get_mut(&id) else {
+            return;
+        };
         (playing.player.position, playing.player.fall_distance) = (to, 0.0);
         playing.teleport_relatively(to, [0.0; 2], Relatives(KEEPS_ITS_LOOK));
         playing.body.moved = true;

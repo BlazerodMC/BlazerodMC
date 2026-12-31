@@ -8,6 +8,7 @@ pub(super) mod mineshaft;
 pub(super) mod ocean_ruin;
 pub(super) mod ruined_portal;
 pub(super) mod shipwreck;
+pub(super) mod stronghold;
 mod swamp_hut;
 
 use blazerod_data::{Block, BlockState, Fluid};

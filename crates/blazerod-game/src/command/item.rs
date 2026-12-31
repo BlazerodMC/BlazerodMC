@@ -8,6 +8,7 @@ use blazerod_protocol::Identifier;
 use blazerod_protocol::play::item::{Component, MAX_VALUE_DEPTH, Refusal};
 
 use super::reader::{Reader, SyntaxError};
+use crate::block_data;
 
 /// `ItemInput`.
 #[derive(Debug, Clone, PartialEq)]
@@ -221,7 +222,19 @@ fn value(reader: &mut Reader, kind: DataComponentType) -> Result<Component, Synt
         }
     })?;
     reader.cursor = end;
-    Component::parse(kind, &tag).map_err(|refusal| {
+    let unsupported = || {
+        let key = "The value of %s is not supported yet";
+        SyntaxError::new(key, start).arg(kind.name().to_owned())
+    };
+    let parsed = Component::parse(kind, &tag);
+    // The data of a block entity which this server does not read would be lost.
+    if let Ok(Component::BlockEntityData(..)) = &parsed
+        && !block_data::reads(parsed.as_ref().ok().and_then(Component::to_nbt).as_ref())
+    {
+        reader.cursor = start;
+        return Err(unsupported());
+    }
+    parsed.map_err(|refusal| {
         reader.cursor = start;
         match refusal {
             Refusal::Invalid(message) => {
@@ -229,10 +242,7 @@ fn value(reader: &mut Reader, kind: DataComponentType) -> Result<Component, Synt
                     .arg(kind.name().to_owned())
                     .arg(message)
             }
-            Refusal::Unsupported => {
-                let key = "The value of %s is not supported yet";
-                SyntaxError::new(key, start).arg(kind.name().to_owned())
-            }
+            Refusal::Unsupported => unsupported(),
         }
     })
 }

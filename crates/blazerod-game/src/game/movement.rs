@@ -488,11 +488,26 @@ impl Playing {
                 self.teleport();
             }
             self.turn(rotation);
+        } else if self.riding().is_some() {
+            // `handleMovePlayer` of a passenger: only where they look.
+            self.turn(rotation);
         } else {
             let position = position.unwrap_or(self.player.position);
             self.travel_to(terrain, position, rotation, on_ground);
         }
         Ok(())
+    }
+
+    /// Whether the client has yet to accept a teleport: what it says of where it is counts not.
+    #[cfg(test)]
+    pub(super) fn awaits_teleport(&self) -> bool {
+        self.travel.teleport.awaiting.is_some()
+    }
+
+    /// The teleport a client is to accept, for tests.
+    #[cfg(test)]
+    pub(super) fn teleport_id(&self) -> i32 {
+        self.travel.teleport.id
     }
 
     /// Set elsewhere without having to go there, for tests.

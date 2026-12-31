@@ -273,7 +273,8 @@ pub(super) fn place(part: &Part, placing: &mut Placing) {
     };
     let bounds = placing.chunk_box;
     let region = &*placing.region;
-    let blocks = piece.blocks_within(part.position, part.rotation, region, Some(bounds));
+    let (at, turn) = (part.position, part.rotation);
+    let blocks = piece.written_blocks(at, turn, region, bounds, placing.seed);
     let region = &mut *placing.region;
     let water = part.waterlogging;
     PLACER.place_processed(
@@ -285,7 +286,6 @@ pub(super) fn place(part: &Part, placing: &mut Placing) {
         placing.random,
     );
     let (template, seed) = (piece.template, placing.seed);
-    let (at, turn) = (part.position, part.rotation);
     let factory = placing.terrain.region_random();
     entities::place(region, template, at, turn, bounds, seed, &factory);
 }

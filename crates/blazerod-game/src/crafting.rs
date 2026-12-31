@@ -12,6 +12,7 @@ use blazerod_nbt::{Compound, Tag};
 use crate::inventory::{MapFacts, Slot, Stack};
 
 mod special;
+pub(crate) use special::dyed;
 
 use special::Change;
 pub(crate) use special::dye_of;

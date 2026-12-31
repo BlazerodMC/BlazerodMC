@@ -802,6 +802,18 @@ fn write_datapack(code: &mut String, registries: &Map<String, Value>) -> Result 
         writeln!(code, "({name:?},&{structures:?}),")?;
     }
     writeln!(code, "];")?;
+    let tags = object(&registries["tags/villager_trade"])?;
+    writeln!(
+        code,
+        "/// The tags of the trades of villagers: name and trades."
+    )?;
+    writeln!(code, "pub const TRADE_TAGS: &[(&str, &[&str])] = &[")?;
+    for name in tags.keys() {
+        let mut trades = Vec::new();
+        tagged(tags, name, &mut trades)?;
+        writeln!(code, "({name:?},&{trades:?}),")?;
+    }
+    writeln!(code, "];")?;
     writeln!(code, "/// World presets: name and JSON.")?;
     writeln!(code, "pub const WORLD_PRESETS: &[(&str, &str)] = &[")?;
     for (name, json) in object(&registries["worldgen/world_preset"])? {
@@ -813,6 +825,8 @@ fn write_datapack(code: &mut String, registries: &Map<String, Value>) -> Result 
         ("PREDICATES", "predicate"),
         ("BLOCK_TRANSFORMERS", "block_transformer"),
         ("TRIAL_SPAWNER_CONFIGS", "trial_spawner"),
+        ("VILLAGER_TRADES", "villager_trade"),
+        ("TRADE_SETS", "trade_set"),
     ] {
         writeln!(
             code,

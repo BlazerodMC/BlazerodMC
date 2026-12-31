@@ -85,7 +85,7 @@ fn chunk_of([x, _, z]: [f64; 3]) -> (i32, i32) {
 }
 
 /// The chunks a player at `position` is close to.
-fn around(position: [f64; 3]) -> impl Iterator<Item = ChunkPos> {
+pub(super) fn around(position: [f64; 3]) -> impl Iterator<Item = ChunkPos> {
     let (x, z) = chunk_of(position);
     let each = -REACH..=REACH;
     each.clone()

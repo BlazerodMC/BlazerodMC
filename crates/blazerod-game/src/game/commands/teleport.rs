@@ -259,6 +259,8 @@ impl Game {
             let kept = |axis: usize, v: f64| if to.relative[axis] { v } else { 0.0 };
             [kept(0, x), 0.0, kept(2, z)]
         };
+        // `teleportTo` gets off.
+        self.get_off(id);
         if let Some(playing) = self.players.get_mut(&id) {
             let player = &mut playing.player;
             player.position = place(player.position);

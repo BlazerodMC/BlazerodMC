@@ -129,6 +129,7 @@ impl Game {
             self.push_locate_job(LocateJob {
                 request,
                 origin: at,
+                asked: "what a map leads to".to_owned(),
                 wanted: Wanted::Chart(chart),
             });
             return;

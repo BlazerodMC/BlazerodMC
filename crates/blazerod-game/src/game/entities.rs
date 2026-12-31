@@ -18,6 +18,7 @@ use blazerod_worldgen::random::LegacyRandom;
 use super::boats;
 use super::fishing;
 use super::movement::View;
+use super::riding;
 use super::visibility::{removal, within_reach};
 use super::{
     Game, Out, Playing, arrows, chunk_of, cloud, encoded, entity_files, items, mobs, orbs, rockets,
@@ -232,6 +233,7 @@ impl Tracked {
             let data = (!self.data.is_empty()).then(|| self.set_data());
             let more = match entity {
                 Entity::Mob(mob) => mobs::after_data(mob),
+                Entity::Boat(boat) if !boat.riders.is_empty() => vec![riding::passengers(boat)],
                 _ => Vec::new(),
             };
             let packets = [Some(bundle()), Some(add), data].into_iter().flatten();
@@ -263,6 +265,16 @@ impl Tracked {
             Entity::Boat(boat) => boat.dirty.then(|| boats::data(boat)),
             Entity::Bobber(bobber) => bobber.dirty.then(|| fishing::data(bobber)),
         };
+        // Who sits in it is told at once.
+        if let Entity::Boat(boat) = entity
+            && std::mem::take(&mut boat.riders_changed)
+        {
+            out.push(Update {
+                to_self: false,
+                packet: riding::passengers(boat),
+            });
+            self.appearance = None;
+        }
         let now = state(entity);
         let announced = self.mirror.movement(&now, changed.is_some(), out);
         entity.body_mut().sync_position = false;
@@ -522,6 +534,7 @@ impl Game {
 
         self.bring_back_tridents();
         let followers = self.followers();
+        self.push_gliders();
         let targets = self.targets();
         let (game_time, darken) = (self.time, self.sky_darken());
         let peaceful = self.rules.difficulty == Difficulty::Peaceful;
