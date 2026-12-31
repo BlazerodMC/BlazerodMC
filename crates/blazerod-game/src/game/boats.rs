@@ -19,12 +19,15 @@ use crate::raycast;
 const SHAKE: u8 = 8;
 const SIDE: u8 = 9;
 const DAMAGE: u8 = 10;
+const PADDLES: [u8; 2] = [11, 12];
 
 pub(super) fn data(boat: &Boat) -> Vec<(u8, EntityValue<'static>)> {
     vec![
         (SHAKE, EntityValue::Int(boat.shake)),
         (SIDE, EntityValue::Int(boat.side)),
         (DAMAGE, EntityValue::Float(boat.damage)),
+        (PADDLES[0], EntityValue::Boolean(boat.paddles[0])),
+        (PADDLES[1], EntityValue::Boolean(boat.paddles[1])),
     ]
 }
 

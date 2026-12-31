@@ -1233,3 +1233,19 @@ fn the_drifts_of_a_tick_add_up() {
     let kept = ids.map(|id| game.players[&id].body.velocity[0] == 20.0);
     assert_eq!(kept, [false, true]);
 }
+
+#[test]
+fn a_move_of_a_vehicle_counts_in_the_budget_of_a_tick() {
+    let (game, id) = world(GameType::Survival, &[]);
+    let playing = &game.players[&id];
+    let [x, y, z] = playing.player.position;
+    let price = |dx: f64| {
+        playing.price_of(&Input::MoveVehicle {
+            position: [x + dx, y, z],
+            rotation: [0.0; 2],
+            on_ground: true,
+        })
+    };
+    assert!(price(0.5) > 0);
+    assert!(price(9.0) > price(0.5));
+}

@@ -201,12 +201,13 @@ impl NoiseGenerator {
             spawned: Mutex::default(),
         };
         let origin = generator.spawn_origin();
-        // No ring is computed for what is not written: nothing here takes long.
+        // The rings of the strongholds take long: side by side, once, before any chunk.
+        // No ring is computed for what is not written.
         let state = generator.terrain.structures(
             structures::state(structures),
             &generator.source,
             [origin.x, origin.z],
-            NonZeroUsize::MIN,
+            std::thread::available_parallelism().unwrap_or(NonZeroUsize::MIN),
         );
         generator.structures = Some(state);
         Ok(generator)
@@ -249,7 +250,7 @@ impl NoiseGenerator {
 
     /// `locate structure`: the closest to `origin` of the `wanted` structures, as
     /// `ChunkGenerator.findNearestMapStructure`, and which it is. Only those written here
-    /// start anywhere, and all of them by `random_spread`: the rings are not searched.
+    /// start anywhere.
     #[must_use]
     pub fn closest_structure(
         &self,
@@ -300,45 +301,80 @@ impl NoiseGenerator {
                 .map(|&(known, _)| known)
                 .find(|&known| known == name && wanted.contains(&known))
         };
-        let sets: Vec<_> = (state.possible_sets().iter())
-            .filter_map(|&set| {
-                let placed = &structures.sets[set];
-                let Placement::RandomSpread(spreading, spread) = &placed.placement else {
-                    return None;
-                };
-                let asked = placed.entries.iter().any(|e| name(e.structure).is_some());
-                asked.then_some((set, placed, spreading.salt, *spread))
-            })
-            .collect();
-        if sets.is_empty() {
-            return None;
-        }
-        let [x, z] = [origin[0] >> 4, origin[2] >> 4];
+        let asked = |set: usize| {
+            let entries = &structures.sets[set].entries;
+            entries.iter().any(|e| name(e.structure).is_some())
+        };
+        // Which of the wanted the set starts in a chunk it may start in.
+        let started = |set: usize, chunk: [i32; 2], tried: &mut usize| {
+            if !state.is_structure_chunk(set, chunk) {
+                return None;
+            }
+            *tried += 1;
+            let [x, z] = chunk;
+            if let Some(held) = stored(ChunkPos { x, z }) {
+                let mut entries = structures.sets[set].entries.iter();
+                entries.find_map(|entry| {
+                    name(entry.structure).filter(|name| nbt::has_start(&held, name))
+                })
+            } else {
+                let starts = self.terrain.structure_starts(state, &self.source, chunk);
+                starts.iter().find_map(|start| name(start.structure))
+            }
+        };
         let squared = |position: [i32; 3]| -> f64 {
             let along = |axis| f64::from(position[axis]) - f64::from(origin[axis]);
             (0..3).map(along).map(|d| d * d).sum()
         };
+        // The rings first, all of their chunks, however far: the nearest by the middle
+        // of the chunk at height 32.
+        let mut ringed: Option<([i32; 3], &'static str)> = None;
+        let mut spreads = Vec::new();
+        for &set in state.possible_sets() {
+            if !asked(set) {
+                continue;
+            }
+            let placed = &structures.sets[set];
+            match &placed.placement {
+                Placement::RandomSpread(spreading, spread) => {
+                    spreads.push((set, placed, spreading.salt, *spread));
+                }
+                Placement::ConcentricRings(..) => {
+                    let middle = |[x, z]: [i32; 2]| {
+                        let [x, z] = [x, z].map(|c| c.wrapping_mul(16).wrapping_add(8));
+                        squared([x, 32, z])
+                    };
+                    let mut nearest = f64::MAX;
+                    let mut first = None;
+                    for &chunk in state.ring_positions(set).unwrap_or_default() {
+                        if middle(chunk) < nearest
+                            && let Some(start) = started(set, chunk, tried)
+                        {
+                            nearest = middle(chunk);
+                            first = Some((placed.placement.locate_pos(chunk), start));
+                        }
+                    }
+                    if let Some(first) = first
+                        && ringed.is_none_or(|ringed| squared(first.0) < squared(ringed.0))
+                    {
+                        ringed = Some(first);
+                    }
+                }
+                Placement::DimensionOrigin => {}
+            }
+        }
+        if spreads.is_empty() {
+            return ringed;
+        }
+        let [x, z] = [origin[0] >> 4, origin[2] >> 4];
         for radius in 0..=radius {
             let mut found: Option<([i32; 3], &'static str)> = None;
-            for &(set, placed, salt, spread) in &sets {
+            for &(set, placed, salt, spread) in &spreads {
                 // The first of the set on this square, in vanilla's order.
                 let first = square(radius).find_map(|[dx, dz]| {
                     let sector = [x + spread.spacing * dx, z + spread.spacing * dz];
                     let chunk = spread.potential_chunk(state.seed(), salt, sector);
-                    if !state.is_structure_chunk(set, chunk) {
-                        return None;
-                    }
-                    *tried += 1;
-                    let [x, z] = chunk;
-                    let start = if let Some(held) = stored(ChunkPos { x, z }) {
-                        let mut entries = placed.entries.iter();
-                        entries.find_map(|entry| {
-                            name(entry.structure).filter(|name| nbt::has_start(&held, name))
-                        })?
-                    } else {
-                        let starts = self.terrain.structure_starts(state, &self.source, chunk);
-                        starts.iter().find_map(|start| name(start.structure))?
-                    };
+                    let start = started(set, chunk, tried)?;
                     Some((placed.placement.locate_pos(chunk), start))
                 });
                 if let Some(first) = first
@@ -347,11 +383,12 @@ impl NoiseGenerator {
                     found = Some(first);
                 }
             }
-            if found.is_some() {
-                return found;
+            if let Some(found) = found {
+                let nearer = ringed.filter(|ringed| squared(ringed.0) <= squared(found.0));
+                return nearer.or(Some(found));
             }
         }
-        None
+        ringed
     }
 
     /// What a new exploration map of `scale` around `center` shows: the coasts, from the

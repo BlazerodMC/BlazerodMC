@@ -18,6 +18,7 @@ mod husk;
 mod pig;
 mod sheep;
 mod skeleton;
+mod slime;
 mod spider;
 mod stray;
 mod villager;
@@ -32,6 +33,7 @@ pub use husk::HUSK;
 pub use pig::PIG;
 pub use sheep::SHEEP;
 pub use skeleton::SKELETON;
+pub use slime::SLIME;
 pub use spider::{CAVE_SPIDER, SPIDER};
 pub use stray::STRAY;
 pub use villager::VILLAGER;
@@ -250,7 +252,7 @@ pub struct Species {
 }
 
 /// The species the server has.
-pub(crate) const SPECIES: [&Species; 14] = [
+pub(crate) const SPECIES: [&Species; 15] = [
     &BOGGED,
     &CHICKEN,
     &COW,
@@ -259,6 +261,7 @@ pub(crate) const SPECIES: [&Species; 14] = [
     &PIG,
     &SHEEP,
     &SKELETON,
+    &SLIME,
     &SPIDER,
     &CAVE_SPIDER,
     &STRAY,
