@@ -46,6 +46,7 @@ mod arrows;
 mod beds;
 mod block_events;
 mod blocks;
+mod boats;
 mod bolts;
 mod bone_meal;
 pub(crate) mod border;
@@ -1493,6 +1494,7 @@ impl Game {
             // Each leaves the other's items alone.
             self.use_bucket(id, offhand);
             self.lay_on_water(id, offhand);
+            self.place_boat(id, offhand);
             if let Some(playing) = self.players.get_mut(&id) {
                 playing.charge_builds(built, &mut self.load);
             }

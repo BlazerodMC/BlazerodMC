@@ -15,6 +15,7 @@ use blazerod_world::ChunkPos;
 use blazerod_world::save::Difficulty;
 use blazerod_worldgen::random::LegacyRandom;
 
+use super::boats;
 use super::movement::View;
 use super::visibility::{removal, within_reach};
 use super::{
@@ -102,6 +103,7 @@ fn state(entity: &Entity) -> State {
         Entity::Cloud(cloud) => (0.0, 0.0, 0.0, cloud.needs_sync),
         Entity::Falling(block) => (0.0, 0.0, 0.0, block.needs_sync),
         Entity::Tnt(tnt) => (0.0, 0.0, 0.0, tnt.needs_sync),
+        Entity::Boat(boat) => (boat.yaw, 0.0, 0.0, boat.needs_sync),
         Entity::Bolt(_) => (0.0, 0.0, 0.0, false),
     };
     State {
@@ -133,6 +135,7 @@ impl Tracked {
             Entity::Cloud(_) => EntityType::AREA_EFFECT_CLOUD,
             Entity::Falling(_) => EntityType::FALLING_BLOCK,
             Entity::Tnt(_) => EntityType::TNT,
+            Entity::Boat(boat) => boat.kind,
             Entity::Bolt(_) => EntityType::LIGHTNING_BOLT,
         };
         let interval = kind.update_interval();
@@ -155,6 +158,7 @@ impl Tracked {
             ),
             Entity::Bolt(_) => (Mirror::new(id, interval, &now), Vec::new()),
             Entity::Tnt(entity) => (Mirror::orb(id, interval, &now), tnt::data(entity)),
+            Entity::Boat(boat) => (Mirror::new(id, interval, &now), boats::data(boat)),
         };
         Self {
             id,
@@ -229,6 +233,7 @@ impl Tracked {
             Entity::Arrow(arrow) => arrow.dirty.then(|| arrows::changes(arrow, &self.data)),
             Entity::Cloud(cloud) => cloud.dirty.then(|| cloud::changes(cloud, &self.data)),
             Entity::Tnt(entity) => entity.dirty.then(|| tnt::data(entity)),
+            Entity::Boat(boat) => boat.dirty.then(|| boats::data(boat)),
         };
         let now = state(entity);
         let announced = self.mirror.movement(&now, changed.is_some(), out);
@@ -279,6 +284,7 @@ impl Tracked {
             Entity::Cloud(cloud) => (cloud.needs_sync, cloud.dirty) = (false, false),
             Entity::Falling(block) => block.needs_sync = false,
             Entity::Tnt(tnt) => (tnt.needs_sync, tnt.dirty) = (false, false),
+            Entity::Boat(boat) => (boat.needs_sync, boat.dirty) = (false, false),
             Entity::Bolt(_) => {}
         }
     }

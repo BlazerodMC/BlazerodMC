@@ -384,7 +384,8 @@ impl Playing {
                 self.turn(rotation);
             }
             let bucket = self.holds_bucket(offhand);
-            if bucket || self.floating_slot(offhand).is_some() {
+            if bucket || self.floating_slot(offhand).is_some() || self.boat_slot(offhand).is_some()
+            {
                 self.predictions.aimed = Some(offhand);
             } else if self.holds_egg(offhand) {
                 self.predictions.egg = Some(offhand);
