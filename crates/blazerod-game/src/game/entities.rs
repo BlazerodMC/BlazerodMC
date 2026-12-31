@@ -109,7 +109,7 @@ fn state(entity: &Entity) -> State {
             Entity::Cloud(cloud) => (0.0, 0.0, 0.0, cloud.needs_sync),
             Entity::Falling(block) => (0.0, 0.0, 0.0, block.needs_sync),
             Entity::Tnt(tnt) => (0.0, 0.0, 0.0, tnt.needs_sync),
-            Entity::Bolt(_) => (0.0, 0.0, 0.0, false),
+            Entity::Bolt(_) | Entity::OminousItem(_) => (0.0, 0.0, 0.0, false),
         }
     );
     State {
@@ -140,6 +140,7 @@ impl Tracked {
             Entity::Falling(_) => EntityType::FALLING_BLOCK,
             Entity::Tnt(_) => EntityType::TNT,
             Entity::Bolt(_) => EntityType::LIGHTNING_BOLT,
+            Entity::OminousItem(_) => EntityType::OMINOUS_ITEM_SPAWNER,
         });
         let interval = kind.update_interval();
         let (mirror, data) = match entity {
@@ -160,6 +161,10 @@ impl Tracked {
                 falling::data(block),
             ),
             Entity::Bolt(_) => (Mirror::new(id, interval, &now), Vec::new()),
+            Entity::OminousItem(spawner) => (
+                Mirror::new(id, interval, &now),
+                items::held(spawner.item.as_ref()),
+            ),
             Entity::Rocket(rocket) => (
                 Mirror::thrown(id, interval, &now, rocket.owner_id),
                 rockets::data(rocket),
@@ -237,6 +242,7 @@ impl Tracked {
             | Entity::Thrown(_)
             | Entity::Falling(_)
             | Entity::Bolt(_)
+            | Entity::OminousItem(_)
             | Entity::Rocket(_) => self.unsent.then(|| self.data.clone()),
             // Compared with what was last told, so that no change of a creature is forgotten.
             Entity::Mob(mob) => Some(mobs::changes(mob, &self.data)).filter(|now| !now.is_empty()),
@@ -294,7 +300,7 @@ impl Tracked {
             Entity::Cloud(cloud) => (cloud.needs_sync, cloud.dirty) = (false, false),
             Entity::Falling(block) => block.needs_sync = false,
             Entity::Tnt(tnt) => (tnt.needs_sync, tnt.dirty) = (false, false),
-            Entity::Bolt(_) => {},
+            Entity::Bolt(_) | Entity::OminousItem(_) => {},
         })
     }
 
@@ -536,7 +542,7 @@ impl Game {
             let Some(at) = at else {
                 break;
             };
-            if !self.explode_tnt(at) && !self.rocket_event(at) {
+            if !self.explode_tnt(at) && !self.rocket_event(at) && !self.tick_item_spawner(at) {
                 self.settle_falling(at);
             }
             let (chunks, tickets) = (&self.chunks, &self.tickets);

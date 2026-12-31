@@ -44,6 +44,7 @@ pub mod loot;
 pub mod map;
 pub mod mirror;
 pub mod mob;
+mod ominous_item;
 pub mod player;
 pub mod player_chunks;
 mod post_processing;

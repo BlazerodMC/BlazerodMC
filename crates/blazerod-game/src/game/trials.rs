@@ -31,8 +31,8 @@ const SCAN: i64 = 20;
 const GRACE: i64 = 40;
 /// Level event of an omen taken: at the player, then with 1 at the spawner.
 const OMINOUS_EVENT: i32 = 3020;
-/// The ticks before the first item an ominous spawner drops on a player.
-const FIRST_ITEM: i64 = 160;
+/// The ticks before the first item an ominous spawner drops on a player, and between two.
+const BETWEEN_ITEMS: i64 = 160;
 /// How long a trial omen lasts for each level of the bad omen it was.
 const TRIAL_OMEN_TICKS: i32 = 18_000;
 /// Level event of rewards thrown out.
@@ -220,6 +220,9 @@ impl Game {
             TrialSpawnerState::Active => {
                 // Those found now count from the next tick.
                 turned = self.detect(pos, range, ominous, false, &mut data);
+                if ominous || turned {
+                    self.hang_item(pos, range, &mut data);
+                }
                 if data.total >= waves.total(additional) {
                     match data.mobs.is_empty() {
                         true => {
@@ -519,9 +522,10 @@ impl Game {
         let between = Waves::read(entry, true).between;
         data.total = 0;
         data.spawns_at = self.time + i64::from(between);
-        data.cooldown_ends_at = self.time + FIRST_ITEM;
+        data.cooldown_ends_at = self.time + BETWEEN_ITEMS;
     }
 }
 
+mod items;
 #[cfg(test)]
 mod tests;

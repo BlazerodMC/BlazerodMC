@@ -109,25 +109,44 @@ impl Game {
 
     /// An arrow or a thrown item out of the face of the dispenser, of nobody
     /// (`ShootProjectileDispenseBehavior`).
-    fn shoot(
-        &mut self,
-        pos: [i32; 3],
-        facing: Direction,
-        stack: Stack,
-        (power, uncertainty): (f32, f32),
-    ) -> bool {
-        let arrow = super::arrows::is_arrow(&stack);
-        let kind = kind_of(stack.kind.item);
-        if !arrow && kind.is_none() {
-            self.failed(pos, facing);
-            return false;
-        }
+    fn shoot(&mut self, pos: [i32; 3], facing: Direction, stack: Stack, shot: (f32, f32)) -> bool {
         let step = facing.from([0; 3]).map(f64::from);
         let centre = pos.map(|c| f64::from(c) + 0.5);
         let at = [0, 1, 2].map(|a| {
             let lift = if a == 1 { LIFT } else { 0.0 };
             centre[a] + (MUZZLE * step[a] + lift)
         });
+        if !self.projectile(at, step, shot, stack) {
+            self.failed(pos, facing);
+            return false;
+        }
+        self.launched(pos, facing, SoundEvent::BLOCK_DISPENSER_LAUNCH);
+        true
+    }
+
+    /// What flies of `stack`, shot from `at` as its item is dispensed, with no dispenser.
+    pub(super) fn loose(&mut self, at: [f64; 3], step: [f64; 3], stack: Stack) {
+        let shot = match stack.kind.item.defaults().dispense {
+            Some("minecraft:thrown_potion") => POTION_SHOT,
+            Some("minecraft:firework_rocket") => return self.rocket(at, step, stack),
+            _ => PLAIN_SHOT,
+        };
+        self.projectile(at, step, shot, stack);
+    }
+
+    /// An arrow or a thrown item at `at`, flying towards `step`; false for what is neither.
+    fn projectile(
+        &mut self,
+        at: [f64; 3],
+        step: [f64; 3],
+        (power, uncertainty): (f32, f32),
+        stack: Stack,
+    ) -> bool {
+        let arrow = super::arrows::is_arrow(&stack);
+        let kind = kind_of(stack.kind.item);
+        if !arrow && kind.is_none() {
+            return false;
+        }
         self.last_entity_id += 1;
         let id = self.last_entity_id;
         // The velocity is drawn first, then the identifier of what has it.
@@ -143,7 +162,6 @@ impl Game {
             shot.pickup = Pickup::Allowed;
             self.add_entity(shot);
         }
-        self.launched(pos, facing, SoundEvent::BLOCK_DISPENSER_LAUNCH);
         true
     }
 
@@ -151,6 +169,11 @@ impl Game {
     fn shoot_rocket(&mut self, pos: [i32; 3], facing: Direction, stack: Stack) {
         let step = facing.from([0; 3]).map(f64::from);
         let at = [0, 1, 2].map(|a| f64::from(pos[a]) + 0.5 + ROCKET_MUZZLE * step[a]);
+        self.rocket(at, step, stack);
+        self.launched(pos, facing, SoundEvent::ENTITY_FIREWORK_ROCKET_SHOOT);
+    }
+
+    fn rocket(&mut self, at: [f64; 3], step: [f64; 3], stack: Stack) {
         self.last_entity_id += 1;
         let id = self.last_entity_id;
         let uuid = self.random_uuid();
@@ -158,7 +181,6 @@ impl Game {
         let (power, uncertainty) = ROCKET_SHOT;
         rocket.shoot(spread(step, power, uncertainty, &mut self.entities.random));
         self.add_entity(rocket);
-        self.launched(pos, facing, SoundEvent::ENTITY_FIREWORK_ROCKET_SHOOT);
     }
 
     /// The smoke and the sound of a shot.
