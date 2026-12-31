@@ -555,3 +555,52 @@ fn the_entry_says_how_much_a_falling_block_hurts() {
         assert_eq!(land(&mut game, id), health, "{data}");
     }
 }
+
+#[test]
+fn water_or_a_vine_on_the_way_ends_the_harm() {
+    for (block, y) in [(Block::WATER, 1), (Block::VINE, 4)] {
+        let (mut game, id) = under();
+        set(&mut game, [0, Y + y, 0], block);
+        set(&mut game, [0, Y + 12, 0], Block::ANVIL);
+        let health = land(&mut game, id);
+        // The vine lets the four blocks below it count.
+        let expected = if block == Block::WATER { 20.0 } else { 14.0 };
+        assert_eq!(health, expected, "{}", block.name());
+    }
+}
+
+/// 2 a block would be 48 after 25 blocks.
+#[test]
+fn an_anvil_does_40_at_most() {
+    let mut game = flat();
+    let data = "{NoAI:1b,Health:100f,attributes:[{id:\"minecraft:max_health\",base:100.0d}]}";
+    game.run_console(&format!("summon cow 0.5 {Y} 0.5 {data}"), true);
+    set(&mut game, [0, Y + 25, 0], Block::ANVIL);
+    run(&mut game, 100);
+    let health = game.mobs().iter().next().map(|cow| cow.health);
+    assert_eq!(health, Some(60.0));
+}
+
+#[test]
+fn a_block_which_cancels_its_drop_leaves_nothing() {
+    let mut game = flat();
+    let data = "{BlockState:{Name:\"minecraft:sand\"},CancelDrop:1b}";
+    game.run_console(
+        &format!("summon falling_block 0.5 {} 0.5 {data}", Y + 3),
+        true,
+    );
+    run(&mut game, 40);
+    assert!(falling(&game).is_empty());
+    assert_eq!(at(&game, [0, Y, 0]), Block::AIR);
+    assert!(dropped(&game).is_empty());
+}
+
+/// An anvil which wears as it lands on a torch drops what it was.
+#[test]
+fn a_worn_anvil_which_cannot_stand_drops_as_it_fell() {
+    let mut game = flat();
+    set(&mut game, [0, Y, 0], Block::TORCH);
+    set(&mut game, [0, Y + 25, 0], Block::ANVIL);
+    run(&mut game, 100);
+    assert_eq!(dropped(&game), [(item(Block::ANVIL), 1)]);
+}

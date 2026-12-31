@@ -72,6 +72,8 @@ impl Game {
         if on_ground {
             block.velocity = [0, 1, 2].map(|a| block.velocity[a] * LANDING[a]);
         }
+        // What it was before it landed is what it drops.
+        let fell = block.state.block();
         // What it lands on is hurt before it is set down, and may wear an anvil.
         if on_ground && fallen > 0.0 {
             self.crush(at, fallen);
@@ -117,7 +119,7 @@ impl Game {
             if anvil && on_ground {
                 self.level_event(ANVIL_BREAKS, pos, 0);
             }
-            self.drop_block_item(position, state.block());
+            self.drop_block_item(position, fell);
         }
     }
 
@@ -136,8 +138,8 @@ impl Game {
         }
         let damage = ((steps as f32 * each).floor() as i32).min(most) as f32;
         let (id, state, bounds) = (block.id, block.state, block.bounds());
-        let (position, velocity) = (block.position, block.velocity);
-        self.hurt_under(id, state.block(), damage, &bounds, position, velocity);
+        let position = block.position;
+        self.hurt_under(id, state.block(), damage, &bounds, position);
         if is_anvil(state.block())
             && damage > 0.0
             && self.entities.random.next_float() < 0.05 + steps as f32 * 0.05
@@ -158,7 +160,6 @@ impl Game {
         damage: f32,
         bounds: &Bounds,
         position: [f64; 3],
-        velocity: [f64; 3],
     ) {
         let kind = if is_anvil(block) {
             "minecraft:falling_anvil"
@@ -172,13 +173,20 @@ impl Game {
             (0..3).all(|a| other.min[a] < bounds.max[a] && other.max[a] > bounds.min[a])
         };
         let mobs = self.mobs().iter();
-        let mobs: Vec<i32> = mobs
+        let mobs: Vec<(i32, [f64; 3])> = mobs
             .filter(|mob| !mob.dead() && met(mob.bounds()))
-            .map(|mob| mob.id)
+            .map(|mob| (mob.id, mob.position))
             .collect();
-        for mob in mobs {
-            let direct = Some((id, velocity));
-            self.hurt_mob_from(mob, kind, damage, None, direct, &Placed::default());
+        // The knockback takes the way to the one hurt from what the direct entity flies: it
+        // is thrown away from where the block is.
+        let away = |to: [f64; 3]| [0, 1, 2].map(|a| to[a] - position[a]);
+        for (mob, at) in mobs {
+            let direct = Some((id, away(at)));
+            let placed = Placed {
+                no_projectile: true,
+                ..Placed::default()
+            };
+            self.hurt_mob_from(mob, kind, damage, None, direct, &placed);
         }
         let mut players: Vec<i32> = self
             .players
@@ -193,10 +201,11 @@ impl Game {
             .collect();
         players.sort_unstable();
         for player in players {
+            let at = self.players.get(&player).map(|one| one.player.position);
             let through = Through {
                 id,
                 position,
-                velocity,
+                velocity: at.map_or([0.0; 3], away),
                 name: name.clone(),
                 knocks: false,
             };
