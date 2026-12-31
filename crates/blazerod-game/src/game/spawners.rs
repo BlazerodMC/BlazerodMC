@@ -194,25 +194,8 @@ impl Game {
         if !self.unobstructed(bounds) {
             return Attempt::Nothing;
         }
-        // A creature of which only the kind is said is made as `finalizeSpawn` does.
-        let creature = if entity.len() == 1 {
-            let mut mob = self.new_mob(species, position);
-            (mob.yaw, mob.head_yaw) = (yaw, yaw);
-            Entity::from(mob)
-        } else {
-            let mut data = entity.clone();
-            data.insert("id", Tag::String(id.as_str().into()));
-            data.insert("Pos", Tag::List(position.map(Tag::Double).to_vec()));
-            data.insert(
-                "Rotation",
-                Tag::List(vec![Tag::Float(yaw), Tag::Float(0.0)]),
-            );
-            let spare = self.random_uuid();
-            let Some(loaded) = Entity::load(self.last_entity_id + 1, &data, spare) else {
-                return Attempt::Full;
-            };
-            self.last_entity_id += 1;
-            loaded
+        let Some(creature) = self.spawner_creature(species, &id, entity, position, yaw) else {
+            return Attempt::Full;
         };
         if self.entities.store.holds(creature.uuid()) {
             return Attempt::Full;
@@ -228,9 +211,35 @@ impl Game {
         Attempt::Made
     }
 
+    /// The creature `entity` says, at `position`: one of which only the kind is said is made
+    /// as `finalizeSpawn` does. `None` if what is said of it does not load.
+    pub(super) fn spawner_creature(
+        &mut self,
+        species: &'static Species,
+        id: &Identifier,
+        entity: &Compound,
+        position: [f64; 3],
+        yaw: f32,
+    ) -> Option<Entity> {
+        if entity.len() == 1 {
+            let mut mob = self.new_mob(species, position);
+            (mob.yaw, mob.head_yaw) = (yaw, yaw);
+            return Some(Entity::from(mob));
+        }
+        let mut data = entity.clone();
+        data.insert("id", Tag::String(id.as_str().into()));
+        data.insert("Pos", Tag::List(position.map(Tag::Double).to_vec()));
+        let rotation = vec![Tag::Float(yaw), Tag::Float(0.0)];
+        data.insert("Rotation", Tag::List(rotation));
+        let spare = self.random_uuid();
+        let loaded = Entity::load(self.last_entity_id + 1, &data, spare)?;
+        self.last_entity_id += 1;
+        Some(loaded)
+    }
+
     /// `CustomSpawnRules.isValidPosition`: the light of blocks, and that of the sky as the
     /// hour and the weather leave it.
-    fn light_allows(&self, rules: &Rules, [x, y, z]: [i32; 3]) -> bool {
+    pub(super) fn light_allows(&self, rules: &Rules, [x, y, z]: [i32; 3]) -> bool {
         let sky = i32::from(self.chunks.sky_light(x, y, z)) - i32::from(self.sky_darken());
         rules
             .block_light
@@ -270,7 +279,7 @@ impl Game {
 }
 
 /// `Pos` of what is to be made, if it says a place.
-fn given_position(entity: &Compound) -> Option<[f64; 3]> {
+pub(super) fn given_position(entity: &Compound) -> Option<[f64; 3]> {
     match entity.get("Pos") {
         Some(Tag::List(list)) => match list.as_slice() {
             [Tag::Double(x), Tag::Double(y), Tag::Double(z)] => Some([*x, *y, *z]),

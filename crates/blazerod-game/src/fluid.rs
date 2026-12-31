@@ -3,9 +3,10 @@
 //!
 //! The order is what players see: vanilla's order of the directions is kept everywhere, as it
 //! decides which tick is scheduled first. Bubble columns are in [`crate::block::bubble`].
-//! Not done: currents, lava setting fire.
+//! Not done: currents on anything but a fishing bobber, lava setting fire.
 
 pub(crate) mod bucket;
+mod current;
 mod shape;
 mod sponge;
 #[cfg(test)]
@@ -21,6 +22,7 @@ use crate::block::{Direction, bubble};
 use crate::loaded_chunks::LoadedChunks;
 use crate::world_change::{UPDATE_ALL, UPDATE_CLIENTS, UPDATE_NEIGHBORS};
 use blazerod_world::ticks::NORMAL_PRIORITY;
+pub(crate) use current::current;
 pub(crate) use shape::passes;
 
 /// `Direction.Plane.HORIZONTAL`.

@@ -21,8 +21,8 @@ use blazerod_worldgen::{
     random::{LegacyRandom, Random, RandomSource, WorldgenRandom, XoroshiroRandom},
     region::{ProtoChunk, Region},
     structure::{
-        Piece, PieceKind, Start, StructureState, StructureType, Structures,
-        jigsaw::Named,
+        Piece, PieceKind, Start, Structure, StructureState, StructureType, Structures, alias,
+        jigsaw::{Named, StartHeight},
         layout,
         nbt::{read_start, write_start},
         template::Rotation,
@@ -210,11 +210,201 @@ fn a_village_starts_at_the_height_its_structure_says() {
     let raised = changed_world(&registries, 1, |structures| {
         for structure in &mut structures.structures {
             if let Some(config) = &mut structure.jigsaw {
-                config.start_height = 3;
+                config.start_height = StartHeight::At(3);
             }
         }
     });
     assert_eq!(bottom(raised), bottom(world(&registries, 1)) + 3);
+}
+
+/// Every village with its own start pool an alias of those of two kinds, its height a
+/// range of one value and water left alone.
+fn aliased_villages(structures: &mut Structures) {
+    for structure in &mut structures.structures {
+        if let Some(config) = &mut structure.jigsaw {
+            let target = |kind| (format!("minecraft:village/{kind}/town_centers"), 1);
+            config.aliases = vec![alias::Binding::Random {
+                alias: config.start_pool.clone(),
+                targets: ["desert", "taiga"].map(target).to_vec(),
+            }];
+            config.start_height = StartHeight::Uniform(7, 7);
+            config.waterlogging = false;
+        }
+    }
+}
+
+fn templates(start: &Start) -> Vec<&str> {
+    start.pieces.iter().filter_map(template).collect()
+}
+
+fn template(piece: &Piece) -> Option<&str> {
+    match &piece.kind {
+        PieceKind::Jigsaw(part) => match &part.element {
+            Named::Template { location, .. } => Some(location),
+            Named::Feature(_) => None,
+        },
+        _ => None,
+    }
+}
+
+/// The aliases of a start are drawn from the seed of the world and the place of the
+/// start, its height included, and a drawn height takes a number before the layout.
+#[test]
+fn a_start_follows_its_aliases_and_its_drawn_height() {
+    let registries = registries();
+    let aliased = changed_world(&registries, 1, aliased_villages);
+    let at_seven = changed_world(&registries, 1, |structures| {
+        aliased_villages(structures);
+        for structure in &mut structures.structures {
+            if let Some(config) = &mut structure.jigsaw {
+                config.start_height = StartHeight::At(7);
+            }
+        }
+    });
+    let (mut kinds, mut moved) = (BTreeMap::<&str, usize>::new(), 0);
+    let mut chunks = Vec::new();
+    for line in include_str!("data/village_starts.txt").lines() {
+        let words: Vec<&str> = line.split(' ').collect();
+        if words[4] != "-" {
+            chunks.push([2, 3].map(|i| words[i].parse::<i32>().unwrap()));
+        }
+    }
+    for chunk in chunks {
+        let start = |world: &World| {
+            let terrain = &world.terrain;
+            terrain.structure_starts(&world.state, &world.source, chunk)
+        };
+        let Some(found) = start(&aliased).pop() else {
+            continue;
+        };
+        let structure = &aliased.state.structures().structures[found.structure];
+        let bindings = &structure.jigsaw.as_ref().unwrap().aliases;
+        let position = [chunk[0] * 16, 7, chunk[1] * 16];
+        let drawn = alias::resolve(bindings, 1, position);
+        let kind = ["desert", "taiga"];
+        let kind = kind.into_iter().find(|kind| drawn[0].1.contains(kind));
+        let kind = kind.unwrap();
+        let centre = templates(&found)[0].to_owned();
+        assert!(
+            centre.starts_with(&format!("minecraft:village/{kind}/")),
+            "{chunk:?}: {centre}, not of {kind}"
+        );
+        *kinds.entry(kind).or_default() += 1;
+        let fixed = start(&at_seven).pop();
+        moved += usize::from(fixed.is_none_or(|fixed| templates(&fixed) != templates(&found)));
+    }
+    assert!(kinds.len() == 2 && moved > 0, "{kinds:?} {moved}");
+}
+
+/// The pools an alias may stand for are read with those of the start, though no jigsaw
+/// names them, and a structure whose alias stands for what is not written is left
+/// without its pieces.
+#[test]
+fn the_pools_of_the_aliases_are_loaded() {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/generated");
+    let text = std::fs::read(path.join("datapack_entries.json")).unwrap();
+    let entries: Value = serde_json::from_slice(&text).unwrap();
+    let start = "minecraft:village/plains/town_centers";
+    // A village whose alias stands for `test:aliased`, a pool of `elements`.
+    let load = |elements: Option<Value>| {
+        let mut entries = entries.clone();
+        let pool = entries["worldgen/template_pool"][start].as_str().unwrap();
+        let mut pool: Value = serde_json::from_str(pool).unwrap();
+        if let Some(elements) = elements {
+            pool["elements"] = elements;
+        }
+        entries["worldgen/template_pool"]["test:aliased"] = Value::String(pool.to_string());
+        let village = &mut entries["worldgen/structure"]["minecraft:village_plains"];
+        let mut json: Value = serde_json::from_str(village.as_str().unwrap()).unwrap();
+        json["pool_aliases"] = json!([
+            {"type": "minecraft:direct", "alias": "test:alias", "target": "test:aliased"}]);
+        *village = Value::String(json.to_string());
+        let registries = Registries::from_entries(&entries).unwrap();
+        Structures::load(&registries, &biomes()).unwrap()
+    };
+    let plains = |structures: &Structures| {
+        let named = |one: &&Structure| one.name == "minecraft:village_plains";
+        structures
+            .structures
+            .iter()
+            .find(named)
+            .unwrap()
+            .jigsaw
+            .is_some()
+    };
+    let read = load(None);
+    assert!(read.pools.get("test:aliased").is_some() && plains(&read));
+    let unwritten = json!([{"weight": 1, "element": {
+        "element_type": "minecraft:list_pool_element", "projection": "rigid", "elements": []}}]);
+    let left = load(Some(unwritten));
+    assert!(!plains(&left));
+}
+
+/// The pieces of a structure which leaves water alone take none of what is there.
+#[test]
+fn a_piece_which_leaves_water_alone_takes_none_in_the_world() {
+    let registries = registries();
+    let soaked = |world: World| {
+        let chunk = [-203, -670];
+        let mut starts = world
+            .terrain
+            .structure_starts(&world.state, &world.source, chunk);
+        let mut start = starts.pop().unwrap();
+        assert!(!start.pieces.is_empty());
+        let bounds = start.bounds().unwrap();
+        let low = [bounds.min[0] >> 4, bounds.min[2] >> 4];
+        let high = [bounds.max[0] >> 4, bounds.max[2] >> 4];
+        let mut found = 0;
+        for x in low[0]..=high[0] {
+            for z in low[1]..=high[1] {
+                let mut protos: [ProtoChunk; 9] = std::array::from_fn(|i| {
+                    let [dx, dz] = [i as i32 % 3 - 1, i as i32 / 3 - 1];
+                    flooded([x + dx, z + dz], bounds.min[1]..=bounds.max[1])
+                });
+                let mut region = Region::new(&mut protos);
+                let mut random = WorldgenRandom::new(Random::Xoroshiro(XoroshiroRandom::new(0)));
+                let structures = world.state.structures();
+                start.place_from(
+                    Some((&structures.pools, &world.features)),
+                    &world.terrain,
+                    &mut region,
+                    &mut random,
+                    &|_, _, state, _, _| state,
+                );
+                for y in bounds.min[1]..=bounds.max[1] {
+                    for at in 0..256 {
+                        let pos = [x * 16 + at % 16, y, z * 16 + at / 16];
+                        let [x, y, z] = pos;
+                        let state = protos[4].chunk().block(x, y, z);
+                        let wet = state.properties().any(|p| p == ("waterlogged", "true"));
+                        found += usize::from(wet);
+                    }
+                }
+            }
+        }
+        found
+    };
+    let dry = changed_world(&registries, 1, |structures| {
+        for structure in &mut structures.structures {
+            if let Some(config) = &mut structure.jigsaw {
+                config.waterlogging = false;
+            }
+        }
+    });
+    let (dry, wet) = (soaked(dry), soaked(world(&registries, 1)));
+    assert!(wet > dry, "{wet} {dry}");
+}
+
+/// Water at each height of `heights`.
+fn flooded(at: [i32; 2], heights: std::ops::RangeInclusive<i32>) -> ProtoChunk {
+    let mut chunk = flat_chunk(at);
+    for y in heights {
+        for column in 0..256 {
+            let (x, z) = (at[0] * 16 + column % 16, at[1] * 16 + column / 16);
+            chunk.set_generated_block(x, y, z, Block::WATER.default_state());
+        }
+    }
+    ProtoChunk::new(chunk)
 }
 
 /// The chunks which refer to a village reach 12 blocks further than its pieces.
@@ -260,11 +450,16 @@ fn a_village_is_laid_out_over_the_noise_and_not_the_carved_ground() {
         horizontal: asked.horizontal,
         vertical: asked.vertical,
         padding: asked.padding,
+        aliases: Vec::new(),
     };
     let lay = |height: &dyn Fn(i32, i32) -> i32| {
         let mut random = WorldgenRandom::new(Random::Legacy(LegacyRandom::new(0)));
         random.set_large_feature_seed(seed, chunk[0], chunk[1]);
-        let position = [chunk[0] * 16, asked.start_height, chunk[1] * 16];
+        let position = [
+            chunk[0] * 16,
+            asked.start_height.sample(&mut random),
+            chunk[1] * 16,
+        ];
         let pools = &structures.pools;
         let world = [-64, 319];
         let all = |_| true;
@@ -289,7 +484,11 @@ fn a_village_is_laid_out_over_the_noise_and_not_the_carved_ground() {
 }
 
 /// A chunk of a flat world: stone under a layer of grass at 63.
-fn flat([x, z]: [i32; 2]) -> ProtoChunk {
+fn flat(at: [i32; 2]) -> ProtoChunk {
+    ProtoChunk::new(flat_chunk(at))
+}
+
+fn flat_chunk([x, z]: [i32; 2]) -> Chunk {
     let pos = ChunkPos { x, z };
     let state = |block: Block| block.default_state();
     let sections = (0..24).map(|i| {
@@ -304,7 +503,7 @@ fn flat([x, z]: [i32; 2]) -> ProtoChunk {
             chunk.set_generated_block(x, 63, z, state(Block::GRASS_BLOCK));
         }
     }
-    ProtoChunk::new(chunk)
+    chunk
 }
 
 /// `village_blocks.txt`: villages of vanilla's generator placed chunk by chunk on flat

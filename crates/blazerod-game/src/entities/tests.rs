@@ -47,7 +47,8 @@ fn assert_indexed(store: &Store) {
         .collect();
     assert_eq!(indexed, present);
     let uuids = store.live().map(|entry| entry.entity.uuid());
-    assert_eq!(uuids.collect::<HashSet<_>>(), store.uuids);
+    let held: HashSet<_> = store.uuids.keys().copied().collect();
+    assert_eq!(uuids.collect::<HashSet<_>>(), held);
 }
 
 #[test]

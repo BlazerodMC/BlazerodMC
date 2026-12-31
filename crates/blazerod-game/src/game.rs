@@ -51,6 +51,7 @@ mod bone_meal;
 pub(crate) mod border;
 mod breaking;
 mod breathing;
+mod brushing;
 mod buckets;
 mod campfires;
 mod cauldrons;
@@ -61,6 +62,7 @@ mod cloud;
 mod column_tests;
 mod combat;
 mod commands;
+mod composters;
 #[cfg(test)]
 mod cow_bench;
 mod crafters;
@@ -82,11 +84,13 @@ mod equipment;
 mod equipping;
 mod expel;
 mod explosion;
+mod fishing;
 pub use explosion::Interaction;
 mod experience;
 mod falling;
 mod fire;
 mod floating;
+mod flower_pots;
 mod fluids;
 mod freezing;
 mod furnaces;
@@ -1586,6 +1590,7 @@ impl Game {
                 .attributes
                 .tick(playing.player.game_mode == GameType::Creative);
         }
+        self.tend_bobbers();
         self.tick_entities();
         self.press_plates();
         self.press_buttons();

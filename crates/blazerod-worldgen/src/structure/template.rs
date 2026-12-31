@@ -353,6 +353,7 @@ impl Placer {
         template: &'static Template,
         blocks: Vec<pool::Placed>,
         bounds: BoundingBox,
+        waterlogging: bool,
         random: &mut impl RandomSource,
     ) {
         let blocks = blocks.into_iter().map(|block| Processed {
@@ -367,7 +368,7 @@ impl Placer {
         });
         let blocks = blocks.collect();
         let flags = CLIENTS | KNOWN_SHAPE;
-        write(region, blocks, Some(bounds), true, random, flags);
+        write(region, blocks, Some(bounds), waterlogging, random, flags);
     }
 
     /// The faces of what was placed, then each of its blocks against its neighbours.

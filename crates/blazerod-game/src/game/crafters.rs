@@ -91,7 +91,11 @@ impl Game {
     /// Puts `stack` into what `reach` shows, and throws out what does not fit.
     fn eject(&mut self, pos: [i32; 3], facing: Direction, reach: Option<Reach>, stack: Stack) {
         let mut left = stack.count;
-        if let Some(reach) = reach {
+        let into = facing.from(pos);
+        if self.composter(into).is_some() {
+            // Its container takes one item of each stack put out, from above.
+            left -= i32::from(self.compost_through(into, facing.opposite(), &stack));
+        } else if let Some(reach) = reach {
             let target = facing.from(pos);
             let wakes = reach.block == Block::HOPPER && self.holds_nothing(target);
             if reach.block == Block::CRAFTER {

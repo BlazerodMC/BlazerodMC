@@ -20,6 +20,7 @@ impl Entity {
             Self::Falling(_) => EntityType::FALLING_BLOCK.name(),
             Self::Tnt(_) => EntityType::TNT.name(),
             Self::Bolt(_) => EntityType::LIGHTNING_BOLT.name(),
+            Self::Bobber(_) => EntityType::FISHING_BOBBER.name(),
         }
     }
 
@@ -46,6 +47,7 @@ impl Entity {
             Self::Arrow(arrow) => [arrow.pitch, arrow.yaw],
             Self::Thrown(thrown) => [thrown.pitch, thrown.yaw],
             Self::Cloud(_) | Self::Falling(_) | Self::Tnt(_) | Self::Bolt(_) => [0.0; 2],
+            Self::Bobber(bobber) => [bobber.pitch, bobber.yaw],
         }
     }
 
@@ -59,6 +61,7 @@ impl Entity {
             Self::Arrow(arrow) => (arrow.pitch, arrow.yaw) = (pitch, yaw),
             Self::Thrown(thrown) => (thrown.pitch, thrown.yaw) = (pitch, yaw),
             Self::Cloud(_) | Self::Falling(_) | Self::Tnt(_) | Self::Bolt(_) => {}
+            Self::Bobber(bobber) => (bobber.pitch, bobber.yaw) = (pitch, yaw),
         }
     }
 
@@ -71,9 +74,12 @@ impl Entity {
             Self::Mob(mob) => mob.eye_height(),
             Self::Arrow(_) => f64::from(0.13_f32),
             Self::Tnt(_) => f64::from(0.15_f32),
-            Self::Orb(_) | Self::Thrown(_) | Self::Cloud(_) | Self::Falling(_) | Self::Bolt(_) => {
-                f64::from(height * 0.85)
-            }
+            Self::Orb(_)
+            | Self::Thrown(_)
+            | Self::Cloud(_)
+            | Self::Falling(_)
+            | Self::Bolt(_)
+            | Self::Bobber(_) => f64::from(height * 0.85),
         }
     }
 
@@ -89,6 +95,7 @@ impl Entity {
             Self::Falling(block) => block.tag(name),
             Self::Tnt(tnt) => tnt.tag(name),
             Self::Bolt(bolt) => bolt.tag(name),
+            Self::Bobber(bobber) => bobber.tag(name),
         }
     }
 
@@ -104,6 +111,7 @@ impl Entity {
             Self::Falling(block) => block.set_tags(tags),
             Self::Tnt(tnt) => tnt.set_tags(tags),
             Self::Bolt(bolt) => bolt.set_tags(tags),
+            Self::Bobber(bobber) => bobber.set_tags(tags),
         }
     }
 }

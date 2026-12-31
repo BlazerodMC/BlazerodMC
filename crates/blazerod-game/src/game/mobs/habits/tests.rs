@@ -789,3 +789,67 @@ fn a_zombie_which_does_not_tick_does_not_catch_fire() {
     assert!(mob(&game, near).fire > 0);
     assert_eq!(mob(&game, far).fire, 0);
 }
+
+/// With someone to reach, a creature drops as far as its health and the difficulty let it.
+#[test]
+fn a_creature_with_a_target_drops_further_the_easier_the_fight_and_the_healthier_it_is() {
+    let (mut game, player) = land("minecraft:plains", false);
+    let id = summon(&mut game, player, "{NoAI:1b}");
+    let mut drop = |target: Option<i32>, difficulty: u8, health: f32| {
+        let mob = game.entities.store.get_mut::<Mob>(id).unwrap();
+        (mob.hunt.target, mob.difficulty) = (target, difficulty);
+        mob.health = health;
+        mob.max_fall()
+    };
+    assert_eq!(drop(None, 3, 20.0), 3);
+    // A third of its health is kept; four blocks less for each step below hard.
+    assert_eq!(drop(Some(player), 3, 20.0), 16);
+    assert_eq!(drop(Some(player), 2, 20.0), 12);
+    assert_eq!(drop(Some(player), 1, 20.0), 8);
+    assert_eq!(drop(Some(player), 3, 5.0), 3);
+}
+
+#[test]
+fn a_way_is_sought_with_the_creatures_own_follow_range_and_nature() {
+    let (mut game, player) = land("minecraft:plains", false);
+    let data = "{NoAI:1b,attributes:[{id:\"minecraft:follow_range\",base:40d}]}";
+    let id = summon(&mut game, player, data);
+    let gait = game.mobs().get(id).unwrap().gait();
+    assert_eq!((gait.range, gait.floats), (40.0, false));
+    let [x, y, z] = game.players[&player].player.position;
+    run(&mut game, &format!("summon cow {x} {y} {}", z + 3.0));
+    let cow = game.mobs().iter().last().unwrap().gait();
+    assert!(cow.floats && cow.drop == 3);
+}
+
+#[test]
+fn the_difficulty_of_the_game_reaches_the_creatures() {
+    let (mut game, player) = land("minecraft:plains", false);
+    let id = summon(&mut game, player, "{NoAI:1b}");
+    for (name, level) in [("hard", 3), ("easy", 1)] {
+        run(&mut game, &format!("difficulty {name}"));
+        game.tick();
+        assert_eq!(mob(&game, id).difficulty, level);
+    }
+}
+
+/// The way it looks for drops as far as it dares, and a creeper dares all but one point.
+#[test]
+fn the_way_of_a_hunter_drops_as_far_as_it_dares() {
+    let (mut game, player) = land("minecraft:plains", false);
+    let zombie = summon(&mut game, player, "{NoAI:1b}");
+    let [x, y, z] = game.players[&player].player.position;
+    run(
+        &mut game,
+        &format!("summon creeper {x} {y} {} {{NoAI:1b}}", z + 3.0),
+    );
+    let creeper = game.mobs().iter().last().unwrap().id;
+    let mut drop = |id: i32, health: f32| {
+        let mob = game.entities.store.get_mut::<Mob>(id).unwrap();
+        (mob.hunt.target, mob.health) = (Some(player), health);
+        (mob.max_fall(), mob.gait().drop)
+    };
+    assert_eq!(drop(zombie, 20.0), (12, 12));
+    assert_eq!(drop(creeper, 20.0), (22, 22));
+    assert_eq!(drop(creeper, 5.0), (7, 7));
+}

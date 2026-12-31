@@ -151,6 +151,8 @@ pub struct Mob {
     idle: u32,
     /// Whether the difficulty is peaceful, as of this tick.
     pub(crate) peaceful: bool,
+    /// The id of the difficulty, as of this tick.
+    pub(crate) difficulty: u8,
     /// The ticks during which the last hit is still remembered as one to run from.
     fear: u8,
     /// `getSkyDarken`, as of this tick.
@@ -211,7 +213,7 @@ fn fluid_heights(world: &impl BlockView, body: &Body) -> [f64; 2] {
 
 /// `FluidState.getHeight` above the bottom of the cell `at`, which holds `state`: a full cell
 /// under the same fluid.
-fn surface(world: &impl BlockView, [x, y, z]: [i32; 3], state: BlockState) -> f64 {
+pub(crate) fn surface(world: &impl BlockView, [x, y, z]: [i32; 3], state: BlockState) -> f64 {
     let above = state_at(world, [x, y + 1, z]);
     let depth = if above.fluid() == state.fluid() {
         1.0
@@ -324,6 +326,7 @@ impl Mob {
             climbing: false,
             idle: 0,
             peaceful: false,
+            difficulty: 2,
             fear: 0,
             darken: 0,
             player_memory: 0,

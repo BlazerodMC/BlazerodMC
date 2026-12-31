@@ -3,7 +3,7 @@
 
 use std::ops::RangeInclusive;
 
-use blazerod_data::{Block, BlockState, properties};
+use blazerod_data::{Block, BlockState, SoundEvent, properties};
 
 use super::bubble;
 use super::context::{World, has_tag};
@@ -22,6 +22,8 @@ pub(crate) enum Ticked {
     Nothing,
     Destroyed,
     Becomes(BlockState),
+    /// Changed with a sound.
+    Heard(BlockState, i32),
     /// A button coming up, and its click.
     Released(BlockState, i32),
     /// Written for the watchers alone, without neighbour updates.
@@ -137,6 +139,9 @@ pub(crate) fn tick(
     if state.air() {
         return Ticked::Nothing;
     }
+    if state.block() == Block::COMPOSTER {
+        return ripened(state).unwrap_or(Ticked::Nothing);
+    }
     match state.block().shape_update() {
         "FarmlandBlock" => match attach::survives(&world, pos, state) {
             Ok(false) => Ticked::Becomes(Block::DIRT.default_state()),
@@ -168,6 +173,14 @@ pub(crate) fn tick(
         }
         _ => Ticked::Unhandled,
     }
+}
+
+/// `ComposterBlock.tick`: a full one ripens.
+fn ripened(state: BlockState) -> Option<Ticked> {
+    let full = state.get(properties::LEVEL) == Some(7);
+    let ripe = state.set(properties::LEVEL, 8)?;
+    let sound = i32::from(SoundEvent::BLOCK_COMPOSTER_READY.id());
+    full.then_some(Ticked::Heard(ripe, sound))
 }
 
 /// `ButtonBlock.checkPressed`. The game asks first whether an arrow holds the button down.

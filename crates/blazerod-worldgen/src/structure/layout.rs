@@ -56,6 +56,15 @@ pub struct Config {
     pub vertical: i32,
     /// `dimension_padding`: blocks kept free at the bottom and top of the world.
     pub padding: [i32; 2],
+    /// Each name which stands for another pool for this start, and that pool.
+    pub aliases: Vec<(String, String)>,
+}
+
+/// The pool which `name` stands for among `aliases`, itself if it is no alias.
+#[must_use]
+pub fn aliased<'a>(aliases: &'a [(String, String)], name: &'a str) -> &'a str {
+    let found = aliases.iter().find(|one| one.0 == name);
+    found.map_or(name, |one| one.1.as_str())
 }
 
 /// Where a piece was joined to another, and what the ground does there
@@ -437,7 +446,8 @@ impl<R: RandomSource, H: FnMut(i32, i32) -> i32> Assembly<'_, R, H> {
             if !box_.contains(joint.faced()) {
                 return 0;
             }
-            let pool = pools.get(joint.pool).map(|(_, pool)| pool);
+            let name = aliased(&self.config.aliases, joint.pool);
+            let pool = pools.get(name).map(|(_, pool)| pool);
             let fallback = pool.map(|pool| pools.pool(pool.fallback).max_height);
             let own = pool.map(|pool| pool.max_height);
             own.unwrap_or(0).max(fallback.unwrap_or(0))
@@ -456,7 +466,8 @@ impl<R: RandomSource, H: FnMut(i32, i32) -> i32> Assembly<'_, R, H> {
         let from_projection = projection(element);
         let mut inside = None;
         for joint in joints(element, position, rotation, self.random) {
-            let Some((target_index, target)) = pools.get(joint.pool) else {
+            let name = aliased(&self.config.aliases, joint.pool);
+            let Some((target_index, target)) = pools.get(name) else {
                 continue;
             };
             // Vanilla knows the empty pool by its name.
