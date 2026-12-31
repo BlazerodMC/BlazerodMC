@@ -13,12 +13,15 @@ use blazerod_protocol::{List, VarInt};
 use super::eating::PLAYERS_SOURCE;
 use super::treasure::is_map;
 use super::{Game, OVERWORLD, Out, Playing, encoded};
+use crate::block::Direction;
+use crate::hanging::Frame;
 use crate::inventory::{Bench, MapFacts, OFFHAND, PENDING, Post, SLOTS, Slot, Stack, item_tagged};
 use crate::map::draw::{Changed, Level, draw};
 use crate::map::{MapData, PIXELS, SIDE, map_decoration, next_id};
 
 /// `map_decoration_type` of a player on the map, beyond its edge and far beyond.
 const PLAYER: i32 = 0;
+const FRAME: i32 = 1;
 const PLAYER_OFF_MAP: i32 = 6;
 const PLAYER_OFF_LIMITS: i32 = 7;
 /// Beyond this many pixels from the middle a player is past the edge.
@@ -69,6 +72,8 @@ struct Holder {
     icon: Option<Icon>,
     /// Wears what hides their marker from the others.
     hidden: bool,
+    /// Was sent it for a frame: they are kept though they do not carry it.
+    framed: bool,
     icons_changed: bool,
     /// Counts the ticks on which the icons had changed.
     waited: u32,
@@ -129,6 +134,17 @@ fn icon(map: &MapData, [x, z]: [f64; 2], yaw: f32) -> Option<Icon> {
     Some(Icon { kind, at, turn })
 }
 
+/// Where the mark of a frame at `cell`, turned `turn` degrees, stands: on the map, or beyond
+/// its edges on one which shows all.
+fn frame_icon(map: &MapData, [x, z]: [i32; 2], turn: i32) -> Option<Icon> {
+    let stands = icon(map, [f64::from(x), f64::from(z)], turn as f32)?;
+    let shown = stands.kind == PLAYER || map.unlimited_tracking;
+    shown.then_some(Icon {
+        kind: FRAME,
+        ..stands
+    })
+}
+
 /// Where one `mark` of a `map_decorations` stands: within the edges, or beyond them on a map
 /// which shows all.
 fn stack_mark(map: &MapData, mark: &Tag) -> Option<Icon> {
@@ -171,6 +187,23 @@ impl Open {
         }
     }
 
+    /// Those who carry the map stay its holders, and those who see it in a frame, whose own
+    /// marker goes.
+    fn keep_holders(&mut self, carriers: &BTreeMap<i32, Carried>, players: &HashMap<i32, Playing>) {
+        let before = self.holders.len();
+        let mut gone = false;
+        self.holders.retain(|player, holder| {
+            let carries = carriers.contains_key(player);
+            if !carries {
+                gone |= holder.icon.take().is_some();
+            }
+            carries || holder.framed && players.contains_key(player)
+        });
+        if gone || self.holders.len() != before {
+            self.mark_icons();
+        }
+    }
+
     fn mark_icons(&mut self) {
         for holder in self.holders.values_mut() {
             holder.icons_changed = true;
@@ -196,10 +229,13 @@ impl Open {
                 holder.icon.filter(|_| other == player || !holder.hidden)
             };
             let icons = self.holders.iter().filter_map(shown);
+            let frames = self.data.frames();
+            let frames = frames.filter_map(|(cell, turn)| frame_icon(&self.data, cell, turn));
             List(
                 self.marks
                     .values()
                     .copied()
+                    .chain(frames)
                     .chain(icons)
                     .map(|icon| MapIcon {
                         kind: VarInt(icon.kind),
@@ -474,6 +510,61 @@ impl Game {
         self.play_entity_sound(None, id, at, i32::from(sound), PLAYERS_SOURCE, 1.0, 1.0);
     }
 
+    /// The map of the frame `id` is shown to every player, its frame marked on it
+    /// (`ServerEntity.sendChanges`, `tickCarriedBy` of a framed map).
+    pub(super) fn show_framed_map(&mut self, id: i32) {
+        let Some(frame) = self.entities.store.get::<Frame>(id) else {
+            return;
+        };
+        let Some(map) = frame.map() else {
+            return;
+        };
+        let (cell, facing) = (frame.block, frame.facing);
+        let marks = frame.item.as_ref();
+        let marks = marks.and_then(|item| item.component("map_decorations").cloned());
+        let Some(open) = self.maps.open(map) else {
+            return;
+        };
+        // `get2DDataValue`, in degrees: a frame on a floor or a ceiling counts as -1.
+        let turn = match facing {
+            Direction::South => 0,
+            Direction::West => 90,
+            Direction::North => 180,
+            Direction::East => 270,
+            Direction::Down | Direction::Up => -90,
+        };
+        if open.data.tracking_position && open.data.mark_frame(cell, turn, id) {
+            open.changed = true;
+            open.mark_icons();
+        }
+        if let Some(marks) = marks {
+            open.add_marks(&marks);
+        }
+        let mut players: Vec<i32> = self.players.keys().copied().collect();
+        players.sort_unstable();
+        for player in players {
+            open.holders
+                .entry(player)
+                .or_insert_with(Holder::new)
+                .framed = true;
+            if let Some(out) = open.update(map, player)
+                && let Some(playing) = self.players.get_mut(&player)
+            {
+                playing.out.push(out);
+            }
+        }
+    }
+
+    /// `removedFromFrame`: the frame of `cell` no longer marks the map.
+    pub(super) fn unframe_map(&mut self, map: i32, cell: [i32; 3]) {
+        if let Some(open) = self.maps.open(map)
+            && open.data.unmark_frame(cell)
+        {
+            open.changed = true;
+            open.mark_icons();
+        }
+    }
+
     /// One tick of every map somebody has on them: who holds it, the markers, what is drawn and
     /// what is sent. A tick reads each inventory once, whatever the number of holders.
     pub(super) fn tick_maps(&mut self) {
@@ -493,19 +584,14 @@ impl Game {
             if let Known::Here(open) = known
                 && !carried.contains_key(&id)
             {
-                open.holders.clear();
+                open.keep_holders(&BTreeMap::new(), &self.players);
             }
         }
         for (id, carriers) in carried {
             let Some(open) = self.maps.open(id) else {
                 continue;
             };
-            let before = open.holders.len();
-            open.holders
-                .retain(|player, _| carriers.contains_key(player));
-            if open.holders.len() != before {
-                open.mark_icons();
-            }
+            open.keep_holders(&carriers, &self.players);
             for (_, mark) in marks.iter().filter(|(map, _)| *map == id) {
                 open.add_marks(mark);
             }

@@ -5,8 +5,8 @@ mod nbt;
 
 use std::ops::{Deref, DerefMut};
 
-use blazerod_data::EntityType;
 use blazerod_data::synced::PAINTING_VARIANT;
+use blazerod_data::{EntityType, Item};
 use blazerod_nbt::{Compound, Tag, read_network};
 
 use crate::block::Direction;
@@ -21,6 +21,8 @@ const THICK: f64 = 0.0625;
 const BACK: f64 = 0.46875;
 /// The ticks between two looks at what holds it, less the one which looks.
 const CHECK_INTERVAL: u32 = 100;
+/// The ticks between two showings of the map in a frame.
+const MAP_INTERVAL: u32 = 10;
 
 /// The picture of a painting: an entry of `painting_variant` and its sides in blocks.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -82,6 +84,10 @@ pub struct Frame {
     pub(crate) fixed: bool,
     pub(crate) invisible: bool,
     since_check: u32,
+    age: u32,
+    /// What the tick just past found due.
+    pub(crate) check_due: bool,
+    pub(crate) map_due: bool,
     /// What it shows has changed.
     pub(crate) dirty: bool,
     pub(crate) removed: bool,
@@ -198,6 +204,9 @@ impl Frame {
             fixed: false,
             invisible: false,
             since_check: 0,
+            age: 0,
+            check_due: false,
+            map_due: false,
             dirty: false,
             removed: false,
             saved: None,
@@ -231,11 +240,30 @@ impl Frame {
         self.dirty = true;
     }
 
-    /// Whether this is the tick at which it looks at what holds it (`BlockAttachedEntity`).
+    /// The map it shows, if it shows one (`hasFramedMap`).
+    pub(crate) fn map(&self) -> Option<i32> {
+        let stack = self.item.as_ref()?;
+        (stack.kind.item == Item::FILLED_MAP).then_some(stack.kind.map?)
+    }
+
+    /// What comparators behind its wall read of it (`getAnalogOutput`); a painting has none.
+    pub(crate) fn signal(&self) -> Option<u8> {
+        let shown = self.item.as_ref().map_or(0, |_| self.rotation % 8 + 1);
+        self.painting.is_none().then_some(shown)
+    }
+
+    /// Whether there is something to do at this tick: to look at what holds it
+    /// (`BlockAttachedEntity`), or to show its map (`ServerEntity`).
     pub(crate) fn tick(&mut self) -> bool {
-        let due = self.since_check >= CHECK_INTERVAL;
-        self.since_check = if due { 0 } else { self.since_check + 1 };
-        due
+        self.check_due = self.since_check >= CHECK_INTERVAL;
+        self.since_check = if self.check_due {
+            0
+        } else {
+            self.since_check + 1
+        };
+        self.map_due = self.age % MAP_INTERVAL == 0 && self.map().is_some();
+        self.age = self.age.wrapping_add(1);
+        self.check_due || self.map_due
     }
 }
 

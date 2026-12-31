@@ -105,6 +105,58 @@ impl MapData {
         }
     }
 
+    /// The cells and turns of the frames which are marked on the map.
+    pub(crate) fn frames(&self) -> impl Iterator<Item = ([i32; 2], i32)> {
+        self.markers[1].iter().filter_map(|frame| {
+            let Tag::Compound(frame) = frame else {
+                return None;
+            };
+            let Some(Tag::IntArray(cell)) = frame.get("pos") else {
+                return None;
+            };
+            let turn = frame.get("rotation").and_then(Tag::as_int)?;
+            Some(([*cell.first()?, *cell.get(2)?], turn))
+        })
+    }
+
+    fn frame_at(&self, cell: [i32; 3]) -> Option<usize> {
+        let there = |frame: &Tag| match frame {
+            Tag::Compound(frame) => {
+                matches!(frame.get("pos"), Some(Tag::IntArray(at)) if at[..] == cell)
+            }
+            _ => false,
+        };
+        self.markers[1].iter().position(there)
+    }
+
+    /// Marks the frame `entity` of `cell`, turned `turn` degrees: one mark for a cell. Returns
+    /// whether the map changed.
+    pub(crate) fn mark_frame(&mut self, cell: [i32; 3], turn: i32, entity: i32) -> bool {
+        let mut mark = Compound::new();
+        mark.insert("pos", Tag::IntArray(cell.to_vec()));
+        mark.insert("rotation", Tag::Int(turn));
+        mark.insert("entity_id", Tag::Int(entity));
+        let mark = Tag::Compound(mark);
+        match self.frame_at(cell) {
+            Some(at) if self.markers[1][at] == mark => false,
+            Some(at) => {
+                self.markers[1][at] = mark;
+                true
+            }
+            None if self.markers[1].len() < FRAMES => {
+                self.markers[1].push(mark);
+                true
+            }
+            None => false,
+        }
+    }
+
+    /// Takes the mark of the frame of `cell` away. Returns whether there was one.
+    pub(crate) fn unmark_frame(&mut self, cell: [i32; 3]) -> bool {
+        let at = self.frame_at(cell);
+        at.map(|at| self.markers[1].remove(at)).is_some()
+    }
+
     /// The `data` tag of a map file; `None` if a field is not of its type, the dimension is no
     /// identifier, or there are more than [`BANNERS`] banners. The scale is brought into its
     /// range and colours of another length are dropped, as vanilla does; only the first

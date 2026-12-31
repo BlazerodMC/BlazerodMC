@@ -281,6 +281,7 @@ impl Game {
         frame.dirty = true;
         let frame = frame.clone();
         self.frame_sound(&frame, sound);
+        self.frame_output_changed(target);
         self.swing_arm(id, offhand);
     }
 
@@ -315,9 +316,14 @@ impl Game {
         let Some(frame) = self.entities.store.get_mut::<Frame>(target) else {
             return;
         };
+        let map = frame.map();
         let item = frame.item.take();
         frame.dirty = true;
         let frame = frame.clone();
+        self.frame_output_changed(target);
+        if let Some(map) = map {
+            self.unframe_map(map, frame.block);
+        }
         if !creative {
             self.drop_from_frame(&frame, None, item);
         }
@@ -342,6 +348,7 @@ impl Game {
         }
         frame.removed = true;
         let frame = frame.clone();
+        self.frame_output_changed(target);
         if frame.painting.is_some() {
             // Neither its sound nor its item without `entity_drops`.
             if self.game_rules.values.entity_drops {
@@ -395,14 +402,36 @@ impl Game {
         }
     }
 
+    /// Comparators and the map in it learn what the frame `id` shows now. `gone`: it leaves.
+    pub(super) fn frame_shows(&mut self, id: i32, gone: bool) {
+        let Some(frame) = self.entities.store.get::<Frame>(id) else {
+            return;
+        };
+        let shown = frame.signal().filter(|_| !gone && !frame.removed);
+        let shown = shown.map(|signal| (frame.facing, signal));
+        let cell = frame.block;
+        self.chunks.set_framed(id, cell, shown);
+    }
+
+    /// What the frame `id` showed or how it was turned has changed.
+    fn frame_output_changed(&mut self, id: i32) {
+        self.frame_shows(id, false);
+        if let Some(frame) = self.entities.store.get::<Frame>(id) {
+            let cell = frame.block;
+            self.chunks.output_changed(cell, Block::AIR);
+        }
+    }
+
     /// The look at what holds it, at the frame at `at` of the list, if it is one.
     pub(super) fn check_frame(&mut self, at: usize) -> bool {
         let Some(frame) = self.entities.store.at::<Frame>(at) else {
             return false;
         };
-        if !self.holds_frame(frame) {
-            let id = frame.id;
+        let (id, check, show) = (frame.id, frame.check_due, frame.map_due);
+        if check && !self.holds_frame(frame) {
             self.break_frame(id, false);
+        } else if show {
+            self.show_framed_map(id);
         }
         true
     }
