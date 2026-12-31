@@ -27,7 +27,7 @@ const REFUSED: &[(&str, &str)] = &[
     ),
     (
         "its behaviour is not written",
-        "vault potent_sulfur powder_snow_bucket",
+        "potent_sulfur powder_snow_bucket",
     ),
     (
         "operator blocks",

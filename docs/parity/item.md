@@ -363,10 +363,10 @@
 | ITM-0359 | `village_snowy` map marker | reports/registries.json (map_decoration_type) | #92 | todo | | |
 | ITM-0360 | `village_taiga` map marker | reports/registries.json (map_decoration_type) | #92 | todo | | |
 | ITM-0361 | `aqua_affinity` enchantment | data/minecraft/enchantment/aqua_affinity.json | #142 | done | #894 | game::breaking::tests::the_speed_follows_the_enchantments_the_water_and_the_ground |
-| ITM-0362 | `bane_of_arthropods` enchantment | data/minecraft/enchantment/bane_of_arthropods.json | #142 | todo | | |
+| ITM-0362 | `bane_of_arthropods` enchantment | data/minecraft/enchantment/bane_of_arthropods.json | #142 | done | #1101 | `bane_of_arthropods_slows_what_it_strikes` |
 | ITM-0363 | `binding_curse` enchantment | data/minecraft/enchantment/binding_curse.json | #142 | done | #894 | inventory::menu::tests::a_binding_curse_holds_the_armor_outside_creative |
 | ITM-0364 | `blast_protection` enchantment | data/minecraft/enchantment/blast_protection.json | #142 | todo | | |
-| ITM-0365 | `breach` enchantment | data/minecraft/enchantment/breach.json | #142 | todo | | |
+| ITM-0365 | `breach` enchantment | data/minecraft/enchantment/breach.json | #142 | done | #1101 | `breach_weakens_the_armor_of_a_player_and_of_a_creature`, `breach_of_a_creature_and_of_what_shot_an_arrow` |
 | ITM-0366 | `channeling` enchantment (a rod it strikes is not powered yet) | data/minecraft/enchantment/channeling.json | #142 | wip | | `game::bolts::tests::channeling_calls_a_bolt_on_who_is_hurt_under_the_sky_in_a_thunderstorm` |
 | ITM-0367 | `density` enchantment | data/minecraft/enchantment/density.json | #142 | done | #1031 | `what_smite_and_density_add` |
 | ITM-0368 | `depth_strider` enchantment | data/minecraft/enchantment/depth_strider.json | #142 | todo | | |

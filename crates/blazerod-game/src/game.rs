@@ -130,6 +130,7 @@ mod spawners;
 mod spawning;
 mod thrown;
 mod traversal;
+mod vaults;
 
 mod visibility;
 pub(crate) mod wear;

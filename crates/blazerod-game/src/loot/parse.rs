@@ -252,7 +252,6 @@ fn selectable_options(options: Option<&Json>) -> Result<Vec<&'static Selectable>
     ids.into_iter().map(one).collect()
 }
 
-/// How many of these draw what a stack can only hold once, however deep.
 fn flag(json: Option<&Json>) -> Result<bool> {
     match json {
         None => Ok(false),
@@ -274,6 +273,7 @@ fn float_range(json: &Json) -> Result<(f32, f32)> {
     Ok((float(object.need("min")?)?, float(object.need("max")?)?))
 }
 
+/// How many of these draw what a stack can only hold once, however deep.
 fn draws(functions: &[Function]) -> usize {
     let each = functions.iter().map(|function| match &function.action {
         Action::EnchantRandomly(_)

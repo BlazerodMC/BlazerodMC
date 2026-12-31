@@ -245,12 +245,15 @@ impl Game {
         encoded(&Clientbound::BlockEntityData(data)).ok()
     }
 
-    /// `block_entity_data` of the banner or shelf at `at`, if there is one: what it shows is
+    /// `block_entity_data` of the banner, shelf or vault at `at`, if there is one: what it shows is
     /// seen at once.
     fn banner_data(&self, at @ [x, y, z]: [i32; 3]) -> Option<Out> {
         let state = self.chunks.block_state(x, y, z)?;
         let kind = block_entity::kind(state.block())?;
-        if !matches!(kind.name(), "minecraft:banner" | "minecraft:shelf") {
+        if !matches!(
+            kind.name(),
+            "minecraft:banner" | "minecraft:shelf" | "minecraft:vault"
+        ) {
             return None;
         }
         let tag = block_entity::update_tag(kind, self.chunks.block_entity(at)?);
