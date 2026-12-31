@@ -577,6 +577,12 @@ fn input(packet: Serverbound) -> Option<Input> {
         },
         Serverbound::PlayerAbilities(p) => Input::Flying(p.flags.flying),
         Serverbound::PlayerInput(p) => Input::Sneak(p.input.shift),
+        Serverbound::MoveVehicle(p) => Input::MoveVehicle {
+            position: [p.x, p.y, p.z],
+            rotation: [p.y_rot, p.x_rot],
+            on_ground: p.on_ground,
+        },
+        Serverbound::PaddleBoat(p) => Input::Paddle([p.left, p.right]),
         Serverbound::PlayerCommand(p) => Input::Command(p.action),
         Serverbound::Punch(_) => Input::Punch,
         Serverbound::Attack(packet) => Input::Attack(packet.entity_id.0),

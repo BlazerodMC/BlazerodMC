@@ -210,9 +210,11 @@ fn a_blow_is_told_to_those_who_see_it() {
     game.attack_packet(player, id);
     let first = boats(&game)[0].damage;
     let data = format!("{:?}", super::data(boats(&game)[0]));
+    // Then the two oars, which nobody pulls.
+    let oars = "(11, Boolean(false)), (12, Boolean(false))";
     assert_eq!(
         data,
-        format!("[(8, Int(10)), (9, Int(-1)), (10, Float({first:?}))]")
+        format!("[(8, Int(10)), (9, Int(-1)), (10, Float({first:?})), {oars}]")
     );
     game.tick();
     let told = received(&mut game, player);
