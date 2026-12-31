@@ -60,8 +60,9 @@ fn has_book(entry: &Compound) -> bool {
 impl LoadedChunks {
     /// `getRedstoneSignal`: up to 14 for how far the book is read, and one for the book.
     pub(crate) fn lectern_signal(&self, pos: [i32; 3]) -> u8 {
+        // Asked of one whose state says it has a book: without a page to read, it is at its end.
         let Some(entry) = self.block_entity(pos) else {
-            return 0;
+            return 14;
         };
         let count = page_count(entry);
         let read = match count > 1 {

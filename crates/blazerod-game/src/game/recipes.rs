@@ -115,6 +115,8 @@ impl Playing {
             || self.player.health <= 0.0
             || container != self.window_id()
             || !self.window_valid(chunks)
+            // A lectern's menu has no recipe book, and no grid under it.
+            || self.reading().is_some()
         {
             return;
         }

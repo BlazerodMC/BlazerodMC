@@ -9,7 +9,7 @@ use crate::collision::BlockView;
 use crate::game::movement::tests::{arrive, packets, world};
 use crate::game::place::Click;
 use crate::game::{Game, Input};
-use crate::inventory::Slot;
+use crate::inventory::{OFFHAND, Slot};
 use crate::world_change::UPDATE_ALL;
 
 /// The flat world of the tests has stone up to -61: the lectern stands one above, on a block
@@ -263,4 +263,116 @@ fn a_button_of_another_window_does_nothing() {
     let (mut game, id, window) = reading(3);
     press(&mut game, id, window + 1, 2);
     assert_eq!(number(&game), Some(0));
+}
+
+fn other_hand(game: &mut Game, id: i32) {
+    let [x, y, z] = AT;
+    let click = Click {
+        pos: BlockPos { x, y, z },
+        face: Face::Up,
+        cursor: [0.5, 1.0, 0.5],
+        offhand: true,
+    };
+    game.place(id, click);
+}
+
+fn give_offhand(game: &mut Game, id: i32, item: Item, count: i32) {
+    let stack = crate::crafting::stack(item, count, None);
+    let playing = game.players.get_mut(&id).unwrap();
+    playing.player.inventory_mut().slots[OFFHAND] = Slot::Stack(stack);
+}
+
+#[test]
+fn a_book_is_put_down_from_the_other_hand() {
+    let (mut game, id) = lectern(GameType::Survival);
+    give_offhand(&mut game, id, Item::WRITABLE_BOOK, 1);
+    click(&mut game, id);
+    other_hand(&mut game, id);
+    assert!(state(&game).0);
+    let held = &game.players[&id].player.inventory().slots[OFFHAND];
+    assert_eq!(*held, Slot::Empty);
+}
+
+#[test]
+fn a_block_in_the_other_hand_is_placed_on_an_empty_lectern() {
+    let (mut game, id) = lectern(GameType::Survival);
+    give_offhand(&mut game, id, Item::STONE, 1);
+    // Away from the cell the block goes into.
+    game.players.get_mut(&id).unwrap().player.position = [2.5, f64::from(Y), 0.5];
+    click(&mut game, id);
+    other_hand(&mut game, id);
+    let above = game.chunks.block_state(1, Y + 1, 0).expect("loaded");
+    assert_eq!(above.block(), Block::STONE);
+    assert_eq!(state(&game), (false, false));
+}
+
+#[test]
+fn a_book_taken_with_no_room_for_it_drops() {
+    let (mut game, id, window) = reading(1);
+    let stone = crate::crafting::stack(Item::STONE, 64, None);
+    let playing = game.players.get_mut(&id).unwrap();
+    let slots = &mut playing.player.inventory_mut().slots;
+    for slot in (0..36).chain([OFFHAND]) {
+        slots[slot] = Slot::Stack(stone.clone());
+    }
+    press(&mut game, id, window, 3);
+    assert_eq!(state(&game), (false, false));
+    let mut items = game.items().iter();
+    assert!(items.any(|one| one.stack.kind.item == Item::WRITTEN_BOOK));
+}
+
+#[test]
+fn a_reader_clicks_no_slot() {
+    let (mut game, id, window) = reading(1);
+    give(&mut game, id, "{id:\"minecraft:stone\",count:5}");
+    let slot = 36 + slot_of(&mut game, id) as i16;
+    for container in [window, 0] {
+        let click = Input::Click {
+            container,
+            slot,
+            button: 0,
+            input: blazerod_protocol::play::serverbound::ContainerInput::Pickup,
+            seen: Default::default(),
+        };
+        game.input(id, click).unwrap();
+    }
+    assert_eq!(held(&mut game, id), Some((Item::STONE, 5)));
+}
+
+#[test]
+fn a_recipe_clicked_while_reading_lays_nothing() {
+    let (mut game, id, window) = reading(1);
+    game.run_console("give p1 oak_log 3", false);
+    game.run_console("recipe give p1 oak_planks", false);
+    run(&mut game, 1);
+    let index = blazerod_data::recipes::book_index("minecraft:oak_planks").expect("in the book");
+    let display = blazerod_data::recipes::BOOK[usize::from(index)].first_display;
+    let input = Input::PlaceRecipe {
+        container: window,
+        display: display.into(),
+        most: false,
+    };
+    game.input(id, input).unwrap();
+    let grid = &game.players[&id].player.inventory().slots[42..46];
+    assert!(grid.iter().all(|slot| *slot == Slot::Empty));
+}
+
+#[test]
+fn turning_a_page_is_not_idling() {
+    let (mut game, id, window) = reading(3);
+    let hour = std::time::Duration::from_secs(3600);
+    let long_ago = std::time::Instant::now().checked_sub(hour).unwrap();
+    game.players.get_mut(&id).unwrap().watch.last_action = long_ago;
+    press(&mut game, id, window, 2);
+    assert!(game.players[&id].watch.last_action > long_ago);
+}
+
+#[test]
+fn a_book_with_nothing_written_reads_as_at_its_end() {
+    let (mut game, id) = lectern(GameType::Survival);
+    give(&mut game, id, "{id:\"minecraft:written_book\",count:1}");
+    click(&mut game, id);
+    assert!(state(&game).0);
+    // Its end, and nothing for the book.
+    assert_eq!(signal(&game), 14);
 }

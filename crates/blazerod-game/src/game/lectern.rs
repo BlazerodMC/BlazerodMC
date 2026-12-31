@@ -56,8 +56,10 @@ impl Game {
             Slot::Stack(stack) if item_tagged(stack.kind.item, "minecraft:lectern_books") => {
                 Some(stack.with_count(1))
             }
-            // An empty main hand passes, so that the other may put its book down.
+            // An empty main hand passes, so that the other may put its book down, and what the
+            // other holds is used on the lectern as on any block.
             Slot::Empty if !click.offhand => return false,
+            _ if click.offhand => return false,
             // Anything else keeps the click from the hand which holds it.
             _ => None,
         };

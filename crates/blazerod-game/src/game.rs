@@ -1457,6 +1457,7 @@ impl Game {
             && let Some((window, pos)) = playing.reading()
             && window == container
         {
+            playing.acted();
             if playing.player.game_mode != GameType::Spectator && playing.window_valid(&self.chunks)
             {
                 self.lectern_button(id, pos, button);
