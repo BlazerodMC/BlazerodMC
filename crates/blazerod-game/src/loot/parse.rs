@@ -46,6 +46,7 @@ impl LootTables {
     #[must_use]
     pub fn load(tables: &[(&str, &str)], predicates: &[(&str, &str)]) -> Self {
         let reader = Reader {
+            tables: tables.iter().copied().collect(),
             predicates: predicates.iter().copied().collect(),
             conditions: Cell::new(0),
         };
@@ -78,6 +79,11 @@ impl LootTables {
     pub fn refused(&self) -> &BTreeMap<String, String> {
         &self.refused
     }
+}
+
+/// Why an entry naming a table is refused.
+fn sole_item_needed() -> String {
+    "unsupported entry `minecraft:loot_table`".to_owned()
 }
 
 fn parsed(text: &str) -> Result<Json> {
@@ -317,6 +323,8 @@ fn item_predicate(json: &Json) -> Result<ItemPredicate> {
 }
 
 struct Reader<'a> {
+    /// Every table by name, for the entries which name one.
+    tables: BTreeMap<&'a str, &'a str>,
     predicates: BTreeMap<&'a str, &'a str>,
     /// Conditions read for the current table.
     conditions: Cell<usize>,
@@ -355,6 +363,34 @@ impl Reader<'_> {
         entries.iter().map(|entry| self.entry(entry)).collect()
     }
 
+    /// The item of a table which is one pool of one plain item rolled once, as the wool of a
+    /// sheep has by colour: naming it draws nothing, so it is taken as that item. Any other is
+    /// not handled.
+    fn sole_item(&self, table: &str) -> Result<Item> {
+        let unsupported = sole_item_needed;
+        let json = parsed(self.tables.get(table).ok_or_else(unsupported)?)?;
+        let only = |json: &Json, key| match json.get(key) {
+            Some(Json::Array(all)) if all.len() == 1 => Ok(all[0].clone()),
+            _ => Err(unsupported()),
+        };
+        let pool = only(&json, "pools")?;
+        let pool =
+            Object::new(&pool, &["entries", "rolls", "bonus_rolls"]).map_err(|_| unsupported())?;
+        if pool.get("rolls").is_none_or(|rolls| int(rolls) != Ok(1)) {
+            return Err(unsupported());
+        }
+        let entry = only(pool.0, "entries")?;
+        let entry = Object::new(&entry, &["type", "name"]).map_err(|_| unsupported())?;
+        let item = entry.get("type").and_then(|kind| name(kind).ok());
+        if item.as_deref() != Some("minecraft:item") {
+            return Err(unsupported());
+        }
+        let named = entry.get("name").and_then(|item| name(item).ok());
+        named
+            .and_then(|named| Item::from_name(&named))
+            .ok_or_else(unsupported)
+    }
+
     fn entry(&self, json: &Json) -> Result<Entry> {
         let kind = name(json.get("type").ok_or("missing `type`")?)?;
         let single: &[&str] = &["type", "condition", "modifier", "weight", "quality", "name"];
@@ -363,6 +399,17 @@ impl Reader<'_> {
             "minecraft:item" => (single, None),
             "minecraft:empty" => (&single[..5], None),
             "minecraft:dynamic" => (single, None),
+            "minecraft:loot_table" => (
+                &[
+                    "type",
+                    "condition",
+                    "modifier",
+                    "weight",
+                    "quality",
+                    "value",
+                ][..],
+                None,
+            ),
             "minecraft:alternatives" => (composite, Some(EntryKind::Alternatives)),
             "minecraft:group" => (composite, Some(EntryKind::Group)),
             "minecraft:sequence" => (composite, Some(EntryKind::Sequence)),
@@ -382,6 +429,15 @@ impl Reader<'_> {
                 Some(Item::from_name(&name).ok_or_else(|| format!("unknown item `{name}`"))?)
             } else {
                 None
+            };
+            let item = match kind == "minecraft:loot_table" {
+                true => {
+                    // A table written in place has no name to find.
+                    let value = object.need("value")?;
+                    let named = string(value).map_err(|_| sole_item_needed())?;
+                    Some(self.sole_item(&identifier(named)?)?)
+                }
+                false => item,
             };
             EntryKind::Single {
                 item,
@@ -632,6 +688,22 @@ fn entity_predicate(entity: &str, predicate: &Json) -> Result<Condition> {
     let unsupported = || "unsupported entity predicate".to_owned();
     if entity == "this" && matches!(predicate, Json::Object(e) if e.is_empty()) {
         return Ok(Condition::ThisEntity);
+    }
+    // A sheep of one colour with its wool: the two are asked together.
+    if entity == "this"
+        && let Json::Object(entries) = predicate
+        && entries.iter().any(|e| e.0 == "minecraft:components")
+    {
+        let keys = ["minecraft:components", "minecraft:type_specific/sheep"];
+        let known = Object::new(predicate, &keys)?;
+        let components = known.need("minecraft:components")?;
+        let components = Object::new(components, &["minecraft:sheep/color"])?;
+        let color = string(components.need("minecraft:sheep/color")?)?;
+        let sheep = known.need("minecraft:type_specific/sheep")?;
+        return match Object::new(sheep, &["sheared"])?.need("sheared")? {
+            Json::Bool(false) => Ok(Condition::Wool(color.to_owned())),
+            _ => Err(unsupported()),
+        };
     }
     if entity == "this" {
         let known = Object::new(predicate, &["minecraft:flags", "minecraft:vehicle"])?;

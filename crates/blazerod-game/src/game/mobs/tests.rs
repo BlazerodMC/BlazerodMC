@@ -113,7 +113,7 @@ fn summon_takes_data_and_refuses_what_it_cannot_make() {
     let mob = only(&game);
     assert_eq!((mob.age, mob.health, mob.no_ai), (-100, 3.0, true));
     for (line, message) in [
-        ("summon sheep", "Unable to summon entity"),
+        ("summon wolf", "Unable to summon entity"),
         (
             "summon player",
             "Can't summon entity of type minecraft:player",
