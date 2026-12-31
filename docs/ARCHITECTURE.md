@@ -448,7 +448,7 @@ a lever, which the server sends to it too. Iron doors and trapdoors let the clic
 schedules its tick (20 for stone, 30 for wood), which brings it up again with a click everyone hears;
 one already down takes the click and does nothing.
 
-Not done: arrows holding a wooden button down; the
+Arrows and tridents press wooden buttons and hold them down (`game/buttons.rs`). Not done: the
 game events (no listener yet); what other blocks and items do when clicked (a
 composter below level 8 and an empty jukebox let the click through in vanilla and refuse it here),
 `onPlace`.
