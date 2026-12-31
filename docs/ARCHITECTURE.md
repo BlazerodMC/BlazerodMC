@@ -388,6 +388,11 @@ for. A spawner far from everybody draws and writes nothing. One which finds no g
 dungeon) tries again each tick, as in vanilla: that is the costly case, up to `SpawnCount` places a
 tick for each.
 
+**Inhabited time.** Each tick, the chunks which tick blocks within 128 blocks of a player who is not
+a spectator count one more (`live_in_chunks`), and the local difficulty grows with it. It is saved
+with the chunk. **Difference:** a generated chunk which nothing changes is never written, so its time
+is lost when it is unloaded.
+
 **Signs and spawners** (`sign.rs`, `chunk_packet.rs`) are sent as vanilla reads their entry, not as
 the file has it: a side of a sign without four lines which can be read is empty, a wrong colour or
 glow is the default one, a field of a spawner which is no number takes its default, and only the
