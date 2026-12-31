@@ -37,6 +37,11 @@ pub(super) struct Click {
     pub offhand: bool,
 }
 
+/// Whether a click opens the menu of this container.
+fn opens(block: blazerod_data::Block) -> bool {
+    container::kind(block).is_some() && block != blazerod_data::Block::CHISELED_BOOKSHELF
+}
+
 /// The side of the block which was clicked.
 pub(super) fn towards(face: Face) -> Direction {
     match face {
@@ -70,12 +75,14 @@ pub(super) fn asks_the_block(playing: &Playing, click: Click) -> bool {
 }
 
 /// Whether this block takes nothing from what the hand holds, and lets the click go on: a
-/// jukebox without a disc, and a lectern, which only the other hand gets this far.
+/// jukebox without a disc, and a lectern or a chiseled bookshelf, which keep for themselves
+/// what is for them before this is asked.
 fn takes_nothing(clicked: BlockState) -> bool {
     let empty = |property| clicked.get(property) == Some(false);
     match clicked.block().interaction() {
         "JukeboxBlock" => empty(properties::HAS_RECORD),
         "LecternBlock" => empty(properties::HAS_BOOK),
+        "ChiseledBookShelfBlock" => true,
         _ => false,
     }
 }
@@ -192,7 +199,7 @@ impl Game {
             .contains(&state.block())
                 || super::window::anvil::is_anvil(state.block())
                 || state.block() == blazerod_data::Block::ENDER_CHEST
-                || container::kind(state.block()).is_some();
+                || opens(state.block());
             // A spectator only looks (`CONSUME`).
             if menu && !spectator {
                 self.swing_arm(id, click.offhand);
@@ -227,7 +234,7 @@ impl Game {
             if state.block() == blazerod_data::Block::ENDER_CHEST {
                 return self.open_ender_chest(id, click.pos);
             }
-            if container::kind(state.block()).is_some() {
+            if opens(state.block()) {
                 return self.open_container(id, click.pos, state);
             }
         }
@@ -238,6 +245,7 @@ impl Game {
             || self.use_campfire(id, click)
             || self.use_vault(id, click)
             || self.use_lectern(id, click)
+            || self.use_bookshelf(id, click)
             || self.use_sound_block(id, click)
             || self.use_block(id, click)
         {

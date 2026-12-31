@@ -48,6 +48,7 @@ mod block_events;
 mod blocks;
 mod bolts;
 mod bone_meal;
+mod bookshelves;
 pub(crate) mod border;
 mod breaking;
 mod breathing;
