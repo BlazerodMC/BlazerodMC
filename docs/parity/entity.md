@@ -154,7 +154,7 @@
 | ENT-0150 | `wandering_trader` entity | reports/registries.json (entity_type) | #127 | todo | | |
 | ENT-0151 | `warden` entity | reports/registries.json (entity_type) | #127 | todo | | |
 | ENT-0152 | `wind_charge` entity | reports/registries.json (entity_type) | #127 | todo | | |
-| ENT-0153 | `witch` entity | reports/registries.json (entity_type) | #127 | wip | #PR | `game::mobs::witch_tests` (missing: healing raiders, the cat of the hut) |
+| ENT-0153 | `witch` entity | reports/registries.json (entity_type) | #127 | wip | #1137 | `game::mobs::witch_tests` (missing: healing raiders, the cat of the hut) |
 | ENT-0154 | `wither` entity | reports/registries.json (entity_type) | #127 | todo | | |
 | ENT-0155 | `wither_skeleton` entity | reports/registries.json (entity_type) | #127 | todo | | |
 | ENT-0156 | `wither_skull` entity | reports/registries.json (entity_type) | #127 | todo | | |
