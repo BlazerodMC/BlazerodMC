@@ -23,36 +23,10 @@ use crate::common::serverbound as common_in;
 use crate::cookie::{CookieRequest, CookieResponse};
 use crate::packet::packet_set;
 use crate::ping::{PingRequest, PongResponse};
-use clientbound::{
-    BlockChangedAck, BlockDestruction, BlockEvent, BlockUpdate, ChangeDifficulty,
-    ChunkBatchFinished, ChunkBatchStart, ClearTitles, CommandSuggestions, ContainerSetContent,
-    ContainerSetData, ContainerSetSlot, Cooldown, DamageEvent, DisguisedChat, EntityEvent, Explode,
-    ForgetLevelChunk, GameEvent, HurtAnimation, InitializeBorder, LevelEvent, LevelParticles,
-    Login, LowDiskSpaceWarning, MapItemData, OpenScreen, OpenSignEditor, PlaceGhostRecipe,
-    PlayerAbilities, PlayerChat, PlayerCombatKill, PlayerLookAt, PlayerPosition, PlayerRotation,
-    RecipeBookAdd, RecipeBookRemove, RecipeBookSettings, ResetScore, Respawn, SectionBlocksUpdate,
-    ServerData, SetActionBarText, SetBorderCenter, SetBorderLerpSize, SetBorderSize,
-    SetBorderWarningDelay, SetBorderWarningDistance, SetChunkCacheCenter, SetDefaultSpawnPosition,
-    SetDisplayObjective, SetExperience, SetHealth, SetHeldSlot, SetObjective, SetScore,
-    SetSubtitleText, SetTime, SetTitleText, SetTitlesAnimation, Sound, SoundEntity, StopSound,
-    SystemChat, TickingState, TickingStep, UpdateRecipes,
-};
-use entity::{
-    AddEntity, AddEntityMotion, Animate, BundleDelimiter, EntityPositionSync, MoveEntityPos,
-    MoveEntityPosRot, MoveEntityRot, PlayerInfoRemove, PlayerInfoUpdate, RemoveEntities,
-    RemoveMobEffect, RotateHead, SetEntityData, SetEntityMotion, SetEquipment, SwingAnimation,
-    TakeItemEntity, UpdateAttributes, UpdateMobEffect, Waypoint,
-};
-
-use serverbound::{
-    AcceptTeleportation, Attack, Chat, ChatAck, ChatCommand, ChatCommandSigned, ChatSessionUpdate,
-    ChunkBatchReceived, ClientCommand, ClientTickEnd, CommandSuggestion, ContainerButtonClick,
-    ContainerClick, ContainerClose, ContainerSlotStateChanged, Interact, MovePlayerPos,
-    MovePlayerPosRot, MovePlayerRot, MovePlayerStatusOnly, PlaceRecipe, PlayerAction,
-    PlayerCommand, PlayerInput, PlayerLoaded, Punch, RecipeBookChangeSettings,
-    RecipeBookSeenRecipe, RenameItem, SetCarriedItem, SetCreativeModeSlot, SignUpdate, UseItem,
-    UseItemOn,
-};
+// By name they would be a list which every new packet changes in the same lines.
+use clientbound::*;
+use entity::*;
+use serverbound::*;
 
 packet_set! {
     pub enum Serverbound<'a> in play::serverbound {
