@@ -35,7 +35,8 @@ pub const PATIENCE: Duration = Duration::from_secs(10);
 
 /// How long a server may take to stop. A debug build takes several times longer to tick
 /// and to write what it has generated, and on a few shared cores passed [`PATIENCE`].
-const STOP_PATIENCE: Duration = Duration::from_secs(if cfg!(debug_assertions) { 60 } else { 10 });
+pub const STOP_PATIENCE: Duration =
+    Duration::from_secs(if cfg!(debug_assertions) { 60 } else { 10 });
 /// The last lines a server wrote, as they come.
 pub type Tail = Arc<Mutex<VecDeque<String>>>;
 /// How many of them are kept.
