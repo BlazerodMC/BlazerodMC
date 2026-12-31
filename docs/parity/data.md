@@ -12,9 +12,9 @@
 | DAT-0008 | `crafting_shapeless` recipe | reports/registries.json (recipe_serializer) | #82 | todo | | |
 | DAT-0009 | `crafting_special_bannerduplicate` recipe | reports/registries.json (recipe_serializer) | #82 | done | #1108 | `crafting::special::tests::each_grid_makes_what_vanilla_makes_and_leaves_what_it_leaves` |
 | DAT-0010 | `crafting_special_bookcloning` recipe | reports/registries.json (recipe_serializer) | #82 | done | #1108 | `crafting::special::tests::each_grid_makes_what_vanilla_makes_and_leaves_what_it_leaves` |
-| DAT-0011 | `crafting_special_firework_rocket` recipe | reports/registries.json (recipe_serializer) | #82 | done | #PR | `crafting::special::tests::each_grid_makes_what_vanilla_makes_and_leaves_what_it_leaves` |
-| DAT-0012 | `crafting_special_firework_star` recipe | reports/registries.json (recipe_serializer) | #82 | done | #PR | `crafting::special::tests::each_grid_makes_what_vanilla_makes_and_leaves_what_it_leaves` |
-| DAT-0013 | `crafting_special_firework_star_fade` recipe | reports/registries.json (recipe_serializer) | #82 | done | #PR | `crafting::special::tests::each_grid_makes_what_vanilla_makes_and_leaves_what_it_leaves` |
+| DAT-0011 | `crafting_special_firework_rocket` recipe | reports/registries.json (recipe_serializer) | #82 | done | #1122 | `crafting::special::tests::each_grid_makes_what_vanilla_makes_and_leaves_what_it_leaves` |
+| DAT-0012 | `crafting_special_firework_star` recipe | reports/registries.json (recipe_serializer) | #82 | done | #1122 | `crafting::special::tests::each_grid_makes_what_vanilla_makes_and_leaves_what_it_leaves` |
+| DAT-0013 | `crafting_special_firework_star_fade` recipe | reports/registries.json (recipe_serializer) | #82 | done | #1122 | `crafting::special::tests::each_grid_makes_what_vanilla_makes_and_leaves_what_it_leaves` |
 | DAT-0014 | `crafting_special_mapextending` recipe | reports/registries.json (recipe_serializer) | #82 | done | #1108 | `crafting::special::tests::each_grid_makes_what_vanilla_makes_and_leaves_what_it_leaves` |
 | DAT-0015 | `crafting_special_repairitem` recipe | reports/registries.json (recipe_serializer) | #82 | done | #1108 | `crafting::special::tests::each_grid_makes_what_vanilla_makes_and_leaves_what_it_leaves` |
 | DAT-0016 | `crafting_special_shielddecoration` recipe | reports/registries.json (recipe_serializer) | #82 | done | #1108 | `crafting::special::tests::each_grid_makes_what_vanilla_makes_and_leaves_what_it_leaves` |
