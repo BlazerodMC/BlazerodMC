@@ -204,7 +204,7 @@ fn a_search_of_locate_finds_a_structure() {
     let folder = world.dir.dimension_dir("minecraft:overworld").unwrap();
     let compression = blazerod_world::region::Compression::Deflate;
     let mut regions =
-        blazerod_world::region::RegionStorage::new(&folder.join("region"), compression, false);
+        blazerod_world::region::RegionStorage::new(folder.join("region"), compression, false);
     let at = blazerod_world::ChunkPos { x: 40, z: 51 };
     std::fs::create_dir_all(folder.join("region")).unwrap();
     regions.write(at, &nbt).unwrap();
