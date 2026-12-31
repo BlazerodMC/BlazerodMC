@@ -270,7 +270,8 @@ fn the_tree_and_the_permission_event_follow_the_operator_level() {
         (
             24,
             [
-                "me", "help", "list", "msg", "tell", "w", "random", "uuids", "value", "roll"
+                "me", "help", "list", "msg", "tell", "w", "random", "trigger", "uuids", "value",
+                "roll", "add", "set"
             ]
             .map(String::from)
             .to_vec()
@@ -2243,8 +2244,8 @@ fn the_list_commands_complete_their_names() {
     // time markers and timelines of `time`, with and without `of`, and the sequences of
     // `random value`, `roll` and `reset`, the modifiers of `attribute`,
     // the recipes of `recipe give` and `take`, the tags of `tag remove`, and the score holders
-    // of the six `scoreboard players`.
-    assert_eq!(tree_packet(3).nodes.iter().filter(|n| asked(n)).count(), 24);
+    // (six) and objectives (one) of `scoreboard players`, and the objective of `trigger`.
+    assert_eq!(tree_packet(3).nodes.iter().filter(|n| asked(n)).count(), 27);
 }
 
 /// Every message argument is signed (`SignableCommand.of`).
