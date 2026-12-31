@@ -84,6 +84,41 @@ fn a_spider_climbs_the_wall_between_it_and_its_target() {
     assert!(mob(&game, id).position[2] < f64::from(z + 4), "{highest}");
 }
 
+/// It walks to the middle of the two cells it takes, so through a gap of two it brushes neither
+/// side, which would have it climb.
+#[test]
+fn a_spider_walks_through_a_gap_of_two_without_climbing() {
+    let (mut game, player) = ready("midnight");
+    let [x, y, z] = game.players[&player]
+        .player
+        .position
+        .map(|c| c.floor() as i32);
+    for east in (-24..=24).filter(|east| !(3..=4).contains(east)) {
+        for up in 0..3 {
+            let pos = [x + east, y + up, z + 4];
+            game.chunks
+                .change_block(pos, Block::STONE.default_state(), UPDATE_ALL);
+        }
+    }
+    let id = summon(&mut game, player, "spider", 10.0, "");
+    // On the ground first: in the air no way is looked for, and it would walk straight on.
+    watch(&mut game, player, id, 5);
+    game.entities
+        .store
+        .get_mut::<Mob>(id)
+        .unwrap()
+        .hurt_by(player);
+    for _ in 0..200 {
+        watch(&mut game, player, id, 1);
+        let spider = mob(&game, id);
+        assert!(!spider.climbing, "{:?}", spider.position);
+        if spider.position[2] < f64::from(z + 3) {
+            return;
+        }
+    }
+    panic!("never through: {:?}", mob(&game, id).position);
+}
+
 #[test]
 fn a_spider_leaps_at_a_target_a_few_blocks_away() {
     let (mut game, player) = ready("midnight");
@@ -105,7 +140,15 @@ fn a_spider_leaves_a_player_alone_in_the_light() {
         .hurt_by(player);
     watch(&mut game, player, id, 2);
     assert_eq!(mob(&game, id).hunt.target, Some(player));
-    watch(&mut game, player, id, 1500);
+    // The light stops its blows now and then, for a second each time.
+    let (mut resting, mut longest) = (0, 0);
+    for _ in 0..1500 {
+        watch(&mut game, player, id, 1);
+        let rests = !mob(&game, id).hunt.aggressive;
+        resting = if rests { resting + 1 } else { 0 };
+        longest = longest.max(resting);
+    }
+    assert!((15..=25).contains(&longest), "{longest}");
     assert_eq!(mob(&game, id).hunt.target, Some(player));
 }
 

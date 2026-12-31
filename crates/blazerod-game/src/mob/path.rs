@@ -203,30 +203,35 @@ pub(super) fn kind_for_body(world: &impl BlockView, at: [i32; 3], size: [f64; 2]
 fn kind_for_wide_body(world: &impl BlockView, at: [i32; 3], wide: i32, height: f64) -> Kind {
     let [x, y, z] = at;
     let high = if height < 1.0 { 1 } else { 2 };
-    let mut kinds = Vec::new();
-    for dx in 0..wide {
-        for dy in 0..high {
-            for dz in 0..wide {
-                kinds.push(kind_at(world, [x + dx, y + dy, z + dz]));
-            }
+    // Without an allocation: a search asks this of every cell it looks at.
+    let cells = (0..wide)
+        .flat_map(|dx| (0..high).flat_map(move |dy| (0..wide).map(move |dz| [dx, dy, dz])));
+    let mut kinds = cells.map(|[dx, dy, dz]| kind_at(world, [x + dx, y + dy, z + dz]));
+    let first = kinds.next().unwrap_or(Kind::Blocked);
+    let (mut alike, mut fence) = (true, first == Kind::Fence);
+    // The first closed kind in vanilla's order, and the dearest, the later one of two which
+    // cost the same.
+    let mut closed = (first.malus() < 0.0).then_some(first);
+    let mut worst = first;
+    for kind in kinds {
+        alike &= kind == first;
+        fence |= kind == Kind::Fence;
+        if kind.malus() < 0.0 {
+            closed = Some(closed.map_or(kind, |other| other.min(kind)));
+        }
+        if (kind.malus(), kind) > (worst.malus(), worst) {
+            worst = kind;
         }
     }
-    kinds.sort_unstable();
-    kinds.dedup();
-    if let [only] = kinds[..] {
-        return only;
+    if alike {
+        return first;
     }
-    if kinds.contains(&Kind::Fence) {
+    if fence {
         return Kind::Fence;
     }
-    if let Some(&closed) = kinds.iter().find(|kind| kind.malus() < 0.0) {
+    if let Some(closed) = closed {
         return closed;
     }
-    // The dearest, the later one of two which cost the same.
-    let worst = kinds
-        .into_iter()
-        .max_by(|a, b| a.malus().total_cmp(&b.malus()).then(a.cmp(b)))
-        .unwrap_or(Kind::Blocked);
     let near = Kind::BigCloseToDanger;
     let cheaper = kind_at(world, at).malus() < worst.malus();
     if cheaper && near.malus() < worst.malus() {
