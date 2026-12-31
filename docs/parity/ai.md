@@ -71,7 +71,7 @@
 | IA-0067 | Iron golem: targets players with reputation ≤ -100 among nearby villagers | world/entity/ai/goal/target/DefendVillageTargetGoal.java canUse | #160 | todo | | |
 | IA-0068 | Tamed animals: attack the owner's aggressor and the owner's target | world/entity/ai/goal/target/OwnerHurtByTargetGoal.java canUse | #160 | todo | | |
 | IA-0069 | Random target only for untamed ones (wolf, cat) | world/entity/ai/goal/target/NonTameRandomTargetGoal.java canUse | #160 | todo | | |
-| IA-0070 | Witch: targets players with a cooldown and wounded raiders to heal during a raid | world/entity/ai/goal/target/NearestHealableRaiderTargetGoal.java canUse | #160 | todo | | |
+| IA-0070 | Witch: targets players with a cooldown and wounded raiders to heal during a raid | world/entity/ai/goal/target/NearestHealableRaiderTargetGoal.java canUse | #160 | wip | #1137 | targets players with its cooldown (missing: wounded raiders, raids are not there) |
 | IA-0071 | Reset of universal anger toward an aggressor player (gamerule universal_anger) | world/entity/ai/goal/target/ResetUniversalAngerTargetGoal.java canUse | #160 | todo | | |
 | IA-0072 | Melee attack goal: path recomputation 4-10 ticks (+5/+10 depending on distance, +15 on failure), attack every 20 ticks | world/entity/ai/goal/MeleeAttackGoal.java tick | #159 | todo | | |
 | IA-0073 | Panic: flight within 5×4 after panic-inducing damage; when on fire, search for water within 5 blocks | world/entity/ai/goal/PanicGoal.java canUse | #159 | done | | `mob::panic::tests::a_cow_which_was_hit_runs`, `mob::panic::tests::a_cow_on_fire_runs_to_the_nearest_water` |
@@ -281,7 +281,7 @@
 | IA-0277 | Phantom: circles around an anchor point, dive, scared by cats | world/entity/monster/Phantom.java PhantomSweepAttackGoal | #165 | todo | | |
 | IA-0278 | Shulker: attaches to a face, opening, shots, teleport if unsupported or hurt, duplication by bullet | world/entity/monster/Shulker.java teleportSomewhere/hitByShulkerBullet | #165 | todo | | |
 | IA-0279 | Vex: passes through blocks, charge, limited lifetime | world/entity/monster/Vex.java VexChargeAttackGoal | #165 | todo | | |
-| IA-0280 | Witch: drinks potions depending on the situation, throws potions depending on the target | world/entity/monster/Witch.java aiStep | #165 | todo | | |
+| IA-0280 | Witch: drinks potions depending on the situation, throws potions depending on the target | world/entity/monster/Witch.java aiStep | #165 | done | #1137 | `game::mobs::witch_tests` |
 | IA-0281 | Ravager: charge, breaks leaves/crops, roar after being parried, stun | world/entity/monster/Ravager.java aiStep | #165 | todo | | |
 | IA-0282 | Strider: walks on lava, shivers out of lava, saddle, zombified piglin rider/baby strider on spawn | world/entity/monster/Strider.java floatStrider/finalizeSpawn | #165 | todo | | |
 | IA-0283 | Zoglin: brain attacking everything except zoglins/creepers | world/entity/monster/Zoglin.java findNearestValidAttackTarget | #165 | todo | | |
@@ -340,9 +340,9 @@
 | IA-0336 | Raider: picks up the banner of the dead leader and becomes leader | world/entity/raid/Raider.java ObtainRaidLeaderBannerGoal | #167 | todo | | |
 | IA-0337 | Raider: roams the village, celebrates victory, holds its position outside a raid | world/entity/raid/Raider.java RaiderMoveThroughVillageGoal/HoldGroundAttackGoal | #167 | todo | | |
 | IA-0338 | POI: 13 job sites, bed, bell (32 tickets, range 6), hives, portal, lodestone, lightning rod and their block states | world/entity/ai/village/poi/PoiTypes.java register | #162 | todo | | |
-| IA-0339 | POI: tickets (take/release), search by radius, square, chunk, closest, random | world/entity/ai/village/poi/PoiManager.java take/findClosest | #162 | todo | | |
-| IA-0340 | POI: distance in sections to the village (propagation 0-6) defining isVillage/isCloseToVillage | world/entity/ai/village/poi/PoiManager.java sectionsToVillage | #162 | todo | | |
-| IA-0341 | POI: update on block placement/breaking and verification on chunk load | world/entity/ai/village/poi/PoiManager.java checkConsistencyWithBlocks | #162 | todo | | |
+| IA-0339 | POI: tickets (take/release), search by radius, square, chunk, closest, random | world/entity/ai/village/poi/PoiManager.java take/findClosest | #162 | wip | #1148 | `loaded_chunks::poi::tests::claims_are_taken_and_given_back_and_their_chunk_is_to_be_written`, `loaded_chunks::poi::tests::the_order_is_by_chunk_then_height_and_the_closest_comes_first` (missing: random) |
+| IA-0340 | POI: distance in sections to the village (propagation 0-6) defining isVillage/isCloseToVillage | world/entity/ai/village/poi/PoiManager.java sectionsToVillage | #162 | done | #1148 | `loaded_chunks::poi::tests::a_village_is_near_a_claimed_bed_bell_or_job_block` |
+| IA-0341 | POI: update on block placement/breaking and verification on chunk load | world/entity/ai/village/poi/PoiManager.java checkConsistencyWithBlocks | #162 | done | #1131 | `chunks::save::tests::a_point_of_interest_placed_is_saved_and_removed_with_its_block`, `chunks::save::tests::a_section_left_not_valid_is_read_again_and_written` |
 | IA-0342 | POI: saving per section (poi files) with validity and free tickets | world/entity/ai/village/poi/PoiSection.java pack | #162 | todo | | |
 | IA-0343 | Gossips: 5 types with weight, cap, daily decay and loss on transfer | world/entity/ai/gossip/GossipType.java | #160 | todo | | |
 | IA-0344 | Gossips: transfer of 10 entries max drawn by weight, threshold 2, once per 1200 ticks | world/entity/ai/gossip/GossipContainer.java transferFrom | #160 | todo | | |

@@ -91,9 +91,11 @@ impl Game {
         }
         let forced = tagged(kind, "minecraft:bypasses_cooldown");
         let pierces = tagged(kind, "minecraft:bypasses_armor");
-        let Some(full) = mob.hurt(damage, forced, pierces, weapon) else {
+        let share = mob.magic_share(tagged(kind, "minecraft:witch_resistant_to"));
+        let Some(full) = mob.hurt(damage, forced, pierces, weapon, share) else {
             return false;
         };
+        mob.witch.scorched = tagged(kind, "minecraft:is_fire").then_some(mob.ticks);
         // The hurt sound stands in for the next of its own.
         if full {
             mob.ambient_time = -mob.species.category.ambient_interval();

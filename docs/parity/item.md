@@ -7,7 +7,7 @@
 | ITM-0003 | Item `ArrowItem`: arrow | world/item/ArrowItem.java | #67 | todo | | |
 | ITM-0004 | Item `BannerItem`: white_banner, orange_banner, magenta_banner, light_blue_banner, yellow_banner, lime_banner (+10) | world/item/BannerItem.java | #67 | wip | #946 | game::place::banner_tests (missing: a stack with block_state is not placed, can_place_on is not read) |
 | ITM-0005 | Item `BlockItem`: stone, granite, polished_granite, diorite, polished_diorite, andesite (+1057) | world/item/BlockItem.java | #67 | wip | #894 | every_block_item_is_placed_as_vanilla_places_it (missing: a stack with block_state is not placed, can_place_on is not read) |
-| ITM-0006 | Item `BoatItem`: oak_boat, oak_chest_boat, spruce_boat, spruce_chest_boat, birch_boat, birch_chest_boat (+16) | world/item/BoatItem.java | #67 | todo | | |
+| ITM-0006 | Item `BoatItem`: oak_boat, oak_chest_boat, spruce_boat, spruce_chest_boat, birch_boat, birch_chest_boat (+16) | world/item/BoatItem.java | #67 | wip | | `game::boats::tests::a_boat_is_not_set_into_another_nor_from_within_one` (missing: chest boats, flowing water is not aimed at) |
 | ITM-0007 | Item `BoneMealItem`: bone_meal | world/item/BoneMealItem.java | #67 | wip | #894 | (missing: no fungi, mushrooms, moss, nylium or grass flowers) |
 | ITM-0008 | Item `BottleItem`: glass_bottle | world/item/BottleItem.java | #67 | wip | #894 | (missing: no dragon's breath) |
 | ITM-0009 | Item `BowItem`: bow | world/item/BowItem.java | #67 | done | #1040 | `a_drawn_bow_spends_an_arrow_wears_and_shoots`, `power_makes_an_arrow_hurt_more_and_punch_throw_further` |
@@ -123,7 +123,7 @@
 | ITM-0119 | `food` component | reports/registries.json (data_component_type) | #78 | done | #632 | game::eating::tests::each_consumable_is_eaten_as_vanilla_does, game::eating::tests::the_remainder_of_one_of_a_stack_goes_elsewhere_or_falls |
 | ITM-0120 | `fox/variant` component | reports/registries.json (data_component_type) | #78 | todo | | |
 | ITM-0121 | `frog/variant` component | reports/registries.json (data_component_type) | #78 | todo | | |
-| ITM-0122 | `glider` component | reports/registries.json (data_component_type) | #78 | todo | | |
+| ITM-0122 | `glider` component | reports/registries.json (data_component_type) | #78 | done | #1164 | `game::gliding::tests` |
 | ITM-0123 | `horse/variant` component | reports/registries.json (data_component_type) | #78 | todo | | |
 | ITM-0124 | `instrument` component | reports/registries.json (data_component_type) | #78 | todo | | |
 | ITM-0125 | `intangible_projectile` component | reports/registries.json (data_component_type) | #78 | todo | | |
@@ -451,7 +451,7 @@
 | ITM-0447 | block_entity_data applied only if the type is identical; types reserved for operators | world/item/BlockItem.java updateCustomBlockEntityTag | #92 | todo | | |
 | ITM-0448 | Destruction of a container item (shulker box) on the ground: contents ejected | world/item/BlockItem.java onDestroyed | #92 | todo | | |
 | ITM-0449 | placed_block advancement trigger on placement | world/item/BlockItem.java place | #93 | todo | | |
-| ITM-0450 | Boat placement by ray (fluids included), refused if player is in an entity box or collision | world/item/BoatItem.java use | #93 | todo | | |
+| ITM-0450 | Boat placement by ray (fluids included), refused if player is in an entity box or collision | world/item/BoatItem.java use | #93 | wip | | `game::boats::tests::a_boat_is_not_set_into_another_nor_from_within_one` (missing: chest boats, flowing water is not aimed at) |
 | ITM-0451 | Bone meal on crop: consumed even if growth fails by chance | world/item/BoneMealItem.java growCrop | #93 | todo | | |
 | ITM-0452 | Bone meal underwater: seagrass and corals in warm biomes over 128 attempts | world/item/BoneMealItem.java growWaterPlant | #93 | todo | | |
 | ITM-0453 | Glass bottle: pick up dragon's breath from a cloud (radius reduced by 0.5) or water from a source | world/item/BottleItem.java use | #93 | wip | #894 | (missing: no dragon's breath) |

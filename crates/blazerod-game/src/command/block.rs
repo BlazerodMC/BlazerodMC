@@ -1,19 +1,24 @@
-//! `BlockStateParser`: a block, or for a filter a tag of blocks, and in brackets the
-//! properties given to it. The NBT of a block entity, in braces, is not taken.
+//! `BlockStateParser`: a block, or for a filter a tag of blocks, in brackets the
+//! properties given to it, and in braces the data of its block entity, which a filter does
+//! not take.
 
 use std::collections::BTreeMap;
 
 use blazerod_data::synced::TAGS;
 use blazerod_data::{Block, BlockState};
+use blazerod_nbt::Compound;
 
+use super::argument::compound;
 use super::item::{filtered, identifier, skip_whitespace};
 use super::reader::{Reader, SyntaxError};
+use crate::block_data;
 
-/// `BlockInput`: the state to write, and the properties which the line gave.
+/// `BlockInput`: the state to write, the properties which the line gave, and the data.
 #[derive(Debug, Clone, PartialEq)]
 pub struct BlockInput {
     pub state: BlockState,
     pub properties: Vec<(&'static str, &'static str)>,
+    pub data: Option<Compound>,
 }
 
 impl BlockInput {
@@ -87,8 +92,11 @@ enum Offer {
         ids: &'static [u16],
         name: String,
     },
-    /// `[`, after a block which has properties.
-    Start(Block),
+    /// `[`, after a block which has properties, and `{`, where data may follow and the
+    /// block has a block entity.
+    Start(Block, bool),
+    /// `{`, after the properties of a block which has a block entity.
+    Data(Block),
     /// The names of the properties not given yet, and `]` right after `[`.
     Name {
         block: Block,
@@ -137,13 +145,14 @@ fn read_predicate(
     Ok(BlockPredicate::Tag { ids, properties })
 }
 
+const NO_DATA: &str = "The data of a block is not supported yet";
+
 fn refuse_data(reader: &Reader, offer: &mut Offer) -> Result<(), SyntaxError> {
     if reader.peek() != Some(u16::from(b'{')) {
         return Ok(());
     }
     *offer = Offer::Nothing;
-    let key = "The data of a block is not supported yet";
-    Err(SyntaxError::new(key, reader.cursor))
+    Err(SyntaxError::new(NO_DATA, reader.cursor))
 }
 
 /// The properties of a tag: any name and any value, judged block by block later.
@@ -228,14 +237,47 @@ fn read(reader: &mut Reader, offer: &mut Offer, filter: bool) -> Result<BlockInp
     let mut input = BlockInput {
         state: block.default_state(),
         properties: Vec::new(),
+        data: None,
     };
-    *offer = Offer::Start(block);
+    *offer = Offer::Start(block, !filter);
     if reader.peek() == Some(u16::from(b'[')) {
         properties(reader, offer, block, &mut input)?;
-        *offer = Offer::Nothing;
+        *offer = match filter {
+            true => Offer::Nothing,
+            false => Offer::Data(block),
+        };
     }
-    refuse_data(reader, offer)?;
+    if filter {
+        refuse_data(reader, offer)?;
+    } else if reader.peek() == Some(u16::from(b'{')) {
+        data(reader, offer, block, &mut input)?;
+    }
     Ok(input)
+}
+
+/// How deep the data of a block may nest: it is kept in its chunk and sent with it. Vanilla
+/// allows 512.
+const MAX_DATA_DEPTH: usize = 64;
+
+/// The data in braces. That of a block without a block entity is read and forgotten.
+fn data(
+    reader: &mut Reader,
+    offer: &mut Offer,
+    block: Block,
+    input: &mut BlockInput,
+) -> Result<(), SyntaxError> {
+    *offer = Offer::Nothing;
+    let start = reader.cursor;
+    let found = compound(reader, MAX_DATA_DEPTH)?;
+    if !block.default_state().block_entity() {
+        return Ok(());
+    }
+    if block_data::load(block, [0; 3], None, &found).is_err() {
+        reader.cursor = start;
+        return Err(SyntaxError::new(NO_DATA, start));
+    }
+    input.data = Some(found);
+    Ok(())
 }
 
 fn properties(
@@ -398,9 +440,15 @@ pub(super) fn suggestions(reader: &mut Reader, filter: bool) -> (usize, Vec<Stri
             numbers = true;
             all.into_iter().map(str::to_owned).collect()
         }
-        Offer::Start(block) => {
+        Offer::Start(block, data) => {
             let has = block.default_state().properties().next().is_some();
-            alone("[").filter(|_| has).into_iter().collect()
+            let data = data && block.default_state().block_entity();
+            let open = alone("[").filter(|_| has).into_iter();
+            open.chain(alone("{").filter(|_| data)).collect()
+        }
+        Offer::Data(block) => {
+            let has = block.default_state().block_entity();
+            alone("{").filter(|_| has).into_iter().collect()
         }
         Offer::Name {
             block,

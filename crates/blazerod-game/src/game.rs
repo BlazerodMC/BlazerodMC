@@ -46,6 +46,7 @@ mod arrows;
 mod beds;
 mod block_events;
 mod blocks;
+mod boats;
 mod bolts;
 mod bone_meal;
 pub(crate) mod border;
@@ -86,6 +87,7 @@ mod expel;
 mod explosion;
 mod fishing;
 mod gliding;
+mod lectern;
 pub use explosion::Interaction;
 mod experience;
 mod falling;
@@ -1464,6 +1466,19 @@ impl Game {
             input,
             Input::Click { .. } | Input::ContainerButton { .. } | Input::PlaceRecipe { .. }
         );
+        // The buttons of a lectern act on the world: only while its window is valid, and never
+        // for a spectator.
+        if let Input::ContainerButton { container, button } = input
+            && let Some((window, pos)) = playing.reading()
+            && window == container
+        {
+            playing.acted();
+            if playing.player.game_mode != GameType::Spectator && playing.window_valid(&self.chunks)
+            {
+                self.lectern_button(id, pos, button);
+            }
+            return Ok(());
+        }
         // A recipe placed takes a result out of a furnace without paying for it.
         let taking = !matches!(input, Input::PlaceRecipe { .. });
         if click {
@@ -1511,6 +1526,7 @@ impl Game {
             // Each leaves the other's items alone.
             self.use_bucket(id, offhand);
             self.lay_on_water(id, offhand);
+            self.place_boat(id, offhand);
             if let Some(playing) = self.players.get_mut(&id) {
                 playing.charge_builds(built, &mut self.load);
             }

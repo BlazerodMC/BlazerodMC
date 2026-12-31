@@ -1,5 +1,5 @@
-//! The crossbow (`CrossbowItem`): held until it is loaded, then shot by the next use. Fireworks
-//! are not there.
+//! The crossbow (`CrossbowItem`): held until it is loaded, then shot by the next use. It takes
+//! arrows, and a rocket held in a hand.
 
 use blazerod_data::{EntityType, Item, SoundEvent};
 use blazerod_nbt::{Compound, Tag};
@@ -10,14 +10,19 @@ use super::buckets::view;
 use super::combat::enchanted::enchanted;
 use super::eating::{HELD_UP, PLAYERS_SOURCE};
 use super::{Game, Playing};
-use crate::arrow::{Arrow, Pickup};
+use crate::arrow::{Arrow, Pickup, spread};
+use crate::entities::Entity;
 use crate::inventory::{Slot, Stack, read_slot};
+use crate::rocket::Rocket;
 use crate::tool;
 
 const CHARGED: &str = "charged_projectiles";
 const INTANGIBLE: &str = "intangible_projectile";
-/// The speed of an arrow of a crossbow.
+/// The speed of what a crossbow shoots, and of a shot with a rocket in it.
 const POWER: f32 = 3.15;
+const ROCKET_POWER: f32 = 1.6;
+/// What a rocket takes of the crossbow (`getDurabilityUse`).
+const ROCKET_WEAR: i32 = 3;
 /// The arrows one shot can take from a stack written by hand: the rest stay loaded.
 const MOST: usize = 64;
 
@@ -50,7 +55,7 @@ impl Playing {
             self.shoots = Some(offhand);
             return false;
         }
-        let ready = self.ammunition().is_some();
+        let ready = self.ammunition(true).is_some();
         if ready {
             self.begin_use(offhand, stack, HELD_UP);
         }
@@ -104,7 +109,7 @@ impl Game {
         let Some(playing) = self.players.get_mut(&id) else {
             return false;
         };
-        let Some((slot, ammunition)) = playing.ammunition() else {
+        let Some((slot, ammunition)) = playing.ammunition(true) else {
             return false;
         };
         let endless = tool::enchantment(Some(crossbow), "minecraft:infinity") > 0
@@ -155,7 +160,11 @@ impl Game {
         let mut kept = Vec::new();
         for entry in loaded(&crossbow) {
             match read_slot(entry) {
-                Slot::Stack(stack) if is_arrow(&stack) && shots.len() < MOST => shots.push(stack),
+                Slot::Stack(stack)
+                    if shots.len() < MOST && (is_arrow(&stack) || is_rocket(&stack)) =>
+                {
+                    shots.push(stack);
+                }
                 _ => kept.push(entry.clone()),
             }
         }
@@ -177,11 +186,20 @@ impl Game {
             _ => 2.0 * spread / others as f32,
         };
         let offset = (others % 2) as f32 * step / 2.0;
+        let power = match shots.iter().any(is_rocket) {
+            true => ROCKET_POWER,
+            false => POWER,
+        };
         for (index, ammunition) in shots.into_iter().enumerate() {
             let side = if index % 2 == 1 { -1.0 } else { 1.0 };
             let angle = offset + side * index.div_ceil(2) as f32 * step;
-            self.fire(id, &weapon, &ammunition, (index, angle));
-            self.damage_item(id, slot, 1);
+            let wear = if is_rocket(&ammunition) {
+                ROCKET_WEAR
+            } else {
+                1
+            };
+            self.fire(id, &weapon, &ammunition, (index, angle), power);
+            self.damage_item(id, slot, wear);
             let holds = self
                 .players
                 .get_mut(&id)
@@ -192,13 +210,15 @@ impl Game {
         }
     }
 
-    /// One arrow of a shot: along the look, without the movement of the shooter, always critical.
+    /// One arrow or rocket of a shot: along the look, without the movement of the shooter; an
+    /// arrow is always critical.
     fn fire(
         &mut self,
         id: i32,
         crossbow: &Stack,
         ammunition: &Stack,
         (index, angle): (usize, f32),
+        power: f32,
     ) {
         let Some(playing) = self.players.get(&id) else {
             return;
@@ -213,24 +233,32 @@ impl Game {
         );
         let (owner, at) = (playing.uuid, player.position);
         let tangible = !ammunition.has_component(INTANGIBLE);
+        let loose = ammunition.with_component(INTANGIBLE, None).with_count(1);
         let uuid = self.random_uuid();
         self.last_entity_id += 1;
-        let mut arrow = Arrow::new(
-            self.last_entity_id,
-            uuid,
-            [x, eyes - f64::from(0.1_f32), z],
-            ammunition.with_component(INTANGIBLE, None).with_count(1),
-        );
-        arrow.shoot_along(aim, POWER, 1.0, &mut self.entities.random);
-        (arrow.critical, arrow.dirty, arrow.crossbow) = (true, true, true);
-        arrow.pickup = match tangible {
-            true => Pickup::Allowed,
-            false => Pickup::CreativeOnly,
+        let entity = self.last_entity_id;
+        let shot = if is_rocket(ammunition) {
+            let from = [x, eyes - f64::from(0.15_f32), z];
+            let random = &mut self.entities.random;
+            let mut rocket = Rocket::new(entity, uuid, from, loose, random);
+            rocket.shoot(spread(aim, power, 1.0, random));
+            (rocket.owner, rocket.owner_id) = (Some(owner), id);
+            Entity::from(rocket)
+        } else {
+            let from = [x, eyes - f64::from(0.1_f32), z];
+            let mut arrow = Arrow::new(entity, uuid, from, loose);
+            arrow.shoot_along(aim, power, 1.0, &mut self.entities.random);
+            (arrow.critical, arrow.dirty, arrow.crossbow) = (true, true, true);
+            arrow.pickup = match tangible {
+                true => Pickup::Allowed,
+                false => Pickup::CreativeOnly,
+            };
+            arrow.fired_from(crossbow.clone());
+            let pierce = counted(crossbow, "minecraft:projectile_piercing", 0.0);
+            arrow.pierce = pierce.clamp(0.0, f32::from(i8::MAX)) as u8;
+            (arrow.owner, arrow.owner_id) = (Some(owner), id);
+            Entity::from(arrow)
         };
-        arrow.fired_from(crossbow.clone());
-        let pierce = counted(crossbow, "minecraft:projectile_piercing", 0.0);
-        arrow.pierce = pierce.clamp(0.0, f32::from(i8::MAX)) as u8;
-        (arrow.owner, arrow.owner_id) = (Some(owner), id);
         // `getShotPitch`: the arrows beside the first one are higher and lower.
         let pitch = match index {
             0 => 1.0,
@@ -241,8 +269,12 @@ impl Game {
         };
         let sound = i32::from(SoundEvent::ITEM_CROSSBOW_SHOOT.id());
         self.play_sound(None, at, sound, PLAYERS_SOURCE, 1.0, pitch);
-        self.add_entity(arrow);
+        self.add_entity(shot);
     }
+}
+
+fn is_rocket(stack: &Stack) -> bool {
+    stack.kind.item == Item::FIREWORK_ROCKET
 }
 
 /// `look` turned by `degrees` around `up`, which is at right angles to it.

@@ -305,10 +305,11 @@ fn a_block_entity_written_again_is_made_anew() {
     let spawner = entity(SPAWNER, "minecraft:mob_spawner");
     let new = |id: &str| {
         let kind = BlockEntityType::from_name(id).unwrap();
-        let made = match id {
+        let mut made = match id {
             "minecraft:chest" => container::entity(kind, CHEST),
             _ => block_entity::entity(kind, CHEST),
         };
+        made.insert("components", Tag::Compound(Compound::new()));
         Tag::List(vec![spawner.clone(), Tag::Compound(made)])
     };
     // What the block which is there at the end makes, not what the file had.
@@ -805,11 +806,18 @@ fn a_decorated_chunk_holds_the_block_entities_of_its_blocks() {
     }
     let [.., chunk, _, _, _, _] = chunks;
     keep(&mut saved[4], chunk, true);
-    for (i, (_, id, items)) in blocks.into_iter().enumerate() {
+    for (i, (block, id, items)) in blocks.into_iter().enumerate() {
         let [x, y, z] = at(i);
         let entity = saved[4].block_entity(x, y, z).unwrap();
         assert_eq!(entity.get("id"), Some(&Tag::String(id.into())));
         assert_eq!(entity.get("Items").is_some(), items, "{id}");
+        let none = Tag::Compound(Compound::new());
+        assert_eq!(entity.get("components"), Some(&none), "{id}");
+        let times = Tag::IntArray(vec![0; 4]);
+        for key in ["CookingTimes", "CookingTotalTimes"] {
+            let held = (block == Block::CAMPFIRE).then_some(&times);
+            assert_eq!(entity.get(key), held, "{id}");
+        }
     }
 }
 

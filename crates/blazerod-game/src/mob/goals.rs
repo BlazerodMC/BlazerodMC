@@ -36,6 +36,8 @@ pub enum Goal {
     Swell,
     /// `RangedBowAttackGoal`, with its speed.
     Bow(f64),
+    /// `RangedAttackGoal`: a witch and its potions, with its speed.
+    Throw(f64),
     /// The `MeleeAttackGoal` of a spider, with its speed: it goes on without seeing the target,
     /// and loses interest in the light.
     Bite(f64),
@@ -68,6 +70,7 @@ impl Goal {
             Self::Attack(_)
             | Self::Bite(_)
             | Self::Bow(_)
+            | Self::Throw(_)
             | Self::Breed(_)
             | Self::Tempt(_)
             | Self::LookAround => MOVE | LOOK,
@@ -245,6 +248,7 @@ impl Mob {
                 self.target_of(seen).is_some()
             }
             Goal::Bow(_) => self.holds_bow() && self.target_of(seen).is_some(),
+            Goal::Throw(_) => self.target_of(seen).is_some(),
             Goal::Panic(_) => {
                 let spot = self.escape(seen);
                 self.ai.spot = spot.unwrap_or(self.ai.spot);
@@ -331,6 +335,7 @@ impl Mob {
             Goal::Bow(_) => {
                 self.holds_bow() && (self.target_of(seen).is_some() || !self.walk.done())
             }
+            Goal::Throw(_) => self.target_of(seen).is_some() || !self.walk.done(),
             Goal::Bite(_) => {
                 if self.in_light(seen) && self.ai.random.next_int_bounded(100) == 0 {
                     // `HurtByTargetGoal` gives back at once the one who hurt it: the blows
@@ -391,6 +396,7 @@ impl Mob {
             | Goal::Bite(_)
             | Goal::Leap(_)
             | Goal::Bow(_)
+            | Goal::Throw(_)
             | Goal::Breed(_)
             | Goal::Tempt(_)
             | Goal::Stroll(_)
@@ -424,6 +430,9 @@ impl Mob {
         }
         if matches!(goal, Goal::Bow(_)) {
             self.lower_bow();
+        }
+        if matches!(goal, Goal::Throw(_)) {
+            self.lower_potion();
         }
         if matches!(goal, Goal::Tempt(_)) {
             self.ai.tempter = None;
@@ -468,6 +477,7 @@ impl Mob {
             Goal::Attack(modifier) => self.attack(seen, collider, modifier, false),
             Goal::Bite(modifier) => self.attack(seen, collider, modifier, true),
             Goal::Bow(modifier) => self.shoot_at_target(seen, collider, modifier),
+            Goal::Throw(modifier) => self.throw_at_target(seen, collider, modifier),
             Goal::Swell => self.swell(seen),
             Goal::Breed(modifier) => self.court(seen, collider, modifier),
             Goal::FollowParent(modifier) => self.follow_parent(seen, collider, modifier),

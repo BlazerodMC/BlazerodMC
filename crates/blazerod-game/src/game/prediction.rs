@@ -125,7 +125,8 @@ impl Playing {
         seen: Seen,
     ) {
         self.acted();
-        if container != self.window_id() {
+        // A lectern is read, not clicked in.
+        if container != self.window_id() || self.reading().is_some() {
             return;
         }
         if self.player.game_mode != GameType::Spectator && self.player.health > 0.0 {
@@ -384,7 +385,8 @@ impl Playing {
                 self.turn(rotation);
             }
             let bucket = self.holds_bucket(offhand);
-            if bucket || self.floating_slot(offhand).is_some() {
+            if bucket || self.floating_slot(offhand).is_some() || self.boat_slot(offhand).is_some()
+            {
                 self.predictions.aimed = Some(offhand);
             } else if self.holds_egg(offhand) {
                 self.predictions.egg = Some(offhand);

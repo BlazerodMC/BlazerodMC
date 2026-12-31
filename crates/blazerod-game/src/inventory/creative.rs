@@ -12,6 +12,7 @@ use blazerod_protocol::{Encode, Error};
 use super::menu::{GRIDS, MENU_SLOTS, index};
 use super::stack::Kind;
 use super::{Inventory, MAX_CONTENT, Slot, Stack, wire_stack};
+use crate::player::{codec_int, identifier};
 
 /// What a creative client asks a slot to hold.
 #[derive(Debug, Clone, PartialEq)]
@@ -64,6 +65,47 @@ pub fn creative_stack(stack: &UntrustedStack) -> Result<Creative, Error> {
         Some(refusal) => Creative::Refused(refusal),
         None => Creative::Set(Some(kept)),
     })
+}
+
+/// The components written in the data of a command, `None` if one of them is not read.
+pub(crate) fn data_components(found: &Compound) -> Option<ItemStack> {
+    // Any item: a component reads the same on all of them.
+    let mut read = ItemStack::new(Item::STONE, 1);
+    read.read_components(found);
+    (read.added.len() + read.removed.len() == found.len()).then_some(read)
+}
+
+/// The stack of an item written in the data of a command (`ItemStack.CODEC`), kept as that of
+/// a creative client is. `None` for one which vanilla cannot read, which it leaves out.
+///
+/// # Errors
+///
+/// A component which cannot be read, saved and sent back.
+pub(crate) fn data_stack(entry: &Compound) -> Result<Option<Stack>, ()> {
+    let name = entry.get("id").and_then(identifier);
+    let item = name.and_then(|name| Item::from_name(name.as_str()));
+    let count = entry.get("count").map_or(Some(1), codec_int);
+    let count = count.filter(|count| (1..=99).contains(count));
+    let (Some(item), Some(count)) = (item.filter(|&item| item != Item::AIR), count) else {
+        return Ok(None);
+    };
+    let mut read = match entry.get("components") {
+        None => ItemStack::new(item, count),
+        Some(Tag::Compound(found)) => data_components(found).ok_or(())?,
+        Some(_) => return Ok(None),
+    };
+    (read.item, read.count) = (item, count);
+    let mut raw = Compound::new();
+    raw.insert("id", text(item.name()));
+    let components = read.write_components().ok_or(())?;
+    if !components.is_empty() {
+        raw.insert("components", Tag::Compound(components));
+    }
+    let kept = Stack::new(item, count, raw);
+    match refusal(&read, &kept) {
+        Some(_) => Err(()),
+        None => Ok(Some(kept)),
+    }
 }
 
 /// The `components` entry of a file (`DataComponentPatch.CODEC`).

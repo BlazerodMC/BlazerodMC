@@ -6,6 +6,7 @@ use blazerod_data::{Block, BlockState, properties};
 use blazerod_nbt::{Compound, Tag};
 use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::clientbound::{ContainerClose, ContainerSetData, OpenScreen};
+use blazerod_protocol::play::item::ItemStack;
 use blazerod_protocol::{BlockPos, RawNbt, VarInt};
 use blazerod_text::{Color, Text};
 use blazerod_world::save::GameType;
@@ -18,7 +19,7 @@ use crate::block::{Direction, connected, copper};
 use crate::collision::{BlockView, Bounds};
 use crate::container;
 use crate::furnace::{FurnaceKind, RESULT};
-use crate::inventory::{Bench, Inventory, Offers, Slot};
+use crate::inventory::{Bench, Inventory, Offers, Slot, set_content, wire};
 use crate::loaded_chunks::LoadedChunks;
 
 /// `minecraft:crafting` in the `minecraft:menu` registry (`reports/registries.json`).
@@ -46,6 +47,8 @@ const STONECUTTER_MENU: i32 = 25;
 const CUT_SOUND: &str = "minecraft:ui.stonecutter.take_result";
 /// `minecraft:smithing`, there too.
 const SMITHING_MENU: i32 = 22;
+/// `minecraft:lectern`, there too.
+const LECTERN_MENU: i32 = 18;
 /// `minecraft:grindstone`, there too.
 const GRINDSTONE_MENU: i32 = 16;
 /// `levelEvent` of the sound of a grindstone used.
@@ -90,6 +93,8 @@ enum Open {
     Cartography(BlockPos),
     /// The ender chest looked into: what is shown is the player's own.
     Ender(BlockPos),
+    /// The lectern read: its book is the only slot, and no inventory is shown with it.
+    Lectern(BlockPos),
     /// The containers shown, the right half of a double chest first, and their block.
     Container {
         first: BlockPos,
@@ -111,6 +116,7 @@ impl Open {
             Self::Enchanting(pos) => (Block::ENCHANTING_TABLE, [Some(pos), None]),
             Self::Cartography(pos) => (Block::CARTOGRAPHY_TABLE, [Some(pos), None]),
             Self::Ender(pos) => (Block::ENDER_CHEST, [Some(pos), None]),
+            Self::Lectern(pos) => (Block::LECTERN, [Some(pos), None]),
             Self::Container {
                 first,
                 second,
@@ -147,7 +153,9 @@ impl Playing {
                     let there = state.block();
                     there == block || copper::is_chest(block) && copper::is_chest(there)
                 }
-            }) && entity.is_none_or(|entity| !container::awaits_loot(block, entity))
+            }) && (!matches!(open, Open::Lectern(_))
+                || there.and_then(|state| state.get(properties::HAS_BOOK)) == Some(true))
+                && entity.is_none_or(|entity| !container::awaits_loot(block, entity))
                 && self.in_range(pos, STILL_VALID_BUFFER)
         })
     }
@@ -187,6 +195,50 @@ impl Playing {
 }
 
 impl Playing {
+    /// The window and the place of the lectern being read.
+    pub(super) fn reading(&self) -> Option<(i32, BlockPos)> {
+        match self.window.open {
+            Some(Open::Lectern(pos)) => Some((self.window.counter, pos)),
+            _ => None,
+        }
+    }
+
+    pub(super) fn send_page(&mut self, window: i32, page: i32) {
+        self.send(&Clientbound::ContainerSetData(ContainerSetData {
+            container_id: VarInt(window),
+            id: 0,
+            value: page as i16,
+        }));
+    }
+
+    /// `openMenu` of a lectern: the screen, its book and the page.
+    pub(super) fn open_reader(&mut self, pos: BlockPos, title: &Text, book: &Slot, page: i32) {
+        let mut bytes = Vec::new();
+        if blazerod_nbt::write_network(Some(&title.to_nbt()), &mut bytes).is_err() {
+            return;
+        }
+        if self.window.open.is_some() {
+            let container_id = VarInt(self.window.counter);
+            self.send(&Clientbound::ContainerClose(ContainerClose {
+                container_id,
+            }));
+            self.close_container();
+        }
+        self.window.counter = self.window.counter % 100 + 1;
+        self.window.open = Some(Open::Lectern(pos));
+        let window = self.window.counter;
+        self.send(&Clientbound::OpenScreen(OpenScreen {
+            container_id: VarInt(window),
+            menu: VarInt(LECTERN_MENU),
+            title: RawNbt(&bytes),
+        }));
+        let content = set_content(window, 0, vec![wire(book)], ItemStack::EMPTY);
+        if let Ok(out) = content {
+            self.out.push(out);
+        }
+        self.send_page(window, page);
+    }
+
     /// Where the open enchanting table is.
     pub(super) fn table(&self) -> Option<BlockPos> {
         match self.window.open {
@@ -581,6 +633,7 @@ impl Game {
             Open::Anvil(_) => inventory.open_bench(selected, Bench::Anvil(Default::default())),
             Open::Enchanting(_) => inventory.open_bench(selected, table),
             Open::Ender(_) => inventory.open_container(selected, held),
+            Open::Lectern(_) => Vec::new(),
             Open::Container { block, .. } => {
                 let left = inventory.open_container(selected, held);
                 inventory.furnace = FurnaceKind::of(block);

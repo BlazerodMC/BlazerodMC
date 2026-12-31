@@ -142,12 +142,13 @@ fn placements_match_vanilla() {
         "{} differences: {first:#?}",
         differences.len()
     );
-    // The only refusals for lack of a rule are the placements near a signal source. Their
+    // The only refusal for lack of a rule left is a placement by a calibrated sculk sensor,
+    // whose signal is not known here. The
     // number is exact on the file of the repository, so that a rule that starts refusing shows.
     let expected = if other.is_some() {
         unsupported * 50 < cases
     } else {
-        unsupported == 11
+        unsupported == 1
     };
     assert!(cases > 1000 && expected, "{unsupported}/{cases}");
 }

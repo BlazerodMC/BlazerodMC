@@ -8,6 +8,8 @@ use crate::collision::{BlockView, outline_offset, parts};
 pub(crate) struct Hit {
     pub pos: [i32; 3],
     pub face: Direction,
+    /// How far along the line, from 0 to 1.
+    pub along: f64,
 }
 
 /// The hit of the line from `from` to `to`, which also stops at a fluid source with `sources`.
@@ -19,7 +21,7 @@ pub(crate) fn clip<V: BlockView>(
     sources: bool,
 ) -> Option<Hit> {
     let meets = |cell| meets(view, cell, from, to, sources);
-    walk(from, to, meets).map(|(pos, face)| Hit { pos, face })
+    walk(from, to, meets).map(|(pos, (along, face))| Hit { pos, face, along })
 }
 
 /// How far along the line from `from` to `to` the first collision shape is met, from 0 to 1
@@ -178,7 +180,7 @@ fn meets<V: BlockView>(
     from: [f64; 3],
     to: [f64; 3],
     sources: bool,
-) -> Option<Direction> {
+) -> Option<(f64, Direction)> {
     let [x, y, z] = cell;
     let state = view.block_state(x, y, z)?;
     let by = outline_offset(state, x, z);
@@ -194,8 +196,8 @@ fn meets<V: BlockView>(
     let fluid = fluid_box(view, cell, state).filter(|_| sources);
     let fluid = clip_shape(fluid.into_iter(), cell, from, to);
     match (block, fluid) {
-        (Some(block), Some(fluid)) => Some(if block.0 <= fluid.0 { block.1 } else { fluid.1 }),
-        (block, fluid) => block.or(fluid).map(|hit| hit.1),
+        (Some(block), Some(fluid)) => Some(if block.0 <= fluid.0 { block } else { fluid }),
+        (block, fluid) => block.or(fluid),
     }
 }
 

@@ -6,7 +6,7 @@ use std::hash::Hash;
 use std::sync::Arc;
 
 use blazerod_data::{Block, ChunkStatus};
-use blazerod_nbt::Compound;
+use blazerod_nbt::{Compound, Tag};
 use blazerod_world::saved_chunk::SavedChunk;
 use blazerod_world::ticks::SavedTick;
 use blazerod_worldgen::region::ProtoChunk;
@@ -99,8 +99,21 @@ pub fn keep(saved: &mut SavedChunk, proto: ProtoChunk, decorated: bool) {
     }
 }
 
-/// The entry of a new block entity of `block` (`EntityBlock.newBlockEntity`).
+/// The entry of a new block entity of `block` as vanilla saves it: with its components,
+/// which are none, and a campfire with the times of what cooks on it.
 fn new_entry(block: Block, pos: [i32; 3]) -> Option<Compound> {
+    let mut entry = fresh_entry(block, pos)?;
+    entry.insert("components", Tag::Compound(Compound::new()));
+    if entry.get("id") == Some(&Tag::String("minecraft:campfire".into())) {
+        for key in ["CookingTimes", "CookingTotalTimes"] {
+            entry.insert(key, Tag::IntArray(vec![0; 4]));
+        }
+    }
+    Some(entry)
+}
+
+/// `EntityBlock.newBlockEntity`.
+fn fresh_entry(block: Block, pos: [i32; 3]) -> Option<Compound> {
     if let Some(kind) = container::held_kind(block) {
         return Some(container::entity(kind, pos));
     }

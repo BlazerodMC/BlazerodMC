@@ -36,6 +36,7 @@ mod fowl;
 mod habits;
 mod harm;
 mod interact;
+mod witch;
 mod wool;
 
 /// `Entity.DATA_POSE`.
@@ -52,6 +53,8 @@ const POWERED: u8 = 17;
 const IGNITED: u8 = 18;
 /// `Spider.DATA_FLAGS_ID`, where the young flag of the others is.
 const CLIMBING: u8 = 16;
+/// `Witch.DATA_USING_ITEM`, after what a raider is told.
+const USING_ITEM: u8 = 17;
 const AGE_LOCKED: u8 = 17;
 /// `DATA_UNHAPPY_COUNTER`, `DATA_VILLAGER_DATA` and whether it has been settled.
 const UNHAPPY: u8 = 18;
@@ -159,6 +162,11 @@ fn fields(mob: &Mob) -> impl Iterator<Item = Field> {
         mob.species
             .climbs()
             .then_some((CLIMBING, Byte(i8::from(mob.climbing)), Byte(0))),
+        (mob.species.kind == EntityType::WITCH).then_some((
+            USING_ITEM,
+            Boolean(mob.drinks()),
+            Boolean(false),
+        )),
         ages.then_some((AGE_LOCKED, Boolean(mob.age_locked), Boolean(false))),
     ];
     let villager = mob.villager().then(|| {
@@ -382,3 +390,5 @@ pub(super) mod tests;
 mod villager_tests;
 #[cfg(test)]
 mod voice_tests;
+#[cfg(test)]
+mod witch_tests;

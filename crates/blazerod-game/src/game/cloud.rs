@@ -137,6 +137,7 @@ impl Game {
             id,
             position: [x, y, z],
             name: "entity.minecraft.area_effect_cloud",
+            owner,
         };
         for one in around {
             let Some(cloud) = self.entities.store.get_mut::<Cloud>(id) else {

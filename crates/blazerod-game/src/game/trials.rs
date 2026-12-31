@@ -2,16 +2,19 @@
 //! sight, and makes its creatures, more of them for more players.
 
 use blazerod_data::properties::{self, TrialSpawnerState};
-use blazerod_data::{Block, BlockState, EntityType};
+use blazerod_data::{Block, BlockState, EntityType, MobEffect, SoundEvent};
 use blazerod_nbt::Compound;
 use blazerod_protocol::Identifier;
 use blazerod_world::save::{Difficulty, GameType};
 use blazerod_worldgen::random::{LegacyRandom, RandomSource};
 
 use super::Game;
+use super::place::BLOCKS_SOURCE;
 use super::spawners::given_position;
 use super::spawning::place::spawn_bounds;
+use super::vaults::{MOUTH, SPREAD};
 use crate::collision::{BlockView, Collider, Mover};
+use crate::effect::Instance;
 use crate::entities::Entity;
 use crate::loaded_chunks::LoadedChunks;
 use crate::mob::{SpawnRule, Species};
@@ -26,6 +29,18 @@ const DETECTED: i32 = 3013;
 const SCAN: i64 = 20;
 /// The ticks a player newly found has before the next creature.
 const GRACE: i64 = 40;
+/// Level event of an omen taken: at the player, then with 1 at the spawner.
+const OMINOUS_EVENT: i32 = 3020;
+/// The ticks before the first item an ominous spawner drops on a player.
+const FIRST_ITEM: i64 = 160;
+/// How long a trial omen lasts for each level of the bad omen it was.
+const TRIAL_OMEN_TICKS: i32 = 18_000;
+/// Level event of rewards thrown out.
+const REWARDED: i32 = 3014;
+/// The ticks between the last creature dead and the shutter opening.
+const SHUTTER_DELAY: i64 = 40;
+/// The ticks between two players rewarded.
+const BETWEEN_REWARDS: i64 = 30;
 /// A creature further than this from its spawner is no longer counted.
 const TRACKED: f64 = 47.0;
 /// Level events of a creature made, at the spawner and where it appears.
@@ -43,7 +58,7 @@ fn packed([x, y, z]: [i32; 3]) -> i64 {
 }
 
 /// `WeightedList.getRandom`: no draw without a weight.
-fn picked(random: &mut LegacyRandom, potentials: &[(i32, Compound)]) -> Option<Compound> {
+fn picked<T: Clone>(random: &mut LegacyRandom, potentials: &[(i32, T)]) -> Option<T> {
     let weights = potentials.iter().map(|p| p.0);
     let total = weights.fold(0, i32::saturating_add);
     if total <= 0 {
@@ -98,20 +113,24 @@ impl Game {
         {
             return;
         }
-        // A fight which is won or cooling down has nothing to do yet.
-        let fights = matches!(
-            was,
-            TrialSpawnerState::Inactive
-                | TrialSpawnerState::WaitingForPlayers
-                | TrialSpawnerState::Active
-        );
-        if !fights && entry.get("current_mobs").is_none() {
+        let ominous = state.get(properties::OMINOUS) == Some(true);
+        // One cooling down with nobody and nothing to count only waits for its time, or looks
+        // for an omen if it may still take one.
+        if was == TrialSpawnerState::Cooldown
+            && (ominous || !self.looks_now(pos))
+            && entry.get("current_mobs").is_none()
+            && entry.get("registered_players").is_none()
+            && self.time < trial_spawner::cooldown_ends_at(entry)
+        {
             return;
         }
         let mut data = Data::read(entry);
         let before = data.clone();
-        let ominous = state.get(properties::OMINOUS) == Some(true);
         let range = trial_spawner::player_range(entry);
+        let rewards = match was {
+            TrialSpawnerState::EjectingReward => trial_spawner::rewards(entry, ominous),
+            _ => Vec::new(),
+        };
         let waves = Waves::read(entry, ominous);
         let cooldown = trial_spawner::cooldown_length(entry);
         // `shouldMobBeUntracked`.
@@ -128,9 +147,14 @@ impl Game {
         // The list of the config is copied only when a creature may be drawn from it.
         let next_known = data.next.as_ref().and_then(species).is_some();
         let additional = data.players.len().saturating_sub(1);
-        let may_draw = !next_known
-            || was != TrialSpawnerState::Active
-            || (self.time >= data.spawns_at && data.mobs.len() < waves.at_once(additional));
+        let may_draw = match was {
+            TrialSpawnerState::Inactive | TrialSpawnerState::WaitingForPlayers => true,
+            TrialSpawnerState::Active => {
+                !next_known
+                    || (self.time >= data.spawns_at && data.mobs.len() < waves.at_once(additional))
+            }
+            _ => false,
+        };
         let potentials = if may_draw {
             trial_spawner::potentials(entry, ominous)
         } else {
@@ -157,6 +181,7 @@ impl Game {
         let has_creature = shown.is_some() || !potentials.is_empty();
         // One whose creatures the server all lacks waits, and wakes for nobody.
         let can_make = !known.is_empty() || next_known;
+        let mut turned = false;
         let next = match was {
             // Once there is a creature to turn in its cage.
             TrialSpawnerState::Inactive => {
@@ -186,7 +211,7 @@ impl Game {
             }
             TrialSpawnerState::WaitingForPlayers if !can_make => was,
             TrialSpawnerState::WaitingForPlayers => {
-                self.detect(pos, range, ominous, &mut data);
+                turned = self.detect(pos, range, ominous, false, &mut data);
                 match data.players.is_empty() {
                     true => was,
                     false => TrialSpawnerState::Active,
@@ -194,7 +219,7 @@ impl Game {
             }
             TrialSpawnerState::Active => {
                 // Those found now count from the next tick.
-                self.detect(pos, range, ominous, &mut data);
+                turned = self.detect(pos, range, ominous, false, &mut data);
                 if data.total >= waves.total(additional) {
                     match data.mobs.is_empty() {
                         true => {
@@ -220,11 +245,69 @@ impl Game {
                     was
                 }
             }
-            _ => was,
+            TrialSpawnerState::WaitingForRewardEjection => {
+                let won = data.cooldown_ends_at - i64::from(cooldown);
+                if self.time >= won + SHUTTER_DELAY {
+                    self.trial_sound(pos, SoundEvent::BLOCK_TRIAL_SPAWNER_OPEN_SHUTTER);
+                    TrialSpawnerState::EjectingReward
+                } else {
+                    was
+                }
+            }
+            TrialSpawnerState::EjectingReward => {
+                let won = data.cooldown_ends_at - i64::from(cooldown);
+                if (self.time - won) % BETWEEN_REWARDS != 0 {
+                    was
+                } else if data.players.is_empty() {
+                    self.trial_sound(pos, SoundEvent::BLOCK_TRIAL_SPAWNER_CLOSE_SHUTTER);
+                    data.ejecting = None;
+                    TrialSpawnerState::Cooldown
+                } else {
+                    // One table for all the players of a fight, drawn for each.
+                    if data.ejecting.is_none() {
+                        data.ejecting = picked(&mut self.entities.random, &rewards);
+                    }
+                    if let Some(table) = &data.ejecting {
+                        self.throw_reward(pos, table);
+                    }
+                    data.players.remove(0);
+                    was
+                }
+            }
+            TrialSpawnerState::Cooldown => {
+                // Only an omen wakes one cooling down.
+                if !ominous {
+                    turned = self.detect(pos, range, ominous, true, &mut data);
+                }
+                if !data.players.is_empty() {
+                    (data.total, data.spawns_at) = (0, 0);
+                    TrialSpawnerState::Active
+                } else if self.time >= data.cooldown_ends_at {
+                    // `reset`.
+                    data = Data {
+                        ejecting: data.ejecting.take(),
+                        ..Data::default()
+                    };
+                    TrialSpawnerState::WaitingForPlayers
+                } else {
+                    was
+                }
+            }
         };
-        if next != was
-            && let Some(new) = state.set(properties::TRIAL_SPAWNER_STATE, next)
-        {
+        let mut new = state;
+        if next != was {
+            new = new
+                .set(properties::TRIAL_SPAWNER_STATE, next)
+                .unwrap_or(new);
+        }
+        if turned {
+            new = new.set(properties::OMINOUS, true).unwrap_or(new);
+        }
+        // `removeOminous`, at the end of the cooldown.
+        if was == TrialSpawnerState::Cooldown && next == TrialSpawnerState::WaitingForPlayers {
+            new = new.set(properties::OMINOUS, false).unwrap_or(new);
+        }
+        if new != state {
             self.chunks.change_block(pos, new, UPDATE_ALL);
         }
         if data != before {
@@ -232,6 +315,24 @@ impl Game {
             self.chunks
                 .write_worker(pos, seen, |entry| data.write(entry));
         }
+    }
+
+    fn trial_sound(&mut self, [x, y, z]: [i32; 3], sound: SoundEvent) {
+        let at = [x, y, z].map(|c| f64::from(c) + 0.5);
+        self.play_sound(None, at, i32::from(sound.id()), BLOCKS_SOURCE, 1.0, 1.0);
+    }
+
+    /// `ejectReward`: what the table `name` gives, thrown up out of the spawner.
+    fn throw_reward(&mut self, pos @ [x, y, z]: [i32; 3], name: &str) {
+        let stacks = self.reward(pos, name, None, false);
+        if stacks.is_empty() {
+            return;
+        }
+        let at = [f64::from(x) + 0.5, f64::from(y) + MOUTH, f64::from(z) + 0.5];
+        for stack in stacks {
+            self.toss(at, [0.0, 1.0, 0.0], SPREAD, stack);
+        }
+        self.level_event(REWARDED, pos, 0);
     }
 
     /// Whether the creature of `uuid` is alive and still close to the spawner at `pos`.
@@ -313,42 +414,112 @@ impl Game {
         packed(pos).wrapping_add(self.time) % SCAN == 0
     }
 
-    /// `tryDetectPlayers`: once a second, the survivors within `range`. The first to be found
-    /// must be in sight, those who join them need not be.
-    fn detect(&mut self, pos @ [x, y, z]: [i32; 3], range: i32, ominous: bool, data: &mut Data) {
+    /// `tryDetectPlayers`: counts those newly found, and whether an omen of one of those in
+    /// sight turned the spawner ominous. One which is `cooling` counts them only then.
+    fn detect(
+        &mut self,
+        pos @ [x, y, z]: [i32; 3],
+        range: i32,
+        ominous: bool,
+        cooling: bool,
+        data: &mut Data,
+    ) -> bool {
         if !self.looks_now(pos) {
-            return;
+            return false;
         }
         let first = data.players.is_empty();
         let centre = [x, y, z].map(|c| f64::from(c) + 0.5);
-        let found: Vec<u128> = self
+        let mut near: Vec<i32> = self
             .players
-            .values()
-            .filter(|playing| {
+            .iter()
+            .filter(|(_, playing)| {
                 let at = playing.player.position;
                 let far = (0..3).map(|a| (at[a].floor() - f64::from(pos[a])).powi(2));
                 let mode = playing.player.game_mode;
                 let out = mode == GameType::Creative || mode == GameType::Spectator;
-                if far.sum::<f64>() >= f64::from(range).powi(2) || out || playing.death.buried {
-                    return false;
-                }
-                // Its own block is what a line to its centre ends at.
-                !first
-                    || clip_collider(&Sight(&self.chunks), playing.eyes(), centre)
-                        .is_none_or(|(met, _)| met == pos)
+                far.sum::<f64>() < f64::from(range).powi(2) && !out && !playing.death.buried
             })
-            .map(|playing| playing.uuid)
+            .map(|(&id, _)| id)
             .collect();
+        near.sort_unstable();
+        // Its own block is what a line to its centre ends at.
+        let seen = |id: &i32| {
+            clip_collider(&Sight(&self.chunks), self.players[id].eyes(), centre)
+                .is_none_or(|(met, _)| met == pos)
+        };
+        let in_sight: Vec<i32> = match first || !ominous {
+            true => near.iter().copied().filter(seen).collect(),
+            false => Vec::new(),
+        };
+        let turned = !ominous && self.take_omen(pos, &in_sight, data);
+        if cooling && !turned {
+            return false;
+        }
+        let found = if first { &in_sight } else { &near };
+        let found: Vec<u128> = found.iter().map(|id| self.players[id].uuid).collect();
         let known = data.players.len();
         data.players.extend(found);
         data.players.sort_unstable();
         data.players.dedup();
         if data.players.len() > known {
             data.spawns_at = data.spawns_at.max(self.time + GRACE);
-            let event = if ominous { 3019 } else { DETECTED };
-            let count = i32::try_from(data.players.len()).unwrap_or(i32::MAX);
-            self.level_event(event, [x, y, z], count);
+            if !turned {
+                let event = if ominous { 3019 } else { DETECTED };
+                let count = i32::try_from(data.players.len()).unwrap_or(i32::MAX);
+                self.level_event(event, [x, y, z], count);
+            }
         }
+        turned
+    }
+
+    /// `findPlayerWithOminousEffect` and `applyOminous`: the first trial omen is taken before
+    /// the last bad one, which becomes a trial omen.
+    fn take_omen(&mut self, pos: [i32; 3], in_sight: &[i32], data: &mut Data) -> bool {
+        let holds = |id: &i32, effect| self.players[id].player.effects.get(effect).is_some();
+        let trial = in_sight.iter().find(|id| holds(id, MobEffect::TRIAL_OMEN));
+        let mut late = in_sight.iter().rev();
+        let bad = || late.find(|id| holds(id, MobEffect::BAD_OMEN));
+        let Some(&id) = trial.or_else(bad) else {
+            return false;
+        };
+        let playing = &self.players[&id];
+        let eyes = playing.eyes().map(|c| c.floor() as i32);
+        let effects = &playing.player.effects;
+        if effects.get(MobEffect::TRIAL_OMEN).is_none()
+            && let Some(bad) = effects.get(MobEffect::BAD_OMEN)
+        {
+            let duration = TRIAL_OMEN_TICKS * (i32::from(bad.amplifier) + 1);
+            self.remove_effect(id, MobEffect::BAD_OMEN);
+            self.add_effect(id, MobEffect::TRIAL_OMEN, Instance::new(duration, 0));
+        }
+        self.level_event(OMINOUS_EVENT, eyes, 0);
+        self.level_event(OMINOUS_EVENT, pos, 1);
+        self.restart_ominous(pos, data);
+        true
+    }
+
+    /// `resetAfterBecomingOminous`: the creatures of the fight go, and it starts again.
+    fn restart_ominous(&mut self, pos: [i32; 3], data: &mut Data) {
+        let mut gone = Vec::new();
+        for uuid in data.mobs.drain(..) {
+            if let Some(mob) = self.entities.store.by_uuid(uuid) {
+                gone.push((mob.id(), mob.body().position.map(|c| c.floor() as i32)));
+            }
+        }
+        for (id, at) in gone {
+            self.level_event(SPAWNED[1], at, 0);
+            self.remove_entities(&[id]);
+        }
+        let Some(entry) = self.chunks.worker_entry(pos) else {
+            return;
+        };
+        if !trial_spawner::potentials(entry, true).is_empty() {
+            data.next = None;
+        }
+        let between = Waves::read(entry, true).between;
+        data.total = 0;
+        data.spawns_at = self.time + i64::from(between);
+        data.cooldown_ends_at = self.time + FIRST_ITEM;
     }
 }
 
