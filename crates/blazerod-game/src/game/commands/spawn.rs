@@ -161,11 +161,12 @@ impl Game {
     /// no angle. The yaw is brought within a turn, the pitch within what one can look at.
     #[allow(clippy::cast_possible_truncation)]
     fn asked_place(&self, source: &Source, arguments: &[(&str, Value)]) -> Result<Place, Text> {
+        let stance = self.stance(source);
         let Stance {
             position: at,
             rotation: looking,
             ..
-        } = self.stance(source);
+        } = stance;
         // Saturating, as Java's cast.
         let block = |position: [f64; 3]| position.map(|c| c.floor() as i32);
         let mut pos = block(at);
@@ -173,7 +174,7 @@ impl Game {
         for (_, value) in arguments {
             match *value {
                 Value::BlockPos(asked) => {
-                    pos = block(asked.place(at, looking));
+                    pos = block(stance.place(asked));
                     let [x, y, z] = pos;
                     if !HEIGHT.contains(&y) || !ACROSS.contains(&x) || !ACROSS.contains(&z) {
                         return Err(Text::translatable("argument.pos.outofbounds"));
