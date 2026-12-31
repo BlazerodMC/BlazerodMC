@@ -331,7 +331,7 @@ fn the_creatures_nearby_are_bounded() {
 /// The spawner dresses what it makes from the table of its spawn data.
 #[test]
 fn what_it_makes_wears_what_its_table_gives() {
-    let data = r#"SpawnData:{entity:{id:"minecraft:zombie",equipment:{offhand:{id:"minecraft:stick",count:1}}},
+    let data = r#"SpawnData:{entity:{id:"minecraft:zombie",equipment:{offhand:{id:"minecraft:stick",count:1}},drop_chances:{offhand:0.5f}},
         custom_spawn_rules:{},equipment:{loot_table:"blocks/carved_pumpkin",slot_drop_chances:0.0f}}"#;
     let (mut game, player) = dungeon(data);
     assert!(until_made(&mut game, 300));
@@ -350,7 +350,9 @@ fn what_it_makes_wears_what_its_table_gives() {
         panic!("no chances");
     };
     assert_eq!(chances.get("head"), Some(&Tag::Float(0.0)));
-    assert_eq!(chances.iter().count(), 1);
+    // Beside what the data of the creature said.
+    assert_eq!(chances.get("offhand"), Some(&Tag::Float(0.5)));
+    assert_eq!(chances.iter().count(), 2);
     let sent = packets(&mut game, player);
     let shown = |packet: &Clientbound| matches!(packet, Clientbound::SetEquipment(_));
     assert!(sent.iter().any(shown));

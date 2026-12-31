@@ -81,7 +81,7 @@ impl Game {
         };
         let item = stack.kind.item;
         // The picture which the item carries, over the one drawn.
-        let asked = match stack.patch("painting_variant") {
+        let asked = match stack.patch("painting/variant") {
             Some(Some(Tag::String(name))) => Canvas::named(&name.to_string_lossy()),
             _ => None,
         };
