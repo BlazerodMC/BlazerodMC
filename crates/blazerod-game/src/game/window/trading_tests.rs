@@ -1,7 +1,7 @@
 //! Trading with a villager: the window and its packets, what a trade takes and counts, what
 //! closes the window, and that nothing is made or lost in it.
 
-use blazerod_data::{Item, SoundEvent};
+use blazerod_data::{DataComponentType, Item, SoundEvent};
 use blazerod_nbt::Tag;
 use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::serverbound::ContainerInput;
@@ -13,7 +13,7 @@ use crate::game::mobs::tests::{ready, run};
 use crate::game::movement::tests::packets;
 use crate::game::tests::join;
 use crate::game::{Game, Input};
-use crate::inventory::Slot;
+use crate::inventory::{Slot, Stack};
 use crate::mob::Mob;
 
 /// A farmer of level 2 with three trades: wheat for an emerald, an emerald and a book for
@@ -410,4 +410,48 @@ fn random_clicks_make_and_lose_nothing() {
     let used = uses(&game, villager);
     assert!(used[0] > 3 && used[1] > 30, "{used:?}");
     assert_eq!(used[2], 4);
+}
+
+/// The price goes back to the storage, not the hotbar, and stays where there is no room for it.
+#[test]
+fn the_price_goes_back_to_the_storage_or_stays() {
+    let (mut game, player, villager) = shop(FARMER, &[(0, "minecraft:wheat", 30)]);
+    open(&mut game, player, villager);
+    left(&mut game, player, 30);
+    left(&mut game, player, 0);
+    shift(&mut game, player, 0);
+    assert_eq!(shown(&game, player, STORAGE), Some(("minecraft:wheat", 30)));
+
+    pick(&mut game, player, 0);
+    let playing = game.players.get_mut(&player).unwrap();
+    for slot in 0..36 {
+        let stone = Stack::plain(Item::STONE, 64);
+        playing.player.inventory_mut().slots[slot] = Slot::Stack(stone);
+    }
+    pick(&mut game, player, 1);
+    assert_eq!(shown(&game, player, 0), Some(("minecraft:wheat", 30)));
+}
+
+/// What a villager holds of a price is sent as it is, its components too.
+#[test]
+fn the_packet_carries_demand_special_price_and_components() {
+    let data = "{NoAI:1b,VillagerData:{profession:\"minecraft:cleric\",level:3},Xp:70,Offers:{Recipes:[\
+        {buy:{id:\"minecraft:potion\",components:\
+        {\"minecraft:potion_contents\":{potion:\"minecraft:water\"}}},\
+        sell:{id:\"minecraft:emerald\"},demand:7,specialPrice:-2,priceMultiplier:0.2f,xp:9}]}}";
+    let (mut game, player, villager) = shop(data, &[]);
+    packets(&mut game, player);
+    open(&mut game, player, villager);
+    let all = packets(&mut game, player);
+    let sent = all.iter().find_map(|p| match p {
+        Clientbound::MerchantOffers(sent) => Some(sent),
+        _ => None,
+    });
+    let sent = sent.expect("offers");
+    assert_eq!((sent.level.0, sent.xp.0), (3, 70));
+    let one = &sent.offers.0[0];
+    assert_eq!((one.demand, one.special_price, one.xp), (7, -2, 9));
+    assert_eq!(one.price_multiplier, 0.2);
+    let kinds: Vec<_> = one.buy.components.0.iter().map(|c| c.kind()).collect();
+    assert_eq!(kinds, [DataComponentType::POTION_CONTENTS]);
 }
