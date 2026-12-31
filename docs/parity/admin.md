@@ -109,7 +109,7 @@
 | ADM-0105 | `resource_or_tag` command argument | reports/registries.json (command_argument_type) | #232 | done | #645 | game::commands::effect::tests::a_wrong_effect_or_number_is_refused_as_vanilla_says, game::commands::tests |
 | ADM-0106 | `resource_selector` command argument | reports/registries.json (command_argument_type) | #232 | todo | | |
 | ADM-0107 | `rotation` command argument | reports/registries.json (command_argument_type) | #232 | todo | | |
-| ADM-0108 | `score_holder` command argument | reports/registries.json (command_argument_type) | #232 | todo | | |
+| ADM-0108 | `score_holder` command argument | reports/registries.json (command_argument_type) | #232 | done | #0000 | `game::commands::scoreboard::players::tests::holders_are_named_as_in_vanilla` |
 | ADM-0109 | `scoreboard_slot` command argument | reports/registries.json (command_argument_type) | #232 | done | | |
 | ADM-0110 | `slot_source` command argument | reports/registries.json (command_argument_type) | #232 | todo | | |
 | ADM-0111 | `style` command argument | reports/registries.json (command_argument_type) | #232 | todo | | |
@@ -524,7 +524,7 @@
 | ADM-0520 | Unknown or inapplicable option: error with the cursor put back | commands/arguments/selector/options/EntitySelectorOptions.java get | #229 | done | #500 | `command::entity_arguments_are_read_as_vanilla_reads_them` |
 | ADM-0521 | A single positive value, or several exclusions and distinct tags, per invertible option | commands/arguments/selector/options/InvertableSetOptionState.java markParsedElement | #229 | done | #500 | `command::entity_arguments_are_read_as_vanilla_reads_them` |
 | ADM-0522 | Entity/player arguments: refused if several results are possible or entities where only players are allowed | commands/arguments/EntityArgument.java parse | #227 | todo | | |
-| ADM-0523 | Score holder: selector, UUID, online player or fake name (including the # prefix) and * wildcard | commands/arguments/ScoreHolderArgument.java parse | #227 | todo | | |
+| ADM-0523 | Score holder: selector, UUID, online player or fake name (including the # prefix) and * wildcard | commands/arguments/ScoreHolderArgument.java parse | #227 | done | #0000 | `game::commands::scoreboard::players::tests::holders_are_named_as_in_vanilla` |
 | ADM-0524 | Profile argument: name resolved through the name→UUID cache, offline players included | commands/arguments/GameProfileArgument.java parse | #227 | todo | | |
 | ADM-0525 | Command messages: 256 characters max and selectors replaced by names if allowed | commands/arguments/MessageArgument.java parseText | #227 | todo | | |
 | ADM-0526 | Signed command messages verified then filtered and decorated, otherwise sent as disguised messages | commands/arguments/MessageArgument.java resolveChatMessage | #227 | todo | | |

@@ -1,4 +1,4 @@
-help scoreboard objectives (list|add|remove|setdisplay)
+help scoreboard (objectives|players)
 2 scoreboard restricted
 2 scoreboard objectives
 2 scoreboard objectives list run
@@ -11,3 +11,24 @@ help scoreboard objectives (list|add|remove|setdisplay)
 2 scoreboard objectives setdisplay
 2 scoreboard objectives setdisplay <slot> run Plain(CommandArgumentType(49))
 2 scoreboard objectives setdisplay <slot> <objective> run Plain(CommandArgumentType(37))
+2 scoreboard players
+2 scoreboard players list run
+2 scoreboard players list <target> run ScoreHolder(false) AskServer
+2 scoreboard players set
+2 scoreboard players set <targets> ScoreHolder(true) AskServer
+2 scoreboard players set <targets> <objective> Plain(CommandArgumentType(37))
+2 scoreboard players set <targets> <objective> <score> run Integer(Bounds { min: None, max: None })
+2 scoreboard players get
+2 scoreboard players get <target> ScoreHolder(false) AskServer
+2 scoreboard players get <target> <objective> run Plain(CommandArgumentType(37))
+2 scoreboard players add
+2 scoreboard players add <targets> ScoreHolder(true) AskServer
+2 scoreboard players add <targets> <objective> Plain(CommandArgumentType(37))
+2 scoreboard players add <targets> <objective> <score> run Integer(Bounds { min: Some(0), max: None })
+2 scoreboard players remove
+2 scoreboard players remove <targets> ScoreHolder(true) AskServer
+2 scoreboard players remove <targets> <objective> Plain(CommandArgumentType(37))
+2 scoreboard players remove <targets> <objective> <score> run Integer(Bounds { min: Some(0), max: None })
+2 scoreboard players reset
+2 scoreboard players reset <targets> run ScoreHolder(true) AskServer
+2 scoreboard players reset <targets> <objective> run Plain(CommandArgumentType(37))
