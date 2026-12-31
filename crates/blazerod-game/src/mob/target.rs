@@ -64,12 +64,17 @@ impl Mob {
     /// Whether this species goes after players at all.
     pub(crate) fn hunts(&self) -> bool {
         let goals = self.species.goals.iter();
-        goals.into_iter().any(|(_, goal)| {
-            matches!(
-                goal,
-                Goal::Attack(_) | Goal::Bite(_) | Goal::Bow(_) | Goal::Throw(_) | Goal::CubeAttack
-            )
-        })
+        self.is_breeze()
+            || goals.into_iter().any(|(_, goal)| {
+                matches!(
+                    goal,
+                    Goal::Attack(_)
+                        | Goal::Bite(_)
+                        | Goal::Bow(_)
+                        | Goal::Throw(_)
+                        | Goal::CubeAttack
+                )
+            })
     }
 
     /// `setLastHurtByMob`.

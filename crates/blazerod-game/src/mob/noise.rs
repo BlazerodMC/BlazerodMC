@@ -61,7 +61,7 @@ impl Mob {
         (random.next_float() - random.next_float()) * 0.2 + base
     }
 
-    fn noise(&mut self, sound: SoundEvent, volume: f32, pitch: f32) {
+    pub(super) fn noise(&mut self, sound: SoundEvent, volume: f32, pitch: f32) {
         if !self.silent() {
             let at = self.position;
             self.noises.push(Noise {
@@ -90,7 +90,17 @@ impl Mob {
             return;
         };
         let pitch = self.voice_pitch();
-        if let Some(sound) = voice.ambient {
+        let mut ambient = voice.ambient;
+        if self.is_breeze() {
+            // Quiet on the ground while it fights (`playAmbientSound`).
+            if self.on_ground && self.hunt.target.is_some() {
+                return;
+            }
+            if !self.on_ground {
+                ambient = Some(SoundEvent::ENTITY_BREEZE_IDLE_AIR);
+            }
+        }
+        if let Some(sound) = ambient {
             self.noise(sound, self.volume(), pitch);
         }
     }

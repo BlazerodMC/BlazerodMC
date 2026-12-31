@@ -10,6 +10,7 @@
 
 mod bow;
 mod brain;
+mod breeze;
 mod control;
 pub(crate) mod convert;
 mod creeper;
@@ -49,8 +50,8 @@ pub(crate) use path::opened_by_mobs;
 pub(crate) use species::VILLAGER;
 pub(crate) use species::Voice;
 pub use species::{
-    BOGGED, CAVE_SPIDER, CHICKEN, COW, Category, HUSK, PIG, SHEEP, SKELETON, SLIME, SPIDER, STRAY,
-    Species, Variants, WITCH, ZOMBIE,
+    BOGGED, BREEZE, CAVE_SPIDER, CHICKEN, COW, Category, HUSK, PIG, SHEEP, SKELETON, SLIME, SPIDER,
+    STRAY, Species, Variants, WITCH, ZOMBIE,
 };
 pub(crate) use species::{Pack, SPECIES, SpawnRule, handle_attributes};
 pub(crate) use witch::{News, potion_components};
@@ -156,6 +157,7 @@ pub struct Mob {
     pub(crate) bow: bow::Bow,
     pub(crate) witch: witch::Witch,
     pub(crate) cube: cube::Cube,
+    pub(crate) breeze: breeze::Breeze,
     /// Ticks a villager still shakes its head for.
     pub(crate) unhappy: u8,
     pub(crate) fuse: creeper::Fuse,
@@ -340,6 +342,7 @@ impl Mob {
             bow: bow::Bow::default(),
             witch: witch::Witch::default(),
             cube: cube::Cube::default(),
+            breeze: breeze::Breeze::default(),
             unhappy: 0,
             fuse: creeper::Fuse::default(),
             control: control::Control::default(),
@@ -703,6 +706,9 @@ impl Mob {
             self.tick_goals(&seen, collider);
             if self.villager() {
                 self.tick_brain(&seen, collider);
+            }
+            if self.is_breeze() {
+                self.tick_breeze(&seen, collider);
             }
             self.navigate(&seen);
             if self.cube_size().is_some() {

@@ -11,6 +11,7 @@ use super::goals::Goal;
 use crate::game::mobs::biome_tagged;
 
 mod bogged;
+mod breeze;
 mod chicken;
 mod cow;
 mod creeper;
@@ -26,6 +27,7 @@ mod witch;
 mod zombie;
 
 pub use bogged::BOGGED;
+pub use breeze::BREEZE;
 pub use chicken::CHICKEN;
 pub use cow::COW;
 pub use creeper::CREEPER;
@@ -252,8 +254,9 @@ pub struct Species {
 }
 
 /// The species the server has.
-pub(crate) const SPECIES: [&Species; 15] = [
+pub(crate) const SPECIES: [&Species; 16] = [
     &BOGGED,
+    &BREEZE,
     &CHICKEN,
     &COW,
     &CREEPER,

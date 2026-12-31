@@ -38,6 +38,8 @@ pub struct Follower {
     pub id: i32,
     pub position: [f64; 3],
     pub eye_height: f64,
+    /// Where its head is turned, across.
+    pub yaw: f32,
     pub height: f64,
     pub width: f64,
     pub alive: bool,

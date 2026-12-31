@@ -439,6 +439,16 @@ impl Game {
         let Some(arrow) = self.entities.store.get::<Arrow>(arrow_id) else {
             return false;
         };
+        if self.deflects(target) {
+            let random = &mut self.entities.random;
+            if let Some(arrow) = self.entities.store.get_mut::<Arrow>(arrow_id) {
+                arrow.turn_back([1.0; 3], random);
+            }
+            return false;
+        }
+        let Some(arrow) = self.entities.store.get::<Arrow>(arrow_id) else {
+            return false;
+        };
         if arrow.kind == EntityType::TRIDENT {
             self.strike_with_trident(arrow_id, target);
             return false;

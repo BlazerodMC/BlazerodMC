@@ -288,7 +288,7 @@ impl Game {
 
 /// What the push is multiplied by (`getKnockbackMultiplier`).
 fn knockback(source: &Source) -> f64 {
-    if source.wind {
+    if source.wind && !source.breeze {
         f64::from(1.22_f32)
     } else {
         1.0

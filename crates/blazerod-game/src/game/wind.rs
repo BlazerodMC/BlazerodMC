@@ -11,7 +11,8 @@ use blazerod_text::Text;
 use blazerod_worldgen::random::RandomSource;
 
 use super::Game;
-use super::damage::Through;
+use super::commands::kill::mob_name;
+use super::damage::{Placed, Through};
 use super::explosion::{Source, shuffle};
 use super::place::BLOCKS_SOURCE;
 use super::thrown::NEUTRAL_SOURCE;
@@ -26,6 +27,8 @@ use crate::wind_charge::WindCharge;
 const POWER: f32 = 1.5;
 /// The radius of its burst.
 const RADIUS: f32 = 1.2;
+/// That of a breeze's charge.
+const BREEZE_RADIUS: f32 = 3.0;
 /// How far off a face it met it bursts, along each axis.
 const OFF_FACE: f64 = 0.25;
 /// The spread of each part of the way of a charge which is not thrown.
@@ -92,10 +95,11 @@ impl Game {
                     charge.position,
                     charge.velocity,
                     charge.owner,
+                    (charge.breeze, charge.owner_id),
                 ));
             }
         }
-        for (id, struck, position, velocity, owner) in due {
+        for (id, struck, position, velocity, owner, (breeze, owner_id)) in due {
             let mut center = position;
             match struck {
                 Some(Struck::Block(cell, face)) => {
@@ -107,12 +111,13 @@ impl Game {
                     center = std::array::from_fn(|a| center[a] + f64::from(away[a]) * OFF_FACE);
                 }
                 Some(Struck::Entity(target)) => {
-                    self.hit_by_wind_charge(id, target, position, velocity, owner);
+                    let from = breeze.then_some(owner_id);
+                    self.hit_by_wind_charge(id, target, position, velocity, owner, from);
                 }
                 None => {}
             }
             self.remove_entities(&[id]);
-            self.wind_burst(center);
+            self.burst_of(center, breeze);
         }
     }
 
@@ -124,6 +129,7 @@ impl Game {
         position: [f64; 3],
         velocity: [f64; 3],
         owner: Option<u128>,
+        breeze: Option<i32>,
     ) {
         let attacker = owner.and_then(|owner| {
             let mut players = self.players.iter();
@@ -134,8 +140,18 @@ impl Game {
         let Some(kind) = DAMAGE_TYPE.registry.id("minecraft:wind_charge") else {
             return;
         };
+        let kind_of_charge = match breeze {
+            Some(_) => EntityType::BREEZE_WIND_CHARGE,
+            None => EntityType::WIND_CHARGE,
+        };
+        // The breeze which shot it is who is told of.
+        let cause = breeze.and_then(|by| self.mobs().get(by));
+        let placed = Placed {
+            cause: cause.map(|mob| (mob.id, mob_name(mob))),
+            ..Placed::default()
+        };
         if self.players.contains_key(&target) {
-            let name = EntityType::WIND_CHARGE.name();
+            let name = kind_of_charge.name();
             let name = name.replace("minecraft:", "entity.minecraft.");
             let through = Through {
                 id,
@@ -145,33 +161,55 @@ impl Game {
                 knocks: false,
                 pierces: false,
             };
-            self.damaged_by(target, kind, 1.0, attacker, Some(through));
+            self.damaged_from(target, kind, 1.0, attacker, Some(through), placed);
         } else {
-            self.hurt_mob_by(target, kind, 1.0, attacker, Some((id, velocity)));
+            let direct = Some((id, velocity));
+            self.hurt_mob_from(target, kind, 1.0, attacker, direct, &placed);
         }
     }
 
     /// The burst of a wind charge around `center`: no block goes, nothing is hurt, what is
     /// there is thrown.
     pub(super) fn wind_burst(&mut self, center: [f64; 3]) {
-        let mut cells = self.wind_reaches(center, RADIUS);
+        self.burst_of(center, false);
+    }
+
+    /// [`Self::wind_burst`], or that of a breeze's charge: wider, pushing no more than a blast,
+    /// and leaving the blocks alone without `mob_griefing`.
+    fn burst_of(&mut self, center: [f64; 3], breeze: bool) {
+        let (radius, particle, burst) = match breeze {
+            true => (
+                BREEZE_RADIUS,
+                ParticleType::GUST_EMITTER_LARGE,
+                SoundEvent::ENTITY_BREEZE_WIND_CHARGE_BURST,
+            ),
+            false => (
+                RADIUS,
+                ParticleType::GUST_EMITTER_SMALL,
+                SoundEvent::ENTITY_WIND_CHARGE_WIND_BURST,
+            ),
+        };
+        let mut cells = self.wind_reaches(center, radius);
         let count = cells.len();
         let source = Source {
             wind: true,
+            breeze,
             ..Source::default()
         };
-        self.hurt_entities(center, RADIUS, false, &source);
+        self.hurt_entities(center, radius, false, &source);
         shuffle(&mut cells, &mut self.loot.level);
-        for cell in cells {
-            self.burst_on(cell);
+        if !breeze || self.game_rules.values.mob_griefing {
+            for cell in cells {
+                self.burst_on(cell);
+            }
         }
         let [x, y, z] = center;
-        let sound = i32::from(SoundEvent::ENTITY_WIND_CHARGE_WIND_BURST.id());
+        let sound = i32::from(burst.id());
         let packet = Clientbound::Explode(Explode {
             center: Vec3 { x, y, z },
-            radius: RADIUS,
+            radius,
             block_count: i32::try_from(count).unwrap_or(i32::MAX),
-            particle: Some(Particle::of(ParticleType::GUST_EMITTER_SMALL, None)),
+            particle: Some(Particle::of(particle, None)),
             sound: Some(SoundHolder::Registered(sound)),
             block_particles: List(Vec::new()),
         });

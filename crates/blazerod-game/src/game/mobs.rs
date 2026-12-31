@@ -32,6 +32,7 @@ use crate::player::{ATTRIBUTES, MOST_SENT, every_entry};
 pub(in crate::game) mod attack;
 mod beds;
 mod breed;
+mod breeze;
 mod combat;
 mod cube;
 mod effects;
@@ -112,11 +113,7 @@ fn fields(mob: &Mob) -> impl Iterator<Item = Field> {
     let flags = i8::from(mob.no_ai) * NO_AI as i8
         + i8::from(mob.left_handed) * LEFT_HANDED as i8
         + i8::from(mob.hunt.aggressive) * AGGRESSIVE;
-    let pose = if mob.dead() {
-        Pose::Dying
-    } else {
-        Pose::Standing
-    };
+    let pose = if mob.dead() { Pose::Dying } else { mob.pose() };
     let has = |effect| mob.effects.get(effect).is_some();
     let shared = i8::from(mob.burning)
         | (i8::from(has(MobEffect::INVISIBILITY)) * INVISIBLE as i8)
