@@ -57,6 +57,21 @@ impl Default for Loot {
     }
 }
 
+impl Loot {
+    /// Exchanges the generator of the dimension ([`Game::swap_level`]).
+    pub(super) fn swap_level(&mut self, random: &mut LegacyRandom) {
+        let Self {
+            level,
+            sequences: _,
+            world_seed: _,
+            block_drops: _,
+            #[cfg(test)]
+                spawned: _,
+        } = self;
+        std::mem::swap(level, random);
+    }
+}
+
 impl Game {
     /// The seed of the world, a seed for the generator of the dimension, and the sequences saved
     /// in the world. Also reads the loot tables.
