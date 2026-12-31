@@ -2101,3 +2101,22 @@ fn a_thrown_trident_counts_the_damage_enchantments_of_its_data() {
     ];
     assert_eq!(hit(&nothing), 8.0);
 }
+
+#[test]
+fn a_flaming_arrow_lights_tnt() {
+    let (mut game, id, _) = duel(GameType::Creative);
+    let flame = enchanted(&[("minecraft:flame", 1)]);
+    hold(&mut game, id, 0, "minecraft:bow", Some(flame));
+    quiver(&mut game, id, "minecraft:arrow", Compound::new());
+    game.run_console(&format!("setblock 0 {FLOOR} 3 tnt"), true);
+    shoot(&mut game, id, 25);
+    place(&mut game, [0.5, FLOOR + 0.5, 1.5], [0.0, 0.0, 2.5]);
+    run(&mut game, 3);
+    use crate::collision::BlockView;
+    let left = game
+        .chunks
+        .block_state(0, FLOOR as i32, 3)
+        .expect("loaded")
+        .block();
+    assert_eq!(left, blazerod_data::Block::AIR);
+}
