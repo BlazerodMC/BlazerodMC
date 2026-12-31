@@ -492,8 +492,10 @@ fn one_who_boards_from_the_air_is_not_kicked_for_floating() {
     let (mut game, id) = world(GameType::Survival, &[]);
     status(&mut game, id, true);
     assert_eq!(tick(&mut game), [""; 0]);
-    go(&mut game, id, [0.5, FLOOR + 10.0, 0.5], false);
-    assert_eq!(tick(&mut game), [""; 0]);
+    for y in [10.0, 10.1] {
+        go(&mut game, id, [0.5, FLOOR + y, 0.5], false);
+        assert_eq!(tick(&mut game), [""; 0]);
+    }
     assert!(game.players[&id].watch.floating);
     let line = format!("summon oak_boat 0.5 {} 2.5", FLOOR + 10.0);
     game.run_console(&line, true);

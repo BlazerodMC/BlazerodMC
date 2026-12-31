@@ -123,7 +123,7 @@
 | ITM-0119 | `food` component | reports/registries.json (data_component_type) | #78 | done | #632 | game::eating::tests::each_consumable_is_eaten_as_vanilla_does, game::eating::tests::the_remainder_of_one_of_a_stack_goes_elsewhere_or_falls |
 | ITM-0120 | `fox/variant` component | reports/registries.json (data_component_type) | #78 | todo | | |
 | ITM-0121 | `frog/variant` component | reports/registries.json (data_component_type) | #78 | todo | | |
-| ITM-0122 | `glider` component | reports/registries.json (data_component_type) | #78 | todo | | |
+| ITM-0122 | `glider` component | reports/registries.json (data_component_type) | #78 | done | #1164 | `game::gliding::tests` |
 | ITM-0123 | `horse/variant` component | reports/registries.json (data_component_type) | #78 | todo | | |
 | ITM-0124 | `instrument` component | reports/registries.json (data_component_type) | #78 | todo | | |
 | ITM-0125 | `intangible_projectile` component | reports/registries.json (data_component_type) | #78 | todo | | |

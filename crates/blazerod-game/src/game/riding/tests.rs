@@ -1,11 +1,13 @@
-use blazerod_data::{Block, EntityType};
+use blazerod_data::{Block, EntityType, Item};
 use blazerod_protocol::play::Clientbound;
+use blazerod_protocol::play::serverbound::PlayerCommandAction;
 
 use crate::boat::Boat;
 use crate::game::mobs::tests::{ready, received, run};
 use crate::game::sleeping::tests::{bedroom, click};
 use crate::game::tests::{advance, join};
 use crate::game::{Game, Input, Out};
+use crate::inventory::{Slot, Stack};
 use crate::world_change::UPDATE_ALL;
 
 /// A boat two blocks south of a player in survival, who looks south.
@@ -28,7 +30,9 @@ fn accept(game: &mut Game, player: i32) {
         position: game.players[&player].player.position,
         rotation: [0.0; 2],
     };
-    game.input(player, accept).unwrap();
+    if game.players[&player].awaits_teleport() {
+        game.input(player, accept).unwrap();
+    }
     game.input(player, Input::Loaded).unwrap();
 }
 
@@ -44,22 +48,29 @@ fn boat(game: &Game, id: i32) -> &Boat {
     game.boats().get(id).unwrap()
 }
 
-/// What the player is told of who sits where, since the last call.
-fn seats(game: &mut Game, player: i32) -> Vec<(i32, Vec<i32>)> {
+/// What `pick` takes of the packets sent to the player since the last call.
+pub(super) fn told<T>(
+    game: &mut Game,
+    player: i32,
+    pick: impl Fn(Clientbound) -> Option<T>,
+) -> Vec<T> {
     let out = game.take_out(player);
     let packets = out.iter().filter_map(|out| match out {
-        Out::Packet(body) => Some(Clientbound::decode(body).unwrap()),
+        Out::Packet(body) => pick(Clientbound::decode(body).unwrap()),
         _ => None,
     });
-    packets
-        .filter_map(|packet| match packet {
-            Clientbound::SetPassengers(told) => {
-                let riders = told.passengers.0.iter().map(|id| id.0).collect();
-                Some((told.vehicle.0, riders))
-            }
-            _ => None,
-        })
-        .collect()
+    packets.collect()
+}
+
+/// What the player is told of who sits where, since the last call.
+fn seats(game: &mut Game, player: i32) -> Vec<(i32, Vec<i32>)> {
+    told(game, player, |packet| match packet {
+        Clientbound::SetPassengers(told) => {
+            let riders = told.passengers.0.iter().map(|id| id.0).collect();
+            Some((told.vehicle.0, riders))
+        }
+        _ => None,
+    })
 }
 
 #[test]
@@ -142,7 +153,9 @@ fn a_boat_which_breaks_and_a_command_put_their_riders_off() {
     game.tick();
     assert_eq!(game.players[&player].riding(), None);
     assert_eq!(game.players[&player].player.position[2], -3.5);
-    assert_eq!(seats(&mut game, player), [(boat_id, vec![])]);
+    // Told at once, then with what else is new of the boat.
+    let empty = (boat_id, vec![]);
+    assert_eq!(seats(&mut game, player), [empty.clone(), empty]);
 }
 
 #[test]
@@ -338,7 +351,7 @@ fn one_who_gets_off_is_told_of_it_before_being_put_elsewhere() {
         accept(&mut game, player);
         game.take_out(player);
         match command {
-            Some(command) => run(&mut game, &command),
+            Some(command) => drop(run(&mut game, &command)),
             None => {
                 game.input(player, Input::Sneak(true)).unwrap();
                 game.tick();
@@ -372,6 +385,10 @@ fn who_goes_to_bed_or_respawns_leaves_the_boat() {
     use_it(&mut game, player, boat_id);
     game.players.get_mut(&player).unwrap().player.health = 0.0;
     game.input(player, Input::ClientCommand(0)).unwrap();
+    for _ in 0..3 {
+        advance(&mut game);
+    }
+    assert_eq!(game.players[&player].player.health, 20.0);
     assert_eq!(game.players[&player].riding(), None);
     assert!(boat(&game, boat_id).riders.is_empty());
 }
@@ -387,6 +404,26 @@ fn a_rider_is_saved_on_top_of_their_boat() {
     let (_, left) = game.leave(player).unwrap();
     assert_eq!(left.position, top);
     assert!(boat(&game, boat_id).riders.is_empty());
+}
+
+#[test]
+fn a_rider_neither_begins_nor_keeps_gliding() {
+    let (mut game, player, boat_id, _) = beside_a_boat();
+    let slots = &mut game.players.get_mut(&player).unwrap().player;
+    slots.inventory_mut().slots[38] = Slot::Stack(Stack::plain(Item::ELYTRA, 1));
+    let ask = || Input::Command(PlayerCommandAction::StartFallFlying);
+    // Gliding, then getting in.
+    game.players.get_mut(&player).unwrap().player.on_ground = false;
+    game.input(player, ask()).unwrap();
+    assert!(game.players[&player].gliding());
+    use_it(&mut game, player, boat_id);
+    accept(&mut game, player);
+    game.tick();
+    assert!(!game.players[&player].gliding());
+    // Seated, asking.
+    game.players.get_mut(&player).unwrap().player.on_ground = false;
+    game.input(player, ask()).unwrap();
+    assert!(!game.players[&player].gliding());
 }
 
 #[test]

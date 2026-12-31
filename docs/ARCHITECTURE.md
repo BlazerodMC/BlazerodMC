@@ -364,6 +364,8 @@ What the chunk file keeps of a block entity (`SavedChunk::block_entity`) is read
 
 **Jukeboxes** (`game/jukebox.rs`, `loaded_chunks/jukeboxes.rs`). The disc and the age of its song are in the block entity, which ticks with the vaults: a song is on while the age is there. It gives 15 while it is, so it locks a hopper under it, and a comparator reads its disc.
 
+**Chiseled bookshelves** (`game/bookshelves.rs`). A container of six books without a menu: hoppers and droppers work on it as on any. Each change of a slot, whoever makes it, sets the slot last touched, which a comparator reads, and the state which shows the books.
+
 ## A right click on a block
 
 `game/prediction.rs` checks the packet (sequence, reach, clicked point) and queues the two blocks

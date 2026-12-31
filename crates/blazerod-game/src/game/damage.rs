@@ -583,7 +583,7 @@ impl Game {
     }
 
     /// `Player.playSound`: the others hear it, the client of the player plays its own.
-    fn own_sound(&mut self, id: i32, sound: SoundEvent, volume: f32, pitch: f32) {
+    pub(super) fn own_sound(&mut self, id: i32, sound: SoundEvent, volume: f32, pitch: f32) {
         if let Some(playing) = self.players.get(&id) {
             let at = playing.player.position;
             let event = i32::from(sound.id());

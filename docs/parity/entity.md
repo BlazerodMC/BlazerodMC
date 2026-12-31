@@ -149,7 +149,7 @@
 | ENT-0145 | `tropical_fish` entity | reports/registries.json (entity_type) | #127 | todo | | |
 | ENT-0146 | `turtle` entity | reports/registries.json (entity_type) | #127 | todo | | |
 | ENT-0147 | `vex` entity | reports/registries.json (entity_type) | #127 | todo | | |
-| ENT-0148 | `villager` entity | reports/registries.json (entity_type) | #127 | wip | #1092, #1114, #1129, #1147 | `mob::villager::tests::a_saved_villager_is_written_back_with_nothing_lost`, `game::mobs::villager_tests::a_jobless_one_shakes_its_head_at_the_main_hand_for_two_seconds` `game::mobs::attack::tests::villager::a_villager_flees_a_zombie`, `mob::brain::tests::it_stays_in_panic_while_the_one_who_hurt_it_is_within_six_blocks` (lacks: the schedule of the day, doors, jobs, trading, breeding, gossip) |
+| ENT-0148 | `villager` entity | reports/registries.json (entity_type) | #127 | wip | #1092, #1114, #1129, #1147, #1165 | `mob::villager::tests::a_saved_villager_is_written_back_with_nothing_lost`, `game::mobs::villager_tests::a_jobless_one_shakes_its_head_at_the_main_hand_for_two_seconds` `game::mobs::attack::tests::villager::a_villager_flees_a_zombie`, `mob::brain::tests::it_stays_in_panic_while_the_one_who_hurt_it_is_within_six_blocks` (lacks: the schedule of the day, jobs, trading, breeding, gossip) |
 | ENT-0149 | `vindicator` entity | reports/registries.json (entity_type) | #127 | todo | | |
 | ENT-0150 | `wandering_trader` entity | reports/registries.json (entity_type) | #127 | todo | | |
 | ENT-0151 | `warden` entity | reports/registries.json (entity_type) | #127 | todo | | |
@@ -317,9 +317,9 @@
 | ENT-0313 | Ground and air physics: block friction, friction and drag attributes, levitation | world/entity/LivingEntity.java travelInAir | #134 | wip | | `mob::effects::tests::levitation_lifts_and_slow_falling_holds_back_without_a_fall_adding_up` (missing: the friction and drag attributes are not read) |
 | ENT-0314 | Water physics: slowdown, water efficiency, dolphin's grace, floating | world/entity/LivingEntity.java travelInWater | #134 | todo | | |
 | ENT-0315 | Lava physics and exiting a fluid against a ledge | world/entity/LivingEntity.java travelInLava | #134 | todo | | |
-| ENT-0316 | Elytra physics (lift, dive, climb) | world/entity/LivingEntity.java updateFallFlyingMovement | #134 | todo | | |
-| ENT-0317 | Elytra: horizontal collision at high speed deals damage | world/entity/LivingEntity.java handleFallFlyingCollisions | #134 | todo | | |
-| ENT-0318 | Elytra: flight conditions, wear every 20 ticks, ELYTRA_GLIDE event, stop | world/entity/LivingEntity.java updateFallFlying | #134 | todo | | |
+| ENT-0316 | Elytra physics (lift, dive, climb) | world/entity/LivingEntity.java updateFallFlyingMovement | #134 | done | #1164 | `game::gliding::tests` |
+| ENT-0317 | Elytra: horizontal collision at high speed deals damage | world/entity/LivingEntity.java handleFallFlyingCollisions | #134 | done | #1164 | `game::gliding::tests::a_wall_hurts_by_the_speed_lost_on_it` |
+| ENT-0318 | Elytra: flight conditions, wear every 20 ticks, ELYTRA_GLIDE event, stop | world/entity/LivingEntity.java updateFallFlying | #134 | wip | #1164 | `game::gliding::tests` (missing: no `elytra_glide` game event) |
 | ENT-0319 | Ladders and climbable blocks (including trapdoors): clamped speed, slide held when sneaking | world/entity/LivingEntity.java handleOnClimbable | #134 | todo | | |
 | ENT-0320 | Jump: strength, effect bonus, sprint momentum, 10-tick delay, jumping in fluids | world/entity/LivingEntity.java jumpFromGround | #134 | todo | | |
 | ENT-0321 | Player-controlled mount: input, speed, 1-block step up | world/entity/LivingEntity.java travelRidden | #134 | todo | | |
