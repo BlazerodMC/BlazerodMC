@@ -6,6 +6,7 @@
 use super::item::{ItemStack, decode_item};
 use super::types::{GlobalPos, Vec3, bit_flags};
 use crate::BlockPos;
+use crate::Rest;
 use crate::common::wire_enum;
 use crate::packet::packet;
 use crate::play::particle::Particle;
@@ -385,6 +386,15 @@ impl<'a> Decode<'a> for RecipeEntries {
             count: count as i32,
             bytes,
         })
+    }
+}
+
+packet! {
+    /// `ClientboundPlaceGhostRecipePacket`: the recipe to show in the grid of the window, as
+    /// a `RecipeDisplay`, when items are missing.
+    pub struct PlaceGhostRecipe<'a> {
+        pub container_id: VarInt,
+        pub display: Rest<'a, 1_048_576>,
     }
 }
 
@@ -1097,5 +1107,83 @@ impl<'a> Decode<'a> for StopSound {
             source,
             name: name.transpose()?,
         })
+    }
+}
+
+packet! {
+    /// What an objective looks like, in `ClientboundSetObjectivePacket`.
+    pub struct ShownObjective<'a> {
+        pub display: TextComponentNbt<'a>,
+        /// `RenderType`: integers or hearts.
+        pub render: VarInt,
+        /// A number format follows: none is written yet.
+        pub has_format: bool,
+    }
+}
+
+/// `ClientboundSetObjectivePacket`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct SetObjective<'a> {
+    pub name: McString<'a>,
+    /// Added (0), removed (1) or changed (2).
+    pub change: u8,
+    /// Absent when removed.
+    pub shown: Option<ShownObjective<'a>>,
+}
+
+impl Encode for SetObjective<'_> {
+    fn encode(&self, out: &mut Vec<u8>) -> Result<(), Error> {
+        self.name.encode(out)?;
+        self.change.encode(out)?;
+        match &self.shown {
+            Some(shown) => shown.encode(out),
+            None => Ok(()),
+        }
+    }
+}
+
+impl<'a> Decode<'a> for SetObjective<'a> {
+    fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
+        let name = McString::decode(reader)?;
+        let change = u8::decode(reader)?;
+        let shown = matches!(change, 0 | 2).then(|| ShownObjective::decode(reader));
+        Ok(Self {
+            name,
+            change,
+            shown: shown.transpose()?,
+        })
+    }
+}
+
+packet! {
+    /// `ClientboundSetDisplayObjectivePacket`.
+    pub struct SetDisplayObjective<'a> {
+        /// `DisplaySlot`.
+        pub slot: VarInt,
+        /// Empty to show nothing.
+        pub objective: McString<'a>,
+    }
+}
+
+packet! {
+    /// `ClientboundSetScorePacket`.
+    pub struct SetScore<'a> {
+        /// A player name, an entity's UUID or any name.
+        pub owner: McString<'a>,
+        pub objective: McString<'a>,
+        pub score: VarInt,
+        /// A display name follows: none is written yet.
+        pub has_display: bool,
+        /// A number format follows: none is written yet.
+        pub has_format: bool,
+    }
+}
+
+packet! {
+    /// `ClientboundResetScorePacket`.
+    pub struct ResetScore<'a> {
+        pub owner: McString<'a>,
+        /// Absent for every objective.
+        pub objective: Option<McString<'a>>,
     }
 }

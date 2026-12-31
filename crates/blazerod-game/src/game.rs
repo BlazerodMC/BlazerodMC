@@ -39,6 +39,8 @@ use crate::player_chunks::PlayerChunks;
 use crate::tracker::Tracker;
 
 pub mod access;
+mod scoreboard;
+pub(crate) use scoreboard::SLOTS;
 mod arrows;
 mod beds;
 mod block_events;
@@ -248,9 +250,21 @@ pub enum Input {
         input: ContainerInput,
     },
     /// `container_button_click`: a button of the window `container`.
+    /// A click on a recipe of the book of the window `container`.
+    PlaceRecipe {
+        container: i32,
+        display: i32,
+        most: bool,
+    },
     ContainerButton {
         container: i32,
         button: i32,
+    },
+    /// `container_slot_state_changed`: a slot of a crafter turned on or off.
+    SlotState {
+        container: i32,
+        slot: i32,
+        enabled: bool,
     },
     /// `recipe_book_seen_recipe`: the display of a new recipe which has been looked at.
     RecipeSeen(i32),
@@ -454,6 +468,7 @@ pub struct Game {
     time: i64,
     clocks: clock::Clocks,
     border: border::WorldBorder,
+    scoreboard: scoreboard::Scoreboard,
     night: night::Night,
     weather: weather::Weather,
     game_rules: rules::Rules,
@@ -636,6 +651,15 @@ impl Playing {
                 self.container_click(terrain.chunks, container, slot, button, input);
                 self.charge_builds(built, terrain.load);
             }
+            Input::PlaceRecipe {
+                container,
+                display,
+                most,
+            } => {
+                let built = self.built();
+                self.place_recipe(terrain.chunks, container, display, most);
+                self.charge_builds(built, terrain.load);
+            }
             Input::ContainerButton { container, button } => {
                 let built = self.built();
                 self.container_button(terrain.chunks, container, button);
@@ -691,6 +715,7 @@ impl Playing {
             Input::ChatCommand(_) | Input::SignedCommand(_) | Input::Chat(_) => {}
             // Handled by the game.
             Input::Attack(_) | Input::SignUpdate { .. } | Input::Interact { .. } => {}
+            Input::SlotState { .. } => {}
             Input::VerifiedCommand(..) | Input::VerifiedChat(..) => {}
             Input::RefusedChat(_) | Input::RefusedCommand(_) | Input::ChatSession(_) => {}
             Input::Suggest { id, command } => self.suggestion = Some((id, command)),
@@ -823,6 +848,7 @@ impl Game {
             time,
             clocks: clock::Clocks::new(time),
             border: border::WorldBorder::new(max_world_size),
+            scoreboard: scoreboard::Scoreboard::default(),
             night: night::Night::default(),
             weather: weather::Weather::default(),
             game_rules: rules::Rules::default(),
@@ -1305,6 +1331,7 @@ impl Game {
             entries,
             replace: true,
         }));
+        self.send_scoreboard(playing);
         playing.teleport();
         if let Some(data) = self.rules.server_data.as_ref().filter(|_| !transferred) {
             playing.out.push(Out::Packet(data.clone()));
@@ -1368,6 +1395,11 @@ impl Game {
                 lines,
                 front,
             } => self.sign_update(id, *position, lines, *front),
+            &Input::SlotState {
+                container,
+                slot,
+                enabled,
+            } => self.change_slot_state(id, container, slot, enabled),
             Input::Chat(message) => self.player_chat(id, message, None),
             Input::VerifiedChat(message, chat) => self.player_chat(id, message, Some(chat)),
             Input::RefusedChat(reason) => self.refused_chat(id, reason),
@@ -1392,7 +1424,12 @@ impl Game {
         };
         let hat = |p: &Playing| p.client.model_customisation & HAT;
         let before = hat(playing);
-        let click = matches!(input, Input::Click { .. } | Input::ContainerButton { .. });
+        let click = matches!(
+            input,
+            Input::Click { .. } | Input::ContainerButton { .. } | Input::PlaceRecipe { .. }
+        );
+        // A recipe placed takes a result out of a furnace without paying for it.
+        let taking = !matches!(input, Input::PlaceRecipe { .. });
         if click {
             self.show_containers(id);
             self.seat_at_cartography(id);
@@ -1408,7 +1445,7 @@ impl Game {
         };
         playing.input(input, terrain)?;
         if click {
-            self.keep_containers(id);
+            self.keep_containers(id, taking);
             self.sound_of_taking(id);
         }
         self.settle_openers(id);

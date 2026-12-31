@@ -1,0 +1,366 @@
+//! `scoreboard players` (`ScoreboardCommand`): `list`, `set`, `get`, `add`, `remove` and
+//! `reset`, and the score holders they name (`ScoreHolderArgument`).
+
+use blazerod_text::{HoverEvent, Text};
+use blazerod_world::save::hyphenated;
+
+use super::{formatted, value};
+use crate::command::{ArgumentType, NodeId, Tree, Value};
+use crate::game::commands::admin::count;
+use crate::game::commands::kill::stored_display_name;
+use crate::game::commands::{Action, ConsoleOutput, Source, format_list};
+use crate::game::{Game, decorated_name};
+use blazerod_protocol::commands::Bounds;
+
+#[derive(Debug, Clone, Copy)]
+pub(in crate::game::commands) enum Asked {
+    List,
+    ListOf,
+    Set,
+    Get,
+    Add,
+    Remove,
+    Reset,
+}
+
+pub(super) fn register(tree: &mut Tree<Action>, scoreboard: NodeId) {
+    let action = |asked| Action::Scoreboard(super::Asked::Players(asked));
+    let one = ArgumentType::ScoreHolder { multiple: false };
+    let several = ArgumentType::ScoreHolder { multiple: true };
+    let players = tree.literal(scoreboard, "players");
+    let list = tree.literal(players, "list");
+    tree.executes(list, action(Asked::List));
+    let target = tree.argument(list, "target", one);
+    tree.executes(target, action(Asked::ListOf));
+    // `set <targets> <objective> <score>` and its two relatives, in vanilla's order.
+    let change = |tree: &mut Tree<Action>, name, min, asked| {
+        let word = tree.literal(players, name);
+        let targets = tree.argument(word, "targets", several);
+        let objective = tree.argument(targets, "objective", ArgumentType::Objective);
+        let bounds = Bounds { min, max: None };
+        let score = tree.argument(objective, "score", ArgumentType::Integer(bounds));
+        tree.executes(score, action(asked));
+    };
+    change(tree, "set", None, Asked::Set);
+    let get = tree.literal(players, "get");
+    let target = tree.argument(get, "target", one);
+    let objective = tree.argument(target, "objective", ArgumentType::Objective);
+    tree.executes(objective, action(Asked::Get));
+    change(tree, "add", Some(0), Asked::Add);
+    change(tree, "remove", Some(0), Asked::Remove);
+    let reset = tree.literal(players, "reset");
+    let targets = tree.argument(reset, "targets", several);
+    tree.executes(targets, action(Asked::Reset));
+    let objective = tree.argument(targets, "objective", ArgumentType::Objective);
+    tree.executes(objective, action(Asked::Reset));
+}
+
+/// A score holder: the name scores are kept by, and the one feedback gives it.
+struct Holder {
+    name: String,
+    shown: Text,
+}
+
+impl Holder {
+    fn named(name: &str) -> Self {
+        Self {
+            name: name.to_owned(),
+            shown: Text::literal(name.to_owned()),
+        }
+    }
+}
+
+/// `CommandResponseTracker`: the total, and whom to name when only one counts.
+struct Tracker<'a> {
+    total: i32,
+    holders: usize,
+    only: Option<&'a Holder>,
+}
+
+impl<'a> Tracker<'a> {
+    fn new() -> Self {
+        Self {
+            total: 0,
+            holders: 0,
+            only: None,
+        }
+    }
+
+    /// Counts `holder`, which gives `value`, among those of the message.
+    fn track(&mut self, holder: &'a Holder, value: i32, counted: bool) {
+        self.total = self.total.wrapping_add(value);
+        if counted {
+            self.holders += 1;
+            self.only = (self.holders == 1).then_some(holder);
+        }
+    }
+}
+
+impl Game {
+    /// `ScoreHolder.getFeedbackDisplayName` of the entity `id`, with its scoreboard name.
+    fn entity_holder(&self, id: i32) -> Option<Holder> {
+        if let Some(playing) = self.players.get(&id) {
+            let name = playing.name.clone();
+            return Some(hovered(decorated_name(playing), name));
+        }
+        let entity = self.stored(id)?;
+        let name = hyphenated(entity.uuid());
+        Some(hovered(stored_display_name(entity), name))
+    }
+
+    /// The holders an argument names; `*` is every one which has been given a score.
+    fn holders(
+        &mut self,
+        source: &Source,
+        named: Option<&Value>,
+        wildcard: bool,
+    ) -> Result<Vec<Holder>, Text> {
+        let nobody = || Text::translatable("argument.entity.notfound.entity");
+        match named {
+            Some(Value::Selector(selector)) => {
+                let found = self.find_entities(source, selector);
+                let found = found.iter().filter_map(|&id| self.entity_holder(id));
+                let found: Vec<Holder> = found.collect();
+                (!found.is_empty()).then_some(found).ok_or_else(nobody)
+            }
+            Some(Value::String(name)) if name == "*" => {
+                let all = self.scoreboard.holders().map(Holder::named);
+                let all: Vec<Holder> = all.filter(|_| wildcard).collect();
+                let error = || Text::translatable("argument.scoreHolder.empty");
+                (!all.is_empty()).then_some(all).ok_or_else(error)
+            }
+            Some(Value::String(name)) => Ok(self.holders_named(name)),
+            _ => Err(nobody()),
+        }
+    }
+
+    /// A UUID names the entity which has it, any other name the player online who has it,
+    /// whatever its case; `#` starts a name nobody has. Else the name itself holds scores.
+    fn holders_named(&self, name: &str) -> Vec<Holder> {
+        let found = if name.starts_with('#') {
+            None
+        } else if let Some(uuid) = written_uuid(name) {
+            let player = self.players.iter().find(|(_, p)| p.uuid == uuid);
+            let id = player.map(|(&id, _)| id).or_else(|| {
+                let live = self.entities.store.entities();
+                let found = live.filter(|entity| !entity.removed());
+                found
+                    .map(|e| (e.uuid(), e.id()))
+                    .find(|e| e.0 == uuid)
+                    .map(|e| e.1)
+            });
+            id.and_then(|id| self.entity_holder(id))
+        } else {
+            let mut online = self.players.iter();
+            let player = online.find(|(_, p)| p.name.eq_ignore_ascii_case(name));
+            player.and_then(|(&id, _)| self.entity_holder(id))
+        };
+        vec![found.unwrap_or_else(|| Holder::named(name))]
+    }
+
+    pub(super) fn players_command(
+        &mut self,
+        source: &Source,
+        asked: Asked,
+        arguments: &[(&str, Value)],
+        output: &mut ConsoleOutput,
+    ) {
+        if let Err(error) = self.run_players(source, asked, arguments, output) {
+            self.fail(source, error, output);
+        }
+    }
+
+    fn run_players(
+        &mut self,
+        source: &Source,
+        asked: Asked,
+        arguments: &[(&str, Value)],
+        output: &mut ConsoleOutput,
+    ) -> Result<(), Text> {
+        match asked {
+            Asked::List => {
+                let all: Vec<Text> = self
+                    .scoreboard
+                    .holders()
+                    .map(|name| Text::literal(name.to_owned()))
+                    .collect();
+                let total = count(all.len());
+                let message = if all.is_empty() {
+                    Text::translatable("commands.scoreboard.players.list.empty")
+                } else {
+                    Text::translatable("commands.scoreboard.players.list.success")
+                        .arg(total)
+                        .arg(format_list(all))
+                };
+                self.succeed(source, message, false, total, output);
+                Ok(())
+            }
+            Asked::ListOf => {
+                let holders = self.holders(source, value(arguments, "target"), false)?;
+                if let Some(holder) = holders.first() {
+                    self.list_scores(source, holder, output);
+                }
+                Ok(())
+            }
+            Asked::Get => {
+                let holders = self.holders(source, value(arguments, "target"), false)?;
+                let objective = self.objective(value(arguments, "objective"))?;
+                let Some(holder) = holders.first() else {
+                    return Ok(());
+                };
+                let Some(score) = self.scoreboard.score(&holder.name, &objective.name) else {
+                    let name = Text::literal(objective.name.clone());
+                    let key = "commands.scoreboard.players.get.null";
+                    return Err(Text::translatable(key).arg(name).arg(holder.shown.clone()));
+                };
+                let message = Text::translatable("commands.scoreboard.players.get.success")
+                    .arg(holder.shown.clone())
+                    .arg(score)
+                    .arg(formatted(objective));
+                self.succeed(source, message, false, score, output);
+                Ok(())
+            }
+            Asked::Set | Asked::Add | Asked::Remove => {
+                self.change_scores(source, asked, arguments, output)
+            }
+            Asked::Reset => self.reset_command(source, arguments, output),
+        }
+    }
+
+    /// `listTrackedPlayerScores`: a line, then one for each score.
+    fn list_scores(&mut self, source: &Source, holder: &Holder, output: &mut ConsoleOutput) {
+        let scores = self.scoreboard.scores_of(&holder.name);
+        let scores: Vec<(Text, i32)> = scores
+            .filter_map(|(name, score)| Some((formatted(self.scoreboard.get(name)?), score)))
+            .collect();
+        let total = count(scores.len());
+        let key = "commands.scoreboard.players.list.entity";
+        let header = if scores.is_empty() {
+            Text::translatable(format!("{key}.empty")).arg(holder.shown.clone())
+        } else {
+            let header = Text::translatable(format!("{key}.success"));
+            header.arg(holder.shown.clone()).arg(total)
+        };
+        self.succeed(source, header, false, total, output);
+        for (objective, score) in scores {
+            let entry = Text::translatable(format!("{key}.entry"));
+            let entry = entry.arg(objective).arg(score);
+            self.succeed(source, entry, false, total, output);
+        }
+    }
+
+    fn change_scores(
+        &mut self,
+        source: &Source,
+        asked: Asked,
+        arguments: &[(&str, Value)],
+        output: &mut ConsoleOutput,
+    ) -> Result<(), Text> {
+        let holders = self.holders(source, value(arguments, "targets"), true)?;
+        let objective = self.objective(value(arguments, "objective"))?;
+        let (name, shown) = (objective.name.clone(), formatted(objective));
+        let Some(&Value::Integer(given)) = value(arguments, "score") else {
+            return Ok(());
+        };
+        let mut tracker = Tracker::new();
+        for holder in &holders {
+            let old = self.scoreboard.score(&holder.name, &name).unwrap_or(0);
+            // Java's `int`s, which wrap.
+            let new = match asked {
+                Asked::Add => old.wrapping_add(given),
+                Asked::Remove => old.wrapping_sub(given),
+                _ => given,
+            };
+            self.set_score(&holder.name, &name, new);
+            // `set` names those given something other than 0.
+            tracker.track(holder, new, !matches!(asked, Asked::Set) || new != 0);
+        }
+        let word = match asked {
+            Asked::Add => "add",
+            Asked::Remove => "remove",
+            _ => "set",
+        };
+        let key = format!("commands.scoreboard.players.{word}.success");
+        let single = Text::translatable(format!("{key}.single"));
+        let multiple = Text::translatable(format!("{key}.multiple"));
+        let holders = count(tracker.holders);
+        let message = match (asked, tracker.only) {
+            (Asked::Set, Some(one)) => single.arg(shown).arg(one.shown.clone()).arg(given),
+            (Asked::Set, None) => multiple.arg(shown).arg(holders).arg(given),
+            (_, Some(one)) => {
+                let single = single.arg(given).arg(shown).arg(one.shown.clone());
+                single.arg(tracker.total)
+            }
+            (_, None) => multiple.arg(given).arg(shown).arg(holders),
+        };
+        self.succeed(source, message, true, tracker.total, output);
+        Ok(())
+    }
+
+    fn reset_command(
+        &mut self,
+        source: &Source,
+        arguments: &[(&str, Value)],
+        output: &mut ConsoleOutput,
+    ) -> Result<(), Text> {
+        let holders = self.holders(source, value(arguments, "targets"), true)?;
+        let objective = match value(arguments, "objective") {
+            None => None,
+            named => {
+                let objective = self.objective(named)?;
+                Some((objective.name.clone(), formatted(objective)))
+            }
+        };
+        let mut tracker = Tracker::new();
+        for holder in &holders {
+            match &objective {
+                Some((name, _)) => self.reset_score(&holder.name, name),
+                None => self.reset_scores(&holder.name),
+            }
+            tracker.track(holder, 1, true);
+        }
+        let single = |key: &str| Text::translatable(format!("{key}.single"));
+        let multiple = |key: &str| Text::translatable(format!("{key}.multiple"));
+        let holders = count(tracker.holders);
+        let message = match objective {
+            None => {
+                let key = "commands.scoreboard.players.reset.all";
+                match tracker.only {
+                    Some(one) => single(key).arg(one.shown.clone()),
+                    None => multiple(key).arg(holders),
+                }
+            }
+            Some((_, shown)) => {
+                let key = "commands.scoreboard.players.reset.specific";
+                match tracker.only {
+                    Some(one) => single(key).arg(shown).arg(one.shown.clone()),
+                    None => multiple(key).arg(shown).arg(holders),
+                }
+            }
+        };
+        self.succeed(source, message, true, tracker.total, output);
+        Ok(())
+    }
+}
+
+fn hovered(mut shown: Text, name: String) -> Holder {
+    let hover = HoverEvent::ShowText(Box::new(Text::literal(name.clone())));
+    shown.style_mut().hover = Some(hover);
+    Holder { name, shown }
+}
+
+/// The UUID `name` writes, in its usual form of five groups.
+fn written_uuid(name: &str) -> Option<u128> {
+    let groups: Vec<&str> = name.split('-').collect();
+    let sizes = [8, 4, 4, 4, 12];
+    let fits = |(group, size): (&&str, usize)| {
+        group.len() == size && group.bytes().all(|b| b.is_ascii_hexdigit())
+    };
+    if groups.len() != sizes.len() || !groups.iter().zip(sizes).all(fits) {
+        return None;
+    }
+    u128::from_str_radix(&groups.concat(), 16).ok()
+}
+
+#[cfg(test)]
+mod tests;

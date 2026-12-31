@@ -81,6 +81,16 @@ pub enum ArgumentType {
     Swizzle,
     /// `DimensionArgument`: an identifier, checked by the command.
     Dimension,
+    /// `ObjectiveArgument`: a word, the command looks for it.
+    Objective,
+    /// `ObjectiveCriteriaArgument`: of the criteria, `dummy` is served.
+    Criterion,
+    /// `ScoreboardSlotArgument`.
+    ScoreboardSlot,
+    /// `ScoreHolderArgument`, of one holder or of several: a selector, a name or `*`.
+    ScoreHolder {
+        multiple: bool,
+    },
     /// `ComponentArgument`: a text in SNBT.
     Component,
     /// `ResourceArgument` of the enchantments.
@@ -372,6 +382,9 @@ impl ArgumentType {
             Self::Time(min) => Value::Integer(time(reader, min)?),
             Self::Clock => Value::Clock(resource(reader, &WORLD_CLOCK.registry)?),
             Self::Component => Value::Component(Box::new(component(reader)?)),
+            Self::Objective => Value::String(String::from_utf16_lossy(reader.unquoted())),
+            Self::Criterion => criterion(reader)?,
+            Self::ScoreboardSlot => scoreboard_slot(reader)?,
             Self::Enchantment => Value::Enchantment(resource(reader, &ENCHANTMENT.registry)?),
             Self::Recipe => Value::Recipe(recipe(reader)?),
             Self::Attribute => Value::Attribute(resource(reader, &Attribute::REGISTRY)?),
@@ -386,6 +399,13 @@ impl ArgumentType {
             Self::IntRange => int_range(reader)?,
             Self::Biome => biome(reader)?,
             Self::Structure => structure(reader)?,
+            Self::ScoreHolder { multiple } if reader.peek() == Some(u16::from(b'@')) => {
+                let flags = EntityFlags {
+                    single: !multiple,
+                    players_only: false,
+                };
+                Value::Selector(Box::new(entity(reader, flags, allow_selectors)?))
+            }
             Self::GameProfile(_) if reader.peek() == Some(u16::from(b'@')) => {
                 let found = selector::parse(reader, allow_selectors)?;
                 if found.includes_entities {
@@ -395,7 +415,7 @@ impl ArgumentType {
                 Value::Selector(Box::new(found))
             }
             // Up to the next space, whatever it holds.
-            Self::GameProfile(_) => {
+            Self::GameProfile(_) | Self::ScoreHolder { .. } => {
                 let start = reader.cursor;
                 while reader.peek().is_some_and(|c| c != u16::from(b' ')) {
                     reader.cursor += 1;
@@ -453,6 +473,10 @@ impl ArgumentType {
             Self::Dimension => Argument::Plain(CommandArgumentType::DIMENSION),
             Self::Clock => Argument::Resource(registry_name(&WORLD_CLOCK.registry)),
             Self::Component => Argument::Plain(CommandArgumentType::COMPONENT),
+            Self::Objective => Argument::Plain(CommandArgumentType::OBJECTIVE),
+            Self::Criterion => Argument::Plain(CommandArgumentType::OBJECTIVE_CRITERIA),
+            Self::ScoreboardSlot => Argument::Plain(CommandArgumentType::SCOREBOARD_SLOT),
+            Self::ScoreHolder { multiple } => Argument::ScoreHolder(multiple),
             Self::Enchantment => Argument::Resource(registry_name(&ENCHANTMENT.registry)),
             Self::Recipe => {
                 Argument::Resource(Identifier::parse(RECIPES).expect("a constant identifier"))
@@ -700,6 +724,33 @@ fn compound(reader: &mut Reader) -> Result<Compound, SyntaxError> {
 
 /// How deep a component may nest: each level of it is read by a call. Vanilla allows 512.
 const MAX_COMPONENT_DEPTH: usize = 64;
+
+/// `ObjectiveCriteriaArgument.parse`: up to the next space.
+fn criterion(reader: &mut Reader) -> Result<Value, SyntaxError> {
+    let start = reader.cursor;
+    let mut name = Vec::new();
+    while let Some(c) = reader.peek().filter(|&c| c != u16::from(b' ')) {
+        reader.cursor += 1;
+        name.push(c);
+    }
+    let name = String::from_utf16_lossy(&name);
+    if name == "dummy" {
+        return Ok(Value::String(name));
+    }
+    reader.cursor = start;
+    Err(SyntaxError::new("argument.criteria.invalid", start).arg(name))
+}
+
+fn scoreboard_slot(reader: &mut Reader) -> Result<Value, SyntaxError> {
+    let name = String::from_utf16_lossy(reader.unquoted());
+    match crate::game::SLOTS.iter().position(|&slot| slot == name) {
+        Some(slot) => Ok(Value::Integer(i32::try_from(slot).unwrap_or_default())),
+        None => {
+            let error = SyntaxError::new("argument.scoreboardDisplaySlot.invalid", reader.cursor);
+            Err(error.arg(name))
+        }
+    }
+}
 
 /// `ComponentArgument.parse`. The `selector` and `nbt` contents are not read here, and refused.
 fn component(reader: &mut Reader) -> Result<Text, SyntaxError> {

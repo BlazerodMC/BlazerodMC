@@ -206,6 +206,14 @@ fn entry_packets_match_vanilla() {
             replace: false,
         }),
     );
+    // The window, then the display as it is.
+    check(
+        "4103020102",
+        C::PlaceGhostRecipe(PlaceGhostRecipe {
+            container_id: VarInt(3),
+            display: Rest(&[2, 1, 2]),
+        }),
+    );
     check(
         "4d0205ac02",
         C::RecipeBookRemove(RecipeBookRemove {
@@ -523,6 +531,68 @@ fn the_damage_event_matches_vanilla() {
             source_cause: VarInt(0),
             source_direct: VarInt(0),
             source_position: None,
+        }),
+    );
+}
+
+#[test]
+fn the_scoreboard_packets_have_vanillas_bytes() {
+    let name = McString("a".into());
+    let text = [8, 0, 1, b'b'];
+    check(
+        "6d016100080001620000",
+        Clientbound::SetObjective(SetObjective {
+            name: name.clone(),
+            change: 0,
+            shown: Some(ShownObjective {
+                display: RawNbt(&text),
+                render: VarInt(0),
+                has_format: false,
+            }),
+        }),
+    );
+    check(
+        "6d016101",
+        Clientbound::SetObjective(SetObjective {
+            name: name.clone(),
+            change: 1,
+            shown: None,
+        }),
+    );
+    check(
+        "65010161",
+        Clientbound::SetDisplayObjective(SetDisplayObjective {
+            slot: VarInt(1),
+            objective: name,
+        }),
+    );
+}
+
+#[test]
+fn the_score_packets_have_vanillas_bytes() {
+    let name = McString("a".into());
+    check(
+        "7101610162050000",
+        Clientbound::SetScore(SetScore {
+            owner: name.clone(),
+            objective: McString("b".into()),
+            score: VarInt(5),
+            has_display: false,
+            has_format: false,
+        }),
+    );
+    check(
+        "510161010162",
+        Clientbound::ResetScore(ResetScore {
+            owner: name.clone(),
+            objective: Some(McString("b".into())),
+        }),
+    );
+    check(
+        "51016100",
+        Clientbound::ResetScore(ResetScore {
+            owner: name,
+            objective: None,
         }),
     );
 }

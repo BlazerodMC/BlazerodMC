@@ -3,14 +3,18 @@
 
 use std::sync::Arc;
 
-use blazerod_data::recipes::{UNLOCKED_AT_ONCE, UNLOCKED_BY_ITEM, UNLOCKED_BY_SLOTS};
-use blazerod_protocol::List;
+use blazerod_data::recipes::{
+    BOOK, UNLOCKED_AT_ONCE, UNLOCKED_BY_ITEM, UNLOCKED_BY_SLOTS, displayed,
+};
 use blazerod_protocol::play::Clientbound;
-use blazerod_protocol::play::clientbound::{RecipeBookAdd, RecipeBookRemove};
+use blazerod_protocol::play::clientbound::{PlaceGhostRecipe, RecipeBookAdd, RecipeBookRemove};
 use blazerod_protocol::play::serverbound::RecipeBookType;
+use blazerod_protocol::{List, Rest, VarInt};
+use blazerod_world::save::GameType;
 
 use super::Playing;
-use crate::inventory::Slot;
+use crate::inventory::{Clicker, Placed, Slot};
+use crate::loaded_chunks::LoadedChunks;
 
 /// The slots of the inventory which `inventory_changed` looks at: the storage, the armor and the
 /// off hand. The crafting grids are other containers.
@@ -96,6 +100,59 @@ impl Playing {
             recipes: List(gone),
         }));
         count
+    }
+
+    /// `handlePlaceRecipe`: a recipe known of, in the grid of the open window.
+    pub(super) fn place_recipe(
+        &mut self,
+        chunks: &LoadedChunks,
+        container: i32,
+        display: i32,
+        most: bool,
+    ) {
+        self.acted();
+        if self.player.game_mode == GameType::Spectator
+            || self.player.health <= 0.0
+            || container != self.window_id()
+            || !self.window_valid(chunks)
+        {
+            return;
+        }
+        let Some(index) = displayed(display).filter(|&index| self.player.book.knows(index)) else {
+            return;
+        };
+        let recipe = &BOOK[usize::from(index)];
+        let who = Clicker {
+            selected: self.player.selected_slot.into(),
+            creative: self.player.game_mode == GameType::Creative,
+            infinite: self.player.abilities.instabuild,
+        };
+        let inventory = self.player.inventory_mut();
+        let placed = inventory.place_recipe(recipe, most, who);
+        let thrown = std::mem::take(&mut inventory.thrown);
+        match placed {
+            Placed::Nothing => return,
+            Placed::Filled => {}
+            Placed::Missing => {
+                // The display clicked, without its group, category and requirements.
+                let which = usize::try_from(display - i32::from(recipe.first_display)).ok();
+                let shown = which.and_then(|which| {
+                    let length = usize::from(*recipe.shown.get(which)?);
+                    recipe.displays.get(which)?.get(..length)
+                });
+                if let Some(shown) = shown {
+                    self.send(&Clientbound::PlaceGhostRecipe(PlaceGhostRecipe {
+                        container_id: VarInt(container),
+                        display: Rest(shown),
+                    }));
+                }
+            }
+        }
+        self.body.equipment.touch();
+        self.body.equipment.refresh();
+        for stack in thrown {
+            self.drop_item(stack, false);
+        }
     }
 
     pub(super) fn recipe_seen(&mut self, display: i32) {

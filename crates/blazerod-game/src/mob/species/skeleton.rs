@@ -4,7 +4,7 @@ use blazerod_data::{EntityType, SoundEvent};
 use blazerod_nbt::{Compound, Tag};
 use blazerod_worldgen::random::{LegacyRandom, RandomSource};
 
-use super::{Category, SpawnRule, Species, Voice};
+use super::{Category, Pack, SpawnRule, Species, Voice};
 use crate::mob::Mob;
 use crate::mob::goals::Goal;
 
@@ -52,7 +52,7 @@ pub static SKELETON: Species = Species {
 
 /// The bow in its hand, and whether it picks things up. Vanilla's armor, its enchantments and
 /// the pumpkin heads of Halloween are not there.
-fn spawn(mob: &mut Mob, random: &mut LegacyRandom, special: f32, _young: &mut Option<bool>) {
+fn spawn(mob: &mut Mob, random: &mut LegacyRandom, special: f32, _pack: &mut Pack) {
     let mut bow = Compound::new();
     bow.insert("id", Tag::String("minecraft:bow".into()));
     bow.insert("count", Tag::Int(1));

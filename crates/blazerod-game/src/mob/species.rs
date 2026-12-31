@@ -2,7 +2,7 @@
 //! or a zombie is a new description and not a new branch wherever a creature does something.
 
 use blazerod_data::synced::SyncedRegistry;
-use blazerod_data::{EntityType, Item, SoundEvent};
+use blazerod_data::{EntityType, Item, MobEffect, SoundEvent};
 use blazerod_protocol::play::entity::EntityValue;
 use blazerod_worldgen::random::{LegacyRandom, RandomSource};
 
@@ -15,6 +15,7 @@ mod cow;
 mod pig;
 mod sheep;
 mod skeleton;
+mod spider;
 mod zombie;
 
 pub use chicken::CHICKEN;
@@ -22,6 +23,7 @@ pub use cow::COW;
 pub use pig::PIG;
 pub use sheep::SHEEP;
 pub use skeleton::SKELETON;
+pub use spider::{CAVE_SPIDER, SPIDER};
 pub use zombie::ZOMBIE;
 
 /// `SoundSource`, as the sound packet numbers them.
@@ -159,9 +161,18 @@ pub(crate) enum SpawnRule {
     Monster,
 }
 
+/// What those of a pack have alike, drawn by the first of them (`SpawnGroupData`).
+#[derive(Debug, Default)]
+pub(crate) struct Pack {
+    /// Whether the difficulty is hard.
+    pub(crate) hard: bool,
+    pub(crate) young: Option<bool>,
+    pub(crate) effect: Option<Option<MobEffect>>,
+}
+
 /// What a species draws for a new creature: with the special multiplier of the difficulty
-/// where it is, and whether those of its pack are young, once the first has drawn it.
-pub(crate) type Draws = fn(&mut Mob, &mut LegacyRandom, f32, &mut Option<bool>);
+/// where it is, and what its pack has alike.
+pub(crate) type Draws = fn(&mut Mob, &mut LegacyRandom, f32, &mut Pack);
 
 /// What all the creatures of one entity type share.
 #[derive(Debug, Clone, Copy)]
@@ -216,9 +227,23 @@ pub struct Species {
 }
 
 /// The species the server has.
-pub(crate) const SPECIES: [&Species; 6] = [&CHICKEN, &COW, &PIG, &SHEEP, &SKELETON, &ZOMBIE];
+pub(crate) const SPECIES: [&Species; 8] = [
+    &CHICKEN,
+    &COW,
+    &PIG,
+    &SHEEP,
+    &SKELETON,
+    &SPIDER,
+    &CAVE_SPIDER,
+    &ZOMBIE,
+];
 
 impl Species {
+    /// Whether it climbs what it walks into (`Spider`), and so does a cave spider.
+    pub(crate) fn climbs(&self) -> bool {
+        matches!(self.kind, EntityType::SPIDER | EntityType::CAVE_SPIDER)
+    }
+
     /// The species of the entity type named `id`.
     #[must_use]
     pub fn of(id: &str) -> Option<&'static Self> {

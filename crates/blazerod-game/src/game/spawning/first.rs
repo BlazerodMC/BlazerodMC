@@ -13,7 +13,7 @@ use super::Game;
 use super::lists;
 use super::place::spawn_bounds;
 use crate::collision::{BlockView, Collider, Mover};
-use crate::mob::{Category, Species};
+use crate::mob::{Category, Pack, Species};
 
 /// Chunks which wait looked at in a tick, and filled.
 const LOOKED: usize = 64;
@@ -100,7 +100,7 @@ impl Game {
         let low = start.map(|c| c >> 4 << 4);
         let [mut x, mut z] = start;
         let mut others = 0;
-        let mut young = None;
+        let mut pack = Pack::default();
         for _ in 0..count {
             for _ in 0..ATTEMPTS {
                 let Some(y) = self.top_place([x, z]) else {
@@ -125,7 +125,7 @@ impl Game {
                     }
                     let yaw = random.next_float() * 360.0;
                     if self.unobstructed(bounds) {
-                        self.add_new(species, position, yaw, (others, &mut young));
+                        self.add_new(species, position, yaw, (others, &mut pack));
                         others += 1;
                         success = true;
                     }

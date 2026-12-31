@@ -1,4 +1,4 @@
-use blazerod_data::{Block, BlockState, Item, properties};
+use blazerod_data::{Block, BlockState, Item, ParticleType, properties};
 use blazerod_protocol::BlockPos;
 use blazerod_protocol::play::serverbound::Direction;
 use blazerod_world::save::GameType;
@@ -13,6 +13,7 @@ use crate::inventory::{Slot, Stack};
 use crate::world_change::UPDATE_ALL;
 use blazerod_nbt::{Compound, Tag};
 use blazerod_protocol::play::Clientbound;
+use blazerod_protocol::play::particle::Particle;
 
 const Y: i32 = FLOOR as i32;
 const AT: [i32; 3] = [2, Y, 0];
@@ -688,5 +689,128 @@ fn a_copper_golem_statue_takes_wax_and_axe_without_sneaking() {
         let (mut game, id, _) = facing(item, block(before, &[]));
         click(&mut game, id, AT);
         assert_eq!(name(&game, AT), after, "{before} {item}");
+    }
+}
+
+#[test]
+fn a_shield_which_transforms_works_from_the_off_hand() {
+    let (mut game, id, _) = facing("minecraft:stick", block("oak_log", &[]));
+    let axe = vec![("minecraft:block_transformer", Tag::String("axe".into()))];
+    give(&mut game, id, 40, "minecraft:shield", 1, axe);
+    let [x, y, z] = AT;
+    let input = Input::UseItemOn {
+        position: BlockPos { x, y, z },
+        face: Direction::Up,
+        cursor: [0.5, 1.0, 0.5],
+        sequence: 1,
+        offhand: true,
+    };
+    game.input(id, input).unwrap();
+    assert_eq!(name(&game, AT), "stripped_oak_log");
+}
+
+/// What an axe leaves is shaped by what stands around it, whatever the old state looked like.
+#[test]
+fn scraped_bars_join_their_neighbours() {
+    let (mut game, id, _) = facing("minecraft:iron_axe", block("waxed_copper_bars", &[]));
+    let east = [AT[0] + 1, AT[1], AT[2]];
+    let quiet = crate::world_change::UPDATE_CLIENTS | crate::world_change::UPDATE_KNOWN_SHAPE;
+    let stone = blazerod_data::Block::STONE.default_state();
+    game.chunks.change_block(east, stone, quiet);
+    sneak(&mut game, id);
+    click(&mut game, id, AT);
+    assert_eq!(name(&game, AT), "copper_bars");
+    assert_eq!(state(&game, AT).get(properties::EAST), Some(true));
+}
+
+/// A water bottle of `item`, one in the hand.
+fn bottle(game: &mut Game, id: i32, item: &str, count: i32, potion: &str) {
+    let mut contents = Compound::new();
+    contents.insert("potion", Tag::String(potion.into()));
+    let components = vec![("minecraft:potion_contents", Tag::Compound(contents))];
+    give(game, id, 0, item, count, components);
+}
+
+fn named(game: &Game, id: i32, slot: usize) -> Option<(Item, i32)> {
+    match &game.players[&id].player.inventory().slots[slot] {
+        Slot::Stack(stack) => Some((stack.kind.item, stack.count)),
+        _ => None,
+    }
+}
+
+#[test]
+fn water_from_any_potion_bottle_makes_mud_and_leaves_what_it_leaves() {
+    for (soil, item, left) in [
+        ("dirt", "minecraft:potion", Some((Item::GLASS_BOTTLE, 1))),
+        ("coarse_dirt", "minecraft:splash_potion", None),
+        ("rooted_dirt", "minecraft:lingering_potion", None),
+    ] {
+        let (mut game, id, other) = facing("minecraft:stick", block(soil, &[]));
+        bottle(&mut game, id, item, 1, "minecraft:water");
+        click_at(&mut game, id, AT, Direction::North);
+        assert_eq!(name(&game, AT), "mud", "{soil}");
+        assert_eq!(named(&game, id, 0), left, "{item}");
+        // Both sounds and the drops are for all, the one who poured included.
+        for who in [id, other] {
+            let told = packets(&mut game, who);
+            let drops = told.iter().filter_map(|packet| match packet {
+                Clientbound::LevelParticles(drops) => Some(drops),
+                _ => None,
+            });
+            let drops: Vec<_> = drops.collect();
+            assert_eq!(drops.len(), 5, "{told:?}");
+            // Each somewhere over the top of the dirt, one at a time.
+            for drop in drops {
+                assert_eq!(drop.particle, Particle::of(ParticleType::SPLASH, None));
+                assert_eq!((drop.count.0, drop.x_speed), (1, 1.0));
+                assert_eq!(drop.y, f64::from(AT[1] + 1));
+                assert!((0.0..1.0).contains(&(drop.x - f64::from(AT[0]))));
+                assert!((0.0..1.0).contains(&(drop.z - f64::from(AT[2]))));
+            }
+            let sounds = told.iter().map(|packet| format!("{packet:?}"));
+            assert_eq!(sounds.filter(|p| p.starts_with("Sound")).count(), 2);
+        }
+    }
+}
+
+#[test]
+fn a_bottle_of_a_stack_leaves_its_glass_elsewhere_and_creative_keeps_it() {
+    let (mut game, id, _) = facing("minecraft:stick", block("dirt", &[]));
+    bottle(&mut game, id, "minecraft:potion", 2, "minecraft:water");
+    click(&mut game, id, AT);
+    assert_eq!(named(&game, id, 0), Some((Item::POTION, 1)));
+    let inventory = game.players[&id].player.inventory();
+    let glass = inventory
+        .slots
+        .iter()
+        .filter(|slot| matches!(slot, Slot::Stack(stack) if stack.kind.item == Item::GLASS_BOTTLE));
+    assert_eq!(glass.count(), 1);
+
+    let (mut game, id, _) = facing("minecraft:stick", block("dirt", &[]));
+    bottle(&mut game, id, "minecraft:potion", 1, "minecraft:water");
+    game.players
+        .get_mut(&id)
+        .unwrap()
+        .player
+        .abilities
+        .instabuild = true;
+    click(&mut game, id, AT);
+    assert_eq!(name(&game, AT), "mud");
+    assert_eq!(named(&game, id, 0), Some((Item::POTION, 1)));
+}
+
+#[test]
+fn nothing_but_water_on_dirt_from_above_or_the_side_makes_mud() {
+    for (soil, potion, face) in [
+        ("dirt", "minecraft:water", Direction::Down),
+        ("stone", "minecraft:water", Direction::Up),
+        ("grass_block", "minecraft:water", Direction::Up),
+        ("dirt", "minecraft:awkward", Direction::Up),
+    ] {
+        let (mut game, id, _) = facing("minecraft:stick", block(soil, &[]));
+        bottle(&mut game, id, "minecraft:potion", 1, potion);
+        click_at(&mut game, id, AT, face);
+        assert_eq!(name(&game, AT), soil, "{potion} {face:?}");
+        assert_eq!(named(&game, id, 0), Some((Item::POTION, 1)));
     }
 }

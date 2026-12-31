@@ -606,6 +606,16 @@ fn input(packet: Serverbound) -> Option<Input> {
             container: p.container_id.0,
             button: p.button_id.0,
         },
+        Serverbound::ContainerSlotStateChanged(p) => Input::SlotState {
+            container: p.container_id.0,
+            slot: p.slot_id.0,
+            enabled: p.enabled,
+        },
+        Serverbound::PlaceRecipe(p) => Input::PlaceRecipe {
+            container: p.container_id.0,
+            display: p.display.0,
+            most: p.use_max_items,
+        },
         Serverbound::RecipeBookSeenRecipe(p) => Input::RecipeSeen(p.display.0),
         Serverbound::RecipeBookChangeSettings(p) => Input::BookSettings {
             book: p.book,

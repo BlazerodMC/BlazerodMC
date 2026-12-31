@@ -52,7 +52,7 @@
 | ITM-0048 | Item `NameTagItem`: name_tag | world/item/NameTagItem.java | #69 | todo | | |
 | ITM-0049 | Item `PlaceOnFluidBlockItem`: lily_pad, frogspawn | world/item/PlaceOnFluidBlockItem.java | #69 | wip #988 | | `game::place::water_plant_tests` |
 | ITM-0050 | Item `PlayerHeadItem`: player_head | world/item/PlayerHeadItem.java | #69 | todo | | |
-| ITM-0051 | Item `PotionItem`: potion | world/item/PotionItem.java | #69 | wip | #641 | `game::eating::tests::potions::a_potion_gives_its_effects_and_leaves_its_bottle` (missing: a water bottle makes no mud by hand) |
+| ITM-0051 | Item `PotionItem`: potion | world/item/PotionItem.java | #69 | wip | #641 | `game::eating::tests::potions::a_potion_gives_its_effects_and_leaves_its_bottle` |
 | ITM-0052 | Item `ScaffoldingBlockItem`: scaffolding | world/item/ScaffoldingBlockItem.java | #69 | todo | | |
 | ITM-0053 | Item `ShearsItem`: shears | world/item/ShearsItem.java | #69 | todo | | |
 | ITM-0054 | Item `ShieldItem`: shield | world/item/ShieldItem.java | #69 | done | #894 | game::combat::tests::shield |
@@ -511,7 +511,7 @@
 | ITM-0507 | Powder snow bucket: places a block and returns the bucket | world/item/SolidBucketItem.java useOn | #96 | todo | | |
 | ITM-0508 | Shears: stop plant growth | world/item/ShearsItem.java useOn | #96 | todo | | |
 | ITM-0509 | Shears: special mining speeds and wear except on fire | world/item/ShearsItem.java createToolProperties | #96 | todo | | |
-| ITM-0510 | Water potion on dirt: turns it into mud | world/item/PotionItem.java useOn | #176 | todo | | |
+| ITM-0510 | Water potion on dirt: turns it into mud | world/item/PotionItem.java useOn | #176 | wip #1036 | #892 | `game::transform::tests::water_from_any_potion_bottle_makes_mud_and_leaves_what_it_leaves` |
 | ITM-0511 | Trident: throw after 10 ticks, refused if about to break | world/item/TridentItem.java releaseUsing | #96 | done | #941 | game::arrows::tests::a_trident_let_go_after_ten_ticks_is_thrown_worn_by_one, game::arrows::tests::a_trident_about_to_break_or_with_riptide_is_not_drawn |
 | ITM-0512 | Riptide: propulsion and spin attack, only in water or rain | world/item/TridentItem.java releaseUsing | #96 | done | #976 | `game::arrows::tests::riptide_throws_the_wet_player_and_keeps_the_trident` |
 | ITM-0513 | Mace smash attack: damage by fall steps, cancellation of fall damage | world/item/MaceItem.java getAttackDamageBonus | #95 | done | | `game::combat::tests::mace::a_fall_adds_to_the_damage_less_and_less` |

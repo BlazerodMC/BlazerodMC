@@ -165,7 +165,7 @@ impl Game {
         }
     }
 
-    /// `LookAt.perform`: `id` faces `point`, from their feet, the anchor of a command.
+    /// `LookAt.perform`: `id` faces `point`, from their feet or from their eyes.
     pub(super) fn face(
         &mut self,
         id: i32,

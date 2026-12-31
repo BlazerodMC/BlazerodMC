@@ -196,6 +196,7 @@ pub(super) fn state<V: BlockView>(
         "AnvilBlock" => facing(context.horizontal().clockwise()),
         "DispenserBlock" | "BarrelBlock" => facing(context.looking()[0].opposite()),
         "ObserverBlock" => facing(context.looking()[0]),
+        "CrafterBlock" => crafter(context, base),
         "AbstractBedBlock" => {
             let towards = context.horizontal();
             match context.replaceable(towards.from(pos))? {
@@ -503,6 +504,21 @@ fn slab<V: BlockView>(context: &Context<V>, block: Block) -> Result<BlockState, 
     };
     let state = with(state, properties::TYPE, kind)?;
     with(state, properties::WATERLOGGED, water)
+}
+
+/// The front of a crafter towards who places it; its top up, or as they look if the front is
+/// up or down.
+fn crafter<V: BlockView>(context: &Context<V>, base: BlockState) -> Result<BlockState, Refusal> {
+    let front = context.looking()[0].opposite();
+    let top = match front {
+        Direction::Down => context.horizontal().opposite(),
+        Direction::Up => context.horizontal(),
+        _ => Direction::Up,
+    };
+    let name = |side: Direction| side.facing().name();
+    let orientation = format!("{}_{}", name(front), name(top));
+    let state = base.with_property("orientation", &orientation);
+    state.ok_or(Refusal::Unsupported)
 }
 
 /// The orientation and half of a stair.
