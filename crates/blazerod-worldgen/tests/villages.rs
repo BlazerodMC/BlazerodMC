@@ -296,6 +296,25 @@ fn a_start_follows_its_aliases_and_its_drawn_height() {
     assert!(kinds.len() == 2 && moved > 0, "{kinds:?} {moved}");
 }
 
+/// The pools an alias may stand for are read with those of the start, though no jigsaw
+/// names them.
+#[test]
+fn the_pools_of_the_aliases_are_loaded() {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/generated");
+    let text = std::fs::read(path.join("datapack_entries.json")).unwrap();
+    let mut entries: Value = serde_json::from_slice(&text).unwrap();
+    let pool = entries["worldgen/template_pool"]["minecraft:village/plains/town_centers"].clone();
+    entries["worldgen/template_pool"]["test:aliased"] = pool;
+    let village = &mut entries["worldgen/structure"]["minecraft:village_plains"];
+    let mut json: Value = serde_json::from_str(village.as_str().unwrap()).unwrap();
+    json["pool_aliases"] =
+        json!([{"type": "minecraft:direct", "alias": "test:alias", "target": "test:aliased"}]);
+    *village = Value::String(json.to_string());
+    let registries = Registries::from_entries(&entries).unwrap();
+    let structures = Structures::load(&registries, &biomes()).unwrap();
+    assert!(structures.pools.get("test:aliased").is_some());
+}
+
 /// The pieces of a structure which leaves water alone take none of what is there.
 #[test]
 fn a_piece_which_leaves_water_alone_takes_none_in_the_world() {
