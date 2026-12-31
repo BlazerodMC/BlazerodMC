@@ -491,11 +491,8 @@ impl Mob {
             Goal::Attack(modifier) => self.attack(seen, collider, modifier, false),
             Goal::Bite(modifier) => self.attack(seen, collider, modifier, true),
             Goal::Bow(modifier) => self.shoot_at_target(seen, collider, modifier),
-<<<<<<< HEAD
             Goal::Throw(modifier) => self.throw_at_target(seen, collider, modifier),
-=======
             Goal::Swell => self.swell(seen),
->>>>>>> origin/main
             Goal::Breed(modifier) => self.court(seen, collider, modifier),
             Goal::FollowParent(modifier) => self.follow_parent(seen, collider, modifier),
             Goal::Tempt(modifier) => {

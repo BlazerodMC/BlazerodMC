@@ -17,11 +17,8 @@ mod pig;
 mod sheep;
 mod skeleton;
 mod spider;
-<<<<<<< HEAD
-mod witch;
-=======
 mod villager;
->>>>>>> origin/main
+mod witch;
 mod zombie;
 
 pub use chicken::CHICKEN;
@@ -31,11 +28,8 @@ pub use pig::PIG;
 pub use sheep::SHEEP;
 pub use skeleton::SKELETON;
 pub use spider::{CAVE_SPIDER, SPIDER};
-<<<<<<< HEAD
-pub use witch::WITCH;
-=======
 pub use villager::VILLAGER;
->>>>>>> origin/main
+pub use witch::WITCH;
 pub use zombie::ZOMBIE;
 
 /// `SoundSource`, as the sound packet numbers them.
@@ -146,14 +140,9 @@ impl Category {
 pub(crate) struct Voice {
     pub(crate) hurt: SoundEvent,
     pub(crate) death: SoundEvent,
-<<<<<<< HEAD
-    /// Now and then, for no reason.
-    pub(crate) ambient: Option<SoundEvent>,
-=======
     /// Now and then, for no reason; none where it is silent when idle.
     pub(crate) ambient: Option<SoundEvent>,
     /// None where nothing is heard yet.
->>>>>>> origin/main
     pub(crate) step: Option<SoundEvent>,
     /// `playEatingSound`; none where it eats in silence.
     pub(crate) eat: Option<SoundEvent>,
@@ -249,12 +238,8 @@ pub struct Species {
 }
 
 /// The species the server has.
-<<<<<<< HEAD
-pub(crate) const SPECIES: [&Species; 8] = [
-=======
-pub(crate) const SPECIES: [&Species; 10] = [
+pub(crate) const SPECIES: [&Species; 11] = [
     &CHICKEN,
->>>>>>> origin/main
     &COW,
     &CREEPER,
     &PIG,
@@ -262,11 +247,8 @@ pub(crate) const SPECIES: [&Species; 10] = [
     &SKELETON,
     &SPIDER,
     &CAVE_SPIDER,
-<<<<<<< HEAD
-    &WITCH,
-=======
     &VILLAGER,
->>>>>>> origin/main
+    &WITCH,
     &ZOMBIE,
 ];
 
