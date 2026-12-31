@@ -97,6 +97,7 @@ fn value(value: &Value) -> String {
         Value::Timeline(v) => format!("y{v}"),
         Value::EntityType(v) => format!("n{}", v.name()),
         Value::Compound(v) => format!("o{v:?}"),
+        Value::Style(v) => format!("h{v:?}"),
         Value::BlockPos(v) => format!("p{v:?}"),
         Value::Block(v) => format!("k{v:?}"),
         Value::Filter(v) => format!("q{v:?}"),

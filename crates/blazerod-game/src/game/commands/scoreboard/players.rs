@@ -4,7 +4,7 @@
 use blazerod_text::{HoverEvent, Text};
 use blazerod_world::save::hyphenated;
 
-use super::{formatted, value};
+use super::{Format, formatted, value};
 use crate::command::{ArgumentType, NodeId, Offer, Tree, Value};
 use crate::game::commands::admin::count;
 use crate::game::commands::kill::stored_display_name;
@@ -24,6 +24,10 @@ pub(in crate::game::commands) enum Asked {
     Reset,
     Enable,
     Operation,
+    /// `display name`, with a name or none.
+    DisplayName,
+    /// `display numberformat`, with a format or none.
+    NumberFormat(Format),
 }
 
 pub(super) fn register(tree: &mut Tree<Action>, scoreboard: NodeId) {
@@ -61,6 +65,19 @@ pub(super) fn register(tree: &mut Tree<Action>, scoreboard: NodeId) {
     let kind = ArgumentType::TriggerObjective(Offer::AllTriggers);
     let objective = tree.argument(targets, "objective", kind);
     tree.executes(objective, action(Asked::Enable));
+    let display = tree.literal(players, "display");
+    let name = tree.literal(display, "name");
+    let targets = tree.argument(name, "targets", several);
+    let objective = tree.argument(targets, "objective", ArgumentType::Objective);
+    let given = tree.argument(objective, "name", ArgumentType::Component);
+    tree.executes(given, action(Asked::DisplayName));
+    tree.executes(objective, action(Asked::DisplayName));
+    let number = tree.literal(display, "numberformat");
+    let targets = tree.argument(number, "targets", several);
+    let objective = tree.argument(targets, "objective", ArgumentType::Objective);
+    super::formats(tree, objective, |format| {
+        action(Asked::NumberFormat(format))
+    });
     let operation = tree.literal(players, "operation");
     let targets = tree.argument(operation, "targets", several);
     let objective = tree.argument(targets, "targetObjective", ArgumentType::Objective);
@@ -152,7 +169,13 @@ impl Game {
     /// A UUID names the entity which has it, any other name the player online who has it,
     /// whatever its case; `#` starts a name nobody has. Else the name itself holds scores.
     fn holders_named(&self, name: &str) -> Vec<Holder> {
-        let found = if name.starts_with('#') {
+        let found = self.entity_named(name);
+        vec![found.unwrap_or_else(|| Holder::named(name))]
+    }
+
+    /// The entity which the holder `name` is.
+    fn entity_named(&self, name: &str) -> Option<Holder> {
+        if name.starts_with('#') {
             None
         } else if let Some(uuid) = written_uuid(name) {
             let player = self.players.iter().find(|(_, p)| p.uuid == uuid);
@@ -169,8 +192,7 @@ impl Game {
             let mut online = self.players.iter();
             let player = online.find(|(_, p)| p.name.eq_ignore_ascii_case(name));
             player.and_then(|(&id, _)| self.entity_holder(id))
-        };
-        vec![found.unwrap_or_else(|| Holder::named(name))]
+        }
     }
 
     pub(super) fn players_command(
@@ -241,6 +263,9 @@ impl Game {
             Asked::Reset => self.reset_command(source, arguments, output),
             Asked::Enable => self.enable_command(source, arguments, output),
             Asked::Operation => self.operation_command(source, arguments, output),
+            Asked::DisplayName | Asked::NumberFormat(_) => {
+                self.display_command(source, asked, arguments, output)
+            }
         }
     }
 
@@ -312,6 +337,66 @@ impl Game {
         };
         self.succeed(source, message, true, tracker.total, output);
         Ok(())
+    }
+
+    /// `setScoreDisplay` and `setScoreNumberFormat`.
+    fn display_command(
+        &mut self,
+        source: &Source,
+        asked: Asked,
+        arguments: &[(&str, Value)],
+        output: &mut ConsoleOutput,
+    ) -> Result<(), Text> {
+        let holders = self.holders(source, value(arguments, "targets"), true)?;
+        let objective = self.objective(value(arguments, "objective"))?;
+        let (name, shown) = (objective.name.clone(), formatted(objective));
+        let (kind, given) = match asked {
+            Asked::NumberFormat(format) => {
+                let format = format.of(arguments);
+                for holder in &holders {
+                    self.set_score_format(&holder.name, &name, format.clone());
+                }
+                let set = if format.is_some() { "set" } else { "clear" };
+                (format!("numberFormat.{set}"), None)
+            }
+            _ => {
+                let given = match value(arguments, "name") {
+                    Some(Value::Component(text)) => Some(text.as_ref().clone()),
+                    _ => None,
+                };
+                let tag = given.as_ref().map(Text::to_nbt);
+                for holder in &holders {
+                    self.set_score_display(&holder.name, &name, tag.clone());
+                }
+                let set = if given.is_some() { "set" } else { "clear" };
+                (format!("name.{set}"), given)
+            }
+        };
+        let mut tracker = Tracker::new();
+        for holder in &holders {
+            tracker.track(holder, 1, true);
+        }
+        let key = format!("commands.scoreboard.players.display.{kind}.success");
+        let many = if tracker.only.is_some() {
+            "single"
+        } else {
+            "multiple"
+        };
+        let mut message = Text::translatable(format!("{key}.{many}"));
+        if let Some(given) = given {
+            message = message.arg(given);
+        }
+        message = match tracker.only {
+            Some(one) => message.arg(one.shown.clone()),
+            None => message.arg(count(tracker.holders)),
+        };
+        self.succeed(source, message.arg(shown), true, tracker.total, output);
+        Ok(())
+    }
+
+    /// `ScoreHolder.getDisplayName` of the holder `name`: an entity has one.
+    pub(in crate::game) fn holder_display(&self, name: &str) -> Option<Text> {
+        self.entity_named(name).map(|holder| holder.shown)
     }
 
     /// `performOperation`: each target takes each source in turn. What a source holder or a

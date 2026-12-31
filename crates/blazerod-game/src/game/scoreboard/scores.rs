@@ -1,25 +1,71 @@
 //! The scores (`Scoreboard`): by holder name, then by objective. A holder stays when its
 //! last objective is removed, as in vanilla.
 
-use blazerod_nbt::Compound;
+use blazerod_nbt::{Compound, Tag, write_network};
 use blazerod_protocol::play::Clientbound;
-use blazerod_protocol::play::clientbound::{ResetScore, SetScore};
-use blazerod_protocol::{McString, VarInt};
+use blazerod_protocol::play::clientbound::{ResetScore, SetScore, ShownNumberFormat};
+use blazerod_protocol::{McString, RawNbt, VarInt};
 
-use super::{Score, Scoreboard};
+use super::{Score, Scoreboard, saving};
 use crate::game::{Game, Out, encoded};
 use blazerod_world::save::hyphenated;
 
-pub(super) fn score_packet(holder: &str, objective: &str, value: i32) -> Option<Out> {
+/// The network NBT of `tag`.
+fn network(tag: &Tag) -> Option<Vec<u8>> {
+    let mut bytes = Vec::new();
+    write_network(Some(tag), &mut bytes).ok()?;
+    Some(bytes)
+}
+
+/// The number format which `saved` holds, as vanilla's file writes it: which, and the bytes
+/// of what it says.
+pub(super) fn format_of(saved: &Compound) -> Option<(i32, Option<Vec<u8>>)> {
+    let Some(Tag::Compound(format)) = saved.get("format") else {
+        return None;
+    };
+    let Some(Tag::String(kind)) = format.get("type") else {
+        return None;
+    };
+    let kind = kind.to_string_lossy();
+    match kind.strip_prefix("minecraft:").unwrap_or(&kind) {
+        "blank" => Some((0, None)),
+        "styled" => {
+            let style = saving::without(format, &["type"]);
+            Some((1, Some(network(&Tag::Compound(style))?)))
+        }
+        "fixed" => Some((2, Some(network(format.get("value")?)?))),
+        _ => None,
+    }
+}
+
+pub(super) fn shown_format(format: &(i32, Option<Vec<u8>>)) -> ShownNumberFormat<'_> {
+    ShownNumberFormat {
+        kind: VarInt(format.0),
+        content: format.1.as_deref().map(RawNbt),
+    }
+}
+
+pub(super) fn score_packet(holder: &str, objective: &str, score: &Score) -> Option<Out> {
+    let display = score.saved.get("display").and_then(network);
+    let format = format_of(&score.saved);
     encoded(&Clientbound::SetScore(SetScore {
         owner: McString(holder.into()),
         objective: McString(objective.into()),
-        score: VarInt(value),
-        // No display name and no number format: none is set yet.
-        has_display: false,
-        has_format: false,
+        score: VarInt(score.value),
+        display: display.as_deref().map(RawNbt),
+        format: format.as_ref().map(shown_format),
     }))
     .ok()
+}
+
+/// Sets the entry `key`, or takes it out.
+pub(super) fn put(saved: &mut Compound, key: &str, tag: Option<Tag>) {
+    match tag {
+        Some(tag) => {
+            saved.insert(key, tag);
+        }
+        None => *saved = saving::without(saved, &[key]),
+    }
 }
 
 /// `reset_score` of one objective of `holder`, or of all.
@@ -68,26 +114,75 @@ impl Game {
         value: i32,
         new: bool,
     ) {
+        // `display_auto_update`: the name the holder has now, if it is an entity.
+        let auto = self.scoreboard.get(objective);
+        let auto = auto.is_some_and(|objective| objective.auto_update());
+        let name = auto.then(|| self.holder_display(holder)).flatten();
+        let name = name.map(|name| name.to_nbt());
         let (score, _) = self.scoreboard.entry(holder, objective);
-        let changed = new || score.value != value;
+        let mut changed = new || score.value != value;
         score.value = value;
-        self.scoreboard.changed |= changed;
-        if changed && self.scoreboard.is_shown(objective) {
-            let packet = score_packet(holder, objective, value);
+        if let Some(name) = name
+            && score.saved.get("display") != Some(&name)
+        {
+            score.saved.insert("display", name);
+            changed = true;
+        }
+        if changed {
+            self.scoreboard.changed = true;
+            self.tell_score(holder, objective);
+        }
+    }
+
+    /// `onScoreChanged`: the viewers of the objective hear of the score.
+    fn tell_score(&mut self, holder: &str, objective: &str) {
+        if self.scoreboard.is_shown(objective) {
+            let scores = self.scoreboard.scores.get(holder);
+            let score = scores.and_then(|all| all.get(objective));
+            let packet = score.and_then(|score| score_packet(holder, objective, score));
             self.broadcast_scoreboard(packet.as_slice());
         }
+    }
+
+    /// `ScoreAccess.display`: the name a score is shown under, or the holder's own. A score
+    /// which did not exist is told even when nothing changes.
+    pub(in crate::game) fn set_score_display(
+        &mut self,
+        holder: &str,
+        objective: &str,
+        display: Option<Tag>,
+    ) {
+        let new = self.create_score(holder, objective);
+        let (score, _) = self.scoreboard.entry(holder, objective);
+        if new || score.saved.get("display") != display.as_ref() {
+            put(&mut score.saved, "display", display);
+            self.scoreboard.changed = true;
+            self.tell_score(holder, objective);
+        }
+    }
+
+    /// `ScoreAccess.numberFormatOverride`, which tells whatever was there.
+    pub(in crate::game) fn set_score_format(
+        &mut self,
+        holder: &str,
+        objective: &str,
+        format: Option<Compound>,
+    ) {
+        self.create_score(holder, objective);
+        let (score, _) = self.scoreboard.entry(holder, objective);
+        put(&mut score.saved, "format", format.map(Tag::Compound));
+        self.scoreboard.changed = true;
+        self.tell_score(holder, objective);
     }
 
     /// `players enable` for one holder: whether the score was locked. A score which did not
     /// exist is told as 0.
     pub(in crate::game) fn enable_score(&mut self, holder: &str, objective: &str) -> bool {
         let (score, new) = self.scoreboard.entry(holder, objective);
-        let value = score.value;
         let was_locked = std::mem::replace(&mut score.locked, false);
         self.scoreboard.changed |= new || was_locked;
-        if new && self.scoreboard.is_shown(objective) {
-            let packet = score_packet(holder, objective, value);
-            self.broadcast_scoreboard(packet.as_slice());
+        if new {
+            self.tell_score(holder, objective);
         }
         was_locked
     }
