@@ -59,13 +59,8 @@
 | RED-0055 | Copper bulb: toggles on rising edge | world/level/block/CopperBulbBlock.java checkAndFlip | #188 | todo | | |
 | RED-0056 | Buttons: duration per material, activation by arrows | world/level/block/ButtonBlock.java checkPressed | #188 | wip | #894 | block::redstone::tests::a_button_lets_go_by_itself (missing: arrows press no button) |
 | RED-0057 | Pressure plates: detection, hold, weighted signal | world/level/block/BasePressurePlateBlock.java checkPressed | #188 | done | | game::plates::tests::a_player_presses_a_plate_which_comes_up_after_they_leave |
-<<<<<<< HEAD
-| RED-0058 | Tripwire hooks and tripwires: arming the line and disarming | world/level/block/TripWireHookBlock.java calculateState | #189 | todo | | |
-| RED-0059 | Daylight detector: sun angle and inverted mode | world/level/block/DaylightDetectorBlock.java updateSignalStrength | #188 | done | #188 | game::daylight::tests |
-=======
 | RED-0058 | Tripwire hooks and tripwires: arming the line and disarming | world/level/block/TripWireHookBlock.java calculateState | #189 | wip #1089 | | game::plates::string_tests |
-| RED-0059 | Daylight detector: sun angle and inverted mode | world/level/block/DaylightDetectorBlock.java updateSignalStrength | #188 | todo | | |
->>>>>>> origin/main
+| RED-0059 | Daylight detector: sun angle and inverted mode | world/level/block/DaylightDetectorBlock.java updateSignalStrength | #188 | done | #1110 | game::daylight::tests |
 | RED-0060 | Target: power according to impact accuracy, duration according to the projectile | world/level/block/TargetBlock.java updateRedstoneOutput | #189 | done | #928 | a_target_gives_a_signal_20_ticks_after_an_arrow_and_8_after_a_snowball, the_middle_of_a_target_gives_15_and_its_edge_1 |
 | RED-0061 | Lightning rod: pulse on impact | world/level/block/LightningRodBlock.java onLightningStrike | #189 | todo | | |
 | RED-0062 | Trapped chest: signal according to the number of openers | world/level/block/TrappedChestBlock.java getSignal | #189 | todo | | |

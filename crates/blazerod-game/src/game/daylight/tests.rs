@@ -1,11 +1,17 @@
-use blazerod_data::{Block, properties};
+use blazerod_data::{Block, Item, properties};
+use blazerod_protocol::BlockPos;
+use blazerod_protocol::play::serverbound::Direction as Face;
+use blazerod_world::ChunkPos;
 use blazerod_world::save::GameType;
 
 use super::power;
 use crate::block::cases;
 use crate::collision::BlockView;
+use crate::crafting;
 use crate::game::Game;
 use crate::game::movement::tests::world;
+use crate::game::place::Click;
+use crate::inventory::Slot;
 use crate::world_change::UPDATE_ALL;
 
 /// The flat world of the tests has stone up to -61.
@@ -86,9 +92,65 @@ fn a_detector_looks_at_the_sky_every_second_and_powers_what_is_beside() {
     assert_eq!(read(&game, [0, Y, 0]), 15);
     let lamp = game.chunks.block_state(1, Y, 0).expect("loaded");
     assert_eq!(lamp.get(properties::LIT), Some(true));
+    // Not before the second ends.
+    while game.chunks.time % 20 != 1 {
+        game.tick();
+    }
     game.set_day_time(18_000);
-    run(&mut game, 20);
+    run(&mut game, 5);
+    assert_eq!(read(&game, [0, Y, 0]), 15);
+    run(&mut game, 15);
     assert_eq!(read(&game, [0, Y, 0]), 0);
+}
+
+#[test]
+fn a_hand_turns_it_over_and_a_chunk_which_arrives_brings_its_own() {
+    let (mut game, id) = world(GameType::Survival, &[]);
+    game.players.get_mut(&id).unwrap().player.position = [2.5, f64::from(Y), 0.5];
+    set(&mut game, [0, Y, 0], Block::DAYLIGHT_DETECTOR);
+    let click = Click {
+        pos: BlockPos { x: 0, y: Y, z: 0 },
+        face: Face::Up,
+        cursor: [0.5, 0.4, 0.5],
+        offhand: false,
+    };
+    game.place(id, click);
+    let state = game.chunks.block_state(0, Y, 0).expect("loaded");
+    assert_eq!(state.get(properties::INVERTED), Some(true));
+    let chunk = ChunkPos { x: 0, z: 0 };
+    let held = game.chunks.sendable(chunk).expect("loaded").clone();
+    game.chunks.want(chunk, false);
+    assert!(game.chunks.detectors().is_empty());
+    game.chunks.want(chunk, true);
+    game.chunks.insert(chunk, Ok(held));
+    assert_eq!(game.chunks.detectors(), [[0, Y, 0]]);
+}
+
+#[test]
+fn a_door_is_placed_beside_a_detector_which_gives_power() {
+    let (mut game, id) = world(GameType::Survival, &[]);
+    let playing = game.players.get_mut(&id).unwrap();
+    playing.player.position = [4.5, f64::from(Y), 0.5];
+    let door = crafting::stack(Item::OAK_DOOR, 1, None);
+    playing.player.inventory_mut().slots[0] = Slot::Stack(door);
+    playing.player.selected_slot = 0;
+    game.set_day_time(6000);
+    set(&mut game, [0, Y, 0], Block::DAYLIGHT_DETECTOR);
+    run(&mut game, 20);
+    let click = Click {
+        pos: BlockPos {
+            x: 1,
+            y: Y - 1,
+            z: 0,
+        },
+        face: Face::Up,
+        cursor: [0.5, 1.0, 0.5],
+        offhand: false,
+    };
+    game.place(id, click);
+    let placed = game.chunks.block_state(1, Y, 0).expect("loaded");
+    assert_eq!(placed.block(), Block::OAK_DOOR);
+    assert_eq!(placed.get(properties::OPEN), Some(true));
 }
 
 #[test]
