@@ -31,7 +31,7 @@ use blazerod_worldgen::biome::{
 };
 use blazerod_worldgen::density::{Function, Registries};
 use blazerod_worldgen::feature::Features;
-use blazerod_worldgen::structure::{Placement, StructureState, Structures};
+use blazerod_worldgen::structure::{Placement, StructureState, Structures, nbt};
 use blazerod_worldgen::terrain::{Biome, Carvers, ChunkBlocks, Rules, Terrain};
 use serde_json::{Map, Value};
 
@@ -47,7 +47,15 @@ const KEPT_BIOMES: usize = 4096;
 pub trait Generator: Send + Sync {
     /// The chunk, and what its file holds besides if it is not finished.
     fn generate(&self, pos: ChunkPos) -> (Chunk, Option<Arc<Unfinished>>);
+
+    /// [`Self::generate`] in a world part of which is saved already.
+    fn generate_beside(&self, pos: ChunkPos, _: Stored<'_>) -> (Chunk, Option<Arc<Unfinished>>) {
+        self.generate(pos)
+    }
 }
+
+/// The `structures` of a chunk which is saved, none for one which is not.
+pub type Stored<'a> = &'a dyn Fn(ChunkPos) -> Option<Compound>;
 
 impl Generator for FlatGenerator {
     fn generate(&self, pos: ChunkPos) -> (Chunk, Option<Arc<Unfinished>>) {
@@ -58,6 +66,14 @@ impl Generator for FlatGenerator {
 impl<G: Generator> Generator for Arc<G> {
     fn generate(&self, pos: ChunkPos) -> (Chunk, Option<Arc<Unfinished>>) {
         G::generate(self, pos)
+    }
+
+    fn generate_beside(
+        &self,
+        pos: ChunkPos,
+        stored: Stored<'_>,
+    ) -> (Chunk, Option<Arc<Unfinished>>) {
+        G::generate_beside(self, pos, stored)
     }
 }
 
@@ -240,18 +256,21 @@ impl NoiseGenerator {
         origin: [i32; 3],
         wanted: &[&str],
     ) -> Option<([i32; 3], &'static str)> {
-        self.closest_structure_within(origin, wanted, 100)
+        self.closest_structure_within(origin, wanted, 100, &|_| None)
     }
 
-    /// The same no further than `radius` squares of the grid of each set.
+    /// The same no further than `radius` squares of the grid of each set, in a world part
+    /// of which is saved: there a chunk answers by the starts it holds (`StructureCheck`),
+    /// not by the seed.
     #[must_use]
     pub fn closest_structure_within(
         &self,
         origin: [i32; 3],
         wanted: &[&str],
         radius: i32,
+        stored: Stored<'_>,
     ) -> Option<([i32; 3], &'static str)> {
-        self.search_structure(origin, wanted, radius, &mut 0)
+        self.search_structure(origin, wanted, radius, stored, &mut 0)
     }
 
     /// [`Self::closest_structure_within`], counting in `tried` the chunks asked for their starts.
@@ -260,6 +279,7 @@ impl NoiseGenerator {
         origin: [i32; 3],
         wanted: &[&str],
         radius: i32,
+        stored: Stored<'_>,
         tried: &mut usize,
     ) -> Option<([i32; 3], &'static str)> {
         let state = self.structures.as_ref()?;
@@ -309,8 +329,16 @@ impl NoiseGenerator {
                         return None;
                     }
                     *tried += 1;
-                    let starts = self.terrain.structure_starts(state, &self.source, chunk);
-                    let start = starts.iter().find_map(|start| name(start.structure))?;
+                    let [x, z] = chunk;
+                    let start = if let Some(held) = stored(ChunkPos { x, z }) {
+                        let mut entries = placed.entries.iter();
+                        entries.find_map(|entry| {
+                            name(entry.structure).filter(|name| nbt::has_start(&held, name))
+                        })?
+                    } else {
+                        let starts = self.terrain.structure_starts(state, &self.source, chunk);
+                        starts.iter().find_map(|start| name(start.structure))?
+                    };
                     Some((placed.placement.locate_pos(chunk), start))
                 });
                 if let Some(first) = first
@@ -448,6 +476,14 @@ impl NoiseGenerator {
 
 impl Generator for NoiseGenerator {
     fn generate(&self, pos: ChunkPos) -> (Chunk, Option<Arc<Unfinished>>) {
+        self.generate_beside(pos, &|_| None)
+    }
+
+    fn generate_beside(
+        &self,
+        pos: ChunkPos,
+        stored: Stored<'_>,
+    ) -> (Chunk, Option<Arc<Unfinished>>) {
         let around: [Arc<NoiseBiomes>; 9] = std::array::from_fn(|i| {
             self.noise_biomes(pos.x + i as i32 % 3 - 1, pos.z + i as i32 / 3 - 1)
         });
@@ -462,7 +498,7 @@ impl Generator for NoiseGenerator {
             pos.x,
             pos.z,
         );
-        let ground = self.ground(pos);
+        let ground = self.ground(pos, stored);
         let blocks = self.terrain.shaped_blocks(
             &self.rules,
             [pos.x, pos.z],
@@ -474,7 +510,7 @@ impl Generator for NoiseGenerator {
         let mut unfinished = Unfinished {
             noise_biomes: Vec::new(),
             post_processing: Vec::new(),
-            structures: self.new_structures(pos),
+            structures: self.new_structures(pos, stored),
         };
         let sections = (0..count).map(|i| {
             let y = self.min_y + i * 16;

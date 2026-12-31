@@ -3,6 +3,7 @@
 //! before it is generated again. Changed chunks go back to the files through [`Saver`].
 
 use crate::disk::Disk;
+use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::io;
@@ -19,7 +20,7 @@ use std::time::UNIX_EPOCH;
 use blazerod_data::synced::WORLDGEN_BIOME;
 use blazerod_game::generation::{Generator, NoiseGenerator};
 use blazerod_game::loaded_chunks::{LoadedChunk, Loading};
-use blazerod_nbt::read_named;
+use blazerod_nbt::{Compound, Tag, read_named};
 use blazerod_world::ChunkPos;
 use blazerod_world::Error;
 use blazerod_world::light::ChunkLight;
@@ -61,6 +62,13 @@ pub struct Source {
     /// The groups of `unsaved` to be written as one which the writer has not taken yet.
     /// Locked before `unsaved`.
     together: Mutex<Vec<HashSet<ChunkPos>>>,
+    /// What the saved chunks which were read for their starts answered. A saved chunk
+    /// keeps the starts it has, so an answer stays true; that of a chunk which is not saved
+    /// is not kept.
+    checked: Mutex<HashMap<ChunkPos, Compound>>,
+    /// How many saved chunks were read for their starts.
+    #[cfg(test)]
+    checks: AtomicUsize,
     /// The most chunks written under one journal so far.
     #[cfg(test)]
     largest: AtomicUsize,
@@ -85,6 +93,22 @@ pub struct Source {
     time: AtomicI64,
 }
 
+/// The most answers kept of saved chunks read for their starts.
+const CHECKED: usize = 4096;
+
+/// The `structures` of a chunk, its starts by name alone.
+fn starts_named(structures: Option<&Compound>) -> Compound {
+    let mut starts = Compound::new();
+    if let Some(Tag::Compound(held)) = structures.and_then(|held| held.get("starts")) {
+        for (name, _) in held.iter() {
+            starts.insert(name.clone(), Tag::Compound(Compound::new()));
+        }
+    }
+    let mut named = Compound::new();
+    named.insert("starts", Tag::Compound(starts));
+    named
+}
+
 /// One thread's read access to the region files.
 pub struct Reader {
     regions: RegionStorage,
@@ -102,6 +126,9 @@ impl Source {
             copying: Mutex::new(()),
             unsaved: Mutex::default(),
             together: Mutex::default(),
+            checked: Mutex::default(),
+            #[cfg(test)]
+            checks: AtomicUsize::default(),
             #[cfg(test)]
             largest: AtomicUsize::default(),
             refused: AtomicUsize::new(0),
@@ -188,6 +215,72 @@ impl Source {
         LoadedChunk::generated(chunk, Arc::new(light), unfinished)
     }
 
+    /// What the region file holds at `pos`, and whether it is damaged there.
+    fn bytes(&self, reader: &mut Reader, pos: ChunkPos) -> (Result<Option<Vec<u8>>, Error>, bool) {
+        // Only the disk access holds the writer back, not the decoding.
+        let written = self.read_lock();
+        if reader.seen != *written {
+            // What is open remembers where the chunks were.
+            *reader = self.shared_regions(reader.readers);
+            reader.seen = *written;
+        }
+        let bytes = reader.regions.read(pos);
+        (bytes, reader.regions.is_damaged(pos))
+    }
+
+    /// What `/locate` asks of the saved chunks, on its own thread.
+    pub(crate) fn stored_structures(
+        self: &Arc<Self>,
+    ) -> impl Fn(ChunkPos) -> Option<Compound> + Send + use<> {
+        let source = Arc::clone(self);
+        let reader = RefCell::new(source.regions());
+        move |at| source.saved_structures(&mut reader.borrow_mut(), at)
+    }
+
+    /// The names of the starts of the chunk at `pos`, as its `structures`, if it is saved
+    /// or waits to be: what was built in a world already is not asked from the seed. None
+    /// for one which is new, or which cannot be read: that one is made again, with its
+    /// starts.
+    fn saved_structures(&self, reader: &mut Reader, pos: ChunkPos) -> Option<Compound> {
+        if let Some((chunk, ..)) = self.unsaved().get(&pos) {
+            return chunk.saved().map(|saved| starts_named(saved.structures()));
+        }
+        if let Some(held) = self.checked().get(&pos) {
+            return Some(held.clone());
+        }
+        let bytes = self.bytes(reader, pos).0.ok()??;
+        #[cfg(test)]
+        self.checks.fetch_add(1, Ordering::SeqCst);
+        // The rest of the chunk is not made into one.
+        let (root, _) = read_named(&bytes, u64::MAX).ok()?;
+        root.get("status")?;
+        let structures = match root.get("structures") {
+            Some(Tag::Compound(structures)) => Some(structures),
+            _ => None,
+        };
+        let held = starts_named(structures);
+        let mut checked = self.checked();
+        // As `StructureCheck` empties its sets.
+        if checked.len() >= CHECKED {
+            checked.clear();
+        }
+        checked.insert(pos, held.clone());
+        Some(held)
+    }
+
+    fn checked(&self) -> MutexGuard<'_, HashMap<ChunkPos, Compound>> {
+        self.checked.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// [`Self::generate`] beside what the world has already.
+    fn generate_beside(&self, reader: &mut Reader, pos: ChunkPos) -> LoadedChunk {
+        let reader = RefCell::new(reader);
+        let stored = |at| self.saved_structures(&mut reader.borrow_mut(), at);
+        let (chunk, unfinished) = self.generator.generate_beside(pos, &stored);
+        let light = ChunkLight::absent(chunk.sections().len());
+        LoadedChunk::generated(chunk, Arc::new(light), unfinished)
+    }
+
     /// The region files do not change while it is held.
     fn read_lock(&self) -> RwLockReadGuard<'_, u64> {
         self.written.read().unwrap_or_else(PoisonError::into_inner)
@@ -202,17 +295,7 @@ impl Source {
             return Ok(chunk.clone());
         }
         let at = format!("[{}, {}]", pos.x, pos.z);
-        // Only the disk access holds the writer back, not the decoding.
-        let (bytes, damaged) = {
-            let written = self.read_lock();
-            if reader.seen != *written {
-                // What is open remembers where the chunks were.
-                *reader = self.shared_regions(reader.readers);
-                reader.seen = *written;
-            }
-            let bytes = reader.regions.read(pos);
-            (bytes, reader.regions.is_damaged(pos))
-        };
+        let (bytes, damaged) = self.bytes(reader, pos);
         let read = bytes.and_then(|bytes| bytes.map(|bytes| decode(&bytes, pos)).transpose());
         if let Ok(Some(saved)) = &read
             && let Some(stored) = saved.misplaced
@@ -225,9 +308,9 @@ impl Source {
             Ok(Some(saved)) if saved.holds_terrain() => {
                 return Ok(Arc::new(self.stored(saved)));
             }
-            Ok(Some(saved)) => return Ok(Arc::new(self.finished(saved, pos))),
+            Ok(Some(saved)) => return Ok(Arc::new(self.finished(reader, saved, pos))),
             Ok(None) if damaged => "its region file is damaged".to_owned(),
-            Ok(None) => return Ok(Arc::new(self.generate(pos))),
+            Ok(None) => return Ok(Arc::new(self.generate_beside(reader, pos))),
             Err(Error::Corrupt(why)) => {
                 self.disk.chunk_failed("load", "chunk", pos, &why);
                 why
@@ -260,7 +343,7 @@ impl Source {
                     self.folder.display()
                 );
                 // Written over it, as vanilla does: one copy is then enough.
-                Ok(Arc::new(self.generate(pos).replacing()))
+                Ok(Arc::new(self.generate_beside(reader, pos).replacing()))
             }
             Err(error) => {
                 log::error!(
@@ -275,8 +358,10 @@ impl Source {
 
     /// A stored chunk without the terrain it needs gets ours, and keeps the rest of what
     /// its file holds.
-    fn finished(&self, mut saved: SavedChunk, pos: ChunkPos) -> LoadedChunk {
-        let (chunk, unfinished) = self.generator.generate(pos);
+    fn finished(&self, reader: &mut Reader, mut saved: SavedChunk, pos: ChunkPos) -> LoadedChunk {
+        let reader = RefCell::new(reader);
+        let stored = |at| self.saved_structures(&mut reader.borrow_mut(), at);
+        let (chunk, unfinished) = self.generator.generate_beside(pos, &stored);
         let light = ChunkLight::absent(chunk.sections().len());
         saved.finish(chunk, light.clone(), unfinished.as_deref());
         LoadedChunk::stored(saved, Arc::new(light))

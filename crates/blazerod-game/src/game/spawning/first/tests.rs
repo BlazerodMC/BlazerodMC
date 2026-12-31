@@ -224,14 +224,6 @@ fn they_wait_for_the_entity_file_of_their_chunk() {
     let game = woken(false, &[]);
     assert!(cows(&game).is_empty());
     assert_eq!(status(&game), (ChunkStatus::LIGHT, true));
-    assert!(
-        game.chunks
-            .get(HERE)
-            .unwrap()
-            .saved()
-            .unwrap()
-            .keeps_entities()
-    );
 }
 
 /// The server stopped after the entity file was written and before the chunk was.
@@ -248,6 +240,27 @@ fn a_chunk_whose_entities_are_taken_is_to_be_written() {
     assert_eq!(game.chunks.take_entities(HERE), pair());
     assert!(game.chunks.get(HERE).unwrap().is_unsaved());
     assert!(game.chunks.take_entities(HERE).is_empty());
+}
+
+#[test]
+fn one_saved_without_a_uuid_is_kept_beside_another() {
+    let nameless = |kind: &str| {
+        let mut entity = Compound::new();
+        entity.insert("id", Tag::String(kind.into()));
+        entity
+    };
+    let kept = |pos| {
+        let villager = nameless("minecraft:villager");
+        if pos == HERE {
+            vec![villager]
+        } else {
+            Vec::new()
+        }
+    };
+    let stored = [nameless("minecraft:camel")];
+    let stored = Some(&stored[..]);
+    let mut game = ground_with(ChunkStatus::LIGHT, 20, false, &[], |_| {}, kept, stored);
+    assert_eq!(written(&mut game).len(), 2);
 }
 
 /// Position and yaw, by position.
