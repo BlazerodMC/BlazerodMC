@@ -39,7 +39,7 @@ pub(super) struct Spawning {
     count: usize,
     /// The columns drawn and the places looked at since the start.
     #[cfg(test)]
-    columns: usize,
+    pub(super) columns: usize,
     #[cfg(test)]
     places: usize,
 }
