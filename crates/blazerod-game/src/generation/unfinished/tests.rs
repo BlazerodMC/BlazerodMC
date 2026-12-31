@@ -738,6 +738,7 @@ fn a_decorated_chunk_holds_the_block_entities_of_its_blocks() {
         (Block::LECTERN, "minecraft:lectern", false),
         (Block::SCULK_SENSOR, "minecraft:sculk_sensor", false),
         (Block::POTENT_SULFUR, "minecraft:potent_sulfur", false),
+        (Block::OAK_SIGN, "minecraft:sign", false),
     ];
     let at = |i: usize| [-16 + i as i32, 40, 3];
     let mut saved = region();
@@ -754,4 +755,24 @@ fn a_decorated_chunk_holds_the_block_entities_of_its_blocks() {
         assert_eq!(entity.get("id"), Some(&Tag::String(id.into())));
         assert_eq!(entity.get("Items").is_some(), items, "{id}");
     }
+}
+
+/// A decoration writes into its neighbours too, and theirs may have run already.
+#[test]
+fn a_neighbour_decorated_before_takes_the_block_entity_of_what_is_written_into_it() {
+    let mut saved = region();
+    let mut chunks = saved.each_ref().map(proto);
+    let [.., chunk, _, _, _, _] = chunks;
+    keep(&mut saved[4], chunk, true);
+    chunks = saved.each_ref().map(proto);
+    let at = [-10, 40, 3];
+    let mut region = Region::new(&mut chunks);
+    assert!(region.set_block(at, state(Block::BELL), 3));
+    let [.., chunk, _, _, _, _] = chunks;
+    keep(&mut saved[4], chunk, false);
+    let entity = saved[4].block_entity(at[0], at[1], at[2]).unwrap();
+    assert_eq!(
+        entity.get("id"),
+        Some(&Tag::String("minecraft:bell".into()))
+    );
 }
