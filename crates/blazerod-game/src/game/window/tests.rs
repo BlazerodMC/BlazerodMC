@@ -7,7 +7,7 @@ use blazerod_world::save::GameType;
 
 use crate::game::movement::tests::{FLOOR, packets, world};
 use crate::game::{Game, Input, SHIFT};
-use crate::inventory::{Inventory, Slot};
+use crate::inventory::{Inventory, Slot, Stack};
 use crate::world_change::UPDATE_ALL;
 
 const TABLE: [i32; 3] = [2, FLOOR as i32, 0];
@@ -529,4 +529,64 @@ fn a_death_at_the_table_drops_all_once_and_closes_the_window() {
         left(&mut game, id, 9);
         assert!(game.players[&id].player.inventory().cursor.is_some());
     }
+}
+
+/// What the cursor holds.
+fn carried(game: &Game, id: i32) -> Option<Stack> {
+    game.players[&id].player.inventory().cursor.clone()
+}
+
+#[test]
+fn a_map_extended_at_the_table_gets_its_own_id_when_taken() {
+    let (mut game, id) = survival(&[(0, "minecraft:paper", 8)]);
+    let old = game.maps.create([0.0, 0.0]);
+    let map = Stack::plain(Item::FILLED_MAP, 1).with_component("map_id", Some(Tag::Int(old)));
+    game.players
+        .get_mut(&id)
+        .unwrap()
+        .player
+        .inventory_mut()
+        .slots[1] = Slot::Stack(map);
+    use_table(&mut game, id, false);
+    left(&mut game, id, 37);
+    for cell in [1, 2, 3, 4, 6, 7, 8, 9] {
+        right(&mut game, id, cell);
+    }
+    left(&mut game, id, 38);
+    left(&mut game, id, 5);
+    left(&mut game, id, 0);
+    let taken = carried(&game, id).expect("the wider map");
+    let new = taken.kind.map.expect("a map");
+    assert_ne!(new, old);
+    assert_eq!(taken.component("map_post_processing"), None);
+    assert_eq!(game.maps.data(new).map(|data| data.scale), Some(1));
+}
+
+/// The book which is copied stays in the grid.
+#[test]
+fn a_copied_book_stays_where_it_is() {
+    let (mut game, id) = survival(&[(0, "minecraft:writable_book", 1)]);
+    let mut writing = Compound::new();
+    writing.insert("title", Tag::String("t".into()));
+    let book = Stack::plain(Item::WRITTEN_BOOK, 1)
+        .with_component("written_book_content", Some(Tag::Compound(writing)));
+    let inventory = game.players.get_mut(&id).unwrap().player.inventory_mut();
+    inventory.slots[1] = Slot::Stack(book.clone());
+    use_table(&mut game, id, false);
+    left(&mut game, id, 37);
+    left(&mut game, id, 1);
+    left(&mut game, id, 38);
+    left(&mut game, id, 2);
+    left(&mut game, id, 0);
+    let copy = carried(&game, id).expect("a copy");
+    let written = copy.component("written_book_content");
+    let Some(Tag::Compound(written)) = written else {
+        panic!("{written:?}");
+    };
+    assert_eq!(written.get("generation"), Some(&Tag::Int(1)));
+    left(&mut game, id, 39);
+    // The original lies in its cell, the empty book is used up.
+    left(&mut game, id, 2);
+    assert_eq!(carried(&game, id), Some(book));
+    left(&mut game, id, 1);
 }

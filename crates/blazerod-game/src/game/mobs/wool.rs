@@ -2,7 +2,6 @@
 //! (`Sheep.mobInteract`), the grass it eats, and the colour of a lamb.
 
 use blazerod_data::{Block, Item, SoundEvent};
-use blazerod_nbt::Tag;
 use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::clientbound::EntityEvent;
 use blazerod_worldgen::random::RandomSource;
@@ -10,7 +9,7 @@ use blazerod_worldgen::random::RandomSource;
 use super::super::Game;
 use super::super::drops::DEFAULT_PICKUP_DELAY;
 use crate::collision::BlockView;
-use crate::crafting::craft;
+use crate::crafting::{craft, dye_of};
 use crate::inventory::{Slot, Stack, item_tagged};
 use crate::loot::{Context, Tool};
 use crate::mob::{Graze, Mob, tagged};
@@ -202,18 +201,6 @@ impl Game {
 fn color_named(name: &str) -> Option<u8> {
     let at = COLORS.iter().position(|&color| color == name)?;
     u8::try_from(at).ok()
-}
-
-/// The `dye` of a stack: its own, else that of its item, which its name tells.
-fn dye_of(stack: &Stack) -> Option<u8> {
-    match stack.patch("dye") {
-        Some(Some(Tag::String(color))) => color_named(&color.to_string_lossy()),
-        Some(_) => None,
-        None => {
-            let name = stack.kind.item.name().strip_suffix("_dye")?;
-            color_named(name.trim_start_matches("minecraft:"))
-        }
-    }
 }
 
 #[cfg(test)]

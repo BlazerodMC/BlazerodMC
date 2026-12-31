@@ -219,7 +219,8 @@ impl Inventory {
         // After the others, what the grid of a crafter would make, which nobody can take.
         if self.crafter.is_some() {
             let grid = self.container_slots();
-            let made = crate::crafting::craft(3, grid).map(|made| wire_stack(&made.result()));
+            let made = crate::crafting::craft_with(3, grid, &self.charts.maps);
+            let made = made.map(|made| wire_stack(&made.result()));
             shown.push(made.unwrap_or(ItemStack::EMPTY));
         }
         shown
@@ -508,7 +509,7 @@ mod bounds;
 mod clear;
 mod creative;
 mod menu;
-pub(crate) use menu::{MapFacts, Post, curse, hover_name, levels};
+pub(crate) use menu::{MapFacts, PENDING, Post, curse, hover_name, levels};
 mod stack;
 /// Whether `item` is in the item tag `tag`.
 pub(crate) fn item_tagged(item: Item, tag: &str) -> bool {

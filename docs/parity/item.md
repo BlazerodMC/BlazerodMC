@@ -568,16 +568,16 @@
 | ITM-0564 | Recipe lookup with a cache of the last one used | world/item/crafting/RecipeManager.java getRecipeFor | #99 | todo | | |
 | ITM-0565 | Shaped recipe: trimmed pattern, mirrored test, exact size match | world/item/crafting/ShapedRecipePattern.java matches | #99 | todo | | |
 | ITM-0566 | Shapeless recipe: exact number of ingredients | world/item/crafting/ShapelessRecipe.java matches | #99 | todo | | |
-| ITM-0567 | Repair by combination: durabilities + 5%, only curses kept | world/item/crafting/RepairItemRecipe.java assemble | #99 | todo | | |
-| ITM-0568 | Signed book copying: allowed generations, original kept | world/item/crafting/BookCloningRecipe.java getRemainingItems | #99 | todo | | |
-| ITM-0569 | Map extension up to scale 4 | world/item/crafting/MapExtendingRecipe.java matches | #99 | todo | | |
-| ITM-0570 | Armor dyeing: color mixing | world/item/crafting/DyeRecipe.java assemble | #99 | todo | | |
+| ITM-0567 | Repair by combination: durabilities + 5%, only curses kept | world/item/crafting/RepairItemRecipe.java assemble | #99 | done | #PR | `crafting::special::tests::each_grid_makes_what_vanilla_makes_and_leaves_what_it_leaves` |
+| ITM-0568 | Signed book copying: allowed generations, original kept | world/item/crafting/BookCloningRecipe.java getRemainingItems | #99 | done | #PR | `crafting::special::tests::each_grid_makes_what_vanilla_makes_and_leaves_what_it_leaves` |
+| ITM-0569 | Map extension up to scale 4 | world/item/crafting/MapExtendingRecipe.java matches | #99 | done | #PR | `crafting::special::tests::each_grid_makes_what_vanilla_makes_and_leaves_what_it_leaves` |
+| ITM-0570 | Armor dyeing: color mixing | world/item/crafting/DyeRecipe.java assemble | #99 | done | #PR | `crafting::special::tests::each_grid_makes_what_vanilla_makes_and_leaves_what_it_leaves` |
 | ITM-0571 | Rocket: 1 to 3 gunpowder (duration) plus stars | world/item/crafting/FireworkRocketRecipe.java assemble | #99 | todo | | |
 | ITM-0572 | Firework star: shape, colors, trail, twinkle | world/item/crafting/FireworkStarRecipe.java assemble | #99 | todo | | |
 | ITM-0573 | Star: fade colors added | world/item/crafting/FireworkStarFadeRecipe.java assemble | #99 | todo | | |
-| ITM-0574 | Decorated pot from 4 sherds in a cross | world/item/crafting/DecoratedPotRecipe.java assemble | #99 | todo | | |
-| ITM-0575 | Shield decorated with a banner (shield without pattern) | world/item/crafting/ShieldDecorationRecipe.java assemble | #99 | todo | | |
-| ITM-0576 | Banner duplication (max 6 patterns, same color) | world/item/crafting/BannerDuplicateRecipe.java matches | #99 | todo | | |
+| ITM-0574 | Decorated pot from 4 sherds in a cross | world/item/crafting/DecoratedPotRecipe.java assemble | #99 | done | #PR | `crafting::special::tests::each_grid_makes_what_vanilla_makes_and_leaves_what_it_leaves` |
+| ITM-0575 | Shield decorated with a banner (shield without pattern) | world/item/crafting/ShieldDecorationRecipe.java assemble | #99 | done | #PR | `crafting::special::tests::each_grid_makes_what_vanilla_makes_and_leaves_what_it_leaves` |
+| ITM-0576 | Banner duplication (max 6 patterns, same color) | world/item/crafting/BannerDuplicateRecipe.java matches | #99 | done | #PR | `crafting::special::tests::each_grid_makes_what_vanilla_makes_and_leaves_what_it_leaves` |
 | ITM-0577 | Tipped arrows from a potion surrounded by 8 items | world/item/crafting/ImbueRecipe.java assemble | #99 | done | | `crafting::tests::arrows_around_a_lingering_potion_take_its_potion` |
 | ITM-0578 | Transmutation keeping components, variable material count | world/item/crafting/TransmuteRecipe.java matches | #99 | todo | | |
 | ITM-0579 | Armor trim at the smithing table, refused if identical | world/item/crafting/SmithingTrimRecipe.java applyTrim | #99 | done | #760 | `inventory::menu::smithing::tests::every_result_is_what_vanilla_assembles`, `game::window::smithing_tests::a_trim_is_made_once_and_the_same_one_is_an_error` |
@@ -619,7 +619,7 @@
 | ITM-0615 | custom_data: NBT or SNBT, component removed if empty, partial comparison for predicates | world/item/component/CustomData.java update | #97 | todo | | |
 | ITM-0616 | Item immune to the listed damage types (e.g. fire) | world/item/component/DamageResistant.java isResistantTo | #97 | todo | | |
 | ITM-0617 | Debug stick: property remembered per block, unknown property rejected | world/item/component/DebugStickState.java withProperty | #97 | todo | | |
-| ITM-0618 | Dye mixing: RGB average renormalized by the average intensity | world/item/component/DyedItemColor.java applyDyes | #97 | todo | | |
+| ITM-0618 | Dye mixing: RGB average renormalized by the average intensity | world/item/component/DyedItemColor.java applyDyes | #97 | done | #PR | `crafting::special::tests::each_grid_makes_what_vanilla_makes_and_leaves_what_it_leaves` |
 | ITM-0619 | Rocket: flight duration as unsigned byte, 256 explosions max | world/item/component/Fireworks.java Fireworks | #97 | todo | | |
 | ITM-0620 | Rocket tooltip: consecutive identical stars grouped | world/item/component/Fireworks.java addToTooltip | #97 | todo | | |
 | ITM-0621 | Attribute computation: add_value, multiplied_base, multiplied_total in list order | world/item/component/ItemAttributeModifiers.java compute | #97 | todo | | |

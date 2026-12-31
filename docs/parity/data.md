@@ -5,19 +5,19 @@
 | DAT-0001 | `blasting` recipe | reports/registries.json (recipe_serializer) | #82 | done | #546 | furnace::tests::each_furnace_has_its_recipes, furnace::tests::ticks_like_vanilla |
 | DAT-0002 | `brewing` recipe | reports/registries.json (recipe_serializer) | #82 | done | #813 | `brewing::tests::recipes_are_those_of_vanilla` |
 | DAT-0003 | `campfire_cooking` recipe | reports/registries.json (recipe_serializer) | #82 | done | #962 | furnace::tests::each_furnace_has_its_recipes, game::campfires::tests |
-| DAT-0004 | `crafting_decorated_pot` recipe | reports/registries.json (recipe_serializer) | #82 | todo | | |
-| DAT-0005 | `crafting_dye` recipe | reports/registries.json (recipe_serializer) | #82 | todo | | |
+| DAT-0004 | `crafting_decorated_pot` recipe | reports/registries.json (recipe_serializer) | #82 | done | #PR | `crafting::special::tests::each_grid_makes_what_vanilla_makes_and_leaves_what_it_leaves` |
+| DAT-0005 | `crafting_dye` recipe | reports/registries.json (recipe_serializer) | #82 | done | #PR | `crafting::special::tests::each_grid_makes_what_vanilla_makes_and_leaves_what_it_leaves` |
 | DAT-0006 | `crafting_imbue` recipe | reports/registries.json (recipe_serializer) | #82 | todo | | |
 | DAT-0007 | `crafting_shaped` recipe | reports/registries.json (recipe_serializer) | #82 | todo | | |
 | DAT-0008 | `crafting_shapeless` recipe | reports/registries.json (recipe_serializer) | #82 | todo | | |
-| DAT-0009 | `crafting_special_bannerduplicate` recipe | reports/registries.json (recipe_serializer) | #82 | todo | | |
-| DAT-0010 | `crafting_special_bookcloning` recipe | reports/registries.json (recipe_serializer) | #82 | todo | | |
+| DAT-0009 | `crafting_special_bannerduplicate` recipe | reports/registries.json (recipe_serializer) | #82 | done | #PR | `crafting::special::tests::each_grid_makes_what_vanilla_makes_and_leaves_what_it_leaves` |
+| DAT-0010 | `crafting_special_bookcloning` recipe | reports/registries.json (recipe_serializer) | #82 | done | #PR | `crafting::special::tests::each_grid_makes_what_vanilla_makes_and_leaves_what_it_leaves` |
 | DAT-0011 | `crafting_special_firework_rocket` recipe | reports/registries.json (recipe_serializer) | #82 | todo | | |
 | DAT-0012 | `crafting_special_firework_star` recipe | reports/registries.json (recipe_serializer) | #82 | todo | | |
 | DAT-0013 | `crafting_special_firework_star_fade` recipe | reports/registries.json (recipe_serializer) | #82 | todo | | |
-| DAT-0014 | `crafting_special_mapextending` recipe | reports/registries.json (recipe_serializer) | #82 | todo | | |
-| DAT-0015 | `crafting_special_repairitem` recipe | reports/registries.json (recipe_serializer) | #82 | todo | | |
-| DAT-0016 | `crafting_special_shielddecoration` recipe | reports/registries.json (recipe_serializer) | #82 | todo | | |
+| DAT-0014 | `crafting_special_mapextending` recipe | reports/registries.json (recipe_serializer) | #82 | done | #PR | `crafting::special::tests::each_grid_makes_what_vanilla_makes_and_leaves_what_it_leaves` |
+| DAT-0015 | `crafting_special_repairitem` recipe | reports/registries.json (recipe_serializer) | #82 | done | #PR | `crafting::special::tests::each_grid_makes_what_vanilla_makes_and_leaves_what_it_leaves` |
+| DAT-0016 | `crafting_special_shielddecoration` recipe | reports/registries.json (recipe_serializer) | #82 | done | #PR | `crafting::special::tests::each_grid_makes_what_vanilla_makes_and_leaves_what_it_leaves` |
 | DAT-0017 | `crafting_transmute` recipe | reports/registries.json (recipe_serializer) | #82 | todo | | |
 | DAT-0018 | `smelting` recipe | reports/registries.json (recipe_serializer) | #82 | done | #546 | furnace::tests::each_furnace_has_its_recipes, furnace::tests::ticks_like_vanilla |
 | DAT-0019 | `smithing_transform` recipe | reports/registries.json (recipe_serializer) | #83 | done | #760 | `inventory::menu::smithing::tests::every_result_is_what_vanilla_assembles` |

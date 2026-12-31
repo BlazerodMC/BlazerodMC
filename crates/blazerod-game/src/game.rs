@@ -1433,7 +1433,7 @@ impl Game {
         let taking = !matches!(input, Input::PlaceRecipe { .. });
         if click {
             self.show_containers(id);
-            self.seat_at_cartography(id);
+            self.seat_maps(id);
         }
         let Some(playing) = self.players.get_mut(&id) else {
             return Ok(());

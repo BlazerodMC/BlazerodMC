@@ -359,6 +359,10 @@ impl Game {
                     self.forged(id, pos, levels);
                 }
             }
+            Some(Open::Table(_)) => {
+                let (made, _) = playing.player.inventory_mut().take_charted();
+                self.maps.draw_up(&made);
+            }
             Some(open @ (Open::Stonecutter(pos) | Open::Loom(pos) | Open::Cartography(pos))) => {
                 let inventory = playing.player.inventory_mut();
                 let (taken, name) = match open {
