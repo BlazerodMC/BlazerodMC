@@ -18,7 +18,7 @@ use super::Game;
 use crate::block::{Direction, has_tag};
 use crate::collision::BlockView;
 use crate::fluid::left_by;
-use crate::generation::registries;
+use crate::generation::{registries, templates::connect};
 use crate::world_change::{UPDATE_CLIENTS, UPDATE_KNOWN_SHAPE, UPDATE_SUPPRESS_DROPS};
 
 /// `Block.UPDATE_NONE`, which the clients see all the same: they are told the state a position
@@ -290,6 +290,8 @@ impl Game {
             return false;
         };
         let mut region = Region::new(&mut around);
+        // A tree grown beside a fence joins it.
+        region.join_with(connect);
         region.record_writes();
         let placed = tree.place(&mut region, &mut self.loot.level, origin);
         let writes = region.take_writes();
