@@ -148,7 +148,7 @@ impl Game {
                 playing.player.inventory_mut().take_one(slot);
                 playing.send_slots(&[slot]);
             }
-        } else if level == RIPE && !click.offhand && clicks_the_block(playing, click) {
+        } else if level == RIPE && clicks_the_block(playing, click) {
             self.take_produce(pos, state);
         } else {
             return false;

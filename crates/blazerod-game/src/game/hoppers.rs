@@ -426,38 +426,38 @@ impl Game {
         held.is_some_and(|slots| slots.iter().all(|slot| *slot == Slot::Empty))
     }
 
-    /// `suckInItems`: one item from the container above, else the stacks lying on the hopper.
+    /// `suckInItems`: one item from the container above, else the stacks lying on the hopper. What
+    /// lies in its own bowl goes in all the same (`entityInside`).
     fn pull_into_hopper(&mut self, pos: [i32; 3]) -> bool {
         let above = [pos[0], pos[1] + 1, pos[2]];
         // A composter is a container: nothing lying on the hopper is taken through it.
         if let Some(ripe) = self.composter(above) {
-            return ripe && self.pull_from_composter(pos, above);
+            return ripe && self.pull_from_composter(pos, above) || self.take_items(pos, false);
         }
         let reach = match self.reach(above, Direction::Down) {
             Ok(Some(reach)) => reach,
-            Ok(None) => return self.take_items(pos, above),
+            Ok(None) => return self.take_items(pos, true),
             // The container is there: nothing lying on the hopper is taken.
             Err(Awaited) => return false,
         };
         self.move_one(reach, own(pos), |slot, stack| {
             gives(reach.block, slot, stack)
-        })
+        }) || self.take_items(pos, false)
     }
 
     /// Whether a whole stack of an item entity went in. One which only partly fits is taken as
-    /// far as it goes, and the hopper does not wait for it.
-    fn take_items(&mut self, pos: [i32; 3], above: [i32; 3]) -> bool {
-        let [x, y, z] = above;
+    /// far as it goes, and the hopper does not wait for it. Without `open`, or under a full block,
+    /// only the bowl is looked into.
+    fn take_items(&mut self, pos: [i32; 3], open: bool) -> bool {
+        let [x, y, z] = [pos[0], pos[1] + 1, pos[2]];
         let blocked = self.chunks.block_state(x, y, z).is_some_and(|state| {
             full_cube(state) && !has_tag(state.block(), "minecraft:does_not_block_hoppers")
         });
-        if blocked {
-            return false;
-        }
+        let top = if open && !blocked { 2.0 } else { 1.0 };
         let base = pos.map(f64::from);
         let area = Bounds {
             min: [base[0], base[1] + 11.0 / 16.0, base[2]],
-            max: [base[0] + 1.0, base[1] + 2.0, base[2] + 1.0],
+            max: [base[0] + 1.0, base[1] + top, base[2] + 1.0],
         };
         let mut found = Vec::new();
         self.entities.store.find(

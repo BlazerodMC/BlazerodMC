@@ -69,7 +69,7 @@ impl Game {
             }
             return true;
         }
-        if click.offhand || !clicks_the_block(playing, click) {
+        if !clicks_the_block(playing, click) {
             return false;
         }
         if let Some(item) = content(state.block()) {
