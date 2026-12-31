@@ -259,3 +259,13 @@ fn a_comparator_reads_the_slot_last_touched() {
     run(&mut game, 4);
     assert_eq!(game.chunks.comparator_output(comparator), 1);
 }
+
+#[test]
+fn who_sneaks_with_a_book_puts_none_in() {
+    let (mut game, id) = shelf(GameType::Survival);
+    put(&mut game, id, None, Item::BOOK, 1);
+    let playing = game.players.get_mut(&id).unwrap();
+    playing.body.data.set_flag(crate::entity_data::SHIFT, true);
+    click(&mut game, id, 0.1, 0.9, false);
+    assert!(taken(&game).is_empty());
+}

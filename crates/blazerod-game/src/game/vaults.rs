@@ -62,6 +62,7 @@ impl Game {
                         self.tick_trial(pos, state);
                     }
                 }
+                Some(state) if state.block() == Block::JUKEBOX => self.tick_jukebox(pos),
                 Some(_) => self.chunks.forget_worker(pos),
                 None => {}
             }

@@ -2,6 +2,7 @@
 //! claims taken on them. Only the chunks around a position are looked at, so their cost does
 //! not grow with the world.
 
+use std::collections::HashSet;
 use std::sync::Arc;
 
 use blazerod_data::PoiKind;
@@ -38,6 +39,60 @@ pub struct Around {
     pub occupancy: Occupancy,
 }
 
+/// `LocateCommand.POI_SEARCH_RADIUS`.
+const LOCATE_RADIUS: i32 = 256;
+
+impl Around {
+    /// What `/locate poi` asks.
+    #[must_use]
+    pub fn locate(center: [i32; 3]) -> Self {
+        Self {
+            center,
+            radius: LOCATE_RADIUS,
+            occupancy: Occupancy::Any,
+        }
+    }
+
+    /// The chunks which may hold what is asked for, by `z` then `x`.
+    pub fn chunks(self) -> impl Iterator<Item = ChunkPos> {
+        let reach = self.radius.div_euclid(16) + 1;
+        let middle = chunk_of(self.center);
+        (middle.z - reach..=middle.z + reach)
+            .flat_map(move |z| (middle.x - reach..=middle.x + reach).map(move |x| (x, z)))
+            .map(|(x, z)| ChunkPos { x, z })
+    }
+
+    /// In range, and of the occupancy asked for. `getInSquare` first in vanilla: the ball
+    /// lies within the square.
+    fn admits(self, (at, record): Found) -> bool {
+        let squared = i64::from(self.radius) * i64::from(self.radius);
+        distance_squared(at, self.center) <= squared && self.occupancy.admits(record)
+    }
+}
+
+/// The closest to `origin` of what `/locate poi` asks for: `closest`, that of the loaded
+/// chunks, or one of the others, whose records `stored` reads. Of two as close, the first
+/// in the order of the chunks.
+pub fn locate_stored(
+    origin: [i32; 3],
+    kinds: &[&'static PoiKind],
+    closest: Option<Found>,
+    loaded: &[ChunkPos],
+    stored: impl FnMut(ChunkPos) -> Vec<Found>,
+) -> Option<Found> {
+    let around = Around::locate(origin);
+    let loaded: HashSet<_> = loaded.iter().copied().collect();
+    let others = around
+        .chunks()
+        .filter(|pos| !loaded.contains(pos))
+        .flat_map(stored)
+        .filter(|&found| around.admits(found) && kinds.contains(&found.1.kind));
+    closest.into_iter().chain(others).min_by_key(|&(at, _)| {
+        let pos = chunk_of(at);
+        (distance_squared(at, origin), pos.z, pos.x, at[1])
+    })
+}
+
 /// A record found, and where.
 pub type Found = ([i32; 3], PoiRecord);
 
@@ -69,26 +124,11 @@ impl LoadedChunks {
         around: Around,
         wanted: impl Fn(&PoiKind) -> bool,
     ) -> impl Iterator<Item = Found> {
-        let Around {
-            center,
-            radius,
-            occupancy,
-        } = around;
-        let reach = radius.div_euclid(16) + 1;
-        let middle = chunk_of(center);
-        let chunks = (middle.z - reach..=middle.z + reach)
-            .flat_map(move |z| (middle.x - reach..=middle.x + reach).map(move |x| (x, z)))
-            .map(|(x, z)| ChunkPos { x, z });
-        let records = chunks
+        let records = around
+            .chunks()
             .filter_map(move |pos| Some((pos, self.pois_of(pos)?)))
             .flat_map(|(pos, pois)| pois.heights().flat_map(move |y| pois.section(pos, y)));
-        let squared = i64::from(radius) * i64::from(radius);
-        // `getInSquare` first in vanilla: the ball lies within the square.
-        records.filter(move |&(at, record)| {
-            distance_squared(at, center) <= squared
-                && occupancy.admits(record)
-                && wanted(record.kind)
-        })
+        records.filter(move |&found| around.admits(found) && wanted(found.1.kind))
     }
 
     /// `findClosestWithType`: the first of those as close.

@@ -33,13 +33,16 @@ pub(crate) use brushables::{Stroke, brushable, take_out};
 mod comparators;
 mod containers;
 mod detectors;
+mod jukeboxes;
 mod lecterns;
 mod pistons;
 pub mod poi;
 pub(crate) mod spawners;
 mod workers;
+
 pub(crate) use containers::News;
 pub(crate) use containers::chunk_of;
+pub(crate) use jukeboxes::{STOP as STOP_MUSIC, song_of};
 pub(crate) use lecterns::{page, page_count};
 pub(crate) use pistons::Moving;
 
