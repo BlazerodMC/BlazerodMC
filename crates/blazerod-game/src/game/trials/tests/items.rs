@@ -148,7 +148,7 @@ fn what_flies_is_shot_down_and_what_the_server_lacks_left_out() {
         .map(|t| t.velocity[1])
         .collect();
     assert!(matches!(arrows[..], [down] if down < -0.8), "{arrows:?}");
-    assert!(matches!(thrown[..], [down] if down < -1.0), "{thrown:?}");
+    assert!(matches!(thrown[..], [down] if down < -1.25), "{thrown:?}");
     assert_eq!(game.items().len(), 0);
     game.let_go(at, of(Item::DIRT));
     assert_eq!(game.items().len(), 1);

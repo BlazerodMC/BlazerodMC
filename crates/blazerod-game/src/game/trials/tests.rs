@@ -450,6 +450,22 @@ fn a_creature_needs_to_be_in_sight_of_its_spawner() {
 }
 
 #[test]
+fn its_creatures_wear_what_their_spawn_data_gives() {
+    let (mut game, _) = fight(&[(ZOMBIE, 1)]);
+    until(&mut game, |game| state(game) == ACTIVE);
+    let mut next = data(&game).next.unwrap();
+    let mut equipment = Compound::new();
+    let table = "minecraft:blocks/carved_pumpkin";
+    equipment.insert("loot_table", Tag::String(table.into()));
+    next.insert("equipment", Tag::Compound(equipment));
+    game.chunks.write_worker(AT, false, |entry| {
+        entry.insert("spawn_data", Tag::Compound(next));
+    });
+    until(&mut game, |game| data(game).total == 1);
+    assert!(zombies(&game)[0].tag("equipment").is_some());
+}
+
+#[test]
 fn it_waits_for_the_entities_of_its_chunk_before_it_counts_them() {
     let (mut game, _) = fight(&[(ZOMBIE, 1)]);
     until(&mut game, |game| data(game).total == 2);

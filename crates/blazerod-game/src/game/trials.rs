@@ -220,7 +220,7 @@ impl Game {
             TrialSpawnerState::Active => {
                 // Those found now count from the next tick.
                 turned = self.detect(pos, range, ominous, false, &mut data);
-                if ominous || turned {
+                if ominous {
                     self.hang_item(pos, range, &mut data);
                 }
                 if data.total >= waves.total(additional) {
