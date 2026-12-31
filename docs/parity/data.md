@@ -420,7 +420,7 @@
 | DAT-0416 | Visibility of name tags and death messages per team | world/scores/PlayerTeam.java setDeathMessageVisibility | #260 | todo | | |
 | DAT-0417 | Collision rule per team | world/scores/PlayerTeam.java setCollisionRule | #260 | todo | | |
 | DAT-0418 | Statistics persisted as JSON per player with DataFixer | stats/ServerStatsCounter.java parse | #236 | todo | | |
-| DAT-0419 | Recipe book: unlocking with notification and highlight, special recipes excluded | stats/ServerRecipeBook.java addRecipes | #236 | todo | | |
+| DAT-0419 | Recipe book: unlocking with notification and highlight, special recipes excluded | stats/ServerRecipeBook.java addRecipes | #236 | done | #1029 | `game::recipes::tests::an_item_in_any_slot_carried_unlocks_what_names_it` |
 | DAT-0420 | Unknown recipes ignored on load | stats/ServerRecipeBook.java loadUntrusted | #236 | done | #1000 | `recipe_book::tests::the_file_of_vanilla_is_read_and_written` |
 | DAT-0421 | Advancement progress saved per player as JSON with timestamps | server/PlayerAdvancements.java save | #242 | todo | | |
 | DAT-0422 | Advancements without criteria granted automatically | server/PlayerAdvancements.java checkForAutomaticTriggers | #226 | todo | | |
@@ -646,7 +646,7 @@
 | DAT-0642 | Slot collections: filter, concatenation, limit; item replacement counting successes | world/item/slot/SlotCollection.java replaceSlotItems | #245 | todo | | |
 | DAT-0643 | Enchantment definition: weight 1-1024, max level 1-255, linear costs, anvil cost, slots, exclusive set | world/item/enchantment/Enchantment.java areCompatible | #147 | todo | | |
 | DAT-0644 | Level-based values: constant, linear, clamped, fraction (0 if denominator is zero), squared, exponent, lookup | world/item/enchantment/LevelBasedValue.java bootstrap | #148 | todo | | |
-| DAT-0645 | Tool transformations in registry: shovel (path), axe (stripping, scraping, wax removal), hoe, wax | world/item/component/BlockTransformers.java bootstrap | #245 | todo | | |
+| DAT-0645 | Tool transformations in registry: shovel (path), axe (stripping, scraping, wax removal), hoe, wax | world/item/component/BlockTransformers.java bootstrap | #245 | wip #1019 | | `game::transform::tests` |
 | DAT-0646 | Trigger evaluation: only the player's listening criteria, then the "player" condition | advancements/triggers/SimpleCriterionTrigger.java trigger | #222 | todo | | |
 | DAT-0647 | Impossible criterion: granted only by command | advancements/triggers/ImpossibleTrigger.java codec | #221 | todo | | |
 | DAT-0648 | Inventory changed: counts of occupied, full and empty slots; one predicate = modified item, several = whole inventory | advancements/triggers/InventoryChangeTrigger.java matches | #221 | todo | | |
@@ -732,7 +732,7 @@
 | DAT-0728 | Already existing team returned as is with a warning | world/scores/Scoreboard.java addPlayerTeam | #260 | todo | | |
 | DAT-0729 | Persistent score: its own value, lock, display name and format | world/scores/Score.java pack | #260 | todo | | |
 | DAT-0730 | Holders prefixed with # hidden from display | world/scores/PlayerScoreEntry.java isHidden | #260 | todo | | |
-| DAT-0731 | 19 display slots, including one sidebar per team color | world/scores/DisplaySlot.java DisplaySlot | #260 | todo | | |
+| DAT-0731 | 19 display slots, including one sidebar per team color | world/scores/DisplaySlot.java DisplaySlot | #260 | done | | |
 | DAT-0732 | Scoreboard save: objectives, scores, slots and teams | world/scores/ScoreboardSaveData.java CODEC | #260 | todo | | |
 | DAT-0733 | Feedback name of a holder: display name with the score name on hover | world/scores/ScoreHolder.java getFeedbackDisplayName | #260 | todo | | |
 | DAT-0734 | teamkill.<color> and killedByTeam.<color> criteria | world/scores/criteria/ObjectiveCriteria.java registerForEveryTeamColor | #260 | todo | | |

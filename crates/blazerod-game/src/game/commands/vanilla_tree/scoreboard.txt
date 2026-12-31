@@ -1,0 +1,13 @@
+help scoreboard objectives (list|add|remove|setdisplay)
+2 scoreboard restricted
+2 scoreboard objectives
+2 scoreboard objectives list run
+2 scoreboard objectives add
+2 scoreboard objectives add <objective> Plain(CommandArgumentType(62))
+2 scoreboard objectives add <objective> <criteria> run Plain(CommandArgumentType(38))
+2 scoreboard objectives add <objective> <criteria> <displayName> run Plain(CommandArgumentType(6))
+2 scoreboard objectives remove
+2 scoreboard objectives remove <objective> run Plain(CommandArgumentType(37))
+2 scoreboard objectives setdisplay
+2 scoreboard objectives setdisplay <slot> run Plain(CommandArgumentType(49))
+2 scoreboard objectives setdisplay <slot> <objective> run Plain(CommandArgumentType(37))

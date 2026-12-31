@@ -89,7 +89,7 @@ pub(in crate::inventory) const GRIDS: [Grid; 9] = [
         width: 2,
     },
 ];
-const OWN: usize = 0;
+pub(super) const OWN: usize = 0;
 pub(super) const TABLE: usize = 1;
 pub(super) const CUTTER: usize = 2;
 pub(super) const SMITHY: usize = 3;

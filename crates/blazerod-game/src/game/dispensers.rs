@@ -61,6 +61,13 @@ impl Game {
                 }
                 return spawned;
             }
+            // Where it waxes nothing, it is dropped.
+            Some("minecraft:honeycomb") => {
+                if self.wax_from_dispenser(pos, facing) {
+                    self.clicked(pos, facing);
+                    return true;
+                }
+            }
             Some("minecraft:default_projectile") => {
                 return self.shoot(pos, facing, one, PLAIN_SHOT);
             }

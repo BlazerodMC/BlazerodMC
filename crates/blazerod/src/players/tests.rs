@@ -1227,3 +1227,38 @@ fn a_chest_of_a_map_has_its_search_made_when_its_chunk_arrives() {
     players.close();
     std::fs::remove_dir_all(path).unwrap();
 }
+
+/// `scoreboard.dat` is not read yet: nothing writes over it, whatever it holds.
+#[test]
+fn the_scoreboard_of_a_world_is_left_as_it_is() {
+    let (dir, world, players, _) = flat("scoreboard-file", "");
+    players.close();
+    let empty = |objectives| {
+        let mut data = blazerod_nbt::Compound::default();
+        data.insert("Objectives", Tag::List(objectives));
+        Tag::Compound(data)
+    };
+    assert!(!super::holds_objectives(&world.dir), "no file");
+    for (data, holds) in [
+        (empty(Vec::new()), false),
+        (empty(vec![Tag::Int(1)]), true),
+        (Tag::Int(1), true),
+    ] {
+        world
+            .dir
+            .save_saved_data(None, "minecraft:scoreboard", data.clone())
+            .unwrap();
+        assert_eq!(super::holds_objectives(&world.dir), holds, "{data:?}");
+    }
+    let written = empty(vec![Tag::Int(1)]);
+    world
+        .dir
+        .save_saved_data(None, "minecraft:scoreboard", written.clone())
+        .unwrap();
+    drop(world);
+    let (world, players, _) = reopen(&dir, "");
+    players.close();
+    let kept = world.dir.load_saved_data(None, "minecraft:scoreboard");
+    assert_eq!(kept.unwrap(), Some(written));
+    std::fs::remove_dir_all(dir).unwrap();
+}

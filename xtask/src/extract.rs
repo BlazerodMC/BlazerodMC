@@ -82,10 +82,12 @@ fn datapack_entries(generated: &Path, extracted: &Path) -> Result {
         "tags/worldgen/structure",
         "worldgen/multi_noise_biome_source_parameter_list",
         "recipe",
+        "advancement/recipes",
         "loot_table",
         "predicate",
         "context_int_provider",
         "context_float_provider",
+        "block_transformer",
     ];
     for registry in verbatim {
         let mut entries = serde_json::Map::new();

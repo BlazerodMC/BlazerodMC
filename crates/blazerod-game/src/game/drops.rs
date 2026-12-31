@@ -26,7 +26,7 @@ use crate::world_change::{UPDATE_ALL, UPDATE_CLIENTS};
 pub(super) use entity::{kept_back, shattered};
 
 /// `setDefaultPickUpDelay`.
-const DEFAULT_PICKUP_DELAY: i32 = 10;
+pub(super) const DEFAULT_PICKUP_DELAY: i32 = 10;
 
 pub(super) static TABLES: LazyLock<LootTables> = LazyLock::new(LootTables::vanilla);
 
@@ -102,22 +102,35 @@ impl Game {
     /// The stacks of the loot table `name` of an entity which died at `at`
     /// (`LivingEntity.dropFromLootTable`, `spawnAtLocation`).
     pub(super) fn drop_entity_loot(&mut self, name: &str, context: &Context, at: [f64; 3]) {
-        let Ok(table) = TABLES.get(name) else {
-            log::warn!("What the loot table {name} gives is lost");
-            return;
-        };
-        let loot = &mut self.loot;
-        let drops = match table.sequence() {
-            Some(sequence) => table.roll(context, loot.sequences.get(sequence, loot.world_seed)),
-            None => table.roll(context, &mut loot.level),
-        };
-        for drop in drops {
-            let components = drop.components().map(Tag::Compound);
-            let stack = crate::crafting::stack(drop.item, drop.count, components.as_ref());
+        for stack in self.roll_entity_loot(name, None, context) {
             let mut item = self.new_item(at, stack);
             item.pickup_delay = DEFAULT_PICKUP_DELAY;
             self.add_item(item);
         }
+    }
+
+    /// The stacks the table `name` of an entity gives, drawn from `sequence` rather than from
+    /// its own when it is rolled for another table which names it.
+    pub(super) fn roll_entity_loot(
+        &mut self,
+        name: &str,
+        sequence: Option<&str>,
+        context: &Context,
+    ) -> Vec<Stack> {
+        let Ok(table) = TABLES.get(name) else {
+            log::warn!("What the loot table {name} gives is lost");
+            return Vec::new();
+        };
+        let loot = &mut self.loot;
+        let drops = match sequence.or(table.sequence()) {
+            Some(sequence) => table.roll(context, loot.sequences.get(sequence, loot.world_seed)),
+            None => table.roll(context, &mut loot.level),
+        };
+        let made = drops.into_iter().map(|drop| {
+            let components = drop.components().map(Tag::Compound);
+            crate::crafting::stack(drop.item, drop.count, components.as_ref())
+        });
+        made.collect()
     }
 
     /// Rolls what `broken` gives, at `pos`. `entity` is what its block entity held.
