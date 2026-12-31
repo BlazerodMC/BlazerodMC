@@ -51,9 +51,12 @@ fn filled(slot: &Slot) -> bool {
 }
 
 /// `canPlaceItemThroughFace`: whether the container `block` takes `stack` in its slot, `held`
-/// being what it holds.
-fn takes(block: Block, held: &[Slot], slot: usize, stack: &Stack) -> bool {
+/// being what it holds and `disabled` the slots of a crafter which are turned off.
+fn takes(block: Block, held: &[Slot], disabled: u16, slot: usize, stack: &Stack) -> bool {
     let item = stack.kind.item;
+    if block == Block::CRAFTER {
+        return crafter_takes(held, disabled, slot);
+    }
     if block.class() == "ShulkerBoxBlock" {
         return !container::is_shulker_box(item);
     }
@@ -76,6 +79,26 @@ fn takes(block: Block, held: &[Slot], slot: usize, stack: &Stack) -> bool {
         };
     }
     true
+}
+
+/// `CrafterBlockEntity.canPlaceItem`: not in a slot turned off, and not on a stack while a
+/// later slot is empty or holds less of the same, so that the grid fills evenly.
+fn crafter_takes(held: &[Slot], disabled: u16, slot: usize) -> bool {
+    let off = |slot: usize| disabled >> slot & 1 != 0;
+    if off(slot) {
+        return false;
+    }
+    let Slot::Stack(there) = &held[slot] else {
+        return true;
+    };
+    !(slot + 1..held.len()).any(|other| {
+        !off(other)
+            && match &held[other] {
+                Slot::Empty => true,
+                Slot::Stack(less) => less.count < there.count && less.kind == there.kind,
+                Slot::Unreadable(_) => false,
+            }
+    })
 }
 
 /// `canTakeItemThroughFace` from below.
@@ -265,6 +288,10 @@ impl Game {
         let mut left = count;
         for pos in reach.halves.into_iter().flatten() {
             let mut from = 0;
+            let disabled = match reach.block {
+                Block::CRAFTER => self.chunks.disabled_slots(pos),
+                _ => 0,
+            };
             while left > 0 {
                 let room = |held: &[Slot], slot: usize| {
                     let there = match &held[slot] {
@@ -272,7 +299,7 @@ impl Game {
                         Slot::Stack(there) if stacks_on(there, stack) => there.count,
                         _ => return None,
                     };
-                    takes(reach.block, held, slot, stack).then_some((slot, there))
+                    takes(reach.block, held, disabled, slot, stack).then_some((slot, there))
                 };
                 let Some((at, (slot, there))) = self.first(pos, reach, from, room) else {
                     break;

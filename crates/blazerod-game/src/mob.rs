@@ -35,8 +35,8 @@ use blazerod_worldgen::mth;
 use blazerod_worldgen::random::{LegacyRandom, RandomSource};
 
 pub(crate) use species::Voice;
-pub use species::{COW, Category, PIG, SHEEP, Species, Variants, ZOMBIE};
-pub(crate) use species::{SPECIES, SpawnRule};
+pub use species::{CAVE_SPIDER, COW, Category, PIG, SHEEP, SPIDER, Species, Variants, ZOMBIE};
+pub(crate) use species::{Pack, SPECIES, SpawnRule};
 pub(crate) use wool::{Graze, drawn_color};
 
 use crate::body::{Body, cell, state_at};
@@ -127,6 +127,8 @@ pub struct Mob {
     pub(crate) bow: bow::Bow,
     pub(crate) control: control::Control,
     pub(crate) walk: walk::Walker,
+    /// `DATA_FLAGS_ID` of a spider: it walked into something, and may climb it.
+    pub(crate) climbing: bool,
     /// `noActionTime`: ticks with no player near, after which it strolls no more.
     idle: u32,
     /// Whether the difficulty is peaceful, as of this tick.
@@ -296,6 +298,7 @@ impl Mob {
             bow: bow::Bow::default(),
             control: control::Control::default(),
             walk: walk::Walker::default(),
+            climbing: false,
             idle: 0,
             peaceful: false,
             fear: 0,
@@ -629,6 +632,10 @@ impl Mob {
             self.footfall(world, from);
             self.body.step_on(world, false);
         }
+        // `Spider.tick`, once it has moved.
+        if self.species.climbs() {
+            self.climbing = self.horizontal_collision;
+        }
         if !self.dead() {
             self.touch(world, from);
         }
@@ -719,6 +726,14 @@ impl Mob {
         }
     }
 
+    /// `onClimbable`: a spider holds on to what it walked into, and to no ladder.
+    fn on_climbable(&self, world: &impl BlockView) -> bool {
+        if self.species.climbs() {
+            return self.climbing;
+        }
+        climbable(state_at(world, cell(self.position)).block())
+    }
+
     /// `travelInAir`; the height covered.
     fn walk(&mut self, world: &impl BlockView, collider: &mut Collider, whole: f64) -> f64 {
         let friction = if self.on_ground {
@@ -735,8 +750,7 @@ impl Mob {
         } else {
             speed
         });
-        let here = state_at(world, cell(self.position)).block();
-        if climbable(here) {
+        if self.on_climbable(world) {
             let limit = f64::from(0.15_f32);
             let [x, y, z] = self.velocity;
             self.velocity = [
@@ -751,7 +765,8 @@ impl Mob {
         // Picked again: the move may have ended the fall, or turned it round.
         let gravity = self.effective_gravity(whole);
         let [x, mut y, z] = self.velocity;
-        if self.horizontal_collision && climbable(state_at(world, cell(self.position)).block()) {
+        let pressed = self.horizontal_collision || self.species.climbs() && self.control.jumping;
+        if pressed && self.on_climbable(world) {
             y = 0.2;
         }
         match self.effects.get(MobEffect::LEVITATION) {
@@ -780,6 +795,9 @@ impl Mob {
         let [x, y, z] = self.velocity;
         if water > 0.0 {
             let drag = f64::from(WATER_DRAG);
+            // `travelInWater`: a spider climbs out of it what it walks into.
+            let climbs = self.species.climbs() && self.horizontal_collision && self.climbing;
+            let y = if climbs { 0.2 } else { y };
             self.velocity = [x * drag, y * drag, z * drag];
             sink(&mut self.body.velocity, gravity, falling);
             self.leave_fluid(world, collider, from);
