@@ -160,6 +160,7 @@ fn an_empty_slot_is_turned_off_and_on() {
     // One which holds something stays on.
     left(&mut game, id, HOTBAR);
     left(&mut game, id, 1);
+    assert_eq!(grid(&mut game)[1], Some((Item::STICK, 3)));
     turn(&mut game, id, 1, false);
     assert_eq!(off(&mut game), [8]);
 }
