@@ -21,7 +21,7 @@ You implement a single issue. Read `CLAUDE.md`, the issue (`gh issue view`) and 
    - no chance in a test: give the values which vanilla draws, look at what falls before somebody can pick it up;
    - a test in which something is still drawn (a creature which walks, a leap, a spawn, drops, daylight on a zombie) is run over 200 seeds in release before the pull request opens, and made sure of itself if it ever fails: by chance it makes the pull requests of others red;
    - nothing made or lost in a window: random clicks by the thousand, a double click and a close included.
-5. Open the PR as "Pull requests" of `CLAUDE.md` says: `.github/pull_request_template.md` filled in, title `type(scope): ...`, `type:`, `area:` and `status: needs review` labels. Keep the description true at each push.
+5. Open the PR as "Pull requests" of `CLAUDE.md` says: `.github/pull_request_template.md` filled in, title `type(scope): ...`, `type:`, `area:` and `status: needs review` labels. Keep the description true at each push. Before that, `git fetch` and `git merge-tree --write-tree --name-only origin/main HEAD`: a pull request in conflict gets no checks. Leave `docs/PARITY.md`, `docs/STATUS.md` and the status pictures as `main` has them.
 
 If a fact cannot be verified, write it in the issue instead of inventing it. Final report: link to the PR, exact results of the commands, what remains uncertain.
 
