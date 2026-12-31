@@ -1394,7 +1394,7 @@ fn breach_of_a_creature_and_of_what_shot_an_arrow() {
     };
     assert!(struck("\"minecraft:breach\":4") > 2.0 * struck(""));
 
-    let (mut game, attacker, victim) = duel();
+    let (mut game, _, victim) = duel();
     let raw = |text: &str| {
         let units: Vec<u16> = text.encode_utf16().collect();
         match snbt::parse_argument(&units, 0).unwrap().0 {
@@ -1402,7 +1402,7 @@ fn breach_of_a_creature_and_of_what_shot_an_arrow() {
             _ => panic!("{text}"),
         }
     };
-    let breach = raw("{\"minecraft:enchantments\":{\"minecraft:breach\":2}}");
+    let breach = raw("{components:{\"minecraft:enchantments\":{\"minecraft:breach\":2}}}");
     let stack = crate::inventory::Stack::new(blazerod_data::Item::BOW, 1, breach);
     for (number, item) in [
         (900_000, blazerod_data::Item::ARROW),
@@ -1413,8 +1413,6 @@ fn breach_of_a_creature_and_of_what_shot_an_arrow() {
         arrow.weapon = Some(stack.clone());
         game.add_entity(arrow);
     }
-    let found = game.entities.store.get::<crate::arrow::Arrow>(900_000);
-    eprintln!("{:?}", found.map(|a| (a.kind, &a.weapon)));
     let share = game.armor_effectiveness(Some(900_000), EntityType::PLAYER);
     assert_eq!(share, -0.3);
     // A trident is its own weapon.
@@ -1431,7 +1429,6 @@ fn breach_of_a_creature_and_of_what_shot_an_arrow() {
         game.armor_effectiveness(Some(victim), EntityType::PLAYER),
         0.0
     );
-    let _ = attacker;
 }
 
 /// The `post_attack` of Bane of Arthropods: Slowness IV for 1.5 s, up to half a second more a

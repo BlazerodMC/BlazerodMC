@@ -385,7 +385,7 @@
 | ENT-0381 | Data-driven damage types: msgId, difficulty scaling, exhaustion, sound effects | world/damagesource/DamageType.java | #130 | todo | | |
 | ENT-0382 | Scaling of damage taken by the player according to difficulty | world/damagesource/DamageSource.java scalesWithDifficulty | #130 | todo | | |
 | ENT-0383 | Damage source position (direct or explicit) and responsible entity | world/damagesource/DamageSource.java getSourcePosition | #130 | todo | | |
-| ENT-0384 | Armor formula: toughness, 20% floor, effectiveness modified by enchantment (Breach) | world/damagesource/CombatRules.java getDamageAfterAbsorb | #130 | todo | | |
+| ENT-0384 | Armor formula: toughness, 20% floor, effectiveness modified by enchantment (Breach) | world/damagesource/CombatRules.java getDamageAfterAbsorb | #130 | done | #142 | `breach_weakens_the_armor_of_a_player_and_of_a_creature` |
 | ENT-0385 | Magic protection formula (cap 20) | world/damagesource/CombatRules.java getDamageAfterMagicAbsorb | #130 | todo | | |
 | ENT-0386 | Combat tracker: entries, end after 100 or 300 ticks, start and end packets | world/damagesource/CombatTracker.java recheckStatus | #130 | todo | | |
 | ENT-0387 | Death messages: significant fall, assisted, fall location, named item | world/damagesource/CombatTracker.java getDeathMessage | #130 | done | #894 | game::combat::tests::a_death_names_the_killer_and_the_named_weapon, game::death::tests |
