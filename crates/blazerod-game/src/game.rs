@@ -49,6 +49,7 @@ mod blocks;
 mod boats;
 mod bolts;
 mod bone_meal;
+mod bookshelves;
 pub(crate) mod border;
 mod breaking;
 mod breathing;
