@@ -98,7 +98,7 @@
 | IA-0094 | Destroying a targeted block (zombie trampling turtle eggs) | world/entity/ai/goal/RemoveBlockGoal.java tick | #159 | todo | | |
 | IA-0095 | Going to a target block with a search by rings and abandonment after a maximum time | world/entity/ai/goal/MoveToBlockGoal.java findNearestBlock | #159 | todo | | |
 | IA-0096 | Cat lies on a bed / sits on a chest, lit furnace or bed | world/entity/ai/goal/CatSitOnBlockGoal.java isValidTarget | #158 | todo | | |
-| IA-0097 | Leaping at the target between 2 and 4 blocks | world/entity/ai/goal/LeapAtTargetGoal.java canUse | #159 | done | | `game::mobs::spider_tests::a_spider_leaps_at_a_target_a_few_blocks_away` |
+| IA-0097 | Leaping at the target between 2 and 4 blocks | world/entity/ai/goal/LeapAtTargetGoal.java canUse | #159 | done | #1039 | `game::mobs::spider_tests::a_spider_leaps_at_a_target_a_few_blocks_away` |
 | IA-0098 | Ocelot/cat: stealthy approach and leap onto the prey | world/entity/ai/goal/OcelotAttackGoal.java tick | #159 | todo | | |
 | IA-0099 | Generic ranged attack with a cadence depending on distance | world/entity/ai/goal/RangedAttackGoal.java tick | #159 | todo | | |
 | IA-0100 | Bow: keeping distance, sideways movement (strafe), cadence depending on difficulty | world/entity/ai/goal/RangedBowAttackGoal.java tick | #159 | wip | #PR | `mob::bow::tests::it_keeps_its_distance`, `mob::bow::tests::it_shoots_every_three_seconds`, `mob::bow::tests::a_strafe_moves_sideways` (lacks: the pull by the time the bow was drawn, which is always full here; a creature it rides) |
@@ -155,7 +155,7 @@
 | IA-0151 | Amphibious evaluator: temporary malus land 6 and edge 4, deep water penalized depending on preference | world/level/pathfinder/AmphibiousNodeEvaluator.java prepare/getNeighbors | #167 | todo | | |
 | IA-0152 | Path type cache at world level, invalidated on block changes | world/level/pathfinder/PathTypeCache.java getOrCompute/invalidate | #167 | todo | | |
 | IA-0153 | Ground navigation: target adjusted to the surface, loaded chunk required, floating, sun avoidance | world/entity/ai/navigation/GroundPathNavigation.java createPath/trimPath | #160 | wip | | (missing: no sun avoidance) |
-| IA-0154 | Climbing navigation (spider): keeps going toward the target without a path, climbing walls | world/entity/ai/navigation/WallClimberNavigation.java tick | #161 | done | | `game::mobs::spider_tests::a_spider_climbs_the_wall_between_it_and_its_target` |
+| IA-0154 | Climbing navigation (spider): keeps going toward the target without a path, climbing walls | world/entity/ai/navigation/WallClimberNavigation.java tick | #161 | done | #1039 | `game::mobs::spider_tests::a_spider_climbs_the_wall_between_it_and_its_target` |
 | IA-0155 | Flying navigation with direct movement if the line is clear | world/entity/ai/navigation/FlyingPathNavigation.java tick | #160 | todo | | |
 | IA-0156 | Water and amphibious navigation, specific stable destinations | world/entity/ai/navigation/WaterBoundPathNavigation.java | #161 | todo | | |
 | IA-0157 | Path malus specific to each species (testable table: bee, blaze, strider, warden, fox, etc.) | world/entity/Mob.java setPathfindingMalus | #154 | todo | | |
@@ -268,8 +268,8 @@
 | IA-0264 | Zombified piglin: alerts fellow mobs, persistent anger, spawn in the Nether | world/entity/monster/zombie/ZombifiedPiglin.java alertOthers | #166 | todo | | |
 | IA-0265 | Skeleton: bow or melee depending on the weapon, fleeing the sun and wolves | world/entity/monster/skeleton/AbstractSkeleton.java reassessWeaponGoal | #166 | wip | #PR | `game::mobs::attack::tests::bow::a_skeleton_shoots_a_player`, `game::mobs::attack::tests::bow::it_shoots_only_with_a_bow_and_lowers_it` (lacks: melee without a bow, fleeing the sun and wolves, the drop of its bow) |
 | IA-0266 | Wither skeleton: stone sword, wither effect, targets piglins | world/entity/monster/skeleton/WitherSkeleton.java doHurtTarget | #166 | todo | | |
-| IA-0267 | Spider: neutral in full light, leap, climbing, unaffected by cobwebs | world/entity/monster/spider/Spider.java SpiderTargetGoal | #166 | wip | | `game::mobs::spider_tests::a_spider_leaves_a_player_alone_in_the_light` (missing: cobwebs hold no creature yet, so none to be unaffected by) |
-| IA-0268 | Cave spider: poison depending on difficulty | world/entity/monster/spider/CaveSpider.java doHurtTarget | #166 | done | | `game::mobs::spider_tests::the_bite_of_a_cave_spider_poisons_by_the_difficulty` |
+| IA-0267 | Spider: neutral in full light, leap, climbing, unaffected by cobwebs | world/entity/monster/spider/Spider.java SpiderTargetGoal | #166 | wip | #1039 | `game::mobs::spider_tests::a_spider_leaves_a_player_alone_in_the_light` (missing: cobwebs hold no creature yet, so none to be unaffected by) |
+| IA-0268 | Cave spider: poison depending on difficulty | world/entity/monster/spider/CaveSpider.java doHurtTarget | #166 | done | #1039 | `game::mobs::spider_tests::the_bite_of_a_cave_spider_poisons_by_the_difficulty` |
 | IA-0269 | Enderman: provoked by being looked at (except with a pumpkin), freezes and teleports, neutral with universal_anger | world/entity/monster/Enderman.java isBeingStaredBy | #164 | todo | | |
 | IA-0270 | Enderman: random teleport ±32, avoids water, dodges projectiles, flees by day | world/entity/monster/Enderman.java teleport | #164 | todo | | |
 | IA-0271 | Enderman: picks up and places blocks (tag, mob_griefing), persistent while carrying | world/entity/monster/Enderman.java EndermanTakeBlockGoal | #164 | todo | | |

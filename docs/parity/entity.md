@@ -24,7 +24,7 @@
 | ENT-0020 | `camel` entity | reports/registries.json (entity_type) | #121 | todo | | |
 | ENT-0021 | `camel_husk` entity | reports/registries.json (entity_type) | #121 | todo | | |
 | ENT-0022 | `cat` entity | reports/registries.json (entity_type) | #121 | todo | | |
-| ENT-0023 | `cave_spider` entity | reports/registries.json (entity_type) | #121 | done | | `game::mobs::spider_tests::spiders_are_what_vanillas_are` |
+| ENT-0023 | `cave_spider` entity | reports/registries.json (entity_type) | #121 | done | #1039 | `game::mobs::spider_tests::spiders_are_what_vanillas_are` |
 | ENT-0024 | `cherry_boat` entity | reports/registries.json (entity_type) | #122 | todo | | |
 | ENT-0025 | `cherry_chest_boat` entity | reports/registries.json (entity_type) | #122 | todo | | |
 | ENT-0026 | `chest_minecart` entity | reports/registries.json (entity_type) | #122 | todo | | |
@@ -132,7 +132,7 @@
 | ENT-0128 | `snowball` entity | reports/registries.json (entity_type) | #126 | done | | `game::thrown::tests::a_snowball_is_thrown_from_below_the_eyes_with_its_sound_and_one_is_spent` |
 | ENT-0129 | `spawner_minecart` entity | reports/registries.json (entity_type) | #126 | todo | | |
 | ENT-0130 | `spectral_arrow` entity | reports/registries.json (entity_type) | #126 | wip | | `game::arrows::tests::a_spectral_arrow_keeps_how_long_it_makes_glow` (missing: shares what arrows miss) |
-| ENT-0131 | `spider` entity | reports/registries.json (entity_type) | #126 | wip | | `game::mobs::spider_tests::spiders_are_what_vanillas_are` (missing: does not flee armadillos or go after iron golems) |
+| ENT-0131 | `spider` entity | reports/registries.json (entity_type) | #126 | wip | #1039 | `game::mobs::spider_tests::spiders_are_what_vanillas_are` (missing: does not flee armadillos or go after iron golems) |
 | ENT-0132 | `splash_potion` entity | reports/registries.json (entity_type) | #126 | done | #849 | `game::thrown::splash::tests::a_thrown_potion_is_raised_slow_and_heavy` |
 | ENT-0133 | `spruce_boat` entity | reports/registries.json (entity_type) | #126 | todo | | |
 | ENT-0134 | `spruce_chest_boat` entity | reports/registries.json (entity_type) | #126 | todo | | |
