@@ -16,9 +16,6 @@ const SETTLE: i32 = 20;
 /// The ticks a bow is drawn before it lets go, and unseen ticks which make it give up.
 const DRAWN: u32 = 20;
 const LOST: i32 = -60;
-/// The ticks between two arrows; `Hard` shortens them.
-const INTERVAL: i32 = 40;
-const HARD_INTERVAL: i32 = 20;
 
 /// What an archer remembers between two ticks.
 #[derive(Debug, Clone)]
@@ -65,7 +62,7 @@ impl Mob {
 
     /// `Hard` draws again sooner.
     pub(crate) fn hasten_bow(&mut self) {
-        self.bow.wait = HARD_INTERVAL;
+        self.bow.wait = self.species.bow_interval(true);
     }
 
     pub(super) fn lower_bow(&mut self) {
@@ -152,7 +149,7 @@ impl Mob {
         } else if sees && drawn >= DRAWN {
             self.bow.drawn = None;
             self.bow.shot = Some(player.id);
-            self.bow.wait = INTERVAL;
+            self.bow.wait = self.species.bow_interval(false);
         }
     }
 }

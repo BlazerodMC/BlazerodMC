@@ -12,12 +12,12 @@ use crate::mob::convert::Tracker;
 use crate::mob::{HUSK, VILLAGER, ZOMBIE};
 use crate::world_change::UPDATE_ALL;
 
-fn run(game: &mut Game, line: &str) {
+pub(super) fn run(game: &mut Game, line: &str) {
     game.run_console(line, true);
 }
 
 /// A game at `time` with a loaded player of the game mode `mode`.
-fn ready(time: &str, mode: &str) -> (Game, i32) {
+pub(super) fn ready(time: &str, mode: &str) -> (Game, i32) {
     let mut game = game();
     let player = join(&mut game, 1);
     advance(&mut game);
@@ -32,34 +32,39 @@ fn ready(time: &str, mode: &str) -> (Game, i32) {
 }
 
 /// The block `east` of and `south` of the player, at its feet.
-fn beside(game: &Game, player: i32, east: i32, south: i32) -> [i32; 3] {
+pub(super) fn beside(game: &Game, player: i32, east: i32, south: i32) -> [i32; 3] {
     let at = game.players[&player].player.position;
     let [x, y, z] = at.map(|c| c.floor() as i32);
     [x + east, y, z + south]
 }
 
-fn summon(game: &mut Game, kind: &str, [x, y, z]: [i32; 3], data: &str) -> i32 {
+pub(super) fn summon(game: &mut Game, kind: &str, [x, y, z]: [i32; 3], data: &str) -> i32 {
     let line = format!("summon {kind} {x}.5 {y} {z}.5 {data}");
     run(game, line.trim_end());
     game.mobs().iter().last().unwrap().id
 }
 
-fn set(game: &mut Game, pos: [i32; 3], block: Block) {
+pub(super) fn set(game: &mut Game, pos: [i32; 3], block: Block) {
     let state = block.default_state();
     assert!(game.chunks.change_block(pos, state, UPDATE_ALL));
 }
 
 /// The one creature of the game, whatever took whose place.
-fn last(game: &Game) -> Mob {
+pub(super) fn last(game: &Game) -> Mob {
     game.mobs().iter().last().unwrap().clone()
 }
 
-fn conversions(game: &Game) -> [Tracker; 2] {
+pub(super) fn conversions(game: &Game) -> [Tracker; 2] {
     last(game).converting
 }
 
 /// A husk in a pit of stone two deep, filled with `fill`.
-fn pit(fill: Block, data: &str) -> (Game, i32, i32) {
+pub(super) fn pit(fill: Block, data: &str) -> (Game, i32, i32) {
+    pit_of("husk", fill, data)
+}
+
+/// The same with a creature of another kind.
+pub(super) fn pit_of(kind: &str, fill: Block, data: &str) -> (Game, i32, i32) {
     let (mut game, player) = ready("midnight", "spectator");
     let at = beside(&game, player, 0, 4);
     for dx in -1..=1 {
@@ -76,12 +81,12 @@ fn pit(fill: Block, data: &str) -> (Game, i32, i32) {
             }
         }
     }
-    let husk = summon(&mut game, "husk", at, data);
-    (game, player, husk)
+    let id = summon(&mut game, kind, at, data);
+    (game, player, id)
 }
 
 /// The values of the field `at` which the player was told of.
-fn told(game: &mut Game, player: i32, at: u8) -> Vec<bool> {
+pub(super) fn told(game: &mut Game, player: i32, at: u8) -> Vec<bool> {
     let mut found = Vec::new();
     for out in game.take_out(player) {
         let crate::game::Out::Packet(body) = out else {
