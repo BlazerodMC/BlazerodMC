@@ -1,4 +1,5 @@
-use blazerod_data::{EntityType, Item, SoundEvent};
+use blazerod_data::properties::{LIT, OPEN, POWERED};
+use blazerod_data::{BlockState, EntityType, Item, SoundEvent};
 use blazerod_nbt::Compound;
 use blazerod_protocol::VarInt;
 use blazerod_protocol::play::Clientbound;
@@ -390,4 +391,96 @@ fn a_charge_spares_who_threw_it_while_it_leaves_them() {
     advance(&mut game, &[]);
     assert_eq!(flying(&game).len(), 1);
     assert_eq!(game.players[&id].player.health, health);
+}
+
+/// The state of the block `block` put two cells east of the player, after a burst at it.
+fn after_a_burst(block: &str) -> BlockState {
+    let (mut game, id) = holder(GameType::Creative, 0.0);
+    let [x, y, z] = game.players[&id].player.position;
+    let cell = [x.floor() as i32 + 2, y as i32, z.floor() as i32];
+    let [a, b, c] = cell;
+    // A support for what hangs on the east side.
+    game.run_console(&format!("setblock {} {b} {c} stone", a + 1), false);
+    game.run_console(&format!("setblock {a} {b} {c} {block}"), false);
+    game.wind_burst([f64::from(a) + 0.5, f64::from(b) + 0.5, f64::from(c) + 0.5]);
+    let state = View::new(&game.chunks).block_state(a, b, c).unwrap();
+    state
+}
+
+#[test]
+fn a_burst_turns_what_a_hand_turns_and_no_iron() {
+    for (block, property) in [
+        ("oak_door[half=lower]", OPEN),
+        ("copper_door[half=lower]", OPEN),
+        ("oak_trapdoor", OPEN),
+        ("oak_fence_gate", OPEN),
+        ("stone_button[face=wall,facing=west]", POWERED),
+        ("lever[face=wall,facing=west]", POWERED),
+    ] {
+        let after = after_a_burst(block);
+        assert_eq!(after.get(property), Some(true), "{block}");
+    }
+    for block in [
+        "iron_door[half=lower]",
+        "iron_trapdoor",
+        "oak_trapdoor[powered=true]",
+        "oak_fence_gate[powered=true]",
+        "oak_door[half=lower,powered=true]",
+    ] {
+        assert_eq!(after_a_burst(block).get(OPEN), Some(false), "{block}");
+    }
+}
+
+#[test]
+fn a_burst_puts_a_candle_out_and_rings_a_bell() {
+    let (mut game, id) = holder(GameType::Creative, 0.0);
+    let [x, y, z] = game.players[&id].player.position;
+    let (a, b, c) = (x.floor() as i32 + 1, y as i32, z.floor() as i32);
+    game.run_console(&format!("setblock {a} {b} {c} candle[lit=true]"), false);
+    game.run_console(&format!("setblock {a} {b} {} bell", c + 1), false);
+    advance(&mut game, &[]);
+    packets(&mut game, id);
+    game.wind_burst([f64::from(a) + 0.5, f64::from(b) + 0.5, f64::from(c) + 0.5]);
+    let candle = View::new(&game.chunks).block_state(a, b, c).unwrap();
+    assert_eq!(candle.get(LIT), Some(false));
+    advance(&mut game, &[]);
+    let sent = packets(&mut game, id);
+    assert!(
+        sent.iter().any(|p| matches!(p, Clientbound::BlockEvent(_))),
+        "{sent:?}"
+    );
+    let heard = i32::from(SoundEvent::BLOCK_CANDLE_EXTINGUISH.id()).to_string();
+    assert!(
+        sent.iter().any(
+            |p| matches!(p, Clientbound::Sound(s) if format!("{:?}", s.sound).contains(&heard))
+        )
+    );
+}
+
+#[test]
+fn a_dispenser_and_an_ominous_spawner_let_charges_go() {
+    let (mut game, id) = holder(GameType::Creative, 0.0);
+    let [x, y, z] = game.players[&id].player.position;
+    let (a, b, c) = (x.floor() as i32, y as i32 + 3, z.floor() as i32);
+    let items = "{Items:[{Slot:0b,id:\"minecraft:wind_charge\",count:2}]}";
+    game.run_console(
+        &format!("setblock {a} {b} {c} dispenser[facing=east]{items}"),
+        false,
+    );
+    game.run_console(&format!("setblock {} {b} {c} redstone_block", a - 1), false);
+    for _ in 0..6 {
+        advance(&mut game, &[]);
+    }
+    let shot = flying(&game);
+    assert_eq!(shot.len(), 1);
+    let [dx, dy, dz] = shot[0].velocity;
+    assert!(
+        (dx - 1.0).abs() < 0.12 && dy.abs() < 0.12 && dz.abs() < 0.12,
+        "{dx} {dy} {dz}"
+    );
+    assert_eq!(shot[0].owner, None);
+    let below = [f64::from(a) + 0.5, f64::from(b) + 4.0, f64::from(c) + 0.5];
+    game.let_go(below, Stack::new(Item::WIND_CHARGE, 1, Compound::new()));
+    let down = flying(&game)[1].velocity;
+    assert!(down[1] < -0.88 && down[0].abs() < 0.12, "{down:?}");
 }

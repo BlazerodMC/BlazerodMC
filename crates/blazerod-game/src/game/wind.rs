@@ -2,7 +2,7 @@
 //! and bursts where it stops, which throws what is around without breaking anything.
 
 use blazerod_data::synced::DAMAGE_TYPE;
-use blazerod_data::{EntityType, ParticleType, SoundEvent};
+use blazerod_data::{Block, EntityType, ParticleType, SoundEvent};
 use blazerod_protocol::List;
 use blazerod_protocol::play::clientbound::{Explode, SoundHolder};
 use blazerod_protocol::play::particle::Particle;
@@ -12,21 +12,26 @@ use blazerod_worldgen::random::RandomSource;
 
 use super::Game;
 use super::damage::Through;
-use super::explosion::Source;
+use super::explosion::{Source, shuffle};
+use super::place::BLOCKS_SOURCE;
+use super::thrown::NEUTRAL_SOURCE;
 use crate::arrow::{along_look, spread};
-use crate::block::redstone::OTHER_ON_TARGET;
+use crate::block::{self, redstone::OTHER_ON_TARGET};
+use crate::collision::BlockView;
 use crate::inventory::Slot;
 use crate::thrown::Struck;
 use crate::wind_charge::WindCharge;
 
-/// `SoundSource.NEUTRAL`.
-const NEUTRAL_SOURCE: i32 = 6;
 /// `WindChargeItem.PROJECTILE_SHOOT_POWER`.
 const POWER: f32 = 1.5;
 /// The radius of its burst.
 const RADIUS: f32 = 1.2;
 /// How far off a face it met it bursts, along each axis.
 const OFF_FACE: f64 = 0.25;
+/// The spread of each part of the way of a charge which is not thrown.
+const SPREAD: f64 = 0.114_850_000_000_000_01;
+/// The pitch of the sound of one which is not thrown, drawn between the two.
+const DISPENSED_PITCH: [f32; 2] = [0.333_333_34, 0.5];
 /// How far over the top of the world one goes before it bursts.
 const CEILING: i32 = 30;
 
@@ -149,12 +154,17 @@ impl Game {
     /// The burst of a wind charge around `center`: no block goes, nothing is hurt, what is
     /// there is thrown.
     pub(super) fn wind_burst(&mut self, center: [f64; 3]) {
-        let count = self.wind_reaches(center, RADIUS).len();
+        let mut cells = self.wind_reaches(center, RADIUS);
+        let count = cells.len();
         let source = Source {
             wind: true,
             ..Source::default()
         };
         self.hurt_entities(center, RADIUS, false, &source);
+        shuffle(&mut cells, &mut self.loot.level);
+        for cell in cells {
+            self.burst_on(cell);
+        }
         let [x, y, z] = center;
         let sound = i32::from(SoundEvent::ENTITY_WIND_CHARGE_WIND_BURST.id());
         let packet = Clientbound::Explode(Explode {
@@ -166,6 +176,47 @@ impl Game {
             block_particles: List(Vec::new()),
         });
         self.tell_near(center, &packet);
+    }
+
+    /// What the burst does to the block of `cell`: it opens, presses, rings or puts out.
+    fn burst_on(&mut self, pos @ [x, y, z]: [i32; 3]) {
+        let Some(state) = self.chunks.block_state(x, y, z) else {
+            return;
+        };
+        if state.block() == Block::BELL {
+            self.chunks.ring_bell(pos, None);
+            return;
+        }
+        let Some(used) = block::burst(state) else {
+            return;
+        };
+        self.chunks.write_used(pos, &used);
+        self.wet_trapdoor(pos, used.state);
+        let pitch = used
+            .pitch
+            .unwrap_or_else(|| self.entities.random.next_float() * 0.1 + 0.9);
+        let at = pos.map(|c| f64::from(c) + 0.5);
+        self.play_sound(None, at, used.sound, BLOCKS_SOURCE, used.volume, pitch);
+    }
+
+    /// A charge which a dispenser or an ominous item spawner lets go at `at` towards `step`
+    /// (`WindChargeItem.asProjectile`): no speed is added to the one drawn here.
+    pub(super) fn blow_off(&mut self, at: [f64; 3], step: [f64; 3]) {
+        let random = &mut self.entities.random;
+        let velocity = step.map(|way| random.triangle(way, SPREAD));
+        let uuid = self.random_uuid();
+        self.last_entity_id += 1;
+        let mut charge = WindCharge::new(self.last_entity_id, uuid, at);
+        charge.launch(velocity);
+        self.add_entity(charge);
+    }
+
+    /// The sound of a charge which leaves with nobody to throw it, at `at`.
+    pub(super) fn blown_off_sound(&mut self, at: [f64; 3], source: i32) {
+        let [low, high] = DISPENSED_PITCH;
+        let pitch = low + self.entities.random.next_float() * (high - low);
+        let sound = i32::from(SoundEvent::ENTITY_WIND_CHARGE_THROW.id());
+        self.play_sound(None, at, sound, source, 0.5, pitch);
     }
 }
 
