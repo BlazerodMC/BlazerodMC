@@ -80,6 +80,7 @@ fn each_colour_hardens_into_its_own_concrete() {
         let input = BlockInput {
             state: powder.default_state(),
             properties: Vec::new(),
+            data: None,
         };
         chunks.place_input(BESIDE[1], &input, UPDATE_CLIENTS);
         assert_eq!(block_at(&chunks, BESIDE[1]).name(), name);

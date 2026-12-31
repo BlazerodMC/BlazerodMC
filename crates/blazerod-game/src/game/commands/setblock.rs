@@ -186,4 +186,6 @@ impl Game {
 }
 
 #[cfg(test)]
+mod data_tests;
+#[cfg(test)]
 mod tests;
