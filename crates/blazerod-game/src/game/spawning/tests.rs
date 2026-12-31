@@ -183,7 +183,7 @@ fn lay(game: &mut Game, name: &str, at: [i32; 3]) {
     piece.insert("BB", Tag::IntArray(bounds));
     let mut start = Compound::new();
     let children = vec![Tag::Compound(piece)];
-    start.insert("Children", Tag::List(children.into()));
+    start.insert("Children", Tag::List(children));
     let mut starts = Compound::new();
     starts.insert(name, Tag::Compound(start));
     let mut structures = Compound::new();
