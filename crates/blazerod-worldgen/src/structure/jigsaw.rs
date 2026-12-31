@@ -184,17 +184,28 @@ pub(super) fn pieces(pools: &Pools, layout: &Layout) -> Vec<Piece> {
 
 /// `PoolElementStructurePiece.postProcess`: what of the piece is in the chunk.
 pub(super) fn place(part: &Part, placing: &mut Placing) {
-    // A feature of a pool is not written yet (#899).
-    let Named::Template {
-        location,
-        processors,
-        legacy,
-    } = &part.element
-    else {
+    let Some((pools, features)) = placing.pools else {
         return;
     };
-    let Some(pools) = placing.pools else {
-        return;
+    let (location, processors, legacy) = match &part.element {
+        Named::Template {
+            location,
+            processors,
+            legacy,
+        } => (location, processors, legacy),
+        // At the place of the piece, its whole box.
+        Named::Feature(name) => {
+            if let Some(feature) = features.named(name) {
+                features.place(
+                    feature,
+                    placing.region,
+                    placing.random,
+                    part.position,
+                    |region, random, kind, pos| kind.place(region, random, pos),
+                );
+            }
+            return;
+        }
     };
     let processors = processors.as_deref();
     let Some(piece) = pools.element(location, processors, part.projection, *legacy) else {

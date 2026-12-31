@@ -1,6 +1,9 @@
-use blazerod_data::ChunkStatus;
+use blazerod_data::{Block, ChunkStatus};
 use blazerod_nbt::{Compound, Tag};
 use blazerod_world::ChunkPos;
+use blazerod_worldgen::feature::{self, Level};
+use blazerod_worldgen::provider::Anchors;
+use blazerod_worldgen::random::LegacyRandom;
 
 use super::*;
 use crate::generation::Generator;
@@ -163,4 +166,37 @@ fn a_world_without_structures_has_no_start() {
     let generator = overworld_of(7531);
     assert!(starts(&generator));
     assert!(!starts(&generator.without_structures()));
+}
+
+#[test]
+fn a_tree_of_a_decoration_joins_the_fence_beside_it() {
+    let anchors = Anchors {
+        min_y: -64,
+        height: 384,
+        sea_level: 63,
+    };
+    let registries = crate::generation::registries().unwrap();
+    let oak = feature::configured(&registries, "minecraft:oak", anchors).unwrap();
+    let generator = overworld();
+    let mut protos: [ProtoChunk; 9] = std::array::from_fn(|i| {
+        let pos = ChunkPos {
+            x: i as i32 % 3 - 1,
+            z: i as i32 / 3 - 1,
+        };
+        generator.held(pos).proto()
+    });
+    let mut region = joined(&mut protos);
+    // A floor of dirt well above the terrain, and the fence east of the trunk.
+    for x in 4..13 {
+        for z in 4..13 {
+            region.set_block([x, 199, z], Block::DIRT.default_state(), 2);
+        }
+    }
+    region.set_block([9, 200, 8], Block::OAK_FENCE.default_state(), 2);
+    assert!(oak.place(&mut region, &mut LegacyRandom::new(1), [8, 200, 8]));
+    let fence = region.block([9, 200, 8]);
+    assert!(
+        fence.properties().any(|p| p == ("west", "true")),
+        "{fence:?}"
+    );
 }

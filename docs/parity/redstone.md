@@ -23,7 +23,7 @@
 | RED-0019 | `shoot_projectile` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | wip | #908 | game::dispensers::tests::what_is_shot_leaves_each_face_as_vanillas_does (missing: no wind charge, fire charge or firework rocket) |
 | RED-0020 | `spawn_golem_from_carved_pumpkin` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | todo | | |
 | RED-0021 | `spawn_mob` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | wip | | `a_dispenser_keeps_an_egg_which_makes_nothing` |
-| RED-0022 | `spawn_tnt` dispenser behavior | reports/registries.json (dispense_behavior_type) | #188 | todo | | |
+| RED-0022 | `spawn_tnt` dispenser behavior | reports/registries.json (dispense_behavior_type) | #188 | done | | game::dispensers::tool_tests::tnt_comes_out_lit_in_front_of_every_face, neither_lights_tnt_where_the_rules_forbid_it |
 | RED-0023 | `spawn_wither_from_wither_skeleton_skull` dispenser behavior | reports/registries.json (dispense_behavior_type) | #188 | todo | | |
 | RED-0024 | `transform_block` dispenser behavior | reports/registries.json (dispense_behavior_type) | #188 | todo | | |
 | RED-0025 | Neighbor update order: west, east, down, up, north, south | world/level/redstone/NeighborUpdater.java updateNeighborsAtExceptFromFacing | #190 | done | #782 | world_change::tests::neighbour_updates_match_vanilla, block::redstone::tests::circuits_as_in_vanilla |
