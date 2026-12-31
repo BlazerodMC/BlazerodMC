@@ -394,7 +394,7 @@
 | DAT-0390 | Custom boss bars persisted with their players, reattached on reconnection | server/bossevents/CustomBossEvents.java onPlayerConnect | #243 | todo | | |
 | DAT-0391 | Chat types in a registry with decorations and narration (say, msg, teammsg, emote) | network/chat/ChatType.java bootstrap | #238 | todo | | |
 | DAT-0392 | Chat decoration: translation key, sender/target/content parameters, style | network/chat/ChatTypeDecoration.java decorate | #238 | todo | | |
-| DAT-0393 | Scoreboard criteria health, food, air, armor, XP, level updated | server/level/ServerPlayer.java doTick | #243 | todo | | |
+| DAT-0393 | Scoreboard criteria health, food, air, armor, XP, level updated | server/level/ServerPlayer.java doTick | #243 | done | #1132 | `game::scoreboard::criteria::tests::what_a_player_has_is_counted` |
 | DAT-0394 | Stats for play time, since death, sneaking, since rest | server/level/ServerPlayer.java doTick | #243 | todo | | |
 | DAT-0395 | Player save: gamemodes, respawn, recipe book, shoulders, post effects, credits seen | server/level/ServerPlayer.java addAdditionalSaveData | #83 | wip | #1000 | (missing: no shoulder entities, post effects or credits seen) |
 | DAT-0396 | Saving and restoring the ridden vehicle on disconnect | server/level/ServerPlayer.java saveParentVehicle | #243 | todo | | |
@@ -410,7 +410,7 @@
 | DAT-0406 | Scoreboard persisted and reloaded (objectives, scores, slots, teams) | server/ServerScoreboard.java load | #242 | wip | #1070 | `the_scoreboard_of_a_world_is_read_and_saved` (missing: teams are written back as read, not served) |
 | DAT-0407 | Scoreboard saved only if modified | server/ServerScoreboard.java storeToSaveDataIfDirty | #242 | done | #1070 | `game::scoreboard::saving::tests::only_a_change_is_written` |
 | DAT-0408 | Read-only scores for automatic criteria | world/scores/Scoreboard.java getOrCreatePlayerScore | #260 | done | #1070 | `game::scoreboard::saving::tests::what_is_not_served_is_written_back` |
-| DAT-0409 | Objectives updated by criterion (death, health, stats, etc.) | world/scores/Scoreboard.java forAllObjectives | #260 | todo | | |
+| DAT-0409 | Objectives updated by criterion (death, health, stats, etc.) | world/scores/Scoreboard.java forAllObjectives | #260 | wip | | |
 | DAT-0410 | Auto-updated display of the name in the score (display_auto_update) | world/scores/Scoreboard.java getOrCreatePlayerScore | #260 | todo | | |
 | DAT-0411 | A player can only be in one team | world/scores/Scoreboard.java addPlayerToTeam | #260 | todo | | |
 | DAT-0412 | Scores and team removed when a non-player entity dies | world/scores/Scoreboard.java entityRemoved | #260 | todo | | |
@@ -432,7 +432,7 @@
 | DAT-0428 | Rewards: XP, loot (inventory or on the ground, reserved), recipes, function | advancements/AdvancementRewards.java grant | #85 | todo | | |
 | DAT-0429 | Computation of the tree positions sent to the client | advancements/TreeNodePosition.java run | #220 | todo | | |
 | DAT-0430 | Custom and per-registry statistics (mined, used, killed) with time/distance/tenths formatters | stats/Stats.java makeCustomStat | #236 | todo | | |
-| DAT-0431 | Built-in criteria (death, kills, health, food, air, armor, XP, level, teams) and statistic criteria | world/scores/criteria/ObjectiveCriteria.java byName | #260 | todo | | |
+| DAT-0431 | Built-in criteria (death, kills, health, food, air, armor, XP, level, teams) and statistic criteria | world/scores/criteria/ObjectiveCriteria.java byName | #260 | wip | | |
 | DAT-0432 | Discovery, ordered selection and required packs reinserted | server/packs/repository/PackRepository.java rebuildSelected | #244 | todo | | |
 | DAT-0433 | Enabled feature flags = union of the selected packs | server/packs/repository/PackRepository.java getRequestedFeatureFlags | #244 | todo | | |
 | DAT-0434 | Top/bottom position of fixed-position packs | server/packs/repository/Pack.java insert | #243 | todo | | |

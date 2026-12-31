@@ -11,6 +11,8 @@ use blazerod_text::Text;
 
 use super::{Game, Out, Playing, encoded};
 
+mod criteria;
+pub(super) use criteria::Counted;
 mod saving;
 mod scores;
 
@@ -37,6 +39,21 @@ pub(crate) const SLOTS: [&str; 19] = [
     "sidebar.team.white",
 ];
 
+/// The criteria `objectives add` takes.
+pub(crate) const CRITERIA: [&str; 11] = [
+    "dummy",
+    "trigger",
+    "deathCount",
+    "playerKillCount",
+    "totalKillCount",
+    "health",
+    "food",
+    "air",
+    "armor",
+    "xp",
+    "level",
+];
+
 /// The changes of `set_objective`.
 const ADD: u8 = 0;
 const REMOVE: u8 = 1;
@@ -49,12 +66,13 @@ pub(super) enum Criterion {
     Dummy,
     /// Players change it too, with `trigger`, when enabled.
     Trigger,
-    /// A criterion of a vanilla world which counts nothing here yet.
+    /// Another of vanilla's, by its name: the game counts those of [`COUNTED`], and nothing
+    /// for the rest, which only a vanilla world can bring.
     Other(String),
 }
 
 impl Criterion {
-    fn named(name: &str) -> Self {
+    pub fn named(name: &str) -> Self {
         match name {
             "dummy" => Self::Dummy,
             "trigger" => Self::Trigger,
@@ -100,13 +118,19 @@ pub(super) struct Objective {
 impl Objective {
     pub fn new(name: String, display: Text, criterion: Criterion) -> Self {
         let saved = saving::packed(&name, &criterion, &display);
-        Self {
+        // `ObjectiveCriteria.getDefaultRenderType`.
+        let hearts = criterion.name() == "health";
+        let mut objective = Self {
             name,
             display,
             criterion,
             hearts: false,
             saved,
+        };
+        if hearts {
+            objective.set_hearts(true);
         }
+        objective
     }
 
     pub fn hearts(&self) -> bool {
@@ -152,6 +176,8 @@ pub(super) struct Scoreboard {
     kept: Compound,
     /// Something is not in the file yet.
     changed: bool,
+    /// Which of what the game counts has an objective, kept so that no tick looks for it.
+    watched: criteria::Watched,
 }
 
 impl Scoreboard {
@@ -167,6 +193,7 @@ impl Scoreboard {
     pub fn add(&mut self, objective: Objective) {
         self.objectives.push(objective);
         self.changed = true;
+        self.recount_watched();
     }
 
     /// The names of the holders, in order.
@@ -323,6 +350,7 @@ impl Game {
             }
         }
         self.scoreboard.objectives.retain(|one| one.name != name);
+        self.scoreboard.recount_watched();
         self.scoreboard.changed = true;
         for scores in self.scoreboard.scores.values_mut() {
             scores.remove(name);
