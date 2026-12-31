@@ -1,16 +1,20 @@
 //! The ender chest: what each player keeps in it, its lid and what it is heard as.
 
-use blazerod_data::Block;
+use blazerod_data::{Block, Item};
 use blazerod_nbt::{Compound, Tag};
+use blazerod_protocol::BlockPos;
 use blazerod_protocol::play::Clientbound;
+use blazerod_protocol::play::serverbound::PlayerActionKind as Kind;
 use blazerod_world::save::GameType;
 
 use super::container_tests::{AT, EAST, open, player, set, survival};
 use super::opener_tests::{close, join, seen, ticks};
 use super::tests::{left, told, window};
+use crate::collision::BlockView;
+use crate::game::breaking::tests::dig;
 use crate::game::movement::tests::packets;
 use crate::game::{Game, Input};
-use crate::inventory::{Inventory, Slot};
+use crate::inventory::{Inventory, Slot, Stack};
 
 const DIAMOND: &str = "minecraft:diamond";
 /// The first menu slot of the hotbar under the 27 of the chest.
@@ -292,4 +296,47 @@ fn what_is_no_list_is_left_as_it_is() {
     let before = file.clone();
     inventory.write(&mut file);
     assert_eq!(file, before);
+}
+
+/// What the ender chest holds is not on the player: a death drops none of it.
+#[test]
+fn a_death_drops_nothing_of_the_ender_chest() {
+    let (mut game, id) = survival(Block::AIR, &[]);
+    keeps(&mut game, id, vec![entry(3, DIAMOND, 7)]);
+    assert!(game.hurt(id, "minecraft:generic_kill", 1000.0));
+    game.tick();
+    assert_eq!(game.items().iter().count(), 0);
+    assert_eq!(saved(&game, id), [(3, DIAMOND.to_owned(), 7)]);
+}
+
+/// Mined with a pickaxe it is eight obsidian, with silk touch itself.
+#[test]
+fn a_mined_one_drops_obsidian_or_itself() {
+    for (silk, expected) in [(false, (Item::OBSIDIAN, 8)), (true, (Item::ENDER_CHEST, 1))] {
+        let (mut game, id) = survival(Block::ENDER_CHEST, &[]);
+        let mut raw = Compound::new();
+        raw.insert("id", Tag::String("minecraft:netherite_pickaxe".into()));
+        if silk {
+            let mut levels = Compound::new();
+            levels.insert("minecraft:silk_touch", Tag::Int(1));
+            let mut components = Compound::new();
+            components.insert("minecraft:enchantments", Tag::Compound(levels));
+            raw.insert("components", Tag::Compound(components));
+        }
+        let pickaxe = Stack::new(Item::NETHERITE_PICKAXE, 1, raw);
+        let player = &mut game.players.get_mut(&id).unwrap().player;
+        player.on_ground = true;
+        player.inventory_mut().slots[0] = Slot::Stack(pickaxe);
+        let [x, y, z] = AT;
+        let at = BlockPos { x, y, z };
+        dig(&mut game, id, Kind::StartDestroyBlock, at, 1);
+        ticks(&mut game, 80);
+        dig(&mut game, id, Kind::StopDestroyBlock, at, 2);
+        assert!(game.chunks.block_state(x, y, z).unwrap().air());
+        let dropped = game.items().iter();
+        let dropped: Vec<_> = dropped
+            .map(|one| (one.stack.kind.item, one.stack.count))
+            .collect();
+        assert_eq!(dropped, [expected], "silk touch: {silk}");
+    }
 }
