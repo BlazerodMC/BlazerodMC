@@ -227,6 +227,15 @@ pub(crate) fn override_entity(entry: &mut Compound, entity: Compound) {
     data.write(entry);
 }
 
+fn time(entry: &Compound, key: &str) -> i64 {
+    entry.get(key).and_then(number).map_or(0, |t| t as i64)
+}
+
+/// `cooldown_ends_at` alone, for one which only waits for it.
+pub(crate) fn cooldown_ends_at(entry: &Compound) -> i64 {
+    time(entry, "cooldown_ends_at")
+}
+
 impl Data {
     pub(crate) fn read(entry: &Compound) -> Self {
         let ids = |key| {
@@ -237,15 +246,14 @@ impl Data {
             ids.sort_unstable();
             ids
         };
-        let time = |key| entry.get(key).and_then(number).map_or(0, |t| t as i64);
         let total = entry.get("total_mobs_spawned").and_then(number);
         Self {
             players: ids("registered_players"),
             next: compound(entry, "spawn_data").cloned(),
-            spawns_at: time("next_mob_spawns_at"),
+            spawns_at: time(entry, "next_mob_spawns_at"),
             mobs: ids("current_mobs"),
             total: total.map_or(0, |total| (total as i32).max(0)),
-            cooldown_ends_at: time("cooldown_ends_at"),
+            cooldown_ends_at: cooldown_ends_at(entry),
             ejecting: match entry.get("ejecting_loot_table") {
                 Some(Tag::String(name)) => Some(name.to_string_lossy()),
                 _ => None,
