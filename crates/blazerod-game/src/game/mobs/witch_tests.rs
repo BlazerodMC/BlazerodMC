@@ -178,7 +178,8 @@ fn a_witch_near_a_poisoned_player_sometimes_weakens_them() {
 #[test]
 fn a_witch_which_sees_its_target_in_range_stands() {
     let (mut game, player) = ready();
-    let id = witch(&mut game, player, 6.0);
+    // A few steps are taken before she has seen enough: far enough to leave room for them.
+    let id = witch(&mut game, player, 9.0);
     for _ in 0..100 {
         game.tick();
         game.players.get_mut(&player).unwrap().player.health = 20.0;
@@ -186,7 +187,7 @@ fn a_witch_which_sees_its_target_in_range_stands() {
     let [x, _, z] = game.players[&player].player.position;
     let [at_x, _, at_z] = mob(&game, id).position;
     let far = (at_x - x).hypot(at_z - z);
-    assert!(far > 4.5, "walked to {far}");
+    assert!(far > 5.0, "walked to {far}");
 }
 
 /// Whether the witch `id` comes to have `effect`, `keep` seeing to it at each tick that
