@@ -144,6 +144,7 @@ impl LootTables {
             wool: None,
             chicken: None,
             killed_by_player: false,
+            by_skeleton: false,
             baby: false,
             unfound_map: false,
             above: broken.above,

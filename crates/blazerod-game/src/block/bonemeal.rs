@@ -5,10 +5,10 @@
 
 use std::ops::RangeInclusive;
 
-use blazerod_data::{Block, BlockState, Fluid, Item, properties};
+use blazerod_data::{Block, BlockState, Item, properties};
 use blazerod_worldgen::random::RandomSource;
 
-use super::context::{World, has_tag};
+use super::context::{World, has_tag, is_water_source};
 use super::family::with;
 use super::random::{self, Write};
 use super::{Direction, Refusal, attach, growing, moss};
@@ -334,7 +334,7 @@ fn rule<V: BlockView>(
                 (grows, Block::BIG_DRIPLEAF),
             ] {
                 let part = with(part.default_state(), properties::FACING, facing)?;
-                let wet = world.state(at)?.fluid() == Fluid::WATER;
+                let wet = is_water_source(world.state(at)?);
                 writes.push((at, with(part, properties::WATERLOGGED, wet)?, UPDATE_ALL));
             }
         }

@@ -236,15 +236,6 @@ impl<'a, V: BlockView> Context<'a, V> {
         // `super.canBeReplaced` of what stacks: replaced by anything else.
         let default = || Ok(state.replaceable() && !own);
         let more = |count: Option<u8>| own && !self.used.sneaking && count.is_some_and(|c| c < 4);
-        // The other families that stack onto themselves are not implemented: only their answer
-        // to other items is.
-        let unstacked = |replaced: bool| {
-            if own {
-                Err(Refusal::Unsupported)
-            } else {
-                Ok(replaced)
-            }
-        };
         match block.replacement() {
             "BlockBehaviour" => Ok(state.replaceable() && !own),
             "SlabBlock" => Ok(own && self.completes_slab(state, pos)),
@@ -263,7 +254,8 @@ impl<'a, V: BlockView> Context<'a, V> {
                 layers => layers == Some(1),
             }),
             "MultifaceBlock" => Ok(!own || multiface::vacant(state)?),
-            "ScaffoldingBlock" => unstacked(false),
+            // By more of it alone.
+            "ScaffoldingBlock" => Ok(own),
             "PitcherCropBlock" => Ok(false),
             // Vanilla also keeps the head's item out, which only matters for a replaceable body.
             "GrowingPlantBodyBlock" if !state.replaceable() => Ok(false),

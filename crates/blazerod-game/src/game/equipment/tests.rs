@@ -38,7 +38,7 @@ fn a_slot_too_large_for_a_frame_loses_its_components() {
     blazerod_nbt::write_network(Some(&Tag::Compound(data)), &mut nbt).unwrap();
     let mut stack = ItemStack::new(Item::from_name("minecraft:stone").unwrap(), 1);
     stack.added = vec![Component::CustomData(nbt); 2];
-    let Out::Packet(body) = set_slot(2, 36, &stack).unwrap() else {
+    let Out::Packet(body) = set_slot(0, 2, 36, &stack).unwrap() else {
         panic!("not a packet");
     };
     assert!(body.len() < MAX_FRAME_LENGTH, "{}", body.len());

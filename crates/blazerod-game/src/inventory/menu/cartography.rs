@@ -9,7 +9,7 @@
 use blazerod_data::Item;
 use blazerod_nbt::Tag;
 
-use super::crafting::{CARTOGRAPHY, GRIDS};
+use super::crafting::{CARTOGRAPHY, GRIDS, TABLE};
 use super::{Inventory, MENU_SLOTS, Slot, Stack};
 use crate::game::is_map;
 use crate::inventory::item_tagged;
@@ -154,7 +154,8 @@ impl Inventory {
     /// Before the result of the open table is taken out of `slot`: its map is drawn up, where
     /// it lies.
     pub(super) fn draw_up_result(&mut self, slot: usize) {
-        if slot != GRIDS[CARTOGRAPHY].result {
+        // A map extended at the crafting table is drawn up too.
+        if slot != GRIDS[CARTOGRAPHY].result && slot != GRIDS[TABLE].result {
             return;
         }
         if let Slot::Stack(stack) = &self.slots[slot] {

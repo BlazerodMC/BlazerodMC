@@ -46,9 +46,17 @@ const LIVING_FLAGS: u8 = 8;
 const MOB_FLAGS: u8 = 15;
 /// `AgeableMob.DATA_BABY_ID` and `AGE_LOCKED`.
 const BABY: u8 = 16;
+/// Those of a creeper, after those of every mob.
+const SWELL_DIR: u8 = 16;
+const POWERED: u8 = 17;
+const IGNITED: u8 = 18;
 /// `Spider.DATA_FLAGS_ID`, where the young flag of the others is.
 const CLIMBING: u8 = 16;
 const AGE_LOCKED: u8 = 17;
+/// `DATA_UNHAPPY_COUNTER`, `DATA_VILLAGER_DATA` and whether it has been settled.
+const UNHAPPY: u8 = 18;
+const VILLAGER_DATA: u8 = 19;
+const VILLAGER_SETTLED: u8 = 20;
 /// `DATA_WOOL_ID` of a sheep, the first of its own.
 const WOOL: u8 = 18;
 const LEFT_HANDED: u8 = 2;
@@ -153,8 +161,42 @@ fn fields(mob: &Mob) -> impl Iterator<Item = Field> {
             .then_some((CLIMBING, Byte(i8::from(mob.climbing)), Byte(0))),
         ages.then_some((AGE_LOCKED, Boolean(mob.age_locked), Boolean(false))),
     ];
+    let villager = mob.villager().then(|| {
+        let [kind, profession, level] = mob.villager_data();
+        let [plains, none, first] = Mob::UNSETTLED;
+        // A file which says its data has settled it too.
+        let settled = mob.tag("VillagerDataFinalized").and_then(Tag::as_int);
+        let settled = settled.unwrap_or(0) != 0 || mob.tag("VillagerData").is_some();
+        [
+            (UNHAPPY, Int(mob.unhappy.into()), Int(0)),
+            (
+                VILLAGER_DATA,
+                EntityValue::VillagerData {
+                    kind,
+                    profession,
+                    level,
+                },
+                EntityValue::VillagerData {
+                    kind: plains,
+                    profession: none,
+                    level: first,
+                },
+            ),
+            (VILLAGER_SETTLED, Boolean(settled), Boolean(false)),
+        ]
+    });
+    let fuse = mob.creeper().then(|| {
+        [
+            (SWELL_DIR, Int(mob.fuse.dir), Int(-1)),
+            (POWERED, Boolean(mob.powered()), Boolean(false)),
+            (IGNITED, Boolean(mob.ignited()), Boolean(false)),
+        ]
+    });
     let variant = variant.into_iter().flatten();
-    fields.into_iter().flatten().chain(variant)
+    let fuse = fuse.into_iter().flatten();
+    let villager = villager.into_iter().flatten();
+    let fields = fields.into_iter().flatten().chain(variant);
+    fields.chain(fuse).chain(villager)
 }
 
 /// What a newcomer is told of `mob`: what differs from what is defined.
@@ -286,6 +328,9 @@ impl Game {
         if species.wool {
             mob.set_color(drawn_color(biome, random));
         }
+        if mob.villager() {
+            mob.born_in(biome);
+        }
         if species.category.ages() && others > 0 && random.next_float() <= BABY_CHANCE {
             mob.set_age(BABY_AGE);
         }
@@ -332,6 +377,8 @@ mod pig_tests;
 #[cfg(test)]
 mod spider_tests;
 #[cfg(test)]
-mod tests;
+pub(super) mod tests;
+#[cfg(test)]
+mod villager_tests;
 #[cfg(test)]
 mod voice_tests;

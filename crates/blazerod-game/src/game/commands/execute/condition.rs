@@ -9,6 +9,7 @@ use crate::collision::BlockView;
 use crate::command::{ArgumentType, NodeId, Tree, Value};
 use crate::game::commands::admin::count;
 use crate::game::commands::clone::Area;
+use crate::game::commands::scoreboard::value;
 use crate::game::commands::{Action, ConsoleOutput, Source};
 use crate::game::entities::listed;
 use crate::game::{Game, LEVELS};
@@ -28,6 +29,20 @@ pub(in crate::game::commands) enum Condition {
         masked: bool,
     },
     Entity,
+    Score(Comparison),
+}
+
+/// How `if score` compares the score of `target`.
+#[derive(Debug, Clone, Copy)]
+pub(in crate::game::commands) enum Comparison {
+    /// With that of `source`.
+    Equal,
+    Less,
+    LessOrEqual,
+    Greater,
+    GreaterOrEqual,
+    /// With a range.
+    Matches,
 }
 
 pub(super) fn register(tree: &mut Tree<Action>, execute: NodeId, parent: NodeId, expected: bool) {
@@ -50,6 +65,25 @@ pub(super) fn register(tree: &mut Tree<Action>, execute: NodeId, parent: NodeId,
     let dimension = tree.literal(parent, "dimension");
     let wanted = tree.argument(dimension, "dimension", ArgumentType::Dimension);
     end(tree, wanted, Condition::Dimension);
+    let score = tree.literal(parent, "score");
+    let one = ArgumentType::ScoreHolder { multiple: false };
+    let target = tree.argument(score, "target", one);
+    let objective = tree.argument(target, "targetObjective", ArgumentType::Objective);
+    for (operator, comparison) in [
+        ("=", Comparison::Equal),
+        ("<", Comparison::Less),
+        ("<=", Comparison::LessOrEqual),
+        (">", Comparison::Greater),
+        (">=", Comparison::GreaterOrEqual),
+    ] {
+        let operator = tree.literal(objective, operator);
+        let source = tree.argument(operator, "source", one);
+        let other = tree.argument(source, "sourceObjective", ArgumentType::Objective);
+        end(tree, other, Condition::Score(comparison));
+    }
+    let matches = tree.literal(objective, "matches");
+    let range = tree.argument(matches, "range", ArgumentType::IntRange);
+    end(tree, range, Condition::Score(Comparison::Matches));
     let blocks = tree.literal(parent, "blocks");
     let start = tree.argument(blocks, "start", ArgumentType::BlockPos);
     let last = tree.argument(start, "end", ArgumentType::BlockPos);
@@ -167,9 +201,53 @@ impl Game {
                 let found = self.find_entities(source, selector).len();
                 return Ok((found > 0).then(|| count(found)));
             }
+            (Condition::Score(comparison), _) => self.compares(source, comparison, arguments)?,
             _ => false,
         };
         Ok(holds.then_some(1))
+    }
+
+    /// `checkScore`: a score which was never given passes nothing.
+    fn compares(
+        &mut self,
+        source: &Source,
+        comparison: Comparison,
+        arguments: &[(&str, Value)],
+    ) -> Result<bool, Text> {
+        let target = self.score_of(source, arguments, "target", "targetObjective")?;
+        if let Comparison::Matches = comparison {
+            let Some(&Value::IntRange(min, max)) = value(arguments, "range") else {
+                return Ok(false);
+            };
+            return Ok(target.is_some_and(|score| {
+                min.is_none_or(|min| score >= min) && max.is_none_or(|max| score <= max)
+            }));
+        }
+        let other = self.score_of(source, arguments, "source", "sourceObjective")?;
+        let (Some(target), Some(other)) = (target, other) else {
+            return Ok(false);
+        };
+        Ok(match comparison {
+            Comparison::Equal => target == other,
+            Comparison::Less => target < other,
+            Comparison::LessOrEqual => target <= other,
+            Comparison::Greater => target > other,
+            _ => target >= other,
+        })
+    }
+
+    /// The score of the one holder `holder` names for the objective `objective` names.
+    fn score_of(
+        &mut self,
+        source: &Source,
+        arguments: &[(&str, Value)],
+        holder: &str,
+        objective: &str,
+    ) -> Result<Option<i32>, Text> {
+        let holders = self.holders(source, value(arguments, holder), false)?;
+        let objective = &self.objective(value(arguments, objective))?.name;
+        let first = holders.first();
+        Ok(first.and_then(|holder| self.scoreboard.score(&holder.name, objective)))
     }
 
     /// `checkRegions`: how many blocks of the box between `corners` are the same as those of
