@@ -24,11 +24,11 @@
 | ENT-0020 | `camel` entity | reports/registries.json (entity_type) | #121 | todo | | |
 | ENT-0021 | `camel_husk` entity | reports/registries.json (entity_type) | #121 | todo | | |
 | ENT-0022 | `cat` entity | reports/registries.json (entity_type) | #121 | todo | | |
-| ENT-0023 | `cave_spider` entity | reports/registries.json (entity_type) | #121 | todo | | |
+| ENT-0023 | `cave_spider` entity | reports/registries.json (entity_type) | #121 | done | #1039 | `game::mobs::spider_tests::spiders_are_what_vanillas_are` |
 | ENT-0024 | `cherry_boat` entity | reports/registries.json (entity_type) | #122 | todo | | |
 | ENT-0025 | `cherry_chest_boat` entity | reports/registries.json (entity_type) | #122 | todo | | |
 | ENT-0026 | `chest_minecart` entity | reports/registries.json (entity_type) | #122 | todo | | |
-| ENT-0027 | `chicken` entity | reports/registries.json (entity_type) | #122 | todo | | |
+| ENT-0027 | `chicken` entity | reports/registries.json (entity_type) | #122 | wip | | `game::mobs::fowl::tests::a_chicken_is_shown_with_its_size_health_and_looks` |
 | ENT-0028 | `cod` entity | reports/registries.json (entity_type) | #122 | todo | | |
 | ENT-0029 | `command_block_minecart` entity | reports/registries.json (entity_type) | #122 | todo | | |
 | ENT-0030 | `copper_golem` entity | reports/registries.json (entity_type) | #122 | todo | | |
@@ -42,7 +42,7 @@
 | ENT-0038 | `donkey` entity | reports/registries.json (entity_type) | #122 | todo | | |
 | ENT-0039 | `dragon_fireball` entity | reports/registries.json (entity_type) | #122 | todo | | |
 | ENT-0040 | `drowned` entity | reports/registries.json (entity_type) | #122 | todo | | |
-| ENT-0041 | `egg` entity | reports/registries.json (entity_type) | #122 | wip | | `game::thrown::tests::creative_spends_none_and_an_egg_is_an_egg` (missing: no chicken comes out) |
+| ENT-0041 | `egg` entity | reports/registries.json (entity_type) | #122 | done | | `game::mobs::fowl::tests::a_thrown_egg_gives_no_chick_one_or_four_of_the_look_of_the_egg` |
 | ENT-0042 | `elder_guardian` entity | reports/registries.json (entity_type) | #122 | todo | | |
 | ENT-0043 | `end_crystal` entity | reports/registries.json (entity_type) | #122 | todo | | |
 | ENT-0044 | `ender_dragon` entity | reports/registries.json (entity_type) | #122 | todo | | |
@@ -54,7 +54,7 @@
 | ENT-0050 | `experience_bottle` entity | reports/registries.json (entity_type) | #123 | done | | `game::thrown::tests::a_bottle_of_experience_breaks_into_orbs` |
 | ENT-0051 | `experience_orb` entity (missing: an orb cannot be destroyed by damage) | reports/registries.json (entity_type) | #123 | wip | #565, #572 | an_award_makes_orbs_which_the_players_near_see, an_orb_of_a_file_lives_and_goes_back_once |
 | ENT-0052 | `eye_of_ender` entity | reports/registries.json (entity_type) | #123 | todo | | |
-| ENT-0053 | `falling_block` entity | reports/registries.json (entity_type) | #123 | wip | #947 | it_is_saved_in_its_fall_and_read_back, one_is_summoned_as_sand_or_as_the_block_of_its_data (missing: falling hurts nothing) |
+| ENT-0053 | `falling_block` entity | reports/registries.json (entity_type) | #123 | wip | #947 | it_is_saved_in_its_fall_and_read_back, one_is_summoned_as_sand_or_as_the_block_of_its_data (missing: no passage through portals) |
 | ENT-0054 | `fireball` entity | reports/registries.json (entity_type) | #123 | todo | | |
 | ENT-0055 | `firework_rocket` entity | reports/registries.json (entity_type) | #123 | todo | | |
 | ENT-0056 | `fishing_bobber` entity | reports/registries.json (entity_type) | #123 | todo | | |
@@ -132,7 +132,7 @@
 | ENT-0128 | `snowball` entity | reports/registries.json (entity_type) | #126 | done | | `game::thrown::tests::a_snowball_is_thrown_from_below_the_eyes_with_its_sound_and_one_is_spent` |
 | ENT-0129 | `spawner_minecart` entity | reports/registries.json (entity_type) | #126 | todo | | |
 | ENT-0130 | `spectral_arrow` entity | reports/registries.json (entity_type) | #126 | wip | | `game::arrows::tests::a_spectral_arrow_keeps_how_long_it_makes_glow` (missing: shares what arrows miss) |
-| ENT-0131 | `spider` entity | reports/registries.json (entity_type) | #126 | todo | | |
+| ENT-0131 | `spider` entity | reports/registries.json (entity_type) | #126 | wip | #1039 | `game::mobs::spider_tests::spiders_are_what_vanillas_are` (missing: does not flee armadillos or go after iron golems) |
 | ENT-0132 | `splash_potion` entity | reports/registries.json (entity_type) | #126 | done | #849 | `game::thrown::splash::tests::a_thrown_potion_is_raised_slow_and_heavy` |
 | ENT-0133 | `spruce_boat` entity | reports/registries.json (entity_type) | #126 | todo | | |
 | ENT-0134 | `spruce_chest_boat` entity | reports/registries.json (entity_type) | #126 | todo | | |
@@ -599,7 +599,7 @@
 | ENT-0595 | Struck pig becomes a persistent zombified piglin | world/entity/animal/pig/Pig.java thunderHit | #138 | todo | | |
 | ENT-0596 | Mooshroom: stew, suspicious stew (flower), shearing into a cow, lightning changing the color | world/entity/animal/cow/MushroomCow.java mobInteract/thunderHit | #137 | todo | | |
 | ENT-0597 | Milking cows and goats with a bucket | world/entity/animal/cow/AbstractCow.java mobInteract | #137 | todo | | |
-| ENT-0598 | Chicken: lays an egg every 6000-12000 ticks, slowed fall | world/entity/animal/chicken/Chicken.java aiStep | #137 | todo | | |
+| ENT-0598 | Chicken: lays an egg every 6000-12000 ticks, slowed fall | world/entity/animal/chicken/Chicken.java aiStep | #137 | done | | `game::mobs::fowl::tests::a_chicken_lays_the_egg_of_its_look_with_a_pop`, `mob::fowl::tests::a_bird_falls_slower_and_a_cow_does_not` |
 | ENT-0599 | Jockey chicken: does not lay and can despawn | world/entity/animal/chicken/Chicken.java removeWhenFarAway | #137 | todo | | |
 | ENT-0600 | Sheep: spawn color according to biome, color mixing on breeding | world/entity/animal/sheep/SheepColorSpawnRules.java | #138 | done | | `game::mobs::wool::tests::the_colors_of_a_new_world_go_by_the_climate`, `game::mobs::wool::tests::a_lamb_has_the_mixed_color_of_its_parents` |
 | ENT-0601 | Sheep: shearing, regrowth by grazing, accelerated growth | world/entity/animal/sheep/Sheep.java ate/shear | #138 | done | | `game::mobs::wool::tests::shears_take_the_wool_of_a_grown_sheep_once`, `game::mobs::wool::tests::a_bite_takes_the_plant_or_the_grass_and_brings_the_wool_back` |

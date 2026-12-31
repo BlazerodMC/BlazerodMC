@@ -8,7 +8,7 @@ use super::*;
 use crate::game::tests::{game_with, join};
 use crate::game::{Input, Rules};
 use crate::loaded_chunks::LoadedChunk;
-use crate::mob::{COW, PIG, SHEEP, ZOMBIE};
+use crate::mob::{CHICKEN, COW, PIG, Pack, SHEEP, ZOMBIE};
 use crate::world_change::UPDATE_ALL;
 use blazerod_data::EntityType;
 use blazerod_world::save::Difficulty;
@@ -77,7 +77,7 @@ fn far(a: [f64; 3], b: [f64; 3]) -> bool {
 fn animals_appear_on_grass_far_from_the_player_and_the_spawn_up_to_the_cap() {
     let (mut game, player) = on(Block::GRASS_BLOCK);
     // The draws of this test: with others, the ten may all be of one kind.
-    game.entities.random = LegacyRandom::new(2);
+    game.entities.random = LegacyRandom::new(15);
     let tried = game.spawn_round().chunks.len();
     let mut most_columns = 0;
     for _ in 0..600 {
@@ -96,7 +96,7 @@ fn animals_appear_on_grass_far_from_the_player_and_the_spawn_up_to_the_cap() {
     let spawn = game.rules.spawn.pos.map(|c| f64::from(c) + 0.5);
     let at = game.players[&player].player.position;
     // The animals of the plains which the server has.
-    let animals = [COW.kind, PIG.kind, SHEEP.kind];
+    let animals = [CHICKEN.kind, COW.kind, PIG.kind, SHEEP.kind];
     for kind in animals {
         assert!(cows.iter().any(|one| one.species.kind == kind), "{kind:?}");
     }
@@ -210,7 +210,7 @@ fn the_first_of_a_pack_is_an_adult_and_one_in_twenty_of_the_others_a_baby() {
     let mut babies = [0, 0];
     for others in [0, 1] {
         for _ in 0..2000 {
-            let mob = game.new_mob_of_pack(&COW, [30.5, -60.0, 0.5], others, &mut None);
+            let mob = game.new_mob_of_pack(&COW, [30.5, -60.0, 0.5], others, &mut Pack::default());
             babies[others as usize] += usize::from(mob.baby());
         }
     }
@@ -401,11 +401,12 @@ fn the_zombies_of_a_pack_are_young_or_grown_together() {
     let (mut game, _) = on(Block::STONE);
     let mut young_packs = 0;
     for _ in 0..1000 {
-        let mut young = None;
+        let mut pack_data = Pack::default();
         let pack: Vec<bool> = (0..3)
             .map(|others| {
                 let at = [30.5, -60.0, 0.5];
-                game.new_mob_of_pack(&ZOMBIE, at, others, &mut young).baby()
+                game.new_mob_of_pack(&ZOMBIE, at, others, &mut pack_data)
+                    .baby()
             })
             .collect();
         assert!(pack.iter().all(|&baby| baby == pack[0]), "{pack:?}");

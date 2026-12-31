@@ -96,7 +96,8 @@ impl Game {
             let through = direct.map(|(id, _)| id + 1);
             // With no attacker left, what came through is the cause too.
             let other = placed.cause.as_ref().map(|cause| cause.0 + 1);
-            let cause = by.map(|by| by.0 + 1).or(other).or(through).unwrap_or(0);
+            let own = through.filter(|_| !placed.uncaused);
+            let cause = by.map(|by| by.0 + 1).or(other).or(own).unwrap_or(0);
             let event = DamageEvent {
                 entity_id: VarInt(id),
                 source_type: VarInt(kind.into()),
@@ -169,6 +170,7 @@ impl Game {
                 killed_by_player: players_doing,
                 baby,
                 wool,
+                chicken: None,
                 unfound_map: false,
                 ..Context::default()
             };

@@ -1,6 +1,6 @@
-//! The first animals of a new chunk (`NaturalSpawner.spawnMobsForChunkGeneration`): a chunk
-//! read at a status before `spawn` gets them once, the first time its entities are listed,
-//! and is then `full`.
+//! A new chunk taken to `full`: a chunk read at a status before `spawn` gets, once, the
+//! first time its entities are listed, the entities which its generation kept in it and its
+//! first animals (`NaturalSpawner.spawnMobsForChunkGeneration`).
 //!
 //! The work of a tick: 64 chunks looked at and 4 filled at most, so that as many are written
 //! for it.
@@ -13,7 +13,7 @@ use super::Game;
 use super::lists;
 use super::place::spawn_bounds;
 use crate::collision::{BlockView, Collider, Mover};
-use crate::mob::{Category, Species};
+use crate::mob::{Category, Pack, Species};
 
 /// Chunks which wait looked at in a tick, and filled.
 const LOOKED: usize = 64;
@@ -41,7 +41,7 @@ impl Game {
             }
             let listed =
                 super::super::entities::listed(&self.chunks, &self.tickets, [pos.x, pos.z]);
-            if !listed || self.chunks.sendable(pos).is_none() {
+            if !listed || self.chunks.sendable(pos).is_none() || !self.enter_generated(pos) {
                 self.chunks.unpopulated().push_back(pos);
                 continue;
             }
@@ -100,7 +100,7 @@ impl Game {
         let low = start.map(|c| c >> 4 << 4);
         let [mut x, mut z] = start;
         let mut others = 0;
-        let mut young = None;
+        let mut pack = Pack::default();
         for _ in 0..count {
             for _ in 0..ATTEMPTS {
                 let Some(y) = self.top_place([x, z]) else {
@@ -125,7 +125,7 @@ impl Game {
                     }
                     let yaw = random.next_float() * 360.0;
                     if self.unobstructed(bounds) {
-                        self.add_new(species, position, yaw, (others, &mut young));
+                        self.add_new(species, position, yaw, (others, &mut pack));
                         others += 1;
                         success = true;
                     }

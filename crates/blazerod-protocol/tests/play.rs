@@ -567,3 +567,32 @@ fn the_scoreboard_packets_have_vanillas_bytes() {
         }),
     );
 }
+
+#[test]
+fn the_score_packets_have_vanillas_bytes() {
+    let name = McString("a".into());
+    check(
+        "7101610162050000",
+        Clientbound::SetScore(SetScore {
+            owner: name.clone(),
+            objective: McString("b".into()),
+            score: VarInt(5),
+            has_display: false,
+            has_format: false,
+        }),
+    );
+    check(
+        "510161010162",
+        Clientbound::ResetScore(ResetScore {
+            owner: name.clone(),
+            objective: Some(McString("b".into())),
+        }),
+    );
+    check(
+        "51016100",
+        Clientbound::ResetScore(ResetScore {
+            owner: name,
+            objective: None,
+        }),
+    );
+}

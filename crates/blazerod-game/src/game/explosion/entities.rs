@@ -236,11 +236,17 @@ impl Game {
             let damage = reach.damage(power);
             self.damaged_from(id, kind, damage, source.owner, through, placed);
         }
-        // The client of a player moves it: it is told the push.
+        // The client of a player moves it: it is told the push. The server's velocity holds it
+        // too: the motion of the hurt, sent after, sets the client's to it.
         if pushed && let Some(playing) = self.players.get_mut(&id) {
+            let push = reach.push(resistance);
+            let velocity = playing.body.velocity;
+            playing
+                .body
+                .push_to(std::array::from_fn(|a| velocity[a] + push[a]));
             let motion = AddEntityMotion {
                 entity_id: VarInt(id),
-                impulse: lp(reach.push(resistance)),
+                impulse: lp(push),
             };
             playing.send(&Clientbound::AddEntityMotion(motion));
         }
@@ -268,6 +274,7 @@ fn blame(center: [f64; 3], source: &Source) -> (Option<u16>, Option<Through>, Pl
     let placed = Placed {
         creature: source.creature,
         no_projectile: true,
+        uncaused: !source.creature,
         ..Placed::default()
     };
     (DAMAGE_TYPE.registry.id(kind), through, placed)

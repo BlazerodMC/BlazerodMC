@@ -741,6 +741,8 @@ fn a_bottle_which_meets_a_creature_sends_the_orbs_back() {
     game.players.get_mut(&id).unwrap().player.position = [0.5, FLOOR, 30.5];
     game.run_console(&format!("summon cow 0.5 {FLOOR} 5.5 {{NoAI:1b}}"), true);
     advance(&mut game, &[]);
+    // What spawns by itself would draw between the seed and the orbs.
+    game.game_rules.values.spawn_mobs = false;
     game.entities.random = LegacyRandom::new(1);
     let line = format!(
         "summon experience_bottle 0.5 {} 4.0 {{Motion:[0.0d,0.0d,0.6d]}}",
