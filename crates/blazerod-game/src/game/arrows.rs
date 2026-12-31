@@ -129,7 +129,7 @@ pub(super) fn changes(
     changed.map(|(index, value, _)| (index, value)).collect()
 }
 
-fn meets(a: Bounds, b: Bounds) -> bool {
+pub(super) fn meets(a: Bounds, b: Bounds) -> bool {
     (0..3).all(|i| a.min[i] < b.max[i] && a.max[i] > b.min[i])
 }
 
