@@ -27,6 +27,7 @@ pub(super) struct GameRules {
     pub(super) max_snow_accumulation_height: i32,
     pub(super) mob_explosion_drop_decay: bool,
     pub(super) mob_griefing: bool,
+    pub(super) projectiles_can_break_blocks: bool,
     pub(super) natural_health_regeneration: bool,
     pub(super) player_movement_check: bool,
     pub(super) players_sleeping_percentage: i32,
@@ -60,6 +61,7 @@ impl Default for GameRules {
             max_snow_accumulation_height: 1,
             mob_explosion_drop_decay: true,
             mob_griefing: true,
+            projectiles_can_break_blocks: true,
             natural_health_regeneration: true,
             player_movement_check: true,
             players_sleeping_percentage: 100,
@@ -140,6 +142,10 @@ impl GameRules {
         visit(
             "minecraft:players_sleeping_percentage",
             Integer(&mut self.players_sleeping_percentage, 0..=ANY),
+        );
+        visit(
+            "minecraft:projectiles_can_break_blocks",
+            Boolean(&mut self.projectiles_can_break_blocks),
         );
         visit("minecraft:pvp", Boolean(&mut self.pvp));
         visit(

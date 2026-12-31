@@ -126,6 +126,7 @@ mod place;
 mod plates;
 mod posture;
 pub(crate) mod potions;
+mod pots;
 mod precipitation;
 mod prediction;
 mod random_ticks;
