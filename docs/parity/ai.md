@@ -91,7 +91,7 @@
 | IA-0087 | Following another mob (parrot) | world/entity/ai/goal/FollowMobGoal.java canUse | #158 | todo | | |
 | IA-0088 | Following a riding player (boat/mount) for dolphins/nautiluses | world/entity/ai/goal/FollowPlayerRiddenEntityGoal.java tick | #158 | todo | | |
 | IA-0089 | Llama caravan: following in line from a leashed llama, length limit and abandonment beyond 26 blocks | world/entity/ai/goal/LlamaFollowCaravanGoal.java canUse | #159 | todo | | |
-| IA-0090 | Eating grass (1/1000, 1/50 for a baby): short grass destroyed or grass block turned into dirt, wool regrows, mob_griefing | world/entity/ai/goal/EatBlockGoal.java tick | #158 | todo | | |
+| IA-0090 | Eating grass (1/1000, 1/50 for a baby): short grass destroyed or grass block turned into dirt, wool regrows, mob_griefing | world/entity/ai/goal/EatBlockGoal.java tick | #158 | done | | `mob::wool::tests::a_sheep_on_grass_eats_now_and_then_a_lamb_far_more_often`, `game::mobs::wool::tests::a_bite_takes_the_plant_or_the_grass_and_brings_the_wool_back` |
 | IA-0091 | Breaking wooden doors (zombies/vindicators) depending on difficulty, mob_griefing and duration | world/entity/ai/goal/BreakDoorGoal.java tick | #158 | todo | | |
 | IA-0092 | Opening then closing the doors passed through | world/entity/ai/goal/OpenDoorGoal.java tick | #159 | todo | | |
 | IA-0093 | Fleeing the sun to a covered spot and restricting exposed paths | world/entity/ai/goal/FleeSunGoal.java getHidePos | #158 | todo | | |

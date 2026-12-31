@@ -8,7 +8,7 @@ use super::*;
 use crate::game::tests::{game_with, join};
 use crate::game::{Input, Rules};
 use crate::loaded_chunks::LoadedChunk;
-use crate::mob::{COW, PIG, ZOMBIE};
+use crate::mob::{COW, PIG, SHEEP, ZOMBIE};
 use crate::world_change::UPDATE_ALL;
 use blazerod_data::EntityType;
 use blazerod_world::save::Difficulty;
@@ -74,7 +74,7 @@ fn far(a: [f64; 3], b: [f64; 3]) -> bool {
 }
 
 #[test]
-fn cows_and_pigs_appear_on_grass_far_from_the_player_and_the_spawn_up_to_the_cap() {
+fn animals_appear_on_grass_far_from_the_player_and_the_spawn_up_to_the_cap() {
     let (mut game, player) = on(Block::GRASS_BLOCK);
     // The draws of this test: with others, the ten may all be of one kind.
     game.entities.random = LegacyRandom::new(2);
@@ -95,12 +95,13 @@ fn cows_and_pigs_appear_on_grass_far_from_the_player_and_the_spawn_up_to_the_cap
     assert!((10..=13).contains(&cows.len()), "{}", cows.len());
     let spawn = game.rules.spawn.pos.map(|c| f64::from(c) + 0.5);
     let at = game.players[&player].player.position;
-    // The two of the plains which the server has.
-    for kind in [COW.kind, PIG.kind] {
+    // The animals of the plains which the server has.
+    let animals = [COW.kind, PIG.kind, SHEEP.kind];
+    for kind in animals {
         assert!(cows.iter().any(|one| one.species.kind == kind), "{kind:?}");
     }
     for cow in cows {
-        assert!([COW.kind, PIG.kind].contains(&cow.species.kind));
+        assert!(animals.contains(&cow.species.kind));
         let position = cow.body.position;
         assert_eq!(position[1], -60.0);
         assert_eq!(position.map(|c| c.rem_euclid(1.0))[0], 0.5);

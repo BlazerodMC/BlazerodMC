@@ -56,10 +56,10 @@ fn read_again(game: &mut Game, pos: ChunkPos, entities: Vec<Compound>) {
     game.entities_read(pos, request, entities);
 }
 
-fn sheep() -> Compound {
-    let mut sheep = Compound::new();
-    sheep.insert("id", Tag::String("minecraft:sheep".into()));
-    sheep
+fn wolf() -> Compound {
+    let mut wolf = Compound::new();
+    wolf.insert("id", Tag::String("minecraft:wolf".into()));
+    wolf
 }
 
 #[test]
@@ -84,7 +84,7 @@ fn an_autosave_keeps_the_items_and_the_entities_we_do_not_handle() {
     let mut game = read_game();
     game.follow_entities(&[(HERE, false)]);
     writes(&mut game);
-    read_again(&mut game, HERE, vec![sheep()]);
+    read_again(&mut game, HERE, vec![wolf()]);
     game.spawn_item([0.5, -60.0, 0.5], stone(1));
     for _ in 0..2 {
         game.save_entities();
@@ -92,7 +92,7 @@ fn an_autosave_keeps_the_items_and_the_entities_we_do_not_handle() {
         let [(HERE, entities, true)] = &written[..] else {
             panic!("{written:?}");
         };
-        assert_eq!((entities.len(), &entities[1]), (2, &sheep()));
+        assert_eq!((entities.len(), &entities[1]), (2, &wolf()));
         assert_eq!(game.items().len(), 1);
     }
 }
@@ -142,7 +142,7 @@ fn a_uuid_already_there_and_a_late_answer_are_ignored() {
         panic!("{jobs:?}");
     };
     game.follow_entities(&[(AWAY, false)]);
-    game.entities_read(AWAY, request, vec![sheep()]);
+    game.entities_read(AWAY, request, vec![wolf()]);
     read_again(&mut game, AWAY, vec![copy]);
     assert_eq!(game.items().len(), 1);
 }

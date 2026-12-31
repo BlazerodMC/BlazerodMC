@@ -45,6 +45,7 @@ pub static ZOMBIE: Species = Species {
     spawn: Some(spawn),
     food: None,
     lure: None,
+    wool: false,
     goals: &[
         (3, Goal::Attack(1.0)),
         (7, Goal::Stroll(1.0)),

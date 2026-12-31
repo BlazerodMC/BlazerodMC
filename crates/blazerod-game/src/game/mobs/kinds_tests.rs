@@ -43,6 +43,7 @@ static MONSTER: Species = Species {
     spawn: None,
     food: None,
     lure: None,
+    wool: false,
     goals: &[],
 };
 
