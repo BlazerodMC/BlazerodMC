@@ -1408,7 +1408,8 @@ fn bone_meal_lengthens_hanging_moss() {
 }
 
 /// Through the click: a bush which is not ripe and vines without berries pass bone meal on, with
-/// either hand, and whoever clicks is told of the swing.
+/// either hand, and whoever clicks is told of the swing. The ripe ones are picked by the main
+/// hand and keep the bone meal.
 #[test]
 fn a_click_grows_berry_bushes_and_cave_vines() {
     let age = |state: BlockState| state.get(properties::AGE);
@@ -1438,7 +1439,8 @@ fn a_click_grows_berry_bushes_and_cave_vines() {
             click(&mut game, id, CELL, offhand);
             let now = game.chunks.block_state(CELL[0], CELL[1], CELL[2]).unwrap();
             let grown = age(now) != age(state) || berries(now) != berries(state);
-            assert_eq!(grown, grows, "{state:?} off hand {offhand}");
+            let picked = !grows && !offhand;
+            assert_eq!(grown, grows || picked, "{state:?} off hand {offhand}");
             assert_eq!(held(&game, id, slot), if grows { 2 } else { 3 });
             let swung = |packet: &Clientbound| matches!(packet, Clientbound::SwingAnimation(_));
             assert_eq!(packets(&mut game, id).iter().any(swung), grows);

@@ -18,6 +18,7 @@ impl Entity {
             Self::Cloud(_) => EntityType::AREA_EFFECT_CLOUD.name(),
             Self::Falling(_) => EntityType::FALLING_BLOCK.name(),
             Self::Tnt(_) => EntityType::TNT.name(),
+            Self::Boat(boat) => boat.kind.name(),
             Self::Bolt(_) => EntityType::LIGHTNING_BOLT.name(),
         })
     }
@@ -43,6 +44,7 @@ impl Entity {
             Self::Orb(orb) => [0.0, orb.yaw],
             Self::Mob(mob) => [mob.pitch, mob.yaw],
             Self::Cloud(_) | Self::Falling(_) | Self::Tnt(_) | Self::Bolt(_) => [0.0; 2],
+            Self::Boat(boat) => [0.0, boat.yaw],
         })
     }
 
@@ -60,6 +62,7 @@ impl Entity {
                 Self::Orb(orb) => orb.yaw = yaw,
                 Self::Mob(mob) => (mob.pitch, mob.yaw) = (pitch, yaw),
                 Self::Cloud(_) | Self::Falling(_) | Self::Tnt(_) | Self::Bolt(_) => {},
+                Self::Boat(boat) => boat.yaw = yaw,
             }
         )
     }
@@ -73,6 +76,8 @@ impl Entity {
             Self::Mob(mob) => mob.eye_height(),
             Self::Arrow(_) => f64::from(0.13_f32),
             Self::Tnt(_) => f64::from(0.15_f32),
+            // `eyeHeight`: its whole height.
+            Self::Boat(_) => f64::from(height),
             Self::Orb(_)
             | Self::Thrown(_)
             | Self::Cloud(_)

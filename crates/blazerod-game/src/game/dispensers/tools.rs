@@ -104,8 +104,11 @@ impl Game {
         target: [i32; 3],
         stack: &Stack,
     ) -> bool {
+        if stack.kind.item == Item::POWDER_SNOW_BUCKET {
+            return self.pour_powder_snow(drawn, facing, target, stack);
+        }
         let Some(fluid) = content(stack.kind.item) else {
-            // Fish and powder snow are not poured yet.
+            // Fish are not poured yet.
             self.failed(drawn.0, facing);
             return true;
         };
@@ -127,6 +130,28 @@ impl Game {
                 self.play_sound(None, centre(at), sound, BLOCKS_SOURCE, 0.5, pitch);
             }
         }
+        self.leave_behind(drawn, facing, stack, Stack::plain(Item::BUCKET, 1));
+        self.clicked(drawn.0, facing);
+        true
+    }
+
+    /// `SolidBucketItem.emptyContents`: into air alone. False if it is not: the bucket is
+    /// dropped.
+    fn pour_powder_snow(
+        &mut self,
+        drawn: Drawn,
+        facing: Direction,
+        target @ [x, y, z]: [i32; 3],
+        stack: &Stack,
+    ) -> bool {
+        let there = self.chunks.block_state(x, y, z);
+        if !there.is_some_and(BlockState::air) {
+            return false;
+        }
+        let snow = Block::POWDER_SNOW.default_state();
+        self.chunks.change_block(target, snow, UPDATE_ALL);
+        let sound = i32::from(SoundEvent::ITEM_BUCKET_EMPTY_POWDER_SNOW.id());
+        self.play_sound(None, centre(target), sound, BLOCKS_SOURCE, 1.0, 1.0);
         self.leave_behind(drawn, facing, stack, Stack::plain(Item::BUCKET, 1));
         self.clicked(drawn.0, facing);
         true
