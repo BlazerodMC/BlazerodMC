@@ -92,7 +92,7 @@
 | ITM-0088 | `cat/variant` component | reports/registries.json (data_component_type) | #77 | todo | | |
 | ITM-0089 | `charged_projectiles` component | reports/registries.json (data_component_type) | #77 | todo | | |
 | ITM-0090 | `chicken/sound_variant` component | reports/registries.json (data_component_type) | #77 | todo | | |
-| ITM-0091 | `chicken/variant` component | reports/registries.json (data_component_type) | #77 | todo | | |
+| ITM-0091 | `chicken/variant` component | reports/registries.json (data_component_type) | #77 | wip | | `game::mobs::fowl::tests::a_thrown_egg_hatches_now_and_then_in_the_look_it_says` |
 | ITM-0092 | `compostable` component | reports/registries.json (data_component_type) | #77 | todo | | |
 | ITM-0093 | `consumable` component | reports/registries.json (data_component_type) | #77 | wip | #632 | (missing: a tag of effects and a written sound are not read) |
 | ITM-0094 | `container` component | reports/registries.json (data_component_type) | #77 | todo | | |

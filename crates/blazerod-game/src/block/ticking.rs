@@ -7,6 +7,7 @@ use blazerod_data::{Block, BlockState, properties};
 
 use super::bubble;
 use super::context::{FULL, World, has_tag};
+use super::coral;
 use super::growing;
 use super::redstone;
 use super::speleothem;
@@ -162,6 +163,9 @@ pub(crate) fn tick(
         },
         "ScaffoldingBlock" => scaffolding(&world, pos, state).unwrap_or(Ticked::Nothing),
         "LeavesBlock" => leaves(&world, pos, state).unwrap_or(Ticked::Nothing),
+        "CoralBlock" | "CoralPlantBlock" | "CoralFanBlock" | "CoralWallFanBlock" => {
+            coral::tick(view, pos, state).unwrap_or(Ticked::Nothing)
+        }
         _ => Ticked::Unhandled,
     }
 }
