@@ -169,6 +169,7 @@ impl Game {
                 killed_by_player: players_doing,
                 baby,
                 wool,
+                chicken: None,
                 unfound_map: false,
                 ..Context::default()
             };

@@ -31,6 +31,7 @@ mod attack;
 mod breed;
 mod combat;
 mod effects;
+pub(in crate::game) mod fowl;
 mod habits;
 mod harm;
 mod interact;

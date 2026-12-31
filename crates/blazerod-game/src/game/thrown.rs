@@ -17,6 +17,7 @@ use super::Game;
 use super::damage::Through;
 use super::eating::PLAYERS_SOURCE;
 use super::equipment::for_others;
+use super::mobs::fowl::HATCHING;
 use crate::arrow::{along_look, spread};
 use crate::block::redstone::OTHER_ON_TARGET;
 use crate::entities::{Entity, Of};
@@ -152,6 +153,7 @@ impl Game {
                         owner: one.owner,
                         position: one.position,
                         velocity: one.velocity,
+                        yaw: one.yaw,
                         last: one.last,
                     };
                     Some((hit, struck))
@@ -173,6 +175,9 @@ impl Game {
                 self.shatter_bottle(&hit, struck);
             } else if let Struck::Entity(target) = struck {
                 self.hit_by_thrown(&hit, target);
+            }
+            if hit.kind == HATCHING {
+                self.hatch(&hit.stack, hit.position, hit.yaw);
             }
             if is_potion(hit.kind) || hit.kind == EntityType::EXPERIENCE_BOTTLE {
                 // It tells of itself by its level events.
@@ -288,6 +293,7 @@ pub(super) struct Hit {
     pub(super) owner: Option<u128>,
     pub(super) position: [f64; 3],
     pub(super) velocity: [f64; 3],
+    pub(super) yaw: f32,
     /// Where it was before its latest move.
     pub(super) last: [f64; 3],
 }
