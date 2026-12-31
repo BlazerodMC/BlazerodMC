@@ -127,6 +127,10 @@ fn every_kind_is_teleported_turned_and_killed() {
         let killed = run(&mut game, &format!("kill {selector}"));
         let wanted = told("commands.kill.success.single", &[name]);
         assert_eq!(killed, wanted, "{kind}");
+        // What a creature drops flies, and could come back past the spot of a later kind.
+        if kind == "cow" {
+            run(&mut game, "kill @e[type=item]");
+        }
         game.tick();
     }
     // A creature lies dead for a while and drops its loot; everything else is gone at once.
