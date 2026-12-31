@@ -353,16 +353,6 @@ fn the_pools_of_the_aliases_are_loaded() {
     assert!(!plains(&left));
 }
 
-/// Every template, pool and processor of the trial chambers is read: their pieces can
-/// be laid out, though they start nowhere yet.
-#[test]
-fn the_pools_of_the_trial_chambers_are_read() {
-    let structures = Structures::load(&registries(), &biomes()).unwrap();
-    let named = |one: &&Structure| one.name == "minecraft:trial_chambers";
-    let chambers = structures.structures.iter().find(named).unwrap();
-    assert!(chambers.jigsaw.is_some() && !chambers.written);
-}
-
 /// The block entities of the templates of the trial chambers keep what vanilla saves in
 /// them, and their containers the loot table they are to be given.
 #[test]
@@ -727,7 +717,7 @@ fn changes(protos: &[ProtoChunk; 9]) -> (i64, String) {
 /// The other jigsaw structures ask for what is not written, or are not compared with
 /// vanilla yet: they stay off.
 #[test]
-fn of_the_jigsaw_structures_villages_and_trail_ruins_are_switched_on() {
+fn of_the_jigsaw_structures_those_compared_with_vanilla_are_switched_on() {
     let structures = Structures::load(&registries(), &biomes()).unwrap();
     let on: Vec<&str> = structures
         .structures
@@ -736,7 +726,9 @@ fn of_the_jigsaw_structures_villages_and_trail_ruins_are_switched_on() {
         .map(|structure| structure.name.as_str())
         .collect();
     let villages = ["desert", "plains", "savanna", "snowy", "taiga"];
-    let mut expected = vec!["minecraft:trail_ruins".to_owned()];
+    let mut expected = ["trail_ruins", "trial_chambers"]
+        .map(|name| format!("minecraft:{name}"))
+        .to_vec();
     expected.extend(villages.map(|kind| format!("minecraft:village_{kind}")));
     assert_eq!(on, expected);
 }
@@ -787,6 +779,73 @@ fn trail_ruins_start_as_vanillas_do() {
     let registries = registries();
     for (seed, chunk, count, ends) in ruins {
         let world = world_of(&registries, seed, "minecraft:trail_ruins", |_| {});
+        let starts = world
+            .terrain
+            .structure_starts(&world.state, &world.source, chunk);
+        let [start] = starts.as_slice() else {
+            panic!("seed {seed} {chunk:?}: {} starts", starts.len());
+        };
+        let bounds = |piece: Option<&Piece>| {
+            let bounds = piece.expect("a piece").bounds;
+            let ([a, b, c], [d, e, f]) = (bounds.min, bounds.max);
+            [a, b, c, d, e, f]
+        };
+        let found = [bounds(start.pieces.first()), bounds(start.pieces.last())];
+        assert_eq!(
+            (start.pieces.len(), found),
+            (count, ends),
+            "seed {seed} {chunk:?}"
+        );
+    }
+}
+
+/// Where vanilla 26.4.1 puts four trial chambers of two seeds: how many pieces, and the
+/// boxes of the first and of the last, as the chunk of the start saves them. The pieces
+/// name pools by alias, the height of the first is drawn, and all leave water alone.
+#[test]
+fn trial_chambers_start_as_vanillas_do() {
+    type Ends = [[i32; 6]; 2];
+    let chambers: [(i64, [i32; 2], usize, Ends); 4] = [
+        (
+            899,
+            [-13, -25],
+            303,
+            [
+                [-226, -35, -418, -208, -16, -400],
+                [-254, 8, -369, -253, 10, -367],
+            ],
+        ),
+        (
+            899,
+            [175, 2],
+            283,
+            [
+                [2800, -23, 32, 2818, -4, 50],
+                [2783, -40, 26, 2785, -38, 27],
+            ],
+        ),
+        (
+            26,
+            [-29, 3],
+            285,
+            [
+                [-482, -36, 48, -464, -17, 66],
+                [-453, -16, 65, -450, -10, 69],
+            ],
+        ),
+        (
+            26,
+            [189, 15],
+            254,
+            [
+                [3006, -41, 222, 3024, -22, 240],
+                [3049, -27, 253, 3051, -26, 255],
+            ],
+        ),
+    ];
+    let registries = registries();
+    for (seed, chunk, count, ends) in chambers {
+        let world = world_of(&registries, seed, "minecraft:trial_chambers", |_| {});
         let starts = world
             .terrain
             .structure_starts(&world.state, &world.source, chunk);

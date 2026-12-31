@@ -318,6 +318,18 @@ mod tests {
         overworld_with(|_| {})
     }
 
+    /// The overworld of seed 1 whose jigsaw structures are the villages alone: trial
+    /// chambers and trail ruins lie under and beside them, with references and ground of
+    /// their own.
+    fn villages_alone() -> NoiseGenerator {
+        overworld_with(|structures| {
+            for structure in &mut structures.structures {
+                let beside = ["minecraft:trail_ruins", "minecraft:trial_chambers"];
+                structure.written &= !beside.contains(&structure.name.as_str());
+            }
+        })
+    }
+
     /// The overworld of seed 1, its structures changed by `adjust`.
     fn overworld_with(adjust: fn(&mut Structures)) -> NoiseGenerator {
         seeded_with(1, adjust)
@@ -356,7 +368,7 @@ mod tests {
     fn a_village_is_located_saved_and_referred_to() {
         const NAME: &str = "minecraft:village_plains";
         let origin = [0, 64, 0];
-        let generator = overworld();
+        let generator = villages_alone();
         let ([x, y, z], name) = generator.closest_structure(origin, &[NAME]).unwrap();
         assert_eq!((name, x % 16, y, z % 16), (NAME, 0, 0, 0));
         let source = ChunkPos {
@@ -406,7 +418,7 @@ mod tests {
     #[test]
     fn the_ground_of_a_village_is_shaped() {
         const NAME: &str = "minecraft:village_plains";
-        let [plain, shaped] = [without_villages(), overworld()];
+        let [plain, shaped] = [without_villages(), villages_alone()];
         let ([x, _, z], _) = shaped.closest_structure([0, 64, 0], &[NAME]).unwrap();
         let start = [x >> 4, z >> 4];
         let beside = ChunkPos {
