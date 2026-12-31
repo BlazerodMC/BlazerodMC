@@ -407,9 +407,9 @@
 | DAT-0403 | Health, absorption, effects, attributes, equipment and sleep persisted | world/entity/LivingEntity.java addAdditionalSaveData | #245 | todo | | |
 | DAT-0404 | Effects persisted with hidden effect | world/effect/MobEffectInstance.java asDetails | #245 | done | #597 | `effect::tests::what_a_file_holds_is_read_and_written_as_vanilla`, `player::tests::effects_are_read_written_back_and_die_with_the_player` |
 | DAT-0405 | Recipe loading, exclusion of non-placeable recipes and those disabled by feature flags | world/item/crafting/RecipeManager.java finalizeRecipeLoading | #84 | todo | | |
-| DAT-0406 | Scoreboard persisted and reloaded (objectives, scores, slots, teams) | server/ServerScoreboard.java load | #242 | todo | | |
-| DAT-0407 | Scoreboard saved only if modified | server/ServerScoreboard.java storeToSaveDataIfDirty | #242 | todo | | |
-| DAT-0408 | Read-only scores for automatic criteria | world/scores/Scoreboard.java getOrCreatePlayerScore | #260 | todo | | |
+| DAT-0406 | Scoreboard persisted and reloaded (objectives, scores, slots, teams) | server/ServerScoreboard.java load | #242 | wip | #1070 | `players::tests::the_scoreboard_of_a_world_is_read_and_saved` |
+| DAT-0407 | Scoreboard saved only if modified | server/ServerScoreboard.java storeToSaveDataIfDirty | #242 | done | #1070 | `game::scoreboard::saving::tests::only_a_change_is_written` |
+| DAT-0408 | Read-only scores for automatic criteria | world/scores/Scoreboard.java getOrCreatePlayerScore | #260 | done | #1070 | `game::scoreboard::saving::tests::what_is_not_served_is_written_back` |
 | DAT-0409 | Objectives updated by criterion (death, health, stats, etc.) | world/scores/Scoreboard.java forAllObjectives | #260 | todo | | |
 | DAT-0410 | Auto-updated display of the name in the score (display_auto_update) | world/scores/Scoreboard.java getOrCreatePlayerScore | #260 | todo | | |
 | DAT-0411 | A player can only be in one team | world/scores/Scoreboard.java addPlayerToTeam | #260 | todo | | |
@@ -566,7 +566,7 @@
 | DAT-0562 | Brewing defined by data recipes (input + potion reagent) and slot validity | world/item/crafting/BrewingRecipe.java matches | #84 | todo | | |
 | DAT-0563 | Brewing stand: fuel by brewing_fuel component, duration ceil(400/speed), cancellation if the reagent changes, remainders | world/level/block/entity/BrewingStandBlockEntity.java serverTick | #245 | done | #813 | `brewing::tests::a_brew_takes_400_ticks_and_one_use_of_blaze_powder`, `brewing::tests::a_brew_stops_when_its_ingredient_changes_or_nothing_is_left_to_brew`, `brewing::tests::what_an_ingredient_and_a_fuel_leave_takes_their_place_or_drops` |
 | DAT-0564 | Potion ingredient: brewing_inputs set or brewing_potion_inputs tag | world/item/crafting/PotionIngredient.java isPotionInput | #84 | done | #813 | `brewing::tests::recipes_are_those_of_vanilla` |
-| DAT-0565 | Crafter: crafting on signal, recipe in an LRU cache invalidated on reload | world/level/block/CrafterBlock.java dispenseFrom | #84 | todo | | |
+| DAT-0565 | Crafter: crafting on signal, recipe in an LRU cache invalidated on reload | world/level/block/CrafterBlock.java dispenseFrom | #84 | wip | | game::crafters::tests::a_signal_crafts_four_ticks_later_once_and_shows_it_for_six (missing: the cache, which only saves time) |
 | DAT-0566 | Recipe display (display/slot display) computed server-side for the book | world/item/crafting/display/SlotDisplay.java resolve | #84 | done | #813 | `brewing::tests::recipes_are_those_of_vanilla` |
 | DAT-0567 | Data-driven enchantment definition: supported/primary items, weight, max level, costs, anvil cost, slots, exclusive set | world/item/enchantment/Enchantment.java definition | #147 | todo | | |
 | DAT-0568 | Symmetric compatibility between enchantments (never with itself) | world/item/enchantment/Enchantment.java areCompatible | #147 | todo | | |
@@ -733,7 +733,7 @@
 | DAT-0729 | Persistent score: its own value, lock, display name and format | world/scores/Score.java pack | #260 | todo | | |
 | DAT-0730 | Holders prefixed with # hidden from display | world/scores/PlayerScoreEntry.java isHidden | #260 | todo | | |
 | DAT-0731 | 19 display slots, including one sidebar per team color | world/scores/DisplaySlot.java DisplaySlot | #260 | done | #1042 | `scoreboard::tests::every_display_slot_is_taken` |
-| DAT-0732 | Scoreboard save: objectives, scores, slots and teams | world/scores/ScoreboardSaveData.java CODEC | #260 | todo | | |
+| DAT-0732 | Scoreboard save: objectives, scores, slots and teams | world/scores/ScoreboardSaveData.java CODEC | #260 | wip | #1070 | `game::scoreboard::saving::tests::what_is_not_served_is_written_back` |
 | DAT-0733 | Feedback name of a holder: display name with the score name on hover | world/scores/ScoreHolder.java getFeedbackDisplayName | #260 | todo | | |
 | DAT-0734 | teamkill.<color> and killedByTeam.<color> criteria | world/scores/criteria/ObjectiveCriteria.java registerForEveryTeamColor | #260 | todo | | |
 | DAT-0735 | Read-only health criterion rendered as hearts, player state criteria not modifiable | world/scores/criteria/ObjectiveCriteria.java registerCustom | #260 | todo | | |

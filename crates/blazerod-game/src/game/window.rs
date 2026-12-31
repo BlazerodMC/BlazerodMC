@@ -712,10 +712,12 @@ impl Game {
             };
             let pos = [first.x, first.y, first.z];
             let now = if block == Block::CRAFTER {
-                // Each slot turned off, then whether it has a signal, which nothing tells yet.
+                // Each slot turned off, then whether it has a signal.
                 let disabled = self.chunks.disabled_slots(pos);
                 let slots = (0..9).map(|slot| i32::from(disabled >> slot & 1));
-                slots.chain([0]).collect()
+                let state = self.chunks.block_state(pos[0], pos[1], pos[2]);
+                let signal = state.and_then(|state| state.get(properties::TRIGGERED));
+                slots.chain([i32::from(signal == Some(true))]).collect()
             } else if container::ticks(block) {
                 let Some(data) = self.chunks.container_data(pos) else {
                     continue;

@@ -8,6 +8,7 @@ use std::ops::{Deref, DerefMut};
 use blazerod_data::{Block, BlockState};
 use blazerod_nbt::Compound;
 
+use crate::block::{has_tag, is_water_at};
 use crate::body::{Body, cell};
 use crate::collision::{BlockView, Collider};
 
@@ -36,6 +37,14 @@ pub struct FallingBlock {
     pub(crate) start: [i32; 3],
     pub(crate) needs_sync: bool,
     pub(crate) removed: bool,
+    /// What it does to the living it lands on, for each block fallen and at most
+    /// (`HurtEntities`, `FallHurtAmount`, `FallHurtMax`): nothing if `None`.
+    pub(crate) hurts: Option<(f32, i32)>,
+    /// It breaks where it lands (`CancelDrop`).
+    pub(crate) cancel_drop: bool,
+    /// It has crossed water, after which it hurts nothing: nobody asks again whether it is in
+    /// it, as its entity has no tick of fluids.
+    wet: bool,
     /// The entry it was read from, for what is not held here.
     saved: Option<Box<Compound>>,
 }
@@ -53,6 +62,9 @@ impl DerefMut for FallingBlock {
         &mut self.body
     }
 }
+
+/// The most cells looked at for one tick of fall, above the one it is in.
+const CROSSED: i32 = 8;
 
 /// Whether `block` falls when nothing holds it (`FallingBlock` and its kin).
 pub(crate) fn falls(block: Block) -> bool {
@@ -84,6 +96,9 @@ impl FallingBlock {
             start: cell(position),
             needs_sync: false,
             removed: false,
+            hurts: None,
+            cancel_drop: false,
+            wet: false,
             saved: None,
         }
     }
@@ -102,15 +117,39 @@ impl FallingBlock {
         }
         self.time = self.time.saturating_add(1);
         self.velocity[1] -= GRAVITY;
+        let above = self.position[1];
         self.body.travel(world, collider, false, GRAVITY);
+        self.body.fall_distance += (above - self.position[1]).max(0.0);
+        if self.wet {
+            self.body.fall_distance = 0.0;
+        }
         let y = cell(self.position)[1];
         let outside = y <= *heights.start() || y > *heights.end();
         let lost = self.time > LIFETIME || self.time > LIFETIME_OUTSIDE && outside;
         if self.on_ground || lost {
             return true;
         }
+        self.pass_through(world, above);
         self.slow_down();
         false
+    }
+
+    /// What the cells crossed on the way down from `above` do to the fall which goes on
+    /// (`applyEffectsFromBlocks`).
+    fn pass_through(&mut self, world: &impl BlockView, above: f64) {
+        let [x, y, z] = cell(self.position);
+        let top = (above + SIZE).floor() as i32;
+        for crossed in y..=top.min(y.saturating_add(CROSSED)) {
+            let Some(state) = world.block_state(x, crossed, z) else {
+                continue;
+            };
+            self.wet |= is_water_at(state);
+            // Only what the middle of the feet goes through resets.
+            let passed = f64::from(crossed) <= above;
+            if passed && has_tag(state.block(), "minecraft:fall_damage_resetting") {
+                self.body.fall_distance = 0.0;
+            }
+        }
     }
 
     /// Whether it makes no sound (`Silent`), which only its entry says.

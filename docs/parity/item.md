@@ -92,7 +92,7 @@
 | ITM-0088 | `cat/variant` component | reports/registries.json (data_component_type) | #77 | todo | | |
 | ITM-0089 | `charged_projectiles` component | reports/registries.json (data_component_type) | #77 | todo | | |
 | ITM-0090 | `chicken/sound_variant` component | reports/registries.json (data_component_type) | #77 | todo | | |
-| ITM-0091 | `chicken/variant` component | reports/registries.json (data_component_type) | #77 | todo | | |
+| ITM-0091 | `chicken/variant` component | reports/registries.json (data_component_type) | #77 | wip | | `game::mobs::fowl::tests::a_thrown_egg_hatches_now_and_then_in_the_look_it_says` |
 | ITM-0092 | `compostable` component | reports/registries.json (data_component_type) | #77 | todo | | |
 | ITM-0093 | `consumable` component | reports/registries.json (data_component_type) | #77 | wip | #632 | (missing: a tag of effects and a written sound are not read) |
 | ITM-0094 | `container` component | reports/registries.json (data_component_type) | #77 | todo | | |
@@ -386,8 +386,8 @@
 | ITM-0382 | `lunge` enchantment | data/minecraft/enchantment/lunge.json | #142 | todo | | |
 | ITM-0383 | `lure` enchantment | data/minecraft/enchantment/lure.json | #142 | todo | | |
 | ITM-0384 | `mending` enchantment | data/minecraft/enchantment/mending.json | #142 | done | #572 | mending_takes_the_points_before_the_player |
-| ITM-0385 | `multishot` enchantment | data/minecraft/enchantment/multishot.json | #143 | todo | | |
-| ITM-0386 | `piercing` enchantment | data/minecraft/enchantment/piercing.json | #143 | todo | | |
+| ITM-0385 | `multishot` enchantment | data/minecraft/enchantment/multishot.json | #143 | wip | | `game::crossbow::tests::multishot_loads_three_for_one_arrow_and_spreads_them` |
+| ITM-0386 | `piercing` enchantment | data/minecraft/enchantment/piercing.json | #143 | wip | | `game::arrows::tests::a_piercing_arrow_goes_through_and_stops_in_one_more` |
 | ITM-0387 | `power` enchantment | data/minecraft/enchantment/power.json | #143 | wip | | `game::arrows::tests::power_makes_an_arrow_hurt_more_and_punch_throw_further` |
 | ITM-0388 | `projectile_protection` enchantment | data/minecraft/enchantment/projectile_protection.json | #143 | wip | #894 | game::damage::tests::enchantments_protect_from_what_their_definition_says (missing: no test of it) |
 | ITM-0389 | `protection` enchantment | data/minecraft/enchantment/protection.json | #143 | wip | #894 | game::damage::tests::enchantments_protect_from_what_their_definition_says (missing: creatures wear nothing, so it protects players alone) |

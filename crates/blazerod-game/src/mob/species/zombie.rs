@@ -33,8 +33,8 @@ pub static ZOMBIE: Species = Species {
         Voice {
             hurt: SoundEvent::ENTITY_ZOMBIE_HURT,
             death: SoundEvent::ENTITY_ZOMBIE_DEATH,
-            ambient: SoundEvent::ENTITY_ZOMBIE_AMBIENT,
-            step: SoundEvent::ENTITY_ZOMBIE_STEP,
+            ambient: Some(SoundEvent::ENTITY_ZOMBIE_AMBIENT),
+            step: Some(SoundEvent::ENTITY_ZOMBIE_STEP),
             eat: None,
         },
     )],
@@ -45,6 +45,7 @@ pub static ZOMBIE: Species = Species {
     spawn: Some(spawn),
     food: None,
     lure: None,
+    lays: None,
     wool: false,
     goals: &[
         (3, Goal::Attack(1.0)),

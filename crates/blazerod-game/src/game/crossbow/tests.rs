@@ -312,3 +312,24 @@ fn the_end_of_the_loading_has_a_random_pitch() {
     let pitch = pitch.unwrap();
     assert!(pitch != 1.0 && (0.86..=1.21).contains(&pitch), "{pitch}");
 }
+
+#[test]
+fn multishot_loads_three_for_one_arrow_and_spreads_them() {
+    let (mut game, id) = shooter(GameType::Survival, 2, enchanted("minecraft:multishot", 1));
+    draw(&mut game, id, 30);
+    assert_eq!(counts(&mut game, id), (1, 3));
+    press(&mut game, id);
+    advance(&mut game, &[]);
+    let arrows: Vec<_> = game.arrows().iter().cloned().collect();
+    // Looking south: one straight, one 10 degrees to each side.
+    let mut sides: Vec<f64> = arrows.iter().map(|a| a.velocity[0]).collect();
+    sides.sort_by(f64::total_cmp);
+    assert_eq!(sides.len(), 3, "{sides:?}");
+    assert!(
+        sides[0] < -0.4 && sides[1].abs() < 0.2 && sides[2] > 0.4,
+        "{sides:?}"
+    );
+    let kept = arrows.iter().filter(|a| a.pickup == Pickup::Allowed);
+    assert_eq!(kept.count(), 1);
+    assert_eq!(crossbow(&mut game, id).durability().unwrap().0, 3);
+}
