@@ -33,6 +33,7 @@ pub use piece::mineshaft::{Shaft, mineshaft};
 pub use piece::ocean_ruin::{Config as RuinConfig, Ruin};
 pub use piece::ruined_portal::{Config as PortalConfig, Portal, Site};
 pub use piece::shipwreck::Wreck;
+pub use piece::stronghold::{Door, Laid, Room, stronghold};
 pub use piece::{BoundingBox, Facing, Piece, PieceKind};
 pub use placement::{Exclusion, Placement, RandomSpread, Reduction, Rings, Spread, Spreading};
 pub use start::Start;
