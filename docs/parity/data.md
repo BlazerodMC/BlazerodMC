@@ -422,7 +422,7 @@
 | DAT-0418 | Statistics persisted as JSON per player with DataFixer | stats/ServerStatsCounter.java parse | #236 | todo | | |
 | DAT-0419 | Recipe book: unlocking with notification and highlight, special recipes excluded | stats/ServerRecipeBook.java addRecipes | #236 | done | #1029 | `game::recipes::tests::an_item_in_any_slot_carried_unlocks_what_names_it` |
 | DAT-0420 | Unknown recipes ignored on load | stats/ServerRecipeBook.java loadUntrusted | #236 | done | #1000 | `recipe_book::tests::the_file_of_vanilla_is_read_and_written` |
-| DAT-0421 | Advancement progress saved per player as JSON with timestamps | server/PlayerAdvancements.java save | #242 | todo | | |
+| DAT-0421 | Advancement progress saved per player as JSON with timestamps | server/PlayerAdvancements.java save | #242 | wip | #PR | `advancements::tests::an_earned_advancement_is_written_as_vanilla_writes_it_and_read_back` (recipe advancements only) |
 | DAT-0422 | Advancements without criteria granted automatically | server/PlayerAdvancements.java checkForAutomaticTriggers | #226 | todo | | |
 | DAT-0423 | Granting a criterion: rewards and chat announcement on completion | server/PlayerAdvancements.java award | #242 | todo | | |
 | DAT-0424 | Criterion revocation and trigger re-subscription | server/PlayerAdvancements.java revoke | #242 | todo | | |
@@ -599,7 +599,7 @@
 | DAT-0595 | Rewards: XP, loot, recipes, function (gamemaster, silent) | advancements/AdvancementRewards.java grant | #85 | todo | | |
 | DAT-0596 | Criterion listeners active only for unmet criteria | server/PlayerAdvancements.java registerListeners | #242 | todo | | |
 | DAT-0597 | Criterion granting/revocation; rewards only once, announcement according to the show_advancement_messages gamerule | server/PlayerAdvancements.java award | #226 | todo | | |
-| DAT-0598 | Progress persisted as JSON per player with dates; unknown ids ignored | server/PlayerAdvancements.java load | #242 | todo | | |
+| DAT-0598 | Progress persisted as JSON per player with dates; unknown ids ignored | server/PlayerAdvancements.java load | #242 | wip | #PR | `advancements::tests::an_earned_advancement_is_written_as_vanilla_writes_it_and_read_back` (recipe advancements only) |
 | DAT-0599 | /reload: resets listeners and reloads progress | server/PlayerAdvancements.java reload | #242 | todo | | |
 | DAT-0600 | Tree visibility: depth 2, hidden advancements, ancestors of obtained advancements | server/advancements/AdvancementVisibilityEvaluator.java evaluateVisibility | #226 | todo | | |
 | DAT-0601 | Generic trigger: match then player predicate in the advancement_entity context | advancements/triggers/SimpleCriterionTrigger.java trigger | #222 | todo | | |

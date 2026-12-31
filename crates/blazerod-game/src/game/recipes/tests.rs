@@ -114,7 +114,7 @@ fn what_is_taken_back_is_not_learned_again() {
     advance(&mut game, &[]);
     assert_eq!(learned(&game, again), [""; 0]);
     // What has not been earned yet still is.
-    hold(&mut game, again, "spruce_log", 1);
+    game.run_console("give p2 spruce_log", false);
     advance(&mut game, &[]);
     assert!(knows(&game, again, "spruce_planks"));
 }
