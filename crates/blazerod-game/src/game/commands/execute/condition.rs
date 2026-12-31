@@ -1,7 +1,7 @@
 //! The conditions of `execute if` and `execute unless`, as steps of a chain or as its end.
 
 use blazerod_data::Block;
-use blazerod_nbt::Compound;
+use blazerod_nbt::{Compound, JavaString, Tag};
 use blazerod_text::Text;
 
 use super::Step;
@@ -67,22 +67,17 @@ pub(super) fn register(tree: &mut Tree<Action>, execute: NodeId, parent: NodeId,
     end(tree, targets, Condition::Entity);
 }
 
-/// Whether two block entities hold the same: all but what says where and what they are.
+/// The entries of a block entity which say what it holds, not where and what it is.
+fn held(entity: Option<&Compound>) -> impl Iterator<Item = (&JavaString, &Tag)> {
+    let place = ["id", "x", "y", "z", "keepPacked"];
+    let all = entity.into_iter().flat_map(Compound::iter);
+    all.filter(move |(key, _)| !place.iter().any(|name| key.as_bytes() == name.as_bytes()))
+}
+
+/// Whether two block entities hold the same.
 fn same_contents(one: Option<&Compound>, other: Option<&Compound>) -> bool {
-    let held = |entity: Option<&Compound>| {
-        let all = entity.into_iter().flat_map(Compound::iter);
-        all.filter(|(key, _)| {
-            let place = ["id", "x", "y", "z", "keepPacked"];
-            !place.iter().any(|name| key.as_bytes() == name.as_bytes())
-        })
-        .count()
-    };
-    held(one) == held(other)
-        && one.into_iter().flat_map(Compound::iter).all(|(key, tag)| {
-            let place = ["id", "x", "y", "z", "keepPacked"];
-            place.iter().any(|name| key.as_bytes() == name.as_bytes())
-                || other.and_then(|other| other.get_java(key)) == Some(tag)
-        })
+    held(one).count() == held(other).count()
+        && held(one).all(|(key, tag)| other.and_then(|other| other.get_java(key)) == Some(tag))
 }
 
 impl Game {

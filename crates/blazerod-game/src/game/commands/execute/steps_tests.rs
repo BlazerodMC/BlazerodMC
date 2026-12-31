@@ -32,7 +32,8 @@ fn sent(steps: &str, to: &str) -> [f64; 3] {
     at.map(|c| (c * 100.0).round() / 100.0)
 }
 
-const HERE: &str = "positioned 0 -60 0";
+/// Written with decimals: a whole number is the middle of its block.
+const HERE: &str = "positioned 0.0 -60 0.0";
 const COW: &str = "@e[type=cow]";
 
 /// The console looks south; `^ ^ ^2` is two blocks ahead of the source.
@@ -52,8 +53,8 @@ fn rotated_turns_the_source() {
 #[test]
 fn facing_looks_at_a_point_or_at_each_target() {
     let step = |steps: &str| sent(&format!("{HERE} {steps}"), "^ ^ ^2");
-    assert_eq!(step("facing 0 -60 -10"), [0.0, -60.0, -1.5]);
-    assert_eq!(step("facing 0 0 0"), [0.0, -58.0, 0.0]);
+    assert_eq!(step("facing 0.0 -60 -10.0"), [0.0, -60.0, -2.0]);
+    assert_eq!(step("facing 0.0 0 0.0"), [0.0, -58.0, 0.0]);
     // The cow at 3.5 -60 3.5: its feet are level, its eyes above.
     let feet = step(&format!("facing entity {COW} feet"));
     assert_eq!(feet, [1.41, -60.0, 1.41]);

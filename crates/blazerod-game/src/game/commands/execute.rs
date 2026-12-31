@@ -136,13 +136,10 @@ impl Game {
         output: &mut ConsoleOutput,
     ) -> Vec<Source> {
         if let Step::If(condition, expected) = step {
+            // `if` forks: an error is told to nobody.
             return match self.holds(source, condition, arguments) {
                 Ok(count) if count.is_some() == expected => vec![source.clone()],
-                Ok(_) => Vec::new(),
-                Err(error) => {
-                    self.fail(source, error, output);
-                    Vec::new()
-                }
+                _ => Vec::new(),
             };
         }
         // Where `source` stands is pinned before the entity which it took it from changes.
