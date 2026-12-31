@@ -306,6 +306,7 @@ impl Game {
                     velocity: away,
                     name,
                     knocks: false,
+                    pierces: false,
                 };
                 self.damaged_by(one.id, kind, amount, shooter, Some(through));
             } else {

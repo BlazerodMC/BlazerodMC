@@ -14,8 +14,8 @@ const VOICES: &[(&str, Voice)] = &[(
     Voice {
         hurt: SoundEvent::ENTITY_SPIDER_HURT,
         death: SoundEvent::ENTITY_SPIDER_DEATH,
-        ambient: SoundEvent::ENTITY_SPIDER_AMBIENT,
-        step: SoundEvent::ENTITY_SPIDER_STEP,
+        ambient: Some(SoundEvent::ENTITY_SPIDER_AMBIENT),
+        step: Some(SoundEvent::ENTITY_SPIDER_STEP),
         eat: None,
     },
 )];

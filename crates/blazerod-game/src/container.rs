@@ -140,7 +140,7 @@ fn keeps_name(block: Block) -> bool {
 
 /// Whether the block entity does something each tick.
 pub(crate) fn has_tick(block: Block) -> bool {
-    ticks(block) || block == Block::HOPPER
+    ticks(block) || block == Block::HOPPER || block == Block::CRAFTER
 }
 
 /// Whether the items of the container are still to be rolled. A block which ticks ignores

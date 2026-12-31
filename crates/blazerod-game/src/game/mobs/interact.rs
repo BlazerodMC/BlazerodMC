@@ -1,15 +1,17 @@
 //! A player using something on a creature (`handleInteract`), and what a young one which was fed
 //! shows.
 
-use blazerod_data::ParticleType;
+use blazerod_data::{Item, ParticleType, SoundEvent};
+use blazerod_nbt::Tag;
 use blazerod_protocol::VarInt;
 use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::clientbound::{EntityEvent, LevelParticles};
 use blazerod_protocol::play::particle::{Particle, ParticleData};
 use blazerod_world::save::GameType;
+use blazerod_worldgen::random::RandomSource;
 
 use crate::game::Game;
-use crate::inventory::item_tagged;
+use crate::inventory::{Stack, item_tagged};
 use crate::mob::Mob;
 use crate::mob::love::Fed;
 
@@ -63,6 +65,11 @@ impl Game {
             self.swing_arm_of_all(id, offhand);
             return;
         }
+        if self.light_creeper(id, target, &stack, slot) {
+            // Its client swings by itself; the others are told.
+            self.swing_arm(id, offhand);
+            return;
+        }
         if self.tend_wool(id, target, offhand, &stack) {
             return;
         }
@@ -96,6 +103,32 @@ impl Game {
                 self.swing_arm(id, offhand);
             }
         }
+    }
+
+    /// `Creeper.mobInteract`: flint and steel or a fire charge lights the fuse for good.
+    fn light_creeper(&mut self, id: i32, target: i32, stack: &Stack, slot: usize) -> bool {
+        let Some(mob) = self.entities.store.get_mut::<Mob>(target) else {
+            return false;
+        };
+        if !mob.creeper() || !item_tagged(stack.kind.item, "minecraft:creeper_igniters") {
+            return false;
+        }
+        mob.set_tag("ignited", Tag::Byte(1));
+        let (at, source) = (mob.position, mob.species.category.sound_source());
+        let sound = if stack.kind.item == Item::FIRE_CHARGE {
+            SoundEvent::ITEM_FIRECHARGE_USE
+        } else {
+            SoundEvent::ITEM_FLINTANDSTEEL_USE
+        };
+        let pitch = self.entities.random.next_float() * 0.4 + 0.8;
+        // The one who lights it plays the sound itself.
+        self.play_sound(Some(id), at, i32::from(sound.id()), source, 1.0, pitch);
+        if stack.kind.item == Item::FIRE_CHARGE {
+            self.use_up(id, slot);
+        } else {
+            self.damage_item(id, slot, 1);
+        }
+        true
     }
 
     /// `playEatingSound`, in the voice and at the pitch of the one fed: all hear it.

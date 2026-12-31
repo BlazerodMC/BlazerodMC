@@ -35,6 +35,7 @@ pub const WORLD_BORDER: &str = "minecraft:world_border";
 pub const WORLD_CLOCKS: &str = "minecraft:world_clocks";
 /// The saved data of rain and thunder.
 pub const WEATHER: &str = "minecraft:weather";
+pub const SCOREBOARD: &str = "minecraft:scoreboard";
 pub const GAME_RULES: &str = "minecraft:game_rules";
 
 /// Between two tries of what could not be written.
@@ -94,6 +95,7 @@ enum Save {
     Border(Tag),
     Weather(Tag),
     GameRules(Tag),
+    Scoreboard(Tag),
     /// The map `id`, or without one the counter of their ids.
     Map(Option<i32>, Tag),
 }
@@ -108,6 +110,7 @@ enum Key {
     Border,
     Weather,
     GameRules,
+    Scoreboard,
     Map(Option<i32>),
 }
 
@@ -121,6 +124,7 @@ impl Save {
             Self::Border(_) => Key::Border,
             Self::Weather(_) => Key::Weather,
             Self::GameRules(_) => Key::GameRules,
+            Self::Scoreboard(_) => Key::Scoreboard,
             Self::Map(id, _) => Key::Map(*id),
         }
     }
@@ -134,6 +138,7 @@ impl Save {
             Self::Border(_) => "the world border".to_owned(),
             Self::Weather(_) => "the weather".to_owned(),
             Self::GameRules(_) => "the game rules".to_owned(),
+            Self::Scoreboard(_) => "the scoreboard".to_owned(),
             Self::Map(Some(id), _) => format!("map {id}"),
             Self::Map(None, _) => "the map ids".to_owned(),
         }
@@ -148,6 +153,7 @@ impl Save {
             Self::Border(data) => dir.save_saved_data(Some(OVERWORLD), WORLD_BORDER, data.clone()),
             Self::Weather(data) => dir.save_saved_data(None, WEATHER, data.clone()),
             Self::GameRules(data) => dir.save_saved_data(None, GAME_RULES, data.clone()),
+            Self::Scoreboard(data) => dir.save_saved_data(None, SCOREBOARD, data.clone()),
             Self::Map(id, data) => dir.save_saved_data(None, &map_file(*id), data.clone()),
         }
     }
@@ -367,6 +373,10 @@ impl Storage {
         self.write(Save::GameRules(data));
     }
 
+    pub fn save_scoreboard(&self, data: Tag) {
+        self.write(Save::Scoreboard(data));
+    }
+
     pub fn save_map(&self, id: Option<i32>, data: Tag) {
         self.write(Save::Map(id, data));
     }
@@ -581,6 +591,7 @@ impl Files {
             Key::Border => "border",
             Key::Weather => "weather",
             Key::GameRules => "game rules",
+            Key::Scoreboard => "scoreboard",
             Key::Map(_) => "map",
         };
         let written = catch_unwind(AssertUnwindSafe(|| {

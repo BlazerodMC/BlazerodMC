@@ -139,11 +139,7 @@ impl Game {
             let key = "commands.scoreboard.objectives.add.duplicate";
             return Err(Text::translatable(key));
         }
-        let objective = Objective {
-            name: name.to_owned(),
-            display,
-            criterion,
-        };
+        let objective = Objective::new(name.to_owned(), display, criterion);
         let shown = formatted(&objective);
         self.scoreboard.add(objective);
         let message = Text::translatable("commands.scoreboard.objectives.add.success").arg(shown);

@@ -120,7 +120,7 @@ impl Game {
 }
 
 /// `get3DDataValue`.
-fn number(facing: Direction) -> i32 {
+pub(super) fn number(facing: Direction) -> i32 {
     match facing {
         Direction::Down => 0,
         Direction::Up => 1,

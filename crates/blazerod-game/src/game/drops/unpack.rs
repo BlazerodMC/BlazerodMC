@@ -50,6 +50,7 @@ impl Game {
             wool: None,
             chicken: None,
             killed_by_player: false,
+            by_skeleton: false,
             baby: false,
             unfound_map: !self.found_target(pos),
             above: self.chunks.block_state(x, y + 1, z),
