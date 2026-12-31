@@ -366,6 +366,14 @@ fn what_is_not_written_is_refused() {
             list(vec![rule.clone(); MAX_RULES + 1]),
             "rules",
         ),
+        // The limit is that of all the processors of a list together.
+        (
+            well(json!("a:l")),
+            json!({"processors": vec![
+                list(vec![rule.clone(); MAX_RULES / 2 + 1])["processors"][0].clone();
+                2]}),
+            "rules",
+        ),
         (
             well(json!("a:l")),
             json!({"processors": [{"processor_type": "gravity"}]}),
@@ -506,6 +514,10 @@ fn a_block_rots_by_the_draw_of_its_place() {
     let left: Vec<Placed> = plain.iter().filter(stays).copied().collect();
     assert!(!left.is_empty() && left.len() < plain.len());
     assert_eq!(processed(rot(0.5)), left);
+    // Each processor draws from a source of its own, seeded by the place: a second of the
+    // same draws the same value and takes nothing more.
+    let half = json!({"processor_type": "block_rot", "integrity": 0.5});
+    assert_eq!(processed(json!([half.clone(), half])), left);
     assert_eq!(processed(rot(1.0)), plain);
     // What is not among the rottable blocks stays whatever the draw.
     let only = json!([{"processor_type": "block_rot", "integrity": 0.0,
@@ -514,6 +526,15 @@ fn a_block_rots_by_the_draw_of_its_place() {
         .iter()
         .filter(|one| one.state.block() != Block::SANDSTONE);
     assert_eq!(processed(only), others.copied().collect::<Vec<_>>());
+    // Those of a tag, too.
+    let slabs = json!([{"processor_type": "block_rot", "integrity": 0.0,
+        "rottable_blocks": "#slabs"}]);
+    let left = processed(slabs);
+    assert!(left.len() < plain.len());
+    let others = plain
+        .iter()
+        .filter(|one| one.state.block() != Block::SANDSTONE_SLAB);
+    assert_eq!(left, others.copied().collect::<Vec<_>>());
 }
 
 /// The villages have only legacy elements: the two kinds on a template with a data marker.
