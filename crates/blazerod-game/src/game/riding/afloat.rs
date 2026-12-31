@@ -4,8 +4,8 @@ use blazerod_data::{Block, BlockState, properties};
 
 use super::tests::{accept, use_it};
 use crate::boat::Boat;
-use crate::game::Game;
 use crate::game::mobs::tests::{ready, run};
+use crate::game::{Game, Input};
 use crate::world_change::UPDATE_ALL;
 
 /// A boat `height` blocks over the floor, three blocks south of a player, and the floor's height.
@@ -134,4 +134,53 @@ fn a_boat_under_the_world_is_gone() {
     game.entities.store.get_mut::<Boat>(id).unwrap().position[1] = -200.0;
     game.tick();
     assert!(game.boats().get(id).is_none());
+}
+
+#[test]
+fn a_boat_with_a_rider_is_left_to_their_client() {
+    let (mut game, player, id, floor) = summoned(0.0, &[]);
+    use_it(&mut game, player, id);
+    accept(&mut game, player);
+    let drift = |game: &mut Game| {
+        game.entities.store.get_mut::<Boat>(id).unwrap().velocity = [0.3, 0.0, 0.0];
+    };
+    drift(&mut game);
+    ticks(&mut game, 3);
+    assert_eq!(boat(&game, id).position, [0.5, floor, 3.5]);
+    // Nor does it set off again once they are out.
+    drift(&mut game);
+    game.tick();
+    game.input(player, Input::Sneak(true)).unwrap();
+    ticks(&mut game, 5);
+    assert_eq!(game.players[&player].riding(), None);
+    assert_eq!(boat(&game, id).position, [0.5, floor, 3.5]);
+}
+
+#[test]
+fn the_time_under_water_starts_again_at_the_surface() {
+    let (mut game, player, id, floor) = summoned(0.0, &[]);
+    use_it(&mut game, player, id);
+    let at = [0, floor as i32, 3];
+    for _ in 0..2 {
+        let water = Block::WATER.default_state();
+        game.chunks.change_block(at, water, UPDATE_ALL);
+        ticks(&mut game, 40);
+        let air = Block::AIR.default_state();
+        game.chunks.change_block(at, air, UPDATE_ALL);
+        ticks(&mut game, 40);
+    }
+    assert_eq!(game.players[&player].riding(), Some(id));
+}
+
+#[test]
+fn falling_water_lets_a_boat_down_gently() {
+    let water = Block::WATER.default_state();
+    let falling = water.set(properties::LEVEL, 8).unwrap();
+    let mut column = layer(0, falling);
+    column.extend(layer(1, falling));
+    column.extend(layer(2, falling));
+    let (mut game, _, id, floor) = summoned(0.6, &column);
+    ticks(&mut game, 5);
+    let down = floor + 0.6 - boat(&game, id).position[1];
+    assert!(down > 0.003 && down < 0.02, "{down}");
 }

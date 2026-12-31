@@ -20,7 +20,7 @@ const WRONG: f64 = 0.0625;
 
 impl Game {
     /// The boat which `id` steers: only the one in the first seat does.
-    fn steered(&self, id: i32) -> Option<&Boat> {
+    pub(in crate::game) fn steered(&self, id: i32) -> Option<&Boat> {
         let playing = self.players.get(&id)?;
         let boat = self.boats().get(playing.riding()?)?;
         (!boat.removed && boat.riders.first() == Some(&id)).then_some(boat)
