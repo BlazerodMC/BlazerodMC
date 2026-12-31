@@ -11,7 +11,7 @@ use serde_json::Value;
 
 use crate::{
     Result,
-    recipes::{material_count, trimmed},
+    recipes::{Items, material_count, trimmed},
 };
 
 /// `Recipe.isSpecial`: what the book never holds.
@@ -402,6 +402,7 @@ pub fn generate(
     let mut groups = HashMap::new();
     let mut code = String::from("pub static BOOK: &[BookRecipe] = &[\n");
     let mut first = 0;
+    let mut book = Vec::new();
     for (name, json) in sorted {
         let recipe: Value = serde_json::from_str(json.as_str().ok_or("JSON expected")?)?;
         let kind = recipe["type"].as_str().ok_or("type expected")?;
@@ -419,6 +420,7 @@ pub fn generate(
         let category = names.id("minecraft:recipe_book_category", &category(kind, &recipe))?;
         let requirements = names.requirements(kind, &recipe)?;
         let displays = names.displays(kind, &recipe)?;
+        book.push(name);
         let count = displays.len();
         let notification = recipe["show_notification"].as_bool() != Some(false);
         writeln!(
@@ -436,5 +438,10 @@ pub fn generate(
         first = u16::try_from(usize::from(first) + count)?;
     }
     writeln!(code, "];")?;
+    let items = Items {
+        names: &registries["minecraft:item"],
+        tags: names.tags,
+    };
+    code += &crate::unlocks::generate(datapack, &items, &book)?;
     Ok(code)
 }

@@ -62,25 +62,6 @@ fn chest(waxed: bool, stage: usize) -> Option<Block> {
     Block::from_name(&format!("minecraft:{wax}{stage}copper_chest"))
 }
 
-/// `HoneycombItem.getWaxed`.
-pub(crate) fn waxed(block: Block) -> Option<Block> {
-    let takes = is_chest(block) && !is_waxed(block);
-    takes.then(|| chest(true, parts(block).0))?
-}
-
-/// What an axe makes of the block, and whether it takes wax off rather than scrapes.
-pub(crate) fn scraped(block: Block) -> Option<(Block, bool)> {
-    if !is_chest(block) {
-        return None;
-    }
-    let stage = parts(block).0;
-    if is_waxed(block) {
-        Some((chest(false, stage)?, true))
-    } else {
-        Some((chest(false, stage.checked_sub(1)?)?, false))
-    }
-}
-
 /// The state of `block` with the properties of `state`.
 pub(crate) fn as_block(state: BlockState, block: Block) -> BlockState {
     block.default_state().with_properties_of(state)

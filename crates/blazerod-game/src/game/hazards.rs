@@ -1,6 +1,7 @@
 //! What the blocks a player is in or stands on do to them (`Entity.applyEffectsFromBlocks`), and
 //! the fire this leaves on them (`Entity.baseTick`).
 
+use blazerod_data::recipes::UNLOCKED_IN_WATER;
 use std::collections::HashSet;
 
 use super::posture::Size;
@@ -65,6 +66,8 @@ impl DamageRules {
 #[derive(Default)]
 struct Touched {
     cactus: bool,
+    /// A water block, still or flowing: not a block which holds water.
+    water: bool,
     berries: bool,
     campfire: Option<f32>,
     fire: Option<f32>,
@@ -98,6 +101,7 @@ impl Touched {
         let lit = property(state, "lit") == Some("true");
         match state.block() {
             Block::CACTUS => self.cactus = true,
+            Block::WATER => self.water = true,
             Block::SWEET_BERRY_BUSH => self.berries |= property(state, "age") != Some("0"),
             Block::CAMPFIRE if lit => self.campfire = self.campfire.or(Some(1.0)),
             Block::SOUL_CAMPFIRE if lit => self.campfire = Some(2.0),
@@ -362,6 +366,10 @@ impl Game {
         // In the order of vanilla: freeze, then what clears it, then what sets alight.
         let in_powder_snow = !went.snow.is_empty();
         if let Some(playing) = self.players.get_mut(&id) {
+            // `CriteriaTriggers.ENTER_BLOCK`: the boats.
+            if went.water {
+                playing.award_recipes(UNLOCKED_IN_WATER);
+            }
             if in_powder_snow {
                 playing.freeze();
             }
