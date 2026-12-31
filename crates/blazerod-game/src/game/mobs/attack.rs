@@ -149,6 +149,7 @@ impl Game {
         };
         let placed = Placed {
             at: Some(at),
+            untold: true,
             cause: Some((id, name)),
             creature: true,
             no_projectile: true,
