@@ -58,13 +58,16 @@ fn turned_point([x, y, z]: [f64; 3], rotation: Rotation) -> [f64; 3] {
     [x, y, z]
 }
 
-/// `Entity.rotate`: the yaw between -180 and 180, then turned.
+/// `Entity.rotate`: the yaw between -180 and 180, then turned. One saved without any faces
+/// zero, as `Entity.load` reads it (the camel of the desert).
 fn turn_yaw(saved: &mut Compound, rotation: Rotation) {
-    let Some(Tag::List(angles)) = saved.get("Rotation") else {
-        return;
+    let angles = match saved.get("Rotation") {
+        Some(Tag::List(angles)) => angles.as_slice(),
+        _ => &[],
     };
-    let [Tag::Float(yaw), pitch] = angles.as_slice() else {
-        return;
+    let (yaw, pitch) = match angles {
+        [Tag::Float(yaw), Tag::Float(pitch)] => (*yaw, *pitch),
+        _ => (0.0, 0.0),
     };
     let wrapped = (yaw + 180.0).rem_euclid(360.0) - 180.0;
     let quarters = match rotation {
@@ -73,7 +76,7 @@ fn turn_yaw(saved: &mut Compound, rotation: Rotation) {
         Rotation::Half => 180.0,
         Rotation::ThreeQuarters => 270.0,
     };
-    let angles = vec![Tag::Float(wrapped + quarters), pitch.clone()];
+    let angles = vec![Tag::Float(wrapped + quarters), Tag::Float(pitch)];
     saved.insert("Rotation", Tag::List(angles));
 }
 
@@ -170,6 +173,23 @@ mod tests {
             assert_eq!(uuid(&cows[0])[1] as u32 >> 12 & 15, 4);
             assert_eq!(uuid(&cows[0])[2] as u32 >> 30, 2);
         }
+    }
+
+    #[test]
+    fn a_camel_saved_without_a_rotation_is_turned_from_zero() {
+        let name = "minecraft:village/desert/camel_spawn";
+        let (_, template) = TEMPLATES.iter().find(|t| t.0 == name).unwrap();
+        let mut protos = air();
+        let bounds = BoundingBox {
+            min: [0, -64, 0],
+            max: [15, 319, 15],
+        };
+        let region = &mut Region::new(&mut protos);
+        let turn = Rotation::ThreeQuarters;
+        place(region, template, [8, 64, 8], turn, bounds, 7);
+        let turned = protos[4].entities[0].get("Rotation");
+        let angles = [270.0, 0.0].map(Tag::Float).to_vec();
+        assert_eq!(turned, Some(&Tag::List(angles)));
     }
 
     /// Only those whose block is in the part being written, whichever side they are out.
