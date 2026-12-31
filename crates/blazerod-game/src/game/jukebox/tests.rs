@@ -6,10 +6,11 @@ use blazerod_protocol::play::serverbound::Direction as Face;
 use blazerod_world::save::GameType;
 
 use crate::collision::BlockView;
+use crate::entity_data::SHIFT;
 use crate::game::Game;
 use crate::game::movement::tests::{packets, world};
 use crate::game::place::Click;
-use crate::inventory::{OFFHAND, Slot};
+use crate::inventory::{OFFHAND, Slot, Stack};
 use crate::world_change::UPDATE_ALL;
 
 /// The flat world of the tests has stone up to -61: the jukebox stands one above.
@@ -302,4 +303,140 @@ fn a_dropper_puts_a_disc_in() {
     assert!(has_record(&game));
     let left = game.chunks.container(at).expect("a dropper");
     assert!(left.iter().all(|slot| *slot == Slot::Empty));
+}
+
+/// A stick which plays as a disc does, and stacks.
+fn playing_sticks(count: i32) -> Stack {
+    let text = format!(
+        "{{id:\"minecraft:stick\",count:{count},components:{{\"minecraft:jukebox_playable\":\"minecraft:cat\"}}}}"
+    );
+    let units: Vec<u16> = text.encode_utf16().collect();
+    let Ok((tag @ Tag::Compound(_), _)) = snbt::parse_argument(&units, 0) else {
+        panic!("not a stack: {text}");
+    };
+    match crate::inventory::read_slot(&tag) {
+        Slot::Stack(stack) => stack,
+        _ => panic!("no stack"),
+    }
+}
+
+fn disc_of(game: &Game) -> Option<Item> {
+    game.chunks.record(AT).map(|stack| stack.kind.item)
+}
+
+#[test]
+fn a_second_disc_clicked_stays_in_the_hand() {
+    let (mut game, id) = playing_13();
+    give(&mut game, id, "{id:\"minecraft:music_disc_cat\",count:1}");
+    click(&mut game, id, false);
+    assert!(!has_record(&game));
+    assert_eq!(discs(&game), 1);
+    assert_eq!(held(&game, id), Some((Item::MUSIC_DISC_CAT, 1)));
+}
+
+#[test]
+fn a_full_one_takes_nothing_from_a_hopper_or_a_dropper() {
+    let (mut game, _) = playing_13();
+    let above = [AT[0], Y + 1, AT[2]];
+    set(&mut game, above, Block::HOPPER);
+    assert!(
+        game.chunks
+            .set_slot(above, 0, Slot::Stack(playing_sticks(2)))
+    );
+    run(&mut game, 20);
+    let kept = |game: &mut Game, at| game.chunks.container(at).expect("held")[0].clone();
+    assert_eq!(kept(&mut game, above), Slot::Stack(playing_sticks(2)));
+    assert_eq!(disc_of(&game), Some(Item::MUSIC_DISC_13));
+    set(&mut game, above, Block::AIR);
+    let at = [0, Y, 0];
+    let facing = Block::DROPPER.default_state();
+    let facing = facing.set(properties::FACING, properties::Facing::East);
+    game.chunks
+        .change_block(at, facing.expect("a dropper"), UPDATE_ALL);
+    assert!(game.chunks.set_slot(at, 0, Slot::Stack(playing_sticks(2))));
+    set(&mut game, [0, Y + 1, 0], Block::REDSTONE_BLOCK);
+    run(&mut game, 8);
+    assert_eq!(kept(&mut game, at), Slot::Stack(playing_sticks(2)));
+    assert_eq!(disc_of(&game), Some(Item::MUSIC_DISC_13));
+}
+
+#[test]
+fn one_of_a_stack_goes_in_from_a_hopper() {
+    let (mut game, _) = jukebox(GameType::Survival);
+    let above = [AT[0], Y + 1, AT[2]];
+    set(&mut game, above, Block::HOPPER);
+    assert!(
+        game.chunks
+            .set_slot(above, 0, Slot::Stack(playing_sticks(2)))
+    );
+    run(&mut game, 20);
+    let left = game.chunks.container(above).expect("a hopper");
+    assert_eq!(left[0], Slot::Stack(playing_sticks(1)));
+}
+
+#[test]
+fn a_full_hopper_under_it_leaves_the_disc() {
+    let (mut game, _) = jukebox(GameType::Survival);
+    let below = [AT[0], Y - 1, AT[2]];
+    set(&mut game, below, Block::HOPPER);
+    let stone = Slot::Stack(crate::crafting::stack(Item::STONE, 64, None));
+    for slot in 0..5 {
+        assert!(game.chunks.set_slot(below, slot, stone.clone()));
+    }
+    let disc = crate::crafting::stack(Item::MUSIC_DISC_13, 1, None);
+    game.chunks.set_record(AT, Some(&disc));
+    game.chunks.write_worker(AT, false, |entry| {
+        entry.insert("ticks_since_song_started", Tag::Long(178 * 20 + 20));
+    });
+    run(&mut game, 20);
+    assert!(has_record(&game));
+    let held = game.chunks.container(below).expect("a hopper");
+    assert!(held.iter().all(|slot| *slot == stone));
+}
+
+#[test]
+fn a_spectator_and_who_sneaks_with_something_touch_nothing() {
+    let (mut game, id) = jukebox(GameType::Spectator);
+    give(&mut game, id, "{id:\"minecraft:music_disc_13\",count:1}");
+    click(&mut game, id, false);
+    assert!(!has_record(&game));
+    let disc = crate::crafting::stack(Item::MUSIC_DISC_13, 1, None);
+    game.chunks.set_record(AT, Some(&disc));
+    click(&mut game, id, false);
+    assert!(has_record(&game));
+    let (mut game, id) = playing_13();
+    give(&mut game, id, "{id:\"minecraft:stick\",count:1}");
+    let playing = game.players.get_mut(&id).unwrap();
+    playing.body.data.set_flag(SHIFT, true);
+    click(&mut game, id, false);
+    assert!(has_record(&game));
+}
+
+#[test]
+fn a_comparator_reads_the_disc_and_wire_beside_it_gets_fifteen() {
+    let (mut game, id) = jukebox(GameType::Survival);
+    let comparator = [AT[0], Y, AT[2] + 1];
+    let wire = [AT[0], Y, AT[2] - 1];
+    for [x, y, z] in [comparator, wire] {
+        set(&mut game, [x, y - 1, z], Block::STONE);
+    }
+    let state = Block::COMPARATOR.default_state();
+    let state = state.set(properties::FACING, properties::Facing::North);
+    game.chunks
+        .change_block(comparator, state.expect("a comparator"), UPDATE_ALL);
+    set(&mut game, wire, Block::REDSTONE_WIRE);
+    give(&mut game, id, "{id:\"minecraft:music_disc_cat\",count:1}");
+    click(&mut game, id, false);
+    run(&mut game, 4);
+    let power = |game: &Game| {
+        let [x, y, z] = wire;
+        let state = game.chunks.block_state(x, y, z).expect("loaded");
+        state.get(properties::POWER)
+    };
+    assert_eq!(game.chunks.comparator_output(comparator), 2);
+    assert_eq!(power(&game), Some(15));
+    click(&mut game, id, false);
+    run(&mut game, 4);
+    assert_eq!(game.chunks.comparator_output(comparator), 0);
+    assert_eq!(power(&game), Some(0));
 }
