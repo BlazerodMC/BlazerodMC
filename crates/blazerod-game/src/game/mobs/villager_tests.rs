@@ -1,6 +1,7 @@
 //! Villagers as players meet them.
 
 use blazerod_data::{Item, SoundEvent, VillagerProfession};
+use blazerod_nbt::Tag;
 use blazerod_protocol::play::entity::EntityValue;
 
 use super::tests::{facing, ready, received, run};
@@ -137,4 +138,31 @@ fn an_egg_makes_one_of_where_it_is() {
     let mob = game.mobs().iter().next().unwrap();
     assert_eq!(mob.species.kind.name(), "minecraft:villager");
     assert!(mob.tag("VillagerDataFinalized").is_some());
+    assert_eq!(mob.tag("CanPickUpLoot"), Some(&Tag::Byte(1)));
+}
+
+#[test]
+fn an_egg_on_one_makes_a_young_villager_with_its_data() {
+    let (mut game, player, id) =
+        villager(r#"{NoAI:1b,VillagerData:{type:"desert",profession:"farmer",level:2}}"#);
+    let egg = Item::from_name("minecraft:villager_spawn_egg").unwrap();
+    let playing = game.players.get_mut(&player).unwrap();
+    let slot = playing.hand_slot(false);
+    playing.player.inventory_mut().slots[slot] = Slot::Stack(Stack::plain(egg, 2));
+    click(&mut game, player, id, false);
+    let young = game.mobs().iter().find(|one| one.id != id).unwrap();
+    assert!(young.baby());
+    let data = young.villager_data();
+    let kinds = [mob(&game, id).villager_data()[0], Mob::UNSETTLED[0]];
+    assert!(kinds.contains(&data[0]), "{data:?}");
+    assert_eq!(data[1..], [Mob::UNSETTLED[1], 1]);
+    let kept = young.save();
+    assert!(kept.get("VillagerData").is_some());
+    assert_eq!(kept.get("VillagerDataFinalized"), Some(&Tag::Byte(1)));
+    assert_eq!(kept.get("CanPickUpLoot"), Some(&Tag::Byte(1)));
+    // One summoned reads what the command says, which is nothing.
+    assert_eq!(
+        mob(&game, id).save().get("CanPickUpLoot"),
+        Some(&Tag::Byte(0))
+    );
 }

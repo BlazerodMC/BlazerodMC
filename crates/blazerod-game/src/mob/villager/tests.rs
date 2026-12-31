@@ -143,3 +143,41 @@ fn villager_data_goes_over_the_wire() {
     assert_eq!(bytes, [18, 2, 5, 200, 1]);
     assert_eq!(EntityValue::decode(&mut Reader::new(&bytes)).unwrap(), data);
 }
+
+/// A villager whose data names this type and this job.
+fn said(kind: &str, job: &str) -> Mob {
+    let mut data = Compound::new();
+    data.insert("type", Tag::String(kind.into()));
+    data.insert("profession", Tag::String(job.into()));
+    let mut mob = villager();
+    mob.set_tag("VillagerData", Tag::Compound(data));
+    mob
+}
+
+#[test]
+fn a_name_without_its_namespace_is_one_of_the_game() {
+    let full = said("minecraft:snow", "minecraft:farmer");
+    assert_ne!(full.villager_data(), Mob::UNSETTLED);
+    let typed = said("snow", "farmer");
+    assert_eq!(typed.villager_data(), full.villager_data());
+    let other = said("mine:snow", "mine:farmer");
+    assert_eq!(other.villager_data(), Mob::UNSETTLED);
+}
+
+#[test]
+fn a_young_one_has_the_look_of_the_place_or_of_its_parent() {
+    let parent = said("minecraft:desert", "minecraft:farmer");
+    let jungle = WORLDGEN_BIOME.registry.id("minecraft:jungle");
+    let born = |draw| {
+        let mut young = villager();
+        young.born_to(&parent, jungle, draw);
+        young.villager_data()
+    };
+    let none = job_id("minecraft:none");
+    let place = [type_id("minecraft:jungle"), none, 1];
+    let of_it = [type_id("minecraft:desert"), none, 1];
+    assert_eq!(born(0.0), place);
+    assert_eq!(born(0.499), place);
+    assert_eq!(born(0.5), of_it);
+    assert_eq!(born(0.999), of_it);
+}

@@ -86,9 +86,17 @@ impl Mob {
             Some(Tag::String(name)) => Some(name.to_string_lossy()),
             _ => None,
         };
-        let kind = name("type").and_then(|name| VillagerType::from_name(&name));
+        // A name typed without its namespace is one of the game's.
+        let full = |name: String| {
+            if name.contains(':') {
+                name
+            } else {
+                format!("minecraft:{name}")
+            }
+        };
+        let kind = name("type").and_then(|name| VillagerType::from_name(&full(name)));
         let kind = kind.or_else(|| VillagerType::from_name(PLAINS));
-        let job = name("profession").and_then(|name| VillagerProfession::from_name(&name));
+        let job = name("profession").and_then(|name| VillagerProfession::from_name(&full(name)));
         let job = job.or_else(|| VillagerProfession::from_name("minecraft:none"));
         let level = self.said("level").and_then(Tag::as_int).unwrap_or(1);
         [
@@ -100,8 +108,30 @@ impl Mob {
 
     /// `finalizeVillagerType`: a new one has the look of where it is born.
     pub(crate) fn born_in(&mut self, biome: Option<u16>) {
+        self.born(type_of(biome));
+    }
+
+    /// `getBreedOffspring`: the type of where it is born on a `draw` under a half, else that of
+    /// its parent; no job.
+    pub(crate) fn born_to(&mut self, parent: &Mob, biome: Option<u16>, draw: f64) {
+        let kind = u16::try_from(parent.villager_data()[0]).ok();
+        let kind = kind.and_then(VillagerType::from_id);
+        match kind {
+            Some(kind) if draw >= 0.5 => self.born(kind.name()),
+            _ => self.born_in(biome),
+        }
+    }
+
+    /// Those of an egg pick things up (the constructor, which no saved data is loaded over).
+    pub(crate) fn born_of_an_egg(&mut self) {
+        if self.villager() {
+            self.set_tag("CanPickUpLoot", Tag::Byte(1));
+        }
+    }
+
+    fn born(&mut self, kind: &str) {
         let mut data = Compound::new();
-        data.insert("type", Tag::String(type_of(biome).into()));
+        data.insert("type", Tag::String(kind.into()));
         data.insert("profession", Tag::String("minecraft:none".into()));
         data.insert("level", Tag::Int(1));
         self.set_tag("VillagerData", Tag::Compound(data));
