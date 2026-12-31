@@ -12,6 +12,7 @@ mod lock;
 mod tests;
 
 use std::fs;
+use std::io::Write;
 use std::path::{Path, PathBuf};
 
 use blazerod_nbt::{Compound, Tag};
@@ -175,6 +176,34 @@ impl WorldDir {
         let old = directory.join(format!("{name}.dat_old"));
         let backup = readable(&main)?.then_some(old.as_path());
         file::save(&directory, &format!("{name}-"), &data, &main, backup)
+    }
+
+    fn advancements_path(&self, uuid: u128) -> PathBuf {
+        let directory = self.root.join("players").join("advancements");
+        directory.join(format!("{}.json", hyphenated(uuid)))
+    }
+
+    /// The file of the advancements of a player as written, `None` if there is none.
+    pub fn load_advancements(&self, uuid: u128) -> Result<Option<String>, Error> {
+        match fs::read_to_string(self.advancements_path(uuid)) {
+            Ok(text) => Ok(Some(text)),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
+            Err(error) => Err(error.into()),
+        }
+    }
+
+    /// Vanilla rewrites the file in place; here a temporary file replaces it with one rename.
+    pub fn save_advancements(&self, uuid: u128, text: &str) -> Result<(), Error> {
+        let path = self.advancements_path(uuid);
+        let directory = path.parent().unwrap_or(&self.root);
+        fs::create_dir_all(directory)?;
+        let prefix = format!("{}-", hyphenated(uuid));
+        // No copy of the old one is kept: nothing would read it, and the one rename leaves the
+        // old file until the new one is in its place.
+        file::save_with(directory, &prefix, ".json", &path, None, |mut file| {
+            file.write_all(text.as_bytes())?;
+            file.sync_all()
+        })
     }
 
     /// `<world>/data` for the server, `<dimension>/data` otherwise.

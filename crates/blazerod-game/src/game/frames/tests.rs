@@ -357,6 +357,8 @@ fn a_frame_is_read_back_as_it_was_written() {
     assert_eq!((read.block, read.facing), (BESIDE, Direction::West));
     assert_eq!((read.rotation, read.drop_chance), (1, 0.5));
     assert!(read.invisible && read.fixed && !read.glow);
+    let told = crate::game::frames::data(&read);
+    assert_eq!(told.first(), Some(&(0, EntityValue::Byte(0x20))));
     assert_eq!(read.uuid, hung.uuid);
     assert_eq!(read.item.as_ref().map(|s| s.kind.item), Some(Item::APPLE));
     assert_eq!(read.save(), saved);
@@ -366,7 +368,7 @@ fn a_frame_is_read_back_as_it_was_written() {
     assert!(emptied.save().get("Item").is_none());
 
     let mut far = saved.clone();
-    far.insert("block_pos", Tag::IntArray(vec![18, Y + 1, 2]));
+    far.insert("block_pos", Tag::IntArray(vec![17, Y + 1, 2]));
     assert!(Frame::load(9, &far, 1).is_none());
     far.insert("block_pos", Tag::IntArray(vec![16, Y + 1, 2]));
     assert!(Frame::load(9, &far, 1).is_some());
@@ -383,4 +385,100 @@ fn what_a_frame_shows_is_one_of_it() {
     frame.item = Some(Stack::plain(Item::APPLE, 5));
     let read = Frame::load(1, &frame.save(), 1).expect("a frame");
     assert_eq!(read.item.map(|stack| stack.count), Some(1));
+}
+
+#[test]
+fn a_blast_which_touches_no_block_spares_frames_without_mob_griefing() {
+    for (griefing, interaction, left) in [
+        (false, Interaction::Mob, 1),
+        (false, Interaction::None, 1),
+        (false, Interaction::Block, 0),
+        (false, Interaction::Tnt, 0),
+        (true, Interaction::None, 0),
+    ] {
+        let (mut game, _, _) = hung(GameType::Survival, "minecraft:stick");
+        game.game_rules.values.mob_griefing = griefing;
+        let at = [0.5, f64::from(Y) + 1.5, 2.5];
+        game.explode(at, 3.0, interaction);
+        assert_eq!(game.frames().len(), left, "{griefing} {interaction:?}");
+    }
+}
+
+/// Neither a click nor a blow does a thing to the frame.
+fn left_alone(game: &mut Game, id: i32, target: i32) {
+    use_it(game, id, target);
+    assert!(frame(game).item.is_none());
+    punch(game, id, target);
+    assert_eq!(game.frames().len(), 1);
+}
+
+#[test]
+fn a_frame_out_of_reach_is_left_alone() {
+    let (mut game, id, target) = hung(GameType::Survival, "minecraft:apple");
+    game.players.get_mut(&id).unwrap().player.position[0] -= 9.0;
+    left_alone(&mut game, id, target);
+}
+
+#[test]
+fn nothing_is_hung_or_touched_past_the_world_border() {
+    let (mut game, id, target) = hung(GameType::Survival, "minecraft:apple");
+    game.run_console("worldborder set 2", true);
+    left_alone(&mut game, id, target);
+
+    let (mut game, id) = beside(GameType::Survival, "minecraft:item_frame");
+    game.run_console("worldborder set 2", true);
+    click_face(&mut game, id, WALL, Face::West);
+    assert_eq!(game.frames().len(), 0);
+    assert_eq!(selected(&game, id), 3);
+}
+
+#[test]
+fn the_eighth_turn_brings_it_back_upright() {
+    let (mut game, id, target) = hung(GameType::Survival, "minecraft:apple");
+    for _ in 0..8 {
+        use_it(&mut game, id, target);
+    }
+    assert_eq!(frame(&game).rotation, 7);
+    use_it(&mut game, id, target);
+    assert_eq!(frame(&game).rotation, 0);
+}
+
+#[test]
+fn an_invulnerable_frame_stays_through_a_blast() {
+    let (mut game, _, target) = hung(GameType::Survival, "minecraft:apple");
+    let mut saved = frame(&game).save();
+    saved.insert("Invulnerable", Tag::Byte(1));
+    let read = Frame::load(target, &saved, 1).expect("a frame");
+    *game.entities.store.get_mut::<Frame>(target).unwrap() = read;
+    game.explode([0.5, f64::from(Y) + 1.5, 2.5], 3.0, Interaction::Block);
+    assert_eq!(game.frames().len(), 1);
+}
+
+#[test]
+fn what_falls_from_under_a_block_starts_lower() {
+    let (mut game, id) = beside(GameType::Survival, "minecraft:item_frame");
+    click_face(&mut game, id, WALL, Face::Down);
+    let target = frame(&game).id;
+    punch(&mut game, id, target);
+    let out = game.items().iter().next().expect("the frame").position;
+    assert!(
+        (out[1] - (f64::from(Y) + 0.71875)).abs() < 1.0e-6,
+        "{out:?}"
+    );
+}
+
+#[test]
+fn a_piston_which_moves_a_block_into_a_frame_takes_it_down() {
+    let (mut game, _, _) = hung(GameType::Survival, "minecraft:apple");
+    let piston = Block::PISTON.default_state();
+    let piston = piston.with_property("facing", "west").expect("a facing");
+    set(&mut game, [3, Y + 1, 2], piston);
+    set(
+        &mut game,
+        [3, Y + 2, 2],
+        Block::REDSTONE_BLOCK.default_state(),
+    );
+    ticks(&mut game, 5);
+    assert_eq!(game.frames().len(), 0);
+    assert_eq!(lying(&game), [(Item::ITEM_FRAME, 1)]);
 }
