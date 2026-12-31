@@ -20,6 +20,7 @@ impl Entity {
             Self::Falling(_) => EntityType::FALLING_BLOCK.name(),
             Self::Tnt(_) => EntityType::TNT.name(),
             Self::Bolt(_) => EntityType::LIGHTNING_BOLT.name(),
+            Self::Rocket(_) => EntityType::FIREWORK_ROCKET.name(),
         }
     }
 
@@ -45,6 +46,7 @@ impl Entity {
             Self::Mob(mob) => [mob.pitch, mob.yaw],
             Self::Arrow(arrow) => [arrow.pitch, arrow.yaw],
             Self::Thrown(thrown) => [thrown.pitch, thrown.yaw],
+            Self::Rocket(rocket) => [rocket.pitch, rocket.yaw],
             Self::Cloud(_) | Self::Falling(_) | Self::Tnt(_) | Self::Bolt(_) => [0.0; 2],
         }
     }
@@ -58,6 +60,7 @@ impl Entity {
             Self::Mob(mob) => (mob.pitch, mob.yaw) = (pitch, yaw),
             Self::Arrow(arrow) => (arrow.pitch, arrow.yaw) = (pitch, yaw),
             Self::Thrown(thrown) => (thrown.pitch, thrown.yaw) = (pitch, yaw),
+            Self::Rocket(rocket) => (rocket.pitch, rocket.yaw) = (pitch, yaw),
             Self::Cloud(_) | Self::Falling(_) | Self::Tnt(_) | Self::Bolt(_) => {}
         }
     }
@@ -71,9 +74,12 @@ impl Entity {
             Self::Mob(mob) => mob.eye_height(),
             Self::Arrow(_) => f64::from(0.13_f32),
             Self::Tnt(_) => f64::from(0.15_f32),
-            Self::Orb(_) | Self::Thrown(_) | Self::Cloud(_) | Self::Falling(_) | Self::Bolt(_) => {
-                f64::from(height * 0.85)
-            }
+            Self::Orb(_)
+            | Self::Thrown(_)
+            | Self::Cloud(_)
+            | Self::Falling(_)
+            | Self::Bolt(_)
+            | Self::Rocket(_) => f64::from(height * 0.85),
         }
     }
 
@@ -85,6 +91,7 @@ impl Entity {
             Self::Mob(mob) => mob.tag(name),
             Self::Arrow(arrow) => arrow.tag(name),
             Self::Thrown(thrown) => thrown.tag(name),
+            Self::Rocket(rocket) => rocket.tag(name),
             Self::Cloud(cloud) => cloud.tag(name),
             Self::Falling(block) => block.tag(name),
             Self::Tnt(tnt) => tnt.tag(name),
@@ -100,6 +107,7 @@ impl Entity {
             Self::Mob(mob) => mob.set_tags(tags),
             Self::Arrow(arrow) => arrow.set_tags(tags),
             Self::Thrown(thrown) => thrown.set_tags(tags),
+            Self::Rocket(rocket) => rocket.set_tags(tags),
             Self::Cloud(cloud) => cloud.set_tags(tags),
             Self::Falling(block) => block.set_tags(tags),
             Self::Tnt(tnt) => tnt.set_tags(tags),

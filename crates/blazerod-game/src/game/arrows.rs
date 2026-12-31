@@ -30,6 +30,7 @@ use crate::entities::{Entity, Of, section};
 use crate::entity_data::ARROW_COUNT;
 use crate::inventory::{Slot, Stack};
 use crate::mob::Mob;
+use crate::rocket::Rocket;
 use crate::thrown::Thrown;
 use crate::tool;
 
@@ -252,7 +253,8 @@ impl Game {
     /// Those the arrows may strike: the players alive who are not spectators.
     pub(super) fn targets(&self) -> Targets {
         let thrown: Of<'_, Thrown> = self.entities.store.of();
-        if self.arrows().is_empty() && thrown.is_empty() {
+        let rockets: Of<'_, Rocket> = self.entities.store.of();
+        if self.arrows().is_empty() && thrown.is_empty() && rockets.is_empty() {
             return Targets::default();
         }
         let spared = !self.game_rules.values.pvp;
@@ -278,7 +280,9 @@ impl Game {
         let flying = flying.map(|arrow| (arrow.id, arrow.bounds(), arrow.velocity));
         let thrown = thrown.iter();
         let thrown = thrown.map(|one| (one.id, one.bounds(), one.next_movement()));
-        for (id, bounds, velocity) in flying.chain(thrown) {
+        let rockets = rockets.iter();
+        let rockets = rockets.map(|one| (one.id, one.bounds(), one.next_movement()));
+        for (id, bounds, velocity) in flying.chain(thrown).chain(rockets) {
             // `findHitEntities`: the box of the projectile, stretched along its movement and 1
             // wider.
             let area = Bounds {

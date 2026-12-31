@@ -510,6 +510,9 @@ impl Game {
         ) {
             return self.pour_mud(id, click, slot);
         }
+        if item == blazerod_data::Item::FIREWORK_ROCKET {
+            return self.rocket_on_block(id, click, slot);
+        }
         if item == blazerod_data::Item::HONEYCOMB {
             return self.wax(id, click, slot);
         }

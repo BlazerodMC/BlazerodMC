@@ -169,20 +169,31 @@ impl Thrown {
     /// `getEntityHitResult`: the target whose box, widened by up to 0.3 as the projectile ages,
     /// is entered first on the way from `from` to `to`, and where.
     fn meets(&self, targets: &[Target], from: [f64; 3], to: [f64; 3]) -> Option<(i32, [f64; 3])> {
-        let margin = margin(self.ticks);
-        let met = targets.iter().filter_map(|target| {
-            let own = !self.left_owner && Some(target.uuid) == self.owner;
-            if own || !target.hittable {
-                return None;
-            }
-            let Bounds { min, max } = target.bounds;
-            let along = enter_box(min.map(|c| c - margin), max.map(|c| c + margin), from, to)?;
-            Some((target.id, along))
-        });
-        let (id, along) = met.min_by(|a, b| a.1.total_cmp(&b.1))?;
-        let at = std::array::from_fn(|a| from[a] + along * (to[a] - from[a]));
-        Some((id, at))
+        let owner = self.owner.filter(|_| !self.left_owner);
+        first_met(targets, from, to, margin(self.ticks), owner)
     }
+}
+
+/// The target, but `spared`, whose box widened by `margin` is entered first on the way from `from`
+/// to `to`, and where.
+pub(crate) fn first_met(
+    targets: &[Target],
+    from: [f64; 3],
+    to: [f64; 3],
+    margin: f64,
+    spared: Option<u128>,
+) -> Option<(i32, [f64; 3])> {
+    let met = targets.iter().filter_map(|target| {
+        if Some(target.uuid) == spared || !target.hittable {
+            return None;
+        }
+        let Bounds { min, max } = target.bounds;
+        let along = enter_box(min.map(|c| c - margin), max.map(|c| c + margin), from, to)?;
+        Some((target.id, along))
+    });
+    let (id, along) = met.min_by(|a, b| a.1.total_cmp(&b.1))?;
+    let at = std::array::from_fn(|a| from[a] + along * (to[a] - from[a]));
+    Some((id, at))
 }
 
 pub(crate) mod nbt;

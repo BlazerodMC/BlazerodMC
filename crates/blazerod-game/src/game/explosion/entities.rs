@@ -181,6 +181,7 @@ impl Game {
             Entity::Thrown(thrown) => thrown.needs_sync = true,
             Entity::Falling(block) => block.needs_sync = true,
             Entity::Tnt(tnt) => tnt.needs_sync = true,
+            Entity::Rocket(rocket) => rocket.needs_sync = true,
             Entity::Cloud(_) | Entity::Bolt(_) => {}
         }
     }

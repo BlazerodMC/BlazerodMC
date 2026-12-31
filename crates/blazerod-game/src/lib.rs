@@ -49,6 +49,7 @@ mod post_processing;
 mod raycast;
 pub mod recipe_book;
 pub mod respawn;
+pub mod rocket;
 mod sign;
 pub mod spawn;
 mod spawner;
