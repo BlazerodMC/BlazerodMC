@@ -3,7 +3,6 @@
 use blazerod_data::{Block, SoundEvent, properties};
 use blazerod_nbt::Tag;
 use blazerod_protocol::BlockPos;
-use blazerod_protocol::play::Clientbound;
 use blazerod_text::Text;
 use blazerod_world::save::GameType;
 
