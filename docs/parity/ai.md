@@ -71,7 +71,7 @@
 | IA-0067 | Iron golem: targets players with reputation ≤ -100 among nearby villagers | world/entity/ai/goal/target/DefendVillageTargetGoal.java canUse | #160 | todo | | |
 | IA-0068 | Tamed animals: attack the owner's aggressor and the owner's target | world/entity/ai/goal/target/OwnerHurtByTargetGoal.java canUse | #160 | todo | | |
 | IA-0069 | Random target only for untamed ones (wolf, cat) | world/entity/ai/goal/target/NonTameRandomTargetGoal.java canUse | #160 | todo | | |
-| IA-0070 | Witch: targets players with a cooldown and wounded raiders to heal during a raid | world/entity/ai/goal/target/NearestHealableRaiderTargetGoal.java canUse | #160 | todo | | |
+| IA-0070 | Witch: targets players with a cooldown and wounded raiders to heal during a raid | world/entity/ai/goal/target/NearestHealableRaiderTargetGoal.java canUse | #160 | wip | #PR | targets players with its cooldown (missing: wounded raiders, raids are not there) |
 | IA-0071 | Reset of universal anger toward an aggressor player (gamerule universal_anger) | world/entity/ai/goal/target/ResetUniversalAngerTargetGoal.java canUse | #160 | todo | | |
 | IA-0072 | Melee attack goal: path recomputation 4-10 ticks (+5/+10 depending on distance, +15 on failure), attack every 20 ticks | world/entity/ai/goal/MeleeAttackGoal.java tick | #159 | todo | | |
 | IA-0073 | Panic: flight within 5×4 after panic-inducing damage; when on fire, search for water within 5 blocks | world/entity/ai/goal/PanicGoal.java canUse | #159 | done | | `mob::panic::tests::a_cow_which_was_hit_runs`, `mob::panic::tests::a_cow_on_fire_runs_to_the_nearest_water` |
@@ -281,7 +281,7 @@
 | IA-0277 | Phantom: circles around an anchor point, dive, scared by cats | world/entity/monster/Phantom.java PhantomSweepAttackGoal | #165 | todo | | |
 | IA-0278 | Shulker: attaches to a face, opening, shots, teleport if unsupported or hurt, duplication by bullet | world/entity/monster/Shulker.java teleportSomewhere/hitByShulkerBullet | #165 | todo | | |
 | IA-0279 | Vex: passes through blocks, charge, limited lifetime | world/entity/monster/Vex.java VexChargeAttackGoal | #165 | todo | | |
-| IA-0280 | Witch: drinks potions depending on the situation, throws potions depending on the target | world/entity/monster/Witch.java aiStep | #165 | todo | | |
+| IA-0280 | Witch: drinks potions depending on the situation, throws potions depending on the target | world/entity/monster/Witch.java aiStep | #165 | done | #PR | `game::mobs::witch_tests` |
 | IA-0281 | Ravager: charge, breaks leaves/crops, roar after being parried, stun | world/entity/monster/Ravager.java aiStep | #165 | todo | | |
 | IA-0282 | Strider: walks on lava, shivers out of lava, saddle, zombified piglin rider/baby strider on spawn | world/entity/monster/Strider.java floatStrider/finalizeSpawn | #165 | todo | | |
 | IA-0283 | Zoglin: brain attacking everything except zoglins/creepers | world/entity/monster/Zoglin.java findNearestValidAttackTarget | #165 | todo | | |

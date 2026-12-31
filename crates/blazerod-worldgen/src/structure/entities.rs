@@ -81,7 +81,7 @@ fn turn_yaw(saved: &mut Compound, rotation: Rotation) {
 }
 
 /// `Mth.createInsecureUUID`, in the four ints of its saved form.
-fn uuid(random: &mut impl RandomSource) -> Vec<i32> {
+pub(super) fn uuid(random: &mut impl RandomSource) -> Vec<i32> {
     let most = random.next_long() & -61441 | 16384;
     let least = random.next_long() & 0x3FFF_FFFF_FFFF_FFFF | i64::MIN;
     let ints = [most >> 32, most, least >> 32, least];

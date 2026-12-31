@@ -49,9 +49,6 @@ impl Game {
             let (blow, alarm) = (mob.hunt.blow.take(), mob.hunt.alarm.take());
             let shot = mob.bow.shot.take();
             let news = std::mem::take(&mut mob.witch.news);
-            for news in news {
-                self.witch_news(id, news);
-            }
             let primed = std::mem::take(&mut mob.fuse.primed);
             // One which another's blast has just killed does not blow up.
             if std::mem::take(&mut mob.fuse.blown) && !mob.dead() {
@@ -61,6 +58,9 @@ impl Game {
             }
             if primed {
                 self.hiss(id);
+            }
+            for news in news {
+                self.witch_news(id, news);
             }
             if let Some(player) = shot {
                 self.shoot_arrow(id, player);

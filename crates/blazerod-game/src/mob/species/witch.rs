@@ -41,6 +41,7 @@ pub static WITCH: Species = Species {
     food: None,
     lure: None,
     wool: false,
+    lays: None,
     goals: &[
         (1, Goal::Float),
         (2, Goal::Throw(1.0)),
