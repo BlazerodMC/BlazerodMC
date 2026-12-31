@@ -577,7 +577,7 @@
 | DAT-0573 | Combat effects: damage, protection, immunity, knockback, armor effectiveness, smash attack fall damage | world/item/enchantment/EnchantmentHelper.java modifyDamage | #147 | todo | | |
 | DAT-0574 | post_attack and post_piercing_attack effects with enchanted/affected targets (attacker, direct source, victim) | world/item/enchantment/EnchantmentHelper.java doPostAttackEffectsWithItemSource | #147 | todo | | |
 | DAT-0575 | Effects on wear, repair with XP, block and mob XP, equipment drops | world/item/enchantment/EnchantmentHelper.java processDurabilityChange | #89 | todo | | |
-| DAT-0576 | Projectile effects: count, spread, piercing, ammunition, effects on spawn, trident return | world/item/enchantment/EnchantmentHelper.java processProjectileCount | #147 | todo | | |
+| DAT-0576 | Projectile effects: count, spread, piercing, ammunition, effects on spawn, trident return | world/item/enchantment/EnchantmentHelper.java processProjectileCount | #147 | wip | #1058 | `multishot_loads_three_for_one_arrow_and_spreads_them`, `a_piercing_arrow_goes_through_and_stops_in_one_more` (missing: effects on spawn; ammunition use and trident return are not read from the effect components) |
 | DAT-0577 | Fishing effects, crossbow charge time, trident riptide strength and sounds | world/item/enchantment/EnchantmentHelper.java modifyCrossbowChargingTime | #147 | todo | | |
 | DAT-0578 | hit_block and tick effects | world/item/enchantment/EnchantmentHelper.java onHitBlock | #147 | todo | | |
 | DAT-0579 | location_changed effects: activation, upkeep and deactivation on block or slot change | world/item/enchantment/Enchantment.java runLocationChangedEffects | #147 | todo | | |
