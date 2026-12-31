@@ -5,7 +5,10 @@
 //! `Structure.generate`: for each chunk, the seed, the structure, how many pieces and a
 //! hash of the start as `StructureStart.createTag` writes it.
 
-use std::{collections::BTreeMap, fmt::Write as _, num::NonZeroUsize, path::Path, sync::Arc};
+use std::{
+    collections::BTreeMap, collections::BTreeSet, fmt::Write as _, num::NonZeroUsize, path::Path,
+    sync::Arc,
+};
 
 use blazerod_data::{Block, BlockState, TEMPLATES, synced::WORLDGEN_BIOME};
 use blazerod_nbt::{Compound, Tag};
@@ -340,6 +343,63 @@ fn the_pools_of_the_aliases_are_loaded() {
     assert!(!plains(&left));
 }
 
+/// Every template, pool and processor of the trial chambers is read: their pieces can
+/// be laid out, though they start nowhere yet.
+#[test]
+fn the_pools_of_the_trial_chambers_are_read() {
+    let structures = Structures::load(&registries(), &biomes()).unwrap();
+    let named = |one: &&Structure| one.name == "minecraft:trial_chambers";
+    let chambers = structures.structures.iter().find(named).unwrap();
+    assert!(chambers.jigsaw.is_some() && !chambers.written);
+}
+
+/// The block entities of the templates of the trial chambers keep what vanilla saves in
+/// them, and their containers the loot table they are to be given.
+#[test]
+fn the_templates_of_the_trial_chambers_keep_their_block_entities() {
+    let mut held = BTreeMap::new();
+    let mut tables = BTreeSet::new();
+    let chambers = TEMPLATES
+        .iter()
+        .filter(|(name, _)| name.starts_with("minecraft:trial_chambers/"));
+    for (_, template) in chambers {
+        for (_, bytes) in template.data {
+            let (entity, _) = blazerod_nbt::read_named(bytes, 1 << 20).unwrap();
+            let Some(Tag::String(id)) = entity.get("id") else {
+                panic!("no id");
+            };
+            let id = id.to_string_lossy();
+            let given = ["x", "y", "z", "LootTable", "LootTableSeed"];
+            assert!(given.iter().all(|key| entity.get(key).is_none()), "{id}");
+            let has = |key| entity.get(key).is_some();
+            match id.as_str() {
+                "minecraft:vault" => assert!(has("config")),
+                "minecraft:trial_spawner" => {
+                    assert!(has("normal_config") && has("ominous_config"));
+                }
+                _ => {}
+            }
+            *held.entry(id).or_insert(0) += 1;
+        }
+        let loot = template
+            .held
+            .iter()
+            .filter_map(|held| Some(held.strip_prefix("minecraft:")?.split_once('/')?.0));
+        tables.extend(loot);
+    }
+    let held: Vec<(&str, i32)> = held.iter().map(|(id, &n)| (id.as_str(), n)).collect();
+    let expected = [
+        ("minecraft:decorated_pot", 5),
+        ("minecraft:dispenser", 1),
+        ("minecraft:hopper", 1),
+        ("minecraft:trial_spawner", 14),
+        ("minecraft:vault", 2),
+    ];
+    assert_eq!(held, expected);
+    let tables: Vec<&str> = tables.into_iter().collect();
+    assert_eq!(tables, ["chests", "dispensers", "pots"]);
+}
+
 /// The pieces of a structure which leaves water alone take none of what is there.
 #[test]
 fn a_piece_which_leaves_water_alone_takes_none_in_the_world() {
@@ -654,7 +714,8 @@ fn changes(protos: &[ProtoChunk; 9]) -> (i64, String) {
     (blocks.len() as i64, text)
 }
 
-/// The other jigsaw structures ask for what is not written: they stay off.
+/// The other jigsaw structures ask for what is not written, or are not compared with
+/// vanilla yet: they stay off.
 #[test]
 fn of_the_jigsaw_structures_the_villages_are_switched_on() {
     let structures = Structures::load(&registries(), &biomes()).unwrap();

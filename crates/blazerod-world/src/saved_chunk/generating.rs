@@ -187,9 +187,10 @@ impl SavedChunk {
         }
     }
 
-    /// Gives the chests and suspicious blocks which decorations wrote their loot table
-    /// and its seed, once [`Self::take_generated`] has placed their entries: by position,
-    /// the table and the seed. The loot is rolled when first opened or brushed.
+    /// Gives the containers and suspicious blocks which decorations wrote their loot table
+    /// and its seed, once [`Self::take_generated`] has placed their entries and
+    /// [`Self::keep_block_data`] what they hold besides: by position, the table and the
+    /// seed. The loot is rolled when first opened or brushed.
     pub fn keep_loot<'a>(&mut self, loot: impl IntoIterator<Item = ([i32; 3], &'a str, i64)>) {
         let by_place: BTreeMap<_, _> = loot
             .into_iter()
@@ -208,7 +209,13 @@ impl SavedChunk {
             let Some(id) = entity_of_loot(block) else {
                 continue;
             };
-            let mut filled = Compound::new();
+            // What the template gave it to hold stays, as the sherds of a pot.
+            let held = entity.get("id") == Some(&Tag::String(id.into()));
+            let mut filled = if held {
+                entity.clone()
+            } else {
+                Compound::new()
+            };
             filled.insert("x", Tag::Int(x));
             filled.insert("y", Tag::Int(y));
             filled.insert("z", Tag::Int(z));
@@ -349,10 +356,20 @@ impl SavedChunk {
 
 /// The block entity of a block which holds a loot table.
 fn entity_of_loot(block: Block) -> Option<&'static str> {
+    let name = block.name().trim_start_matches("minecraft:");
     match block {
         Block::CHEST => Some("minecraft:chest"),
+        Block::TRAPPED_CHEST => Some("minecraft:trapped_chest"),
+        Block::BARREL => Some("minecraft:barrel"),
         Block::DISPENSER => Some("minecraft:dispenser"),
+        Block::DROPPER => Some("minecraft:dropper"),
+        Block::HOPPER => Some("minecraft:hopper"),
+        Block::CRAFTER => Some("minecraft:crafter"),
+        Block::DECORATED_POT => Some("minecraft:decorated_pot"),
         Block::SUSPICIOUS_SAND | Block::SUSPICIOUS_GRAVEL => Some("minecraft:brushable_block"),
+        // The chests of copper are those of the block entity of chests.
+        _ if name.ends_with("copper_chest") => Some("minecraft:chest"),
+        _ if name.ends_with("shulker_box") => Some("minecraft:shulker_box"),
         _ => None,
     }
 }
