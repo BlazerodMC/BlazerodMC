@@ -77,7 +77,8 @@ fn rule<V: BlockView>(
             speleothem::random_tick(world, pos, state, random, writes)?;
         }
         "ChorusFlowerBlock" => chorus::grow(world, pos, state, random, writes)?,
-        "WeatheringCopperChestBlock" if !copper::is_right_half(state) => {
+        // `ChangeOverTimeBlock`: every block of copper which is not waxed.
+        class if class.starts_with("Weathering") && !copper::follows(state) => {
             if let Some(next) = copper::weathered(world.view, pos, state, random) {
                 writes.push((pos, next, UPDATE_ALL));
             }
