@@ -34,7 +34,7 @@ use super::{Game, Input, InvalidMovement, Playing, wrap_degrees};
 use crate::block::Direction;
 use crate::collision::Parts;
 use crate::collision::{BlockView, Bounds, Collider, Mover, bounded};
-use crate::entity_data::{FALL_FLYING, SHIFT, SPRINT, SWIMMING};
+use crate::entity_data::{SHIFT, SPRINT, SWIMMING};
 use crate::inventory::BUILD_BUDGET;
 use crate::inventory::Creative;
 use crate::loaded_chunks::{LoadedChunk, LoadedChunks};
