@@ -286,6 +286,8 @@ pub enum EntityValue<'a> {
     BlockState(i32),
     /// A way, by its number (`Direction.get3DDataValue`).
     Direction(i32),
+    /// The ID of an entry of the `painting_variant` registry.
+    PaintingVariant(i32),
     /// `VillagerData`: the IDs of the villager type and profession, and the level.
     VillagerData {
         kind: i32,
@@ -322,6 +324,7 @@ impl Encode for EntityValue<'_> {
             Self::CowSoundVariant(_) => 24,
             Self::BlockState(_) => 14,
             Self::Direction(_) => 12,
+            Self::PaintingVariant(_) => 35,
             Self::VillagerData { .. } => 18,
             Self::PigVariant(_) => 28,
             Self::PigSoundVariant(_) => 29,
@@ -351,6 +354,8 @@ impl Encode for EntityValue<'_> {
             | Self::ChickenSoundVariant(id)
             | Self::BlockState(id)
             | Self::Direction(id) => VarInt(*id).encode(out),
+            // A holder: zero announces an entry written in place.
+            Self::PaintingVariant(id) => VarInt(id + 1).encode(out),
             Self::VillagerData {
                 kind,
                 profession,
@@ -388,6 +393,7 @@ impl<'a> Decode<'a> for EntityValue<'a> {
             }
             20 => Self::Pose(Decode::decode(reader)?),
             12 => Self::Direction(reader.var_int()?),
+            35 => Self::PaintingVariant(reader.var_int()?.wrapping_sub(1)),
             14 => Self::BlockState(reader.var_int()?),
             18 => Self::VillagerData {
                 kind: reader.var_int()?,
@@ -960,5 +966,22 @@ packet! {
         /// Red, green, blue.
         pub color: Option<[u8; 3]>,
         pub position: WaypointPosition,
+    }
+}
+
+#[cfg(test)]
+mod value_tests {
+    use super::EntityValue;
+    use crate::codec::{Decode, Encode, Reader};
+
+    #[test]
+    fn a_painting_is_sent_as_a_holder_of_the_registry() {
+        let mut out = Vec::new();
+        EntityValue::PaintingVariant(3)
+            .encode(&mut out)
+            .expect("written");
+        assert_eq!(out, [35, 4]);
+        let read = EntityValue::decode(&mut Reader::new(&out)).expect("read");
+        assert_eq!(read, EntityValue::PaintingVariant(3));
     }
 }
