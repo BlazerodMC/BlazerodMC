@@ -1,22 +1,26 @@
 //! The items which change the block they are used on (`BlockTransformer`): axes, hoes, shovels
 //! and whatever carries the component, by the rules of the vanilla datapack. Honeycomb waxes by
-//! the same rules, by hand (`HoneycombItem.useOn`) and out of a dispenser.
+//! the same rules, by hand (`HoneycombItem.useOn`) and out of a dispenser. Here too, water poured
+//! on dirt (`PotionItem.useOn`).
 
 use std::collections::HashMap;
 use std::sync::LazyLock;
 
-use blazerod_data::{BLOCK_TRANSFORMERS, Block, BlockState, properties};
+use blazerod_data::{BLOCK_TRANSFORMERS, Block, BlockState, ParticleType, SoundEvent, properties};
 use blazerod_nbt::Tag;
 use blazerod_protocol::BlockPos;
 use blazerod_protocol::play::serverbound::Direction as Face;
 use blazerod_worldgen::feature::{BlockProvider, Heightmap, Level};
+use blazerod_worldgen::random::RandomSource;
 use serde_json::Value;
 
 use super::Game;
+use super::cauldrons::is_water;
 use super::combat::shield::Shield;
 use super::drops::TABLES;
+use super::eating::remainder;
 use super::place::{BLOCKS_SOURCE, Click};
-use crate::block::{Direction, connected};
+use crate::block::{Direction, connected, has_tag};
 use crate::collision::BlockView;
 use crate::crafting;
 use crate::entity_data::SHIFT;
@@ -322,6 +326,76 @@ impl Game {
         }
         self.swing_arm(id, click.offhand);
         true
+    }
+
+    /// `PotionItem.useOn`, of every kind of potion: water wets dirt, from any face but the
+    /// bottom. False for anything else.
+    pub(super) fn pour_mud(&mut self, id: i32, click: Click, slot: usize) -> bool {
+        let BlockPos { x, y, z } = click.pos;
+        let Some(state) = self.chunks.block_state(x, y, z) else {
+            return false;
+        };
+        let Some(playing) = self.players.get(&id) else {
+            return false;
+        };
+        let Some(Slot::Stack(stack)) = playing.player.inventory().slots.get(slot).cloned() else {
+            return false;
+        };
+        if !is_water(&stack)
+            || matches!(click.face, Face::Down)
+            || !has_tag(state.block(), "minecraft:convertible_to_mud")
+        {
+            return false;
+        }
+        let at = [x, y, z].map(|c| f64::from(c) + 0.5);
+        let splash = i32::from(SoundEvent::ENTITY_GENERIC_SPLASH.id());
+        self.play_sound(None, at, splash, BLOCKS_SOURCE, 1.0, 1.0);
+        self.consume_leaving_remainder(id, slot, &stack);
+        for _ in 0..5 {
+            let random = &mut self.loot.level;
+            let drop = [
+                f64::from(x) + random.next_double(),
+                f64::from(y + 1),
+                f64::from(z) + random.next_double(),
+            ];
+            self.send_particles(ParticleType::SPLASH, drop, [0.0; 3], 1.0, 1);
+        }
+        let empty = i32::from(SoundEvent::ITEM_BOTTLE_EMPTY.id());
+        self.play_sound(None, at, empty, BLOCKS_SOURCE, 1.0, 1.0);
+        self.chunks
+            .change_block([x, y, z], Block::MUD.default_state(), UPDATE_ALL);
+        self.swing_arm(id, click.offhand);
+        true
+    }
+
+    /// One less of `stack`, held in `slot`, and what `use_remainder` leaves of it: nothing
+    /// changes for a creative player.
+    fn consume_leaving_remainder(&mut self, id: i32, slot: usize, stack: &Stack) {
+        let Some(playing) = self.players.get_mut(&id) else {
+            return;
+        };
+        if playing.player.abilities.instabuild {
+            return;
+        }
+        let selected = playing.player.selected_slot.into();
+        let inventory = playing.player.inventory_mut();
+        inventory.take_one(slot);
+        let mut changed = vec![slot];
+        if let Some(mut left) = remainder(stack) {
+            // As what is eaten leaves: it costs what a crafted result does.
+            inventory.built += left.kind.weight;
+            inventory.adopt(&mut left);
+            if inventory.slots[slot] == Slot::Empty {
+                inventory.fill(slot, left);
+            } else {
+                let added = inventory.add(&mut left, selected, false);
+                changed.extend(added.unwrap_or_default());
+                if left.count > 0 {
+                    playing.drop_item(left, false);
+                }
+            }
+        }
+        playing.send_slots(&changed);
     }
 
     /// `TransformBlockDispenseBehavior` of honeycomb, on the block in front.
