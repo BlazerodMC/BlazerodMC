@@ -76,7 +76,22 @@ pub(super) fn save(
     target: &Path,
     backup: Option<&Path>,
 ) -> Result<(), Error> {
-    let temporary = write_temporary(directory, prefix, root)?;
+    let mut nbt = Vec::new();
+    write_named(root, &mut nbt);
+    let write = |file: &File| compress(file, &nbt);
+    save_with(directory, prefix, ".dat", target, backup, write)
+}
+
+/// The same for any content, which `write` must sync before it returns.
+pub(super) fn save_with(
+    directory: &Path,
+    prefix: &str,
+    suffix: &str,
+    target: &Path,
+    backup: Option<&Path>,
+    write: impl FnOnce(&File) -> io::Result<()>,
+) -> Result<(), Error> {
+    let temporary = write_temporary(directory, prefix, suffix, write)?;
     let replaced = replace(target, &temporary, backup, true);
     if replaced.is_err() {
         // The replacement error takes precedence over that of the cleanup.
@@ -85,20 +100,23 @@ pub(super) fn save(
     Ok(replaced?)
 }
 
-/// Writes and syncs `<prefix><random>.dat` (`Files.createTempFile` then `writeCompressed`).
-fn write_temporary(directory: &Path, prefix: &str, root: &Compound) -> io::Result<PathBuf> {
-    let mut nbt = Vec::new();
-    write_named(root, &mut nbt);
+/// Writes `<prefix><random><suffix>` (`Files.createTempFile`, then `writeCompressed` for NBT).
+fn write_temporary(
+    directory: &Path,
+    prefix: &str,
+    suffix: &str,
+    write: impl FnOnce(&File) -> io::Result<()>,
+) -> io::Result<PathBuf> {
     let (path, file) = loop {
         let random = RandomState::new().hash_one(prefix);
-        let path = directory.join(format!("{prefix}{random}.dat"));
+        let path = directory.join(format!("{prefix}{random}{suffix}"));
         match OpenOptions::new().write(true).create_new(true).open(&path) {
             Ok(file) => break (path, file),
             Err(error) if error.kind() == io::ErrorKind::AlreadyExists => {}
             Err(error) => return Err(error),
         }
     };
-    let written = compress(&file, &nbt);
+    let written = write(&file);
     drop(file);
     if let Err(error) = written {
         // The write error takes precedence over that of the cleanup.

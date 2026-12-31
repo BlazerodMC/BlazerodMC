@@ -13,6 +13,7 @@ use blazerod_game::game::{
     OVERWORLD, Rules, chunk_of,
 };
 use blazerod_game::loaded_chunks::LoadedChunk;
+use blazerod_game::loaded_chunks::poi::locate_stored;
 use blazerod_game::loot::RandomSequences;
 use blazerod_game::map::COUNTER;
 use blazerod_game::player::Player;
@@ -231,6 +232,7 @@ fn sequences(dir: &WorldDir) -> io::Result<RandomSequences> {
 /// structure here, its one biome at the first block vanilla looks at.
 fn locator(world: &World, source: &Arc<Source>) -> io::Result<Locator> {
     let stored = source.stored_structures();
+    let points = source.stored_points();
     let noise = world.noise.clone();
     let flat = match &world.terrain {
         Terrain::Flat(flat) => Some(flat.biome),
@@ -256,6 +258,14 @@ fn locator(world: &World, source: &Arc<Source>) -> io::Result<Locator> {
                 // As far as `/locate` looks: 100 squares of each grid.
                 .and_then(|noise| noise.closest_structure_within(job.origin, wanted, 100, &stored)),
         ),
+        Wanted::Points {
+            kinds,
+            loaded_closest,
+            loaded,
+        } => {
+            let found = locate_stored(job.origin, kinds, *loaded_closest, loaded, &points);
+            Answer::Place(found.map(|(at, record)| (at, record.kind.name)))
+        }
         Wanted::Chart(chart) => Answer::Chart(noise.as_ref().and_then(|noise| {
             let (at, _) = noise.closest_structure_within(
                 job.origin,

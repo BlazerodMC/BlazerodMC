@@ -81,16 +81,30 @@ fn json(name: &str) -> Option<Value> {
 
 /// The list of `category` in the biome written `biome`.
 fn read(biome: &Value, category: Category) -> Vec<Listed> {
-    let name = match category {
-        Category::Creature => "creature",
-        Category::Misc => "misc",
-        Category::Monster => "monster",
-    };
     let spawns = biome
         .get("attributes")
         .and_then(|all| all.get("minecraft:gameplay/natural_mob_spawns"))
-        .and_then(|spawns| spawns.get("argument")?.get("spawns_by_category")?.get(name));
-    let entries = spawns.and_then(Value::as_array);
+        .and_then(|spawns| {
+            spawns
+                .get("argument")?
+                .get("spawns_by_category")?
+                .get(name(category))
+        });
+    entries(spawns)
+}
+
+/// The name of a category in the data.
+pub(super) fn name(category: Category) -> &'static str {
+    match category {
+        Category::Creature => "creature",
+        Category::Misc => "misc",
+        Category::Monster => "monster",
+    }
+}
+
+/// The entries of a list as the data writes it.
+pub(super) fn entries(written: Option<&Value>) -> Vec<Listed> {
+    let entries = written.and_then(Value::as_array);
     let number = |value: &Value| value.as_i64().and_then(|n| i32::try_from(n).ok());
     entries
         .into_iter()

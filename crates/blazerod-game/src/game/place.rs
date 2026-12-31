@@ -231,6 +231,7 @@ impl Game {
             || self.use_campfire(id, click)
             || self.use_vault(id, click)
             || self.use_lectern(id, click)
+            || self.use_jukebox(id, click)
             || self.use_sound_block(id, click)
             || self.use_block(id, click)
         {

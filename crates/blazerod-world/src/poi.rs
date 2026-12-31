@@ -6,6 +6,7 @@
 //! (`PoiManager.checkConsistencyWithBlocks`, `PoiSection.refresh`).
 
 use std::collections::BTreeMap;
+use std::ops::Range;
 
 use blazerod_data::{BlockState, PoiKind};
 use blazerod_nbt::{Compound, Tag};
@@ -248,6 +249,31 @@ impl ChunkPois {
         }
         changed
     }
+}
+
+/// The records which `root`, the `poi` file of the chunk `pos`, holds in the sections of
+/// `heights`, whether or not they are `Valid`, as `PoiManager` reads them for a chunk
+/// which is not loaded.
+pub fn stored(
+    root: &Compound,
+    pos: ChunkPos,
+    heights: Range<i32>,
+) -> impl Iterator<Item = ([i32; 3], PoiRecord)> {
+    let sections = match root.get("Sections") {
+        Some(Tag::Compound(sections)) => Some(sections),
+        _ => None,
+    };
+    // By the sections of the dimension: the file may hold any key.
+    heights
+        .filter_map(move |y| match sections?.get(&y.to_string()) {
+            Some(Tag::Compound(section)) => Some((y, read_records(section, pos, y).0)),
+            _ => None,
+        })
+        .flat_map(move |(y, records)| {
+            records
+                .into_iter()
+                .map(move |(cell, record)| (position(pos, y, cell), record))
+        })
 }
 
 fn is_true(tag: &Tag) -> bool {

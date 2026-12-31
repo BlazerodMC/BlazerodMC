@@ -1,6 +1,6 @@
 use crate::game::dispensers::tests::stack;
 use crate::rocket::Rocket;
-use blazerod_data::Item;
+use blazerod_data::{Item, SoundEvent};
 use blazerod_nbt::{Compound, Tag};
 use blazerod_protocol::BlockPos;
 use blazerod_protocol::play::Clientbound;
@@ -70,11 +70,24 @@ fn an_elytra_glides_and_the_body_lies_flat() {
 
 #[test]
 fn no_glide_without_wings_on_the_ground_in_water_or_floating() {
-    let cases: [fn(&mut Game, i32); 6] = [
+    let cases: [fn(&mut Game, i32); 9] = [
         |game, id| wear_on_chest(game, id, Item::STICK, 0),
         |game, id| wear_on_chest(game, id, Item::ELYTRA, 431),
         |game, id| game.players.get_mut(&id).unwrap().player.on_ground = true,
         |game, id| game.players.get_mut(&id).unwrap().body.wet.water = true,
+        |game, id| game.players.get_mut(&id).unwrap().body.wet.lava = true,
+        |game, id| game.players.get_mut(&id).unwrap().player.health = 0.0,
+        // Wings in a slot which is not theirs.
+        |game, id| {
+            let slots = &mut game
+                .players
+                .get_mut(&id)
+                .unwrap()
+                .player
+                .inventory_mut()
+                .slots;
+            slots.swap(37, 38);
+        },
         |game, id| game.players.get_mut(&id).unwrap().player.abilities.flying = true,
         |game, _| {
             game.run_console("effect give @a levitation 100", true);
@@ -141,15 +154,27 @@ fn a_level_glide_forgets_the_fall_and_a_dive_keeps_it() {
 #[test]
 fn a_wall_hurts_by_the_speed_lost_on_it() {
     let (mut game, id) = flyer();
+    // Someone by, to hear the crash.
+    let friend = arrive(&mut game, GameType::Survival, 2);
+    run(&mut game, 3);
+    game.players.get_mut(&friend).unwrap().player.position = [2.5, FLOOR + 60.0, 0.5];
     ask(&mut game, id);
     let y = FLOOR as i32 + 55;
     game.run_console(&format!("fill -2 {y} 2 2 {} 2 stone", y + 10), true);
+    packets(&mut game, friend);
     let before = game.players[&id].player.health;
     let playing = game.players.get_mut(&id).unwrap();
     playing.player.position = [0.5, FLOOR + 60.0, 0.5];
     playing.body.velocity = [0.0, 0.0, 1.5];
     run(&mut game, 1);
     let lost = before - game.players[&id].player.health;
+    let big = SoundEvent::ENTITY_PLAYER_BIG_FALL.id();
+    let heard = packets(&mut game, friend);
+    assert!(
+        heard.iter().any(|packet| matches!(packet,
+            Clientbound::Sound(sound) if format!("{sound:?}").contains(&format!("{big}")))),
+        "{heard:?}"
+    );
     // Ten times the speed lost, less three: about 1.49 blocks a tick.
     assert!(lost > 11.0 && lost < 12.5, "{lost}");
     assert_eq!(crash(0.3), None);
@@ -284,6 +309,10 @@ fn hand_count(game: &mut Game, id: i32) -> i32 {
     playing.held(false).map_or(0, |one| one.count)
 }
 
+fn near(a: [f64; 3], b: [f64; 3]) -> bool {
+    a.iter().zip(b).all(|(a, b)| (a - b).abs() < 1e-4)
+}
+
 /// Where the rocket is from the player.
 fn aside(game: &Game, id: i32) -> [f64; 3] {
     let at = game.players[&id].player.position;
@@ -303,26 +332,30 @@ fn a_rocket_used_in_a_glide_pushes_and_stays_with_the_glider() {
     let speed = game.players[&id].body.velocity[2];
     assert!(speed > 1.2, "{speed}");
     assert_eq!(lit(&game).len(), 1);
-    assert!(close(aside(&game, id), [-0.492_404, 0.0, 0.086_824]));
+    let at = aside(&game, id);
+    assert!(near(at, [-0.492_404, 0.0, 0.086_824]), "{at:?}");
     let rocket = lit(&game)[0].id;
     let sent = packets(&mut game, id);
     assert!(sent.iter().any(|packet| matches!(packet,
         Clientbound::SetEntityData(data) if data.entity_id == rocket
             && data.values.contains(&(9, EntityValue::OptionalUnsignedInt(Some(id)))))));
     // The client pushes itself: it is told no velocity.
-    assert!(!sent.iter().any(|packet| matches!(packet,
-        Clientbound::SetEntityMotion(motion) if motion.entity_id == id)));
+    assert!(
+        !sent.iter().any(|packet| matches!(packet,
+        Clientbound::SetEntityMotion(motion) if motion.entity_id == blazerod_protocol::VarInt(id)))
+    );
     // It follows a player put elsewhere.
     game.players.get_mut(&id).unwrap().player.position[0] += 3.0;
     run(&mut game, 1);
-    assert!(close(aside(&game, id), [-0.492_404, 0.0, 0.086_824]));
+    let at = aside(&game, id);
+    assert!(near(at, [-0.492_404, 0.0, 0.086_824]), "{at:?}");
     // Once on the ground it pushes no more, and goes on following.
     game.players.get_mut(&id).unwrap().player.on_ground = true;
     run(&mut game, 1);
     let speed = game.players[&id].body.velocity[2];
     run(&mut game, 1);
     assert!(game.players[&id].body.velocity[2] < speed);
-    assert!(close(aside(&game, id), [0.0; 3]));
+    assert!(near(aside(&game, id), [0.0; 3]));
 }
 
 #[test]
@@ -332,7 +365,7 @@ fn a_rocket_in_the_other_hand_alone_is_held_on_that_side() {
     rockets(&mut game, id, true, 2, false);
     light(&mut game, id, true);
     run(&mut game, 1);
-    assert!(close(aside(&game, id), [0.492_404, 0.0, 0.086_824]));
+    assert!(near(aside(&game, id), [0.492_404, 0.0, 0.086_824]));
 }
 
 #[test]
@@ -365,8 +398,15 @@ fn a_rocket_with_a_blast_hurts_the_glider_in_full_when_its_time_is_over() {
     light(&mut game, id, false);
     // The last of the stack still pushes.
     assert_eq!((lit(&game).len(), hand_count(&mut game, id)), (1, 0));
-    let before = game.players[&id].player.health;
-    run(&mut game, 40);
+    // Up to the tick it goes off: the health comes back with time.
+    let mut before = game.players[&id].player.health;
+    for _ in 0..40 {
+        if lit(&game).is_empty() {
+            break;
+        }
+        before = game.players[&id].player.health;
+        run(&mut game, 1);
+    }
     assert!(lit(&game).is_empty());
     assert_eq!(before - game.players[&id].player.health, 7.0);
 }
@@ -391,4 +431,126 @@ fn a_creative_glider_keeps_the_rockets() {
     rockets(&mut game, id, false, 3, false);
     light(&mut game, id, false);
     assert_eq!((lit(&game).len(), hand_count(&mut game, id)), (1, 3));
+}
+
+/// A glider set to fly at a wall from within `block`.
+fn thrown_at_a_wall_in(block: &str) -> (Game, i32) {
+    let (mut game, id) = flyer();
+    ask(&mut game, id);
+    let y = FLOOR as i32 + 55;
+    let top = y + 10;
+    game.run_console(&format!("fill -2 {y} 2 2 {top} 2 stone"), true);
+    game.run_console(&format!("fill -2 {y} -2 2 {top} 1 {block}"), true);
+    let playing = game.players.get_mut(&id).unwrap();
+    playing.player.position = [0.5, FLOOR + 60.0, 0.5];
+    playing.body.velocity = [0.0, 0.0, 1.5];
+    (game, id)
+}
+
+#[test]
+fn a_liquid_moves_a_glider_without_wings_or_walls_and_leaves_them_open() {
+    for liquid in ["water", "lava"] {
+        let (mut game, id) = thrown_at_a_wall_in(liquid);
+        // The first tick finds the liquid around the body.
+        game.players.get_mut(&id).unwrap().body.velocity = [0.0; 3];
+        run(&mut game, 1);
+        let playing = game.players.get_mut(&id).unwrap();
+        playing.body.velocity = [0.0, 0.0, 1.5];
+        playing.player.health = 20.0;
+        run(&mut game, 1);
+        let playing = &game.players[&id];
+        assert!(playing.gliding(), "{liquid}");
+        assert!(playing.damage.landing.is_none() && playing.crashed.is_none());
+        // Lava burns by 4 at most here; a wall would take 11.
+        assert!(
+            playing.player.health >= 16.0,
+            "{liquid} {}",
+            playing.player.health
+        );
+    }
+}
+
+#[test]
+fn a_ladder_ends_a_glide_and_its_wall_does_not_hurt() {
+    let (mut game, id) = flyer();
+    let [x, y, z] = [0, FLOOR as i32 + 60, 0];
+    game.run_console(&format!("setblock {x} {y} {} stone", z - 1), true);
+    game.run_console(&format!("setblock {x} {y} {z} ladder[facing=south]"), true);
+    ask(&mut game, id);
+    run(&mut game, 1);
+    assert!(!game.players[&id].gliding());
+    assert_eq!(game.players[&id].player.health, 20.0);
+}
+
+/// Puts on the chest the item which `text` describes.
+fn wear_described(game: &mut Game, id: i32, text: &str) {
+    let playing = game.players.get_mut(&id).unwrap();
+    playing.player.inventory_mut().slots[38] = Slot::Stack(stack(text));
+}
+
+#[test]
+fn the_glider_component_says_what_carries() {
+    for (text, carries) in [
+        ("{id:'elytra',count:1,components:{'!glider':{}}}", false),
+        (
+            "{id:'iron_chestplate',count:1,components:{glider:{}}}",
+            true,
+        ),
+        ("{id:'iron_chestplate',count:1}", false),
+    ] {
+        let (mut game, id) = flyer();
+        wear_described(&mut game, id, text);
+        ask(&mut game, id);
+        assert_eq!(game.players[&id].gliding(), carries, "{text}");
+    }
+}
+
+#[test]
+fn a_second_ask_ends_the_glide_and_the_count_towards_wear_starts_again() {
+    let (mut game, id) = flyer();
+    ask(&mut game, id);
+    run(&mut game, 14);
+    ask(&mut game, id);
+    assert!(!game.players[&id].gliding());
+    ask(&mut game, id);
+    run(&mut game, 9);
+    assert_eq!(worn_of(&game, id), 0);
+    // The same when the glide ends by itself.
+    let (mut game, id) = flyer();
+    ask(&mut game, id);
+    run(&mut game, 14);
+    game.players.get_mut(&id).unwrap().player.on_ground = true;
+    run(&mut game, 1);
+    game.players.get_mut(&id).unwrap().player.on_ground = false;
+    ask(&mut game, id);
+    run(&mut game, 9);
+    assert_eq!(worn_of(&game, id), 0);
+}
+
+#[test]
+fn slow_falling_eases_a_glide_and_the_ground_does_not_slow_it() {
+    let speeds = [false, true].map(|slow| {
+        let (mut game, id) = flyer();
+        ask(&mut game, id);
+        if slow {
+            game.run_console("effect give @a slow_falling 100", true);
+        }
+        game.players.get_mut(&id).unwrap().body.velocity = [0.0, -0.3, 0.5];
+        run(&mut game, 1);
+        game.players[&id].body.velocity
+    });
+    assert!(speeds[1][1] > speeds[0][1], "{speeds:?}");
+    // Over soul sand, the speed along the ground is kept.
+    let speeds = ["stone", "soul_sand"].map(|ground| {
+        let (mut game, id) = flyer();
+        ask(&mut game, id);
+        let y = FLOOR as i32 + 59;
+        game.run_console(&format!("fill -2 {y} -2 2 {y} 4 {ground}"), true);
+        let playing = game.players.get_mut(&id).unwrap();
+        playing.player.position = [0.5, FLOOR + 60.0, 0.5];
+        playing.body.velocity = [0.0, 0.0, 0.5];
+        run(&mut game, 1);
+        game.players[&id].body.velocity[2]
+    });
+    assert_eq!(speeds[0], speeds[1]);
 }

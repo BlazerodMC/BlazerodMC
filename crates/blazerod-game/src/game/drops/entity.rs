@@ -272,12 +272,7 @@ impl Game {
                     self.spawn_held([x + 0.5 + dx, y + 1.0, z + 0.5 + dz], stack);
                 }
                 // `JukeboxBlockEntity.popOutTheItem`.
-                "minecraft:jukebox" => {
-                    let random = &mut self.entities.random;
-                    let mut off = || f64::from((random.next_float() - 0.5) * 0.7);
-                    let position = [x + 0.5 + off(), y + f64::from(1.01_f32), z + 0.5 + off()];
-                    self.spawn_held(position, stack);
-                }
+                "minecraft:jukebox" => self.pop_disc(corner, stack),
                 _ => self.scatter(corner, &stack),
             }
         }
@@ -321,6 +316,14 @@ impl Game {
         };
         let components = Tag::Compound(whole(entity, state, fields));
         let stack = crate::crafting::stack(item, 1, Some(&components));
+        self.spawn_held(position, stack);
+    }
+
+    /// `JukeboxBlockEntity.popOutTheItem`: where the disc comes out of the block at `corner`.
+    pub(in crate::game) fn pop_disc(&mut self, [x, y, z]: [f64; 3], stack: Stack) {
+        let random = &mut self.entities.random;
+        let mut off = || f64::from((random.next_float() - 0.5) * 0.7);
+        let position = [x + 0.5 + off(), y + f64::from(1.01_f32), z + 0.5 + off()];
         self.spawn_held(position, stack);
     }
 

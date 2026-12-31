@@ -873,8 +873,10 @@ impl Playing {
                 *y = y.max(0.0);
             }
         }
-        // A glide takes the place of the travel through the air (`travelFallFlying`).
-        if self.gliding() && !self.climbing(chunks) {
+        // A glide takes the place of the travel through the air (`travelFallFlying`). A liquid is
+        // travelled through as without wings, which stay open (`travel` asks for it first).
+        let gliding = self.gliding() && !self.body.wet.water && !self.body.wet.lava;
+        if gliding && !self.climbing(chunks) {
             let (yaw, pitch) = (self.player.yaw, self.player.pitch);
             let falling = self.body.velocity[1] <= 0.0;
             let gravity = self.gravity(falling);
@@ -905,6 +907,10 @@ impl Playing {
         ];
         if flying {
             self.body.velocity[1] = rising * 0.6;
+        }
+        // Here in a glide only on what is climbed: it is moved as through the air, and ends.
+        if gliding {
+            self.stop_gliding();
         }
     }
 
