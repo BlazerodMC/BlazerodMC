@@ -55,6 +55,8 @@ impl Game {
             unfound_map: !self.found_target(pos),
             above: self.chunks.block_state(x, y + 1, z),
             below: self.chunks.block_state(x, y - 1, z),
+            open_water: false,
+            biome: None,
         };
         let size = container::size(block);
         let drawn = TABLES.chest_loot(

@@ -149,6 +149,8 @@ impl LootTables {
             unfound_map: false,
             above: broken.above,
             below: broken.below,
+            open_water: false,
+            biome: None,
         };
         // `onExplosionHit` calls `spawnAfterBreak` before the loot, the others after it.
         let explosion = matches!(broken.cause, Cause::Explosion { .. });

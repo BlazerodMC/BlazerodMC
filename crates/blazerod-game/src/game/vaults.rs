@@ -235,6 +235,8 @@ impl Game {
             unfound_map: false,
             above: self.chunks.block_state(x, y + 1, z),
             below: self.chunks.block_state(x, y - 1, z),
+            open_water: false,
+            biome: None,
         };
         let random = match table.sequence() {
             Some(sequence) if !shown => {
