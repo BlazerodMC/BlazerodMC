@@ -61,14 +61,18 @@ impl Game {
                 && before(playing.size().bounds(playing.player.position))
         });
         let section = |by: i32| hit.pos.map(|c| c.saturating_add(by) >> 4);
-        let stands = |_, entity: &Entity| matches!(entity, Entity::Mob(_)) && !entity.removed();
+        // `CAN_BE_PICKED`, of what is here.
+        let stands = |_, entity: &Entity| {
+            let picked = matches!(entity, Entity::Mob(_) | Entity::Falling(_) | Entity::Tnt(_));
+            picked && !entity.removed()
+        };
         let mut found = Vec::new();
         let store = &self.entities.store;
         store.find(section(-8), section(8), None, stands, &mut found);
-        let mob = found
+        let entity = found
             .iter()
             .any(|&at| before(store.entry(at).entity.body().bounds()));
-        (!others && !mob).then_some(hit)
+        (!others && !entity).then_some(hit)
     }
 
     /// `BrushItem.onUseTick`, `elapsed` ticks into the use: a stroke in ten ticks.
@@ -194,8 +198,7 @@ impl Game {
                 _ => [0, 1, 0],
             };
             let at = [x + out[0], y + out[1], z + out[2]].map(f64::from);
-            let item = self.new_item([at[0] + 0.5, at[1] + 0.625, at[2] + 0.5], stack);
-            let mut item = item;
+            let mut item = self.new_item([at[0] + 0.5, at[1] + 0.625, at[2] + 0.5], stack);
             item.velocity = [0.0; 3];
             self.add_item(item);
         }

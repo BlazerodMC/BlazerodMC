@@ -9,7 +9,7 @@ use crate::collision::BlockView;
 use crate::game::Game;
 use crate::game::movement::tests::{arrive, packets, world};
 use crate::game::place::Click;
-use crate::inventory::Slot;
+use crate::inventory::{OFFHAND, Slot};
 use crate::loaded_chunks::Stroke;
 use crate::world_change::UPDATE_ALL;
 
@@ -249,15 +249,99 @@ fn a_brush_is_lowered_after_two_hundred_ticks() {
 }
 
 #[test]
-fn nothing_is_brushed_through_a_creature() {
+fn nothing_is_brushed_through_what_can_be_picked() {
+    for (kind, data) in [
+        ("cow", "NoAI:1b,NoGravity:1b"),
+        ("tnt", "fuse:200,NoGravity:1b"),
+        (
+            "falling_block",
+            "NoGravity:1b,BlockState:{id:\"minecraft:sand\"}",
+        ),
+    ] {
+        let (mut game, id) = site(Block::SUSPICIOUS_SAND, DIAMONDS);
+        game.players.get_mut(&id).unwrap().player.position[1] += 2.0;
+        brush(&mut game, id);
+        assert!(using(&game, id));
+        // Above the block, not on it, where a falling block would be set down.
+        let line = format!("summon {kind} 0.5 {}.5 0.5 {{{data}}}", Y + 1);
+        game.run_console(&line, true);
+        run(&mut game, 1);
+        assert!(!using(&game, id), "{kind}");
+    }
+}
+
+#[test]
+fn nothing_is_brushed_through_another_player() {
     let (mut game, id) = site(Block::SUSPICIOUS_SAND, DIAMONDS);
     game.players.get_mut(&id).unwrap().player.position[1] += 2.0;
     brush(&mut game, id);
     assert!(using(&game, id));
-    let line = format!("summon cow 0.5 {} 0.5 {{NoAI:1b,NoGravity:1b}}", Y + 1);
-    game.run_console(&line, true);
+    let other = arrive(&mut game, GameType::Survival, 2);
+    over(&mut game, other);
     run(&mut game, 1);
     assert!(!using(&game, id));
+}
+
+#[test]
+fn a_brush_in_the_off_hand_wears_itself() {
+    let (mut game, id) = site(Block::SUSPICIOUS_SAND, DIAMONDS);
+    let playing = game.players.get_mut(&id).unwrap();
+    let slot = usize::from(playing.player.selected_slot);
+    let inventory = playing.player.inventory_mut();
+    inventory.slots.swap(slot, OFFHAND);
+    inventory.slots[slot] = Slot::Stack(crate::crafting::stack(Item::BRUSH, 1, None));
+    let click = Click {
+        pos: BlockPos { x: 0, y: Y, z: 0 },
+        face: Face::Up,
+        cursor: [0.5, 1.0, 0.5],
+        offhand: true,
+    };
+    game.place(id, click);
+    run(&mut game, 95);
+    assert_eq!(block(&game, AT), Block::SAND);
+    let playing = game.players.get_mut(&id).unwrap();
+    let inventory = playing.player.inventory_mut();
+    let worn = [slot, OFFHAND].map(|at| match &inventory.slots[at] {
+        Slot::Stack(stack) => stack.durability().map_or(0, |damage| damage.0),
+        _ => panic!("no brush"),
+    });
+    assert_eq!(worn, [0, 1]);
+}
+
+/// Vanilla saves none of the strokes.
+#[test]
+fn the_strokes_go_with_the_chunk() {
+    let (mut game, id) = site(Block::SUSPICIOUS_SAND, DIAMONDS);
+    brush(&mut game, id);
+    run(&mut game, 5);
+    assert!(game.chunks.is_brushed(AT));
+    game.chunks
+        .want(blazerod_world::ChunkPos { x: 0, z: 0 }, false);
+    assert!(!game.chunks.is_brushed(AT));
+}
+
+/// The client draws what comes out from the data of the block, sent after its change.
+#[test]
+fn the_client_is_told_what_shows_in_the_dust() {
+    let (mut game, id) = site(Block::SUSPICIOUS_SAND, DIAMONDS);
+    brush(&mut game, id);
+    run(&mut game, 4);
+    packets(&mut game, id);
+    // The changes of a tick are sent at its end, or at the next.
+    run(&mut game, 2);
+    let told = packets(&mut game, id);
+    let at = |packet: &Clientbound| matches!(packet, Clientbound::BlockUpdate(_));
+    let changed = told.iter().position(at).expect("the state");
+    let data = told.iter().position(|packet| {
+        let Clientbound::BlockEntityData(data) = packet else {
+            return false;
+        };
+        let Some(Tag::Compound(tag)) = &data.tag else {
+            return false;
+        };
+        tag.get("item").is_some() && tag.get("hit_direction") == Some(&Tag::Byte(1))
+    });
+    assert!(data.expect("the data") > changed, "{told:?}");
 }
 
 /// The block loses its place: what it was brushed goes with it.

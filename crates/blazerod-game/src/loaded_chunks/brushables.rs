@@ -99,7 +99,10 @@ impl LoadedChunks {
             return;
         };
         let strokes = brushed.strokes;
-        self.schedule_tick(pos, state.block(), 2, NORMAL_PRIORITY);
+        // With no dust left there is nothing to come back to.
+        if strokes != 0 {
+            self.schedule_tick(pos, state.block(), 2, NORMAL_PRIORITY);
+        }
         if let Some(new) = state.set(properties::DUSTED, dusted(strokes)) {
             self.change_block(pos, new, UPDATE_ALL);
         }
@@ -124,6 +127,11 @@ impl LoadedChunks {
                 take_out(entry, &["hit_direction"]);
             });
         }
+    }
+
+    #[cfg(test)]
+    pub(crate) fn is_brushed(&self, pos: [i32; 3]) -> bool {
+        self.brushed.contains_key(&pos)
     }
 
     pub(super) fn forget_brushed(&mut self, pos: [i32; 3]) {
