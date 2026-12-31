@@ -1,6 +1,8 @@
 use blazerod_data::Block;
 use blazerod_nbt::Tag;
+use blazerod_protocol::BlockPos;
 use blazerod_protocol::play::Clientbound;
+use blazerod_protocol::play::serverbound::Direction;
 
 use super::*;
 use crate::chunk_packet::{block_entities, spawner_update};
@@ -8,6 +10,7 @@ use crate::entities::Entity;
 use crate::game::entity_files::EntityJob;
 use crate::game::mobs::tests::run;
 use crate::game::movement::tests::{FLOOR, packets, world};
+use crate::game::place::Click;
 use blazerod_world::ChunkPos;
 
 const AT: [i32; 3] = [2, FLOOR as i32 + 1, 2];
@@ -491,4 +494,52 @@ fn one_left_without_a_creature_is_inactive_again() {
     });
     ticks(&mut game, 20);
     assert_eq!(state(&game), TrialSpawnerState::Inactive);
+}
+
+#[test]
+fn a_spawn_egg_says_what_it_makes_and_ends_its_fight() {
+    let (mut game, id) = spawner(GameType::Survival);
+    stand(&mut game, id, [0.5, FLOOR, 2.5]);
+    until(&mut game, |game| data(game).total == 1);
+    game.chunks.write_worker(AT, false, |entry| {
+        entry.insert("ominous_config", Tag::String(NAMED.into()));
+    });
+    // As a player would: the command, then the click.
+    game.run_console("give @a minecraft:skeleton_spawn_egg 2", true);
+    let click = Click {
+        pos: BlockPos {
+            x: AT[0],
+            y: AT[1],
+            z: AT[2],
+        },
+        face: Direction::West,
+        cursor: [0.0, 0.5, 0.5],
+        offhand: false,
+    };
+    assert!(game.egg_on_block(id, click, 0));
+    assert_eq!(state(&game), TrialSpawnerState::Inactive);
+    let emptied = data(&game);
+    assert_eq!(
+        (emptied.next, emptied.total, emptied.spawns_at),
+        (None, 0, 0)
+    );
+    assert_eq!((emptied.players.len(), emptied.mobs.len()), (0, 0));
+    let entry = game.chunks.worker_entry(AT).unwrap();
+    for ominous in [false, true] {
+        let potentials = trial_spawner::potentials(entry, ominous);
+        let [(1, potential)] = &potentials[..] else {
+            panic!("{potentials:?}");
+        };
+        let creature = trial_spawner::creature(potential).unwrap();
+        assert_eq!(creature.as_str(), "minecraft:skeleton");
+        // The rest of the config stays: this one makes 3 at a time.
+        assert_eq!(Waves::read(entry, ominous).at_once(0), 3);
+    }
+    assert_eq!(entry.get("required_player_range"), Some(&Tag::Int(6)));
+    until(&mut game, |game| data(game).total == 1);
+    assert!(
+        zombies(&game)
+            .iter()
+            .any(|mob| mob.species.kind.name() == "minecraft:skeleton")
+    );
 }
