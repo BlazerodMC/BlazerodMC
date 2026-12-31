@@ -421,6 +421,7 @@ fn a_block_of_a_jigsaw_piece_keeps_water_and_data_and_marks_nothing() {
         pos,
         state: block.default_state(),
         held,
+        loot: None,
     };
     let mut blocks = vec![
         block([1, 70, 1], Block::MAGMA_BLOCK, None),

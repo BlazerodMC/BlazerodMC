@@ -4,7 +4,7 @@
 //! structures are made of.
 //!
 //! Only the elements of vanilla's villages are written, and the processors `rule`,
-//! `protected_blocks` and `block_rot`: anything else is refused.
+//! `protected_blocks`, `block_rot` and `capped`: anything else is refused.
 
 use std::{
     collections::{HashMap, HashSet},
@@ -22,7 +22,14 @@ use crate::{
     density::{LoadError, Registries},
     feature::{self, Heightmap, Level},
     random::{LegacyRandom, RandomSource, position_seed},
+    region::Loot,
 };
+
+/// The tables a rule may give a block to brush.
+const ARCHAEOLOGY: [&str; 2] = [
+    "minecraft:archaeology/trail_ruins_common",
+    "minecraft:archaeology/trail_ruins_rare",
+];
 
 /// The most a pool may weigh, all its elements together: vanilla keeps each as many
 /// times as its weight.
@@ -102,6 +109,10 @@ enum Processor {
         rottable: Option<Box<[u16]>>,
         integrity: f32,
     },
+    /// `capped`: once every block of the piece is processed, up to `limit` of them, taken
+    /// in an order drawn from the seed of the world and the place of the piece, are
+    /// changed by the rules.
+    Capped { limit: usize, rules: Box<[Rule]> },
 }
 
 #[derive(Debug)]
@@ -109,6 +120,8 @@ struct Rule {
     input: Test,
     location: Test,
     output: Turns,
+    /// The table of the loot it gives the block (`append_loot`).
+    loot: Option<&'static str>,
 }
 
 /// `RuleTest`.
@@ -136,6 +149,29 @@ impl Test {
     }
 }
 
+/// The first rule which holds of a block of `state` bound for `pos`: the state it gives,
+/// with the loot drawn from the same source, which is seeded by the place.
+fn ruled(
+    rules: &[Rule],
+    state: BlockState,
+    pos: [i32; 3],
+    level: &impl Level,
+) -> Option<(Turns, Option<Loot>)> {
+    let [x, y, z] = pos;
+    let mut random = LegacyRandom::new(position_seed(x, y, z));
+    let rule = rules.iter().find(|rule| {
+        rule.input.holds(state, &mut random)
+            // The world is not read where nothing is asked of it.
+            && (matches!(rule.location, Test::Always)
+                || rule.location.holds(level.block(pos), &mut random))
+    })?;
+    let loot = rule.loot.map(|table| Loot {
+        table,
+        seed: random.next_long(),
+    });
+    Some((rule.output, loot))
+}
+
 impl Processor {
     fn does_nothing(&self) -> bool {
         matches!(self, Self::Rules(rules) if rules.is_empty())
@@ -143,19 +179,26 @@ impl Processor {
 
     /// The state it leaves for a block of `state` bound for `pos`, none if the block is
     /// left out. It draws from a source of its own, seeded by the place.
-    fn process(&self, state: Turns, pos: [i32; 3], level: &impl Level) -> Option<Turns> {
+    fn process(
+        &self,
+        state: Turns,
+        loot: &mut Option<Loot>,
+        pos: [i32; 3],
+        level: &impl Level,
+    ) -> Option<Turns> {
         let [x, y, z] = pos;
         let random = || LegacyRandom::new(position_seed(x, y, z));
         let block = BlockState::from_id(state[0])?;
         match self {
             Self::Rules(rules) => {
-                let mut random = random();
-                let holds = |rule: &&Rule| {
-                    rule.input.holds(block, &mut random)
-                        && rule.location.holds(level.block(pos), &mut random)
+                let Some((output, given)) = ruled(rules, block, pos, level) else {
+                    return Some(state);
                 };
-                Some(rules.iter().find(holds).map_or(state, |rule| rule.output))
+                *loot = given.or(*loot);
+                Some(output)
             }
+            // Asked of the whole piece, once.
+            Self::Capped { .. } => Some(state),
             Self::Protected(tag) => {
                 let there = level.block(pos).block().id();
                 (!tag.contains(&there)).then_some(state)
@@ -182,6 +225,8 @@ pub struct Placed {
     pub state: BlockState,
     /// What its block entity holds, if it has one: the loot table of a container.
     pub held: Option<&'static str>,
+    /// The loot a processor gave it.
+    pub loot: Option<Loot>,
 }
 
 impl Element {
@@ -218,6 +263,73 @@ impl Piece {
         level: &impl Level,
     ) -> Vec<Placed> {
         self.blocks_within(position, rotation, level, None)
+    }
+
+    /// What is to be written of the piece within `bounds`, in a world of `seed`:
+    /// `processBlockInfos`, what is asked of the whole piece included.
+    pub(super) fn written_blocks(
+        &self,
+        position: [i32; 3],
+        rotation: Rotation,
+        level: &impl Level,
+        bounds: BoundingBox,
+        seed: i64,
+    ) -> Vec<Placed> {
+        let whole = |processor: &Processor| matches!(processor, Processor::Capped { .. });
+        if !self.processing.iter().any(whole) {
+            return self.blocks_within(position, rotation, level, Some(bounds));
+        }
+        let mut blocks = self.blocks(position, rotation, level);
+        self.capped(&mut blocks, position, rotation, level, seed);
+        blocks.retain(|block| {
+            [0, 2]
+                .iter()
+                .all(|&a| (bounds.min[a]..=bounds.max[a]).contains(&block.pos[a]))
+        });
+        blocks
+    }
+
+    /// `CappedProcessor.finalizeProcessing` of each `capped` of the list, in order.
+    fn capped(
+        &self,
+        blocks: &mut [Placed],
+        position: [i32; 3],
+        rotation: Rotation,
+        level: &impl Level,
+        seed: i64,
+    ) {
+        let [x, y, z] = position;
+        for processor in &*self.processing {
+            let Processor::Capped { limit, rules } = processor else {
+                continue;
+            };
+            let fork = LegacyRandom::new(seed).next_long();
+            let mut random = LegacyRandom::new(position_seed(x, y, z) ^ fork);
+            // `Util.toShuffledList`.
+            let mut order: Vec<usize> = (0..blocks.len()).collect();
+            for size in (2..=order.len()).rev() {
+                let with = random.next_int_bounded(i32::try_from(size).unwrap_or(i32::MAX));
+                order.swap(size - 1, with as usize);
+            }
+            let mut left = *limit;
+            for i in order {
+                if left == 0 {
+                    break;
+                }
+                let block = &mut blocks[i];
+                let Some((output, loot)) = ruled(rules, block.state, block.pos, level) else {
+                    continue;
+                };
+                let Some(state) = BlockState::from_id(output[rotation as usize]) else {
+                    continue;
+                };
+                let loot = loot.or(block.loot);
+                if (state, loot) != (block.state, block.loot) {
+                    (block.state, block.loot) = (state, loot);
+                    left -= 1;
+                }
+            }
+        }
     }
 
     /// [`Self::blocks`] of the columns of `bounds` alone, if given: each block is
@@ -266,8 +378,9 @@ impl Piece {
             if bounds.is_some_and(outside) {
                 return None;
             }
+            let mut loot = None;
             for processor in &*self.processing {
-                turns = processor.process(turns, pos, level)?;
+                turns = processor.process(turns, &mut loot, pos, level)?;
                 state = BlockState::from_id(turns[0])?;
             }
             if self.projection == Projection::TerrainMatching {
@@ -287,6 +400,7 @@ impl Piece {
                 pos,
                 state,
                 held: held.and_then(|held| template.held.get(held)).copied(),
+                loot,
             })
         };
         template.blocks.iter().filter_map(block).collect()
@@ -536,6 +650,29 @@ fn processor(json: &Value, read: &mut usize) -> Result<Processor, LoadError> {
             }
             Processor::Rules(rules.iter().map(rule).collect::<Result<_, _>>()?)
         }
+        Some("minecraft:capped") => {
+            let limit = json["limit"].as_u64().and_then(|n| usize::try_from(n).ok());
+            let Some(limit) = limit.filter(|&limit| limit > 0) else {
+                return invalid("a limit which is not a positive number is not supported");
+            };
+            // A delegate of its own, which may not be another `capped`.
+            let delegate = &json["delegate"];
+            let kind = delegate["processor_type"].as_str().map(qualified);
+            if kind.as_deref() != Some("minecraft:rule") {
+                return invalid("a capped processor of anything but rules is not supported");
+            }
+            let Processor::Rules(rules) = processor(delegate, read)? else {
+                return invalid("no rules");
+            };
+            // Asked of a state already turned, which no rule may name.
+            if rules
+                .iter()
+                .any(|rule| matches!(rule.input, Test::State(_)))
+            {
+                return invalid("a capped rule for a state is not supported");
+            }
+            Processor::Capped { limit, rules }
+        }
         Some("minecraft:protected_blocks") => {
             let tag = json["value"].as_str().and_then(|v| v.strip_prefix('#'));
             let found = tag.and_then(|t| feature::tag("minecraft:block", &qualified(t)).ok());
@@ -590,18 +727,35 @@ fn rule(json: &Value) -> Result<Rule, LoadError> {
             value["predicate_type"].as_str().map(qualified).as_deref() == Some(name)
         })
     };
-    let modified = json.get("block_entity_modifier").is_some_and(|value| {
-        value["type"].as_str().map(qualified).as_deref() != Some("minecraft:passthrough")
-    });
-    if !always("position_predicate", "minecraft:always_true") || modified {
-        return invalid("a rule with a position or a block entity is not supported");
+    if !always("position_predicate", "minecraft:always_true") {
+        return invalid("a rule with a position is not supported");
     }
+    let loot = match json.get("block_entity_modifier") {
+        Some(modifier) => appended(modifier)?,
+        None => None,
+    };
     let output = turns(state(&json["output_state"])?);
     Ok(Rule {
         input: test(&json["input_predicate"])?,
         location: test(&json["location_predicate"])?,
         output,
+        loot,
     })
+}
+
+/// The table a `block_entity_modifier` appends, none for `passthrough`.
+fn appended(json: &Value) -> Result<Option<&'static str>, LoadError> {
+    let kind = json["type"].as_str().map(qualified);
+    match kind.as_deref() {
+        Some("minecraft:passthrough") => Ok(None),
+        Some("minecraft:append_loot") => {
+            let table = json["loot_table"].as_str().map(qualified);
+            let known = ARCHAEOLOGY.iter().find(|&&t| table.as_deref() == Some(t));
+            let unknown = || LoadError(format!("unknown loot {}", json["loot_table"]));
+            known.map(|&table| Some(table)).ok_or_else(unknown)
+        }
+        _ => invalid(format!("unknown block entity modifier {}", json["type"])),
+    }
 }
 
 fn test(json: &Value) -> Result<Test, LoadError> {
