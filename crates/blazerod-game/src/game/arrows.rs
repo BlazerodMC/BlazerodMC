@@ -14,6 +14,7 @@ use blazerod_text::Text;
 use blazerod_world::save::GameType;
 use blazerod_worldgen::random::RandomSource;
 
+use super::combat::enchanted::{DAMAGE, KNOCKBACK, enchanted};
 use super::commands::kill::mob_name;
 use super::damage::{Placed, Through};
 use super::eating::{HELD_UP, PLAYERS_SOURCE};
@@ -23,6 +24,7 @@ use super::potions::{self, NO_COLOR};
 use super::{Game, Playing, encoded, wear};
 use crate::arrow::{Arrow, Pickup, Target, Targets, power};
 use crate::block::redstone::ARROW_ON_TARGET;
+use crate::collision::BlockView;
 use crate::collision::Bounds;
 use crate::entities::{Entity, Of, section};
 use crate::entity_data::ARROW_COUNT;
@@ -33,6 +35,8 @@ use crate::tool;
 
 /// `AbstractArrow.ID_FLAGS`, the first field after the eight of `Entity`, and its bit.
 const DATA_FLAGS: u8 = 8;
+/// The flags of every entity, of which an arrow has the one of fire.
+const DATA_SHARED: u8 = 0;
 const NO_PHYSICS: i8 = 2;
 const CRITICAL: i8 = 1;
 /// `AbstractArrow.IN_GROUND`, after the pierce level.
@@ -63,8 +67,10 @@ pub(super) fn data(arrow: &Arrow) -> Vec<(u8, EntityValue<'static>)> {
     let foil = trident::glints(arrow).then_some((DATA_FOIL, EntityValue::Boolean(true)));
     let loyalty = Some(arrow.loyalty()).filter(|&level| level > 0);
     let loyalty = loyalty.map(|level| (DATA_LOYALTY, EntityValue::Byte(level)));
+    let burns = (arrow.fire > 0).then_some((DATA_SHARED, EntityValue::Byte(1)));
     flags
         .into_iter()
+        .chain(burns)
         .chain(stuck)
         .chain(color)
         .chain(foil)
@@ -92,6 +98,11 @@ pub(super) fn changes(
 ) -> Vec<(u8, EntityValue<'static>)> {
     let flags = flags(arrow);
     let all = [
+        (
+            DATA_SHARED,
+            EntityValue::Byte(i8::from(arrow.fire > 0)),
+            EntityValue::Byte(0),
+        ),
         (DATA_FLAGS, EntityValue::Byte(flags), EntityValue::Byte(0)),
         (
             DATA_IN_GROUND,
@@ -221,7 +232,7 @@ impl Game {
             Some(_) => Pickup::Allowed,
             None => Pickup::CreativeOnly,
         };
-        arrow.weapon = Some(bow);
+        arrow.fired_from(bow);
         (arrow.owner, arrow.owner_id) = (Some(owner), id);
         self.add_entity(arrow);
         self.damage_item(id, bow_slot, 1);
@@ -331,9 +342,13 @@ impl Game {
             })
             .collect();
         for ((cell, at, face), trident, fire) in hits {
-            // `TntBlock.onProjectileHit`.
+            // `TntBlock.onProjectileHit`, then that of campfires and candles.
             if let Some(owner) = fire {
                 self.light_tnt_at(cell, owner);
+                let [x, y, z] = cell;
+                if let Some(state) = self.chunks.block_state(x, y, z) {
+                    self.light_up(cell, state);
+                }
             }
             if let Some(trident) = trident {
                 self.channel_into_block(&trident, cell, at);
@@ -375,7 +390,21 @@ impl Game {
         let hit = arrow.hit_sound();
         let (kind_of_arrow, stack, glow) = (arrow.kind, arrow.stack.clone(), arrow.glow);
         let name = arrow.kind.name().replace("minecraft:", "entity.minecraft.");
-        let damage = arrow.damage(&mut self.entities.random);
+        let burns = arrow.fire > 0;
+        let (struck, weapon) = (self.kind_of(target), arrow.weapon.as_ref());
+        let punch = enchanted(weapon, KNOCKBACK, struck, kind_of_arrow, 0.0);
+        // Through a `float` as soon as there is a weapon.
+        let base = match &arrow.weapon {
+            Some(weapon) => {
+                let base = arrow.base_damage as f32;
+                f64::from(enchanted(Some(weapon), DAMAGE, struck, kind_of_arrow, base))
+            }
+            None => arrow.base_damage,
+        };
+        let Some(arrow) = self.entities.store.get::<Arrow>(arrow_id) else {
+            return;
+        };
+        let damage = arrow.damage(base, &mut self.entities.random);
         let mut owners = self.players.iter();
         let shooter = owners
             .find(|(_, playing)| Some(playing.uuid) == owner)
@@ -387,6 +416,8 @@ impl Game {
             .filter(|mob| Some(mob.uuid) == owner);
         let cause = cause.map(|mob| (mob.id, mob_name(mob)));
         let kind = DAMAGE_TYPE.registry.id("minecraft:arrow");
+        // A burning arrow sets alight before it hurts, and takes it back if it does not.
+        let before = burns.then(|| self.set_ablaze(target)).flatten();
         let hurt = kind.is_some_and(|kind| {
             if !self.players.contains_key(&target) {
                 let direct = Some((arrow_id, velocity));
@@ -412,12 +443,18 @@ impl Game {
             self.damaged_from(target, kind, damage as f32, shooter, direct, placed)
         });
         if !hurt {
+            if let Some(fire) = before {
+                self.restore_fire(target, fire);
+            }
             return self.bounce(arrow_id, at, pickup);
         }
         let struck = self.players.get_mut(&target);
         let player_struck = struck.is_some();
         if let Some(playing) = struck {
             playing.damage.arrows = playing.damage.arrows.saturating_add(1);
+        }
+        if punch > 0.0 {
+            self.punch_back(target, velocity, punch);
         }
         for (effect, instance) in potions::on_arrow(kind_of_arrow, &stack, glow) {
             if player_struck {
@@ -629,6 +666,7 @@ impl Game {
     }
 }
 
+mod enchanted;
 mod loyalty;
 mod riptide;
 mod trident;

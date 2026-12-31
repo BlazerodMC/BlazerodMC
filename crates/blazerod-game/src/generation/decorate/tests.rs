@@ -200,3 +200,15 @@ fn a_tree_of_a_decoration_joins_the_fence_beside_it() {
         "{fence:?}"
     );
 }
+
+/// Whatever its kind: who reads the chunk next keeps what it does not know.
+#[test]
+fn an_entity_a_decoration_made_is_kept_in_its_chunk() {
+    let mut held = overworld().held(ChunkPos { x: 0, z: 0 });
+    let mut proto = held.proto();
+    let villager = compound([("id", Tag::String("minecraft:villager".into()))]);
+    proto.entities.push(villager.clone());
+    unfinished::keep(&mut held.saved, proto, true);
+    let kept = held.saved.kept.get("entities");
+    assert_eq!(kept, Some(&Tag::List(vec![Tag::Compound(villager)])));
+}

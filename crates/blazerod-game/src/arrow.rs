@@ -18,6 +18,7 @@ use crate::collision::{BlockView, Bounds, Collider, parts};
 use crate::game::potions::arrow_color;
 use crate::inventory::Stack;
 use crate::raycast::{clip_collider, clip_including_border, enter_box};
+use crate::tool::enchantment;
 
 /// `sized(0.5F, 0.5F)`.
 const SIZE: f64 = 0.5;
@@ -113,6 +114,8 @@ pub struct Arrow {
     pub stack: Stack,
     /// The bow or crossbow it was shot from.
     pub weapon: Option<Stack>,
+    /// The ticks it burns for (`Fire`).
+    pub(crate) fire: i32,
     /// Shot by a crossbow: it lands with that sound (`SoundEvent`).
     pub crossbow: bool,
     pub owner: Option<u128>,
@@ -150,6 +153,8 @@ impl DerefMut for Arrow {
     }
 }
 
+/// The fire of Flame: 100 seconds.
+const FLAME: i32 = 2000;
 /// `SpectralArrow.DEFAULT_DURATION`.
 pub(crate) const GLOW: i32 = 200;
 
@@ -261,6 +266,7 @@ impl Arrow {
             critical: false,
             stack,
             weapon: None,
+            fire: 0,
             crossbow: false,
             owner: None,
             owner_id: 0,
@@ -276,11 +282,9 @@ impl Arrow {
         }
     }
 
-    /// `isOnFire`, of what its file keeps: nothing sets an arrow on fire yet.
+    /// `isOnFire`: what it meets may catch from it.
     pub(crate) fn burning(&self) -> bool {
-        let fire = self.saved.as_ref().and_then(|saved| saved.get("Fire"));
-        fire.and_then(blazerod_nbt::Tag::as_int)
-            .is_some_and(|ticks| ticks > 0)
+        self.fire > 0
     }
 
     /// What it sounds like when it lands.
@@ -364,6 +368,13 @@ impl Arrow {
         targets: &[Target],
     ) {
         let first = self.ticks == 0;
+        if self.fire > 0 {
+            self.fire = match self.in_water {
+                true => 0,
+                false => self.fire - 1,
+            };
+            self.dirty |= self.fire <= 0;
+        }
         self.ticks = self.ticks.wrapping_add(1);
         self.dealt = self.spent();
         if self.returning {
@@ -549,19 +560,27 @@ impl Arrow {
     }
 
     /// `onHitEntity`: what a hit at its speed does, drawn again for a critical arrow.
-    pub(crate) fn damage(&self, random: &mut LegacyRandom) -> i32 {
+    pub(crate) fn damage(&self, base: f64, random: &mut LegacyRandom) -> i32 {
         if self.kind == EntityType::TRIDENT {
             return TRIDENT_DAMAGE;
         }
         let speed = self.velocity.iter().map(|v| v * v).sum::<f64>().sqrt() as f32;
         // `Mth.ceil` of the product, which no number escapes.
-        let damage = (f64::from(speed) * self.base_damage)
+        let damage = (f64::from(speed) * base)
             .clamp(0.0, f64::from(i32::MAX))
             .ceil() as i32;
         match self.critical {
             true => damage.saturating_add(random.next_int_bounded(damage / 2 + 2)),
             false => damage,
         }
+    }
+
+    /// Shot from `weapon`: Flame sets it alight as it leaves (`enchantment/flame.json`).
+    pub(crate) fn fired_from(&mut self, weapon: Stack) {
+        if enchantment(Some(&weapon), "minecraft:flame") > 0 {
+            self.fire = FLAME;
+        }
+        self.weapon = Some(weapon);
     }
 
     /// `onHitBlock`: it backs off a little along the way it came and stays there.

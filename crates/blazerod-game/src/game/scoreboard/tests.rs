@@ -208,6 +208,7 @@ fn every_display_slot_is_taken() {
 fn a_listed_objective_names_itself_on_hover() {
     let objective = super::Objective {
         name: "points".to_owned(),
+        criterion: super::Criterion::Dummy,
         display: blazerod_text::Text::literal("Score"),
     };
     let shown = format!(

@@ -111,6 +111,8 @@ pub struct Mob {
     /// `Air` and `Fire`.
     pub(crate) air: i32,
     pub(crate) fire: i32,
+    /// The flames players see: `fire` as the last tick left it, not as a hit sets it.
+    pub(crate) burning: bool,
     pub(crate) effects: Effects,
     /// What the world did to it in the last tick, for the game to apply.
     pub(crate) harms: Vec<harm::Harm>,
@@ -289,6 +291,7 @@ impl Mob {
             needs_sync: false,
             air: harm::MAX_AIR,
             fire: 0,
+            burning: false,
             effects: Effects::default(),
             harms: Vec::new(),
             noises: Vec::new(),
@@ -579,7 +582,11 @@ impl Mob {
         let [water, lava] = fluid_heights(world, &self.body);
         if !self.dead() {
             self.breathe(world, collider, (water, lava));
+        } else if self.fire > 0 {
+            // A body burns out, unharmed.
+            self.set_fire(self.fire - 1);
         }
+        self.burning = self.fire > 0;
         if !self.effects.is_empty() {
             self.tick_effects();
         }

@@ -116,6 +116,8 @@ impl Game {
             mob.hasten_bow();
         }
         let (at, owner, category) = (mob.position, mob.uuid, mob.species.category);
+        // The bow it holds, with its enchantments.
+        let bow = mainhand(mob).unwrap_or_else(|| Stack::new(Item::BOW, 1, Compound::new()));
         let from = [at[0], at[1] + mob.eye_height() - f64::from(0.1_f32), at[2]];
         let [east, south] = [target[0] - from[0], target[2] - from[2]];
         let lob = (east * east + south * south).sqrt() * 0.2;
@@ -128,7 +130,7 @@ impl Game {
         let spread = random.next_double() - random.next_double();
         arrow.base_damage = 2.0 + f64::from(hard) * 0.11 + 0.57425 * spread;
         arrow.shoot_along(aim, 1.6, (14 - hard * 4) as f32, random);
-        arrow.weapon = Some(Stack::new(Item::BOW, 1, Compound::new()));
+        arrow.fired_from(bow);
         (arrow.owner, arrow.owner_id) = (Some(owner), id);
         let pitch = 1.0 / (random.next_float() * 0.4 + 0.8);
         self.add_entity(arrow);
@@ -186,15 +188,8 @@ impl Game {
         };
         let (at, damage, burning) = (mob.position, mob.attack_damage(), mob.fire > 0);
         let venomous = mob.species.kind == EntityType::CAVE_SPIDER;
-        let worn = match mob.tag("equipment") {
-            Some(Tag::Compound(worn)) => worn.get("mainhand"),
-            _ => None,
-        };
-        let empty_handed = worn.is_none();
-        let weapon = match worn.map(read_slot) {
-            Some(Slot::Stack(stack)) => Some(stack),
-            _ => None,
-        };
+        let weapon = mainhand(mob);
+        let empty_handed = weapon.is_none();
         let by = mob.species.kind;
         let struck = Some(EntityType::PLAYER);
         let damage = enchanted(weapon.as_ref(), DAMAGE, struck, by, damage);
@@ -222,6 +217,7 @@ impl Game {
             cause: Some((id, name)),
             creature: true,
             no_projectile: true,
+            uncaused: false,
         };
         let Some(before) = self.players.get(&player).map(|them| them.body.velocity) else {
             return;
@@ -248,6 +244,17 @@ impl Game {
                 playing.ignite(ticks);
             }
         }
+    }
+}
+
+/// What a creature holds in its main hand.
+fn mainhand(mob: &Mob) -> Option<Stack> {
+    let Some(Tag::Compound(worn)) = mob.tag("equipment") else {
+        return None;
+    };
+    match read_slot(worn.get("mainhand")?) {
+        Slot::Stack(stack) => Some(stack),
+        _ => None,
     }
 }
 
