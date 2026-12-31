@@ -452,6 +452,8 @@ impl Game {
 }
 
 #[cfg(test)]
+mod map_tests;
+#[cfg(test)]
 mod painting_tests;
 #[cfg(test)]
 mod tests;
