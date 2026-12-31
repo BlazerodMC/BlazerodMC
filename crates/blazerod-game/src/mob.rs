@@ -206,7 +206,7 @@ fn fluid_heights(world: &impl BlockView, body: &Body) -> [f64; 2] {
 
 /// `FluidState.getHeight` above the bottom of the cell `at`, which holds `state`: a full cell
 /// under the same fluid.
-fn surface(world: &impl BlockView, [x, y, z]: [i32; 3], state: BlockState) -> f64 {
+pub(crate) fn surface(world: &impl BlockView, [x, y, z]: [i32; 3], state: BlockState) -> f64 {
     let above = state_at(world, [x, y + 1, z]);
     let depth = if above.fluid() == state.fluid() {
         1.0

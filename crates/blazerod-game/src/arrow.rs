@@ -185,6 +185,12 @@ pub(crate) fn facing([x, y, z]: [f64; 3]) -> [f32; 2] {
     [degrees(x, z), degrees(y, (x * x + z * z).sqrt())]
 }
 
+/// `ProjectileUtil.computeMargin`: how much wider a target is for a projectile of this age.
+pub(crate) fn margin_of(ticks: u32) -> f64 {
+    let age = i32::try_from(ticks).unwrap_or(i32::MAX);
+    f64::from((age.saturating_sub(2) as f32 / 20.0).clamp(0.0, 0.3))
+}
+
 /// The way a shooter looking at `yaw` and `pitch` shoots.
 pub(crate) fn along_look([yaw, pitch]: [f32; 2]) -> [f64; 3] {
     let radians = |degrees: f32| degrees * (std::f32::consts::PI / 180.0);

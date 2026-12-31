@@ -182,7 +182,7 @@ impl Game {
             for at in store.in_chunk([pos.x, pos.z]) {
                 let entity = &store.entry(at).entity;
                 // `noSave`: a bolt is of this run alone.
-                if !matches!(entity, Entity::Bolt(_)) {
+                if !matches!(entity, Entity::Bolt(_) | Entity::Bobber(_)) {
                     entities.push(entity.save());
                 }
                 if leaving {

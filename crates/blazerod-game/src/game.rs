@@ -81,6 +81,7 @@ mod equipment;
 mod equipping;
 mod expel;
 mod explosion;
+mod fishing;
 pub use explosion::Interaction;
 mod experience;
 mod falling;
@@ -1582,6 +1583,7 @@ impl Game {
                 .attributes
                 .tick(playing.player.game_mode == GameType::Creative);
         }
+        self.tend_bobbers();
         self.tick_entities();
         self.press_plates();
         self.tilt_leaves();

@@ -57,7 +57,7 @@
 | ENT-0053 | `falling_block` entity | reports/registries.json (entity_type) | #123 | wip | #947 | it_is_saved_in_its_fall_and_read_back, one_is_summoned_as_sand_or_as_the_block_of_its_data (missing: no passage through portals) |
 | ENT-0054 | `fireball` entity | reports/registries.json (entity_type) | #123 | todo | | |
 | ENT-0055 | `firework_rocket` entity | reports/registries.json (entity_type) | #123 | todo | | |
-| ENT-0056 | `fishing_bobber` entity | reports/registries.json (entity_type) | #123 | todo | | |
+| ENT-0056 | `fishing_bobber` entity | reports/registries.json (entity_type) | #123 | wip | #177 | `game::fishing::tests` (missing: nothing bites yet) |
 | ENT-0057 | `fox` entity | reports/registries.json (entity_type) | #123 | todo | | |
 | ENT-0058 | `frog` entity | reports/registries.json (entity_type) | #123 | todo | | |
 | ENT-0059 | `frostbite` entity | reports/registries.json (entity_type) | #123 | todo | | |

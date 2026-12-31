@@ -11,6 +11,7 @@ use blazerod_nbt::Compound;
 use blazerod_worldgen::random::LegacyRandom;
 
 use crate::arrow::Arrow;
+use crate::bobber::Bobber;
 use crate::body::{Body, cell};
 use crate::bolt::Bolt;
 use crate::cloud::Cloud;
@@ -43,6 +44,7 @@ pub enum Entity {
     Falling(Box<FallingBlock>),
     Tnt(Box<Tnt>),
     Bolt(Box<Bolt>),
+    Bobber(Box<Bobber>),
 }
 
 /// What a piston does to an entity in the way of what it moves.
@@ -54,7 +56,7 @@ pub(crate) enum PistonReaction {
 }
 
 /// The number of variants of [`Entity`].
-const KINDS: usize = 9;
+const KINDS: usize = 10;
 
 /// What shares a part of a section, for those that look for their likes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -69,6 +71,7 @@ pub(crate) enum Key {
     Falling,
     Tnt,
     Bolt,
+    Bobber,
 }
 
 /// A variant of [`Entity`], to ask the list for those of one kind.
@@ -277,6 +280,30 @@ impl Kind for Bolt {
     }
 }
 
+impl From<Bobber> for Entity {
+    fn from(bobber: Bobber) -> Self {
+        Self::Bobber(Box::new(bobber))
+    }
+}
+
+impl Kind for Bobber {
+    const INDEX: usize = 9;
+
+    fn of(entity: &Entity) -> Option<&Self> {
+        match entity {
+            Entity::Bobber(bobber) => Some(bobber),
+            _ => None,
+        }
+    }
+
+    fn of_mut(entity: &mut Entity) -> Option<&mut Self> {
+        match entity {
+            Entity::Bobber(bobber) => Some(bobber),
+            _ => None,
+        }
+    }
+}
+
 impl Entity {
     /// None for what is not of a kind we can hold: the caller keeps it as it is.
     pub(crate) fn load(id: i32, data: &Compound, new_uuid: u128) -> Option<Self> {
@@ -303,6 +330,8 @@ impl Entity {
             Self::Falling(block) => block.save(),
             Self::Tnt(tnt) => tnt.save(),
             Self::Bolt(bolt) => bolt.save(),
+            // `noSave`.
+            Self::Bobber(_) => Compound::new(),
         }
     }
 
@@ -317,6 +346,7 @@ impl Entity {
             Self::Falling(block) => block.id,
             Self::Tnt(tnt) => tnt.id,
             Self::Bolt(bolt) => bolt.id,
+            Self::Bobber(bobber) => bobber.id,
         }
     }
 
@@ -331,6 +361,7 @@ impl Entity {
             Self::Falling(block) => block.uuid,
             Self::Tnt(tnt) => tnt.uuid,
             Self::Bolt(bolt) => bolt.uuid,
+            Self::Bobber(bobber) => bobber.uuid,
         }
     }
 
@@ -345,6 +376,7 @@ impl Entity {
             Self::Falling(block) => block,
             Self::Tnt(tnt) => tnt,
             Self::Bolt(bolt) => &bolt.body,
+            Self::Bobber(bobber) => bobber,
         }
     }
 
@@ -359,6 +391,7 @@ impl Entity {
             Self::Falling(block) => block,
             Self::Tnt(tnt) => tnt,
             Self::Bolt(bolt) => &mut bolt.body,
+            Self::Bobber(bobber) => bobber,
         }
     }
 
@@ -373,6 +406,7 @@ impl Entity {
             Self::Falling(block) => block.removed,
             Self::Tnt(tnt) => tnt.removed,
             Self::Bolt(bolt) => bolt.removed,
+            Self::Bobber(bobber) => bobber.removed,
         }
     }
 
@@ -387,7 +421,8 @@ impl Entity {
             | Self::Arrow(_)
             | Self::Thrown(_)
             | Self::Falling(_)
-            | Self::Tnt(_) => PistonReaction::Push,
+            | Self::Tnt(_)
+            | Self::Bobber(_) => PistonReaction::Push,
         }
     }
 
@@ -402,6 +437,7 @@ impl Entity {
             Self::Falling(block) => block.removed = true,
             Self::Tnt(tnt) => tnt.removed = true,
             Self::Bolt(bolt) => bolt.removed = true,
+            Self::Bobber(bobber) => bobber.removed = true,
         }
     }
 
@@ -416,6 +452,7 @@ impl Entity {
             Self::Falling(_) => Key::Falling,
             Self::Tnt(_) => Key::Tnt,
             Self::Bolt(_) => Key::Bolt,
+            Self::Bobber(_) => Key::Bobber,
         }
     }
 
@@ -430,7 +467,8 @@ impl Entity {
             | Self::Cloud(_)
             | Self::Falling(_)
             | Self::Tnt(_)
-            | Self::Bolt(_) => 1,
+            | Self::Bolt(_)
+            | Self::Bobber(_) => 1,
         }
     }
 
@@ -445,6 +483,7 @@ impl Entity {
             Self::Falling(_) => FallingBlock::INDEX,
             Self::Tnt(_) => Tnt::INDEX,
             Self::Bolt(_) => Bolt::INDEX,
+            Self::Bobber(_) => Bobber::INDEX,
         }
     }
 }
@@ -904,6 +943,12 @@ impl Store {
                     if let Some(thrown) = self.at_mut::<Thrown>(at) {
                         let targets = around.targets.of(thrown.id);
                         thrown.tick(world, around.min_y, targets);
+                    }
+                }
+                Entity::Bobber(_) => {
+                    if let Some(bobber) = self.at_mut::<Bobber>(at) {
+                        let targets = around.targets.of(bobber.id);
+                        bobber.tick(world, collider, random, around.min_y, targets);
                     }
                 }
                 Entity::Bolt(_) => {

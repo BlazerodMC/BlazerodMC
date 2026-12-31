@@ -29,7 +29,7 @@
 | ITM-0025 | Item `ExperienceBottleItem`: experience_bottle | world/item/ExperienceBottleItem.java | #68 | done | | `game::thrown::tests::a_bottle_of_experience_breaks_into_orbs` |
 | ITM-0026 | Item `FireChargeItem`: fire_charge | world/item/FireChargeItem.java | #68 | done | #682 | game::ignite::tests::a_fire_is_lit_on_a_block_and_goes_on |
 | ITM-0027 | Item `FireworkRocketItem`: firework_rocket | world/item/FireworkRocketItem.java | #68 | todo | | |
-| ITM-0028 | Item `FishingRodItem`: fishing_rod | world/item/FishingRodItem.java | #68 | todo | | |
+| ITM-0028 | Item `FishingRodItem`: fishing_rod | world/item/FishingRodItem.java | #68 | wip | #68 | `game::fishing::tests` (missing: nothing bites, no catch, Lure and Luck of the Sea) |
 | ITM-0029 | Item `FlintAndSteelItem`: flint_and_steel | world/item/FlintAndSteelItem.java | #68 | done | #682 | game::ignite::tests::a_fire_is_lit_on_a_block_and_goes_on |
 | ITM-0030 | Item `FoodOnAStickItem`: carrot_on_a_stick, warped_fungus_on_a_stick | world/item/FoodOnAStickItem.java | #68 | todo | | |
 | ITM-0031 | Item `GameMasterBlockItem`: command_block, repeating_command_block, chain_command_block, structure_block, jigsaw, test_block (+1) | world/item/GameMasterBlockItem.java | #68 | todo | | |
