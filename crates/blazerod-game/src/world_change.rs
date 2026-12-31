@@ -272,6 +272,27 @@ impl LoadedChunks {
         changed || loaded
     }
 
+    /// Loads the `data` of an item in the block entity of the block just placed at `pos`,
+    /// which then takes what its components say (`updateCustomBlockEntityTag`, then
+    /// `applyComponentsFromItemStack`). False if it saves the same as before.
+    pub(crate) fn load_item_data(&mut self, pos @ [x, y, z]: [i32; 3], data: &Compound) -> bool {
+        let Some(block) = self.block_state(x, y, z).map(BlockState::block) else {
+            return false;
+        };
+        let Some(previous) = self.synced_block_entity(pos).cloned() else {
+            return false;
+        };
+        let Ok(mut entry) = block_data::merge(block, pos, &previous, data) else {
+            return false;
+        };
+        let before = block_data::merge(block, pos, &previous, &Compound::new()).ok();
+        let changed = before.as_ref() != Some(&entry);
+        block_data::reset_implicit(block, &mut entry);
+        self.restore_block_entity(pos, entry);
+        self.block_changes.push(pos);
+        changed
+    }
+
     /// Loads `data` in the block entity of the block at `pos`: whether it then saves something
     /// else than before. Those who see the block are told at the end of the tick.
     fn load_block_data(&mut self, pos @ [x, y, z]: [i32; 3], data: &Compound) -> bool {
