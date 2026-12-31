@@ -4,9 +4,11 @@
 use std::ops::RangeInclusive;
 
 use blazerod_nbt::{Compound, Tag};
+use blazerod_protocol::Identifier;
 use blazerod_worldgen::random::{LegacyRandom, RandomSource};
 
 use crate::chunk_packet::{as_integer, as_short};
+use crate::inventory::Stack;
 
 /// The counters and the list of a spawner.
 #[derive(Debug, Clone)]
@@ -194,6 +196,51 @@ pub(crate) fn rules_of(data: &Compound) -> Option<Rules> {
         block_light: light_limit(rules, "block_light_limit")?,
         sky_light: light_limit(rules, "sky_light_limit")?,
     })
+}
+
+/// The slots of what a creature wears, by the names its file gives them.
+const SLOTS: [&str; 8] = [
+    "mainhand", "offhand", "feet", "legs", "chest", "head", "body", "saddle",
+];
+
+/// The `equipment` of a spawn data: the loot table to dress the creature from, and the chance
+/// of each slot to be dropped, one number standing for all of them.
+pub(crate) fn equipment_of(data: &Compound) -> Option<(String, Vec<(&'static str, f32)>)> {
+    let Some(Tag::Compound(equipment)) = data.get("equipment") else {
+        return None;
+    };
+    let Some(Tag::String(table)) = equipment.get("loot_table") else {
+        return None;
+    };
+    let table = Identifier::parse(&table.to_string_lossy()).ok()?;
+    let chances = match equipment.get("slot_drop_chances") {
+        Some(Tag::Compound(each)) => SLOTS
+            .into_iter()
+            .filter_map(|slot| Some((slot, each.get(slot).and_then(Tag::as_float)?)))
+            .collect(),
+        Some(all) => all.as_float().map_or_else(Vec::new, |all| {
+            SLOTS.into_iter().map(|slot| (slot, all)).collect()
+        }),
+        None => Vec::new(),
+    };
+    Some((table.as_str().to_owned(), chances))
+}
+
+/// `EquipmentUser.resolveSlot` and `EquipmentSlot.limit`: which slot each of `stacks` goes to,
+/// in their order. The first of a slot keeps it, and what is not worn is held.
+pub(crate) fn worn(stacks: Vec<Stack>) -> Vec<(&'static str, Stack)> {
+    let mut worn: Vec<(&'static str, Stack)> = Vec::new();
+    for stack in stacks {
+        let equips = stack.kind.equips.as_deref().unwrap_or("mainhand");
+        let slot = SLOTS.into_iter().find(|&slot| slot == equips);
+        let Some(slot) = slot.filter(|slot| worn.iter().all(|(taken, _)| taken != slot)) else {
+            continue;
+        };
+        let armor = matches!(slot, "feet" | "legs" | "chest" | "head");
+        let stack = if armor { stack.with_count(1) } else { stack };
+        worn.push((slot, stack));
+    }
+    worn
 }
 
 #[cfg(test)]

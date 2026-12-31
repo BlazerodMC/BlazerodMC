@@ -106,6 +106,7 @@ mod item_harm;
 mod items;
 mod jukebox;
 mod maps;
+mod storms;
 mod tilting;
 mod tnt;
 mod transform;
@@ -494,6 +495,9 @@ pub struct Game {
     chunks: LoadedChunks,
     tickets: ChunkTickets,
     players: BTreeMap<i32, Playing>,
+    /// Whether storms strike of their own: a test which does not ask for it has no bolt it
+    /// did not make.
+    natural_strikes: bool,
     spawning: spawning::Spawning,
     /// Their IDs in the order of `PlayerList.players` and of the players of the level: by
     /// joining, a respawn moving to the end.
@@ -883,6 +887,7 @@ impl Game {
             chunks,
             tickets,
             players: BTreeMap::new(),
+            natural_strikes: true,
             spawning: spawning::Spawning::default(),
             listed: Vec::new(),
             commands: CommandRules::default(),
@@ -1634,6 +1639,7 @@ impl Game {
         self.follow_ticking_chunks();
         self.populate_chunks();
         self.live_in_chunks();
+        self.tick_thunder();
         self.spawn_naturally();
         self.tick_random();
         self.tick_mining();

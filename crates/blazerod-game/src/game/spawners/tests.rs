@@ -327,3 +327,69 @@ fn the_creatures_nearby_are_bounded() {
     }
     assert_eq!(zombies(&game).len(), 256);
 }
+
+/// The spawner dresses what it makes from the table of its spawn data.
+#[test]
+fn what_it_makes_wears_what_its_table_gives() {
+    let data = r#"SpawnData:{entity:{id:"minecraft:zombie",equipment:{offhand:{id:"minecraft:stick",count:1}}},
+        custom_spawn_rules:{},equipment:{loot_table:"blocks/carved_pumpkin",slot_drop_chances:0.0f}}"#;
+    let (mut game, player) = dungeon(data);
+    assert!(until_made(&mut game, 300));
+    let zombie = zombies(&game)[0];
+    let Some(Tag::Compound(equipment)) = zombie.tag("equipment") else {
+        panic!("bare");
+    };
+    let Some(Tag::Compound(head)) = equipment.get("head") else {
+        panic!("{equipment:?}");
+    };
+    // Over what the data of the creature had.
+    assert!(equipment.get("offhand").is_some(), "{equipment:?}");
+    let id = head.get("id");
+    assert_eq!(id, Some(&Tag::String("minecraft:carved_pumpkin".into())));
+    let Some(Tag::Compound(chances)) = zombie.tag("drop_chances") else {
+        panic!("no chances");
+    };
+    assert_eq!(chances.get("head"), Some(&Tag::Float(0.0)));
+    assert_eq!(chances.iter().count(), 1);
+    let sent = packets(&mut game, player);
+    let shown = |packet: &Clientbound| matches!(packet, Clientbound::SetEquipment(_));
+    assert!(sent.iter().any(shown));
+}
+
+/// The three tables of the trial chambers dress a creature.
+#[test]
+fn the_tables_of_the_trial_chambers_give_something_to_wear() {
+    let (mut game, _) = dungeon(LIT);
+    for of in ["", "_melee", "_ranged"] {
+        let table = format!("minecraft:equipment/trial_chamber{of}");
+        let given: Vec<Compound> = (0..20)
+            .flat_map(|_| game.reward(AT, &table, None, false))
+            .map(|stack| stack.entry())
+            .collect();
+        assert!(!given.is_empty(), "{table}");
+        // Its armour comes with its trim.
+        let trimmed = |of: &Compound| {
+            matches!(of.get("components"), Some(Tag::Compound(held))
+                if held.get("minecraft:trim").is_some())
+        };
+        assert!(given.iter().any(trimmed), "{table}: {given:?}");
+        // It is saved with the stack and sent with it.
+        let saved = given.iter().find(|of| trimmed(of)).unwrap();
+        let Some(Tag::Compound(held)) = saved.get("components") else {
+            unreachable!();
+        };
+        let item = saved.get("id").and_then(|id| match id {
+            Tag::String(name) => blazerod_data::Item::from_name(&name.to_string_lossy()),
+            _ => None,
+        });
+        let stack = crate::crafting::stack(item.unwrap(), 1, saved.get("components"));
+        let sent = crate::inventory::wire_stack(&stack)
+            .write_components()
+            .unwrap();
+        assert_eq!(
+            sent.get("minecraft:trim"),
+            held.get("minecraft:trim"),
+            "{table}"
+        );
+    }
+}
