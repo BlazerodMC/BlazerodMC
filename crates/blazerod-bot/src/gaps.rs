@@ -92,7 +92,7 @@ mod tests {
         let help = "A play commands/help Literal executable: true";
         let me = "A play commands/me Literal executable: false";
         let (full, initial) = (health("16.0"), health("5.0"));
-        let cases: [(&[&str], &[&str], &str); 8] = [
+        let cases: [(&[&str], &[&str], &str); 7] = [
             (&[help, me], &[help], "#254"),
             (&[PUSH], &[], "#134"),
             (&[STEP], &[], "#132"),
