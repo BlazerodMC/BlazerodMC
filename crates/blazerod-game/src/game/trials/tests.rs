@@ -813,6 +813,22 @@ fn a_trial_omen_is_taken_before_another_s_bad_omen() {
 }
 
 #[test]
+fn of_two_bad_omens_the_last_in_sight_is_taken() {
+    let (mut game, id) = spawner(GameType::Survival);
+    let other = crate::game::tests::join(&mut game, 7);
+    game.players.get_mut(&other).unwrap().player.game_mode = GameType::Survival;
+    ticks(&mut game, 1);
+    stand(&mut game, id, [5.5, FLOOR, 2.5]);
+    stand(&mut game, other, [2.5, FLOOR, 5.5]);
+    omen(&mut game, id, MobEffect::BAD_OMEN, 0);
+    omen(&mut game, other, MobEffect::BAD_OMEN, 0);
+    ticks(&mut game, 20);
+    assert!(ominous(&game));
+    assert!(held(&game, id, MobEffect::BAD_OMEN).is_some());
+    assert!(held(&game, other, MobEffect::TRIAL_OMEN).is_some());
+}
+
+#[test]
 fn an_omen_out_of_sight_changes_nothing() {
     let (mut game, id) = spawner(GameType::Survival);
     for y in 0..3 {
