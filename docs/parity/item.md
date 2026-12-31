@@ -11,7 +11,7 @@
 | ITM-0007 | Item `BoneMealItem`: bone_meal | world/item/BoneMealItem.java | #67 | wip | #894 | (missing: no fungi, mushrooms, moss, nylium or grass flowers) |
 | ITM-0008 | Item `BottleItem`: glass_bottle | world/item/BottleItem.java | #67 | wip | #894 | (missing: no dragon's breath) |
 | ITM-0009 | Item `BowItem`: bow | world/item/BowItem.java | #67 | done | #1040 | `a_drawn_bow_spends_an_arrow_wears_and_shoots`, `power_makes_an_arrow_hurt_more_and_punch_throw_further` |
-| ITM-0010 | Item `BrushItem`: brush | world/item/BrushItem.java | #67 | done | #PRNUM | game::brushing::tests |
+| ITM-0010 | Item `BrushItem`: brush | world/item/BrushItem.java | #67 | done | #1136 | game::brushing::tests |
 | ITM-0011 | Item `BucketItem`: bucket, water_bucket, lava_bucket | world/item/BucketItem.java | #67 | done | #562 | `game::buckets::tests::a_water_bucket_is_poured_against_the_face_and_filled_again` |
 | ITM-0012 | Item `BundleItem`: bundle, white_bundle, orange_bundle, magenta_bundle, light_blue_bundle, yellow_bundle (+11) | world/item/BundleItem.java | #67 | todo | | |
 | ITM-0013 | Item `CompassItem`: compass | world/item/CompassItem.java | #67 | todo | | |
@@ -463,7 +463,7 @@
 | ITM-0459 | Crossbow: 1.25 s charge (reduced by enchantment), storage in charged_projectiles | world/item/CrossbowItem.java onUseTick | #147 | done | | `game::crossbow::tests::a_crossbow_loads_one_arrow_and_shoots_it_at_the_next_use`, `game::crossbow::tests::quick_charge_shortens_the_draw_and_has_its_own_sound` |
 | ITM-0460 | Crossbow shot: power 3.15 (arrow) or 1.6 (rocket), wear 3 for a rocket | world/item/CrossbowItem.java performShooting | #93 | wip | | `a_crossbow_loads_one_arrow_and_shoots_it_at_the_next_use`, `multishot_loads_three_for_one_arrow_and_spreads_them` (missing: no rockets) |
 | ITM-0461 | Loading sounds at 20% and 50%, random pitch per projectile | world/item/CrossbowItem.java onUseTick | #93 | done | | `game::crossbow::tests::a_crossbow_loads_one_arrow_and_shoots_it_at_the_next_use`, `game::crossbow::tests::quick_charge_shortens_the_draw_and_has_its_own_sound` |
-| ITM-0462 | Brush: a stroke every 10 ticks on a suspicious block, one wear when it is brushed clean | world/item/BrushItem.java onUseTick | #93 | done | #PRNUM | game::brushing::tests::ten_strokes_free_what_is_inside |
+| ITM-0462 | Brush: a stroke every 10 ticks on a suspicious block, one wear when it is brushed clean | world/item/BrushItem.java onUseTick | #93 | done | #1136 | game::brushing::tests::ten_strokes_free_what_is_inside |
 | ITM-0463 | Bucket: pick up a source fluid or a BucketPickup block, with stack conversion | world/item/BucketItem.java use | #93 | done | #562 | `game::buckets::tests::one_bucket_of_a_stack_is_filled_and_goes_elsewhere`, `fluid::tests::buckets_pour_and_take_as_vanillas`, `raycast::tests::lines_meet_what_vanillas_meet` |
 | ITM-0464 | Bucket: empty into a containing or replaceable block, otherwise the adjacent face | world/item/BucketItem.java emptyContents | #93 | done | #562 | `fluid::tests::buckets_pour_and_take_as_vanillas`, `game::buckets::tests::a_sneaking_player_pours_beside_the_block_rather_than_into_it` |
 | ITM-0465 | Water evaporated according to the water_evaporates environment attribute | world/item/BucketItem.java emptyContents | #93 | wip | #562 | `game::buckets::tests::water_evaporates_where_the_dimension_says` (missing: breaking ice does not look at it) |

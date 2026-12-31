@@ -28,7 +28,7 @@
 | BLK-0024 | Block `BonemealableFeaturePlacerBlock`: moss_block, pale_moss_block | world/level/block/BonemealableFeaturePlacerBlock.java | #56 | todo | | |
 | BLK-0025 | Block `BrewingStandBlock`: brewing_stand | world/level/block/BrewingStandBlock.java | #56 | done | #813 | `game::furnaces::brewing_tests::a_stand_brews_where_it_stands_and_shows_its_bottles` |
 | BLK-0026 | Block `BrittleIceBlock`: brittle_ice | world/level/block/BrittleIceBlock.java | #56 | todo | | |
-| BLK-0027 | Block `BrushableBlock`: suspicious_sand, suspicious_gravel | world/level/block/BrushableBlock.java | #56 | done | #PRNUM | game::brushing::tests, game::falling::tests::suspicious_blocks_fall_and_break_leaving_nothing |
+| BLK-0027 | Block `BrushableBlock`: suspicious_sand, suspicious_gravel | world/level/block/BrushableBlock.java | #56 | done | #1136 | game::brushing::tests, game::falling::tests::suspicious_blocks_fall_and_break_leaving_nothing |
 | BLK-0028 | Block `BubbleColumnBlock`: bubble_column | world/level/block/BubbleColumnBlock.java | #56 | wip |  | `post_processing::tests::a_column_rises_when_water_comes_and_falls_with_its_floor` (missing: does not drag creatures or items) |
 | BLK-0029 | Block `BuddingAmethystBlock`: budding_amethyst | world/level/block/BuddingAmethystBlock.java | #56 | wip | #894 | every_block_item_is_placed_as_vanilla_places_it (missing: no chime when a projectile hits it) |
 | BLK-0030 | Block `BushBlock`: bush, red_shrub | world/level/block/BushBlock.java | #56 | done | #527 | plants_hold_and_break_as_vanilla_says |
@@ -280,7 +280,7 @@
 | BLK-0276 | Block entity `bell` | reports/registries.json (block_entity_type) | #182 | todo | | |
 | BLK-0277 | Block entity `blast_furnace` | reports/registries.json (block_entity_type) | #182 | done | #551 | a_furnace_is_kept_with_all_its_fields |
 | BLK-0278 | Block entity `brewing_stand` | reports/registries.json (block_entity_type) | #182 | done | #813 | `game::furnaces::brewing_tests::a_stand_is_kept_with_all_its_fields`, `game::furnaces::brewing_tests::a_stand_goes_on_after_its_chunk_comes_back`, `game::furnaces::brewing_tests::a_broken_stand_lets_out_what_it_holds` |
-| BLK-0279 | Block entity `brushable_block` | reports/registries.json (block_entity_type) | #182 | done | #PRNUM | game::brushing::tests::the_first_stroke_draws_from_the_table |
+| BLK-0279 | Block entity `brushable_block` | reports/registries.json (block_entity_type) | #182 | done | #1136 | game::brushing::tests::the_first_stroke_draws_from_the_table |
 | BLK-0280 | Block entity `calibrated_sculk_sensor` | reports/registries.json (block_entity_type) | #182 | todo | | |
 | BLK-0281 | Block entity `campfire` | reports/registries.json (block_entity_type) | #182 | done | #962 | campfire::tests, game::campfires::tests |
 | BLK-0282 | Block entity `chest` | reports/registries.json (block_entity_type) | #182 | todo | | |
@@ -393,7 +393,7 @@
 | BLK-0389 | Structure block: saving an area as a template | world/level/block/entity/StructureBlockEntity.java saveStructure | #66 | todo | | |
 | BLK-0390 | Structure block: loading with rotation, mirror and integrity | world/level/block/entity/StructureBlockEntity.java placeStructure | #66 | todo | | |
 | BLK-0391 | Jigsaw block: manual generation | world/level/block/entity/JigsawBlockEntity.java generate | #66 | todo | | |
-| BLK-0392 | Suspicious sand and gravel: brushing and loot | world/level/block/entity/BrushableBlockEntity.java brush | #184 | done | #PRNUM | game::brushing::tests |
+| BLK-0392 | Suspicious sand and gravel: brushing and loot | world/level/block/entity/BrushableBlockEntity.java brush | #184 | done | #1136 | game::brushing::tests |
 | BLK-0393 | Creaking heart: protector, resin and signal | world/level/block/entity/CreakingHeartBlockEntity.java serverTick | #185 | todo | | |
 | BLK-0394 | Shulker box: opening pushing entities | world/level/block/entity/ShulkerBoxBlockEntity.java moveCollidedEntities | #185 | todo | | |
 | BLK-0395 | Shulker box: contents kept on breaking | world/level/block/ShulkerBoxBlock.java playerWillDestroy | #115 | done | #492, #979 | `game::drops::entity::tests::a_shulker_box_keeps_what_it_holds` |
@@ -521,7 +521,7 @@
 | BLK-0517 | Shears: stopping the growth of a plant, wear when mining | world/item/ShearsItem.java useOn | #112 | todo | | |
 | BLK-0518 | Dye, ink, glow ink and wax on a sign | world/item/SignApplicator.java tryApplyToSign | #112 | done | #866 | game::signs::tests::dyes_ink_and_wax_change_a_sign_and_are_used_up |
 | BLK-0519 | Wax on copper (double chests included) | world/item/HoneycombItem.java useOn | #111 | wip #1019 | | `game::transform::tests` |
-| BLK-0520 | Brush: progressive brushing of suspicious blocks | world/item/BrushItem.java onUseTick | #111 | done | #PRNUM | game::brushing::tests::ten_strokes_free_what_is_inside |
+| BLK-0520 | Brush: progressive brushing of suspicious blocks | world/item/BrushItem.java onUseTick | #111 | done | #1136 | game::brushing::tests::ten_strokes_free_what_is_inside |
 | BLK-0521 | Debug stick: cycles a block's properties | world/item/DebugStickItem.java useOn | #111 | todo | | |
 | BLK-0522 | Placing on a fluid (lily pad, frogspawn) | world/item/PlaceOnFluidBlockItem.java use | #111 | wip #988 | | `game::place::water_plant_tests` |
 | BLK-0523 | Shovel, axe, hoe: data-driven block transformations (conditions, face, loot, sound, wear) | world/item/component/BlockTransformers.java bootstrap | #112 | done | #1019 | `every_transformer_of_the_datapack_is_read_whole`, `an_axe_strips_logs_along_each_axis_and_from_either_hand`, `a_shovel_digs_a_path_under_air_from_any_face_but_below` |
