@@ -1,1 +1,330 @@
+//! What a crafter does when a signal reaches it.
 
+use blazerod_data::packets::play::clientbound as ids;
+use blazerod_data::{Block, BlockState, Item, properties};
+use blazerod_nbt::{Compound, Tag};
+use blazerod_protocol::{BlockPos, Encode};
+use blazerod_world::ChunkPos;
+use blazerod_world::save::GameType;
+
+use crate::collision::BlockView;
+use crate::game::movement::tests::world;
+use crate::game::{Game, Out};
+use crate::inventory::{Slot, Stack};
+use crate::world_change::UPDATE_ALL;
+
+const Y: i32 = -60;
+const AT: [i32; 3] = [2, Y + 1, 0];
+const EAST: [i32; 3] = [3, Y + 1, 0];
+/// West of the crafter: where a signal reaches it from.
+const WEST: [i32; 3] = [1, Y + 1, 0];
+
+fn set(game: &mut Game, pos: [i32; 3], state: BlockState) {
+    game.chunks.change_block(pos, state, UPDATE_ALL);
+}
+
+fn put(game: &mut Game, pos: [i32; 3], block: Block) {
+    set(game, pos, block.default_state());
+}
+
+fn facing(orientation: &str) -> BlockState {
+    let state = Block::CRAFTER.default_state();
+    state
+        .with_property("orientation", orientation)
+        .expect("orientation")
+}
+
+/// A crafter facing east, watched, its window of events emptied.
+fn crafter(grid: &[(usize, Item, i32)]) -> (Game, i32) {
+    let (mut game, id) = world(GameType::Spectator, &[]);
+    set(&mut game, AT, facing("east_up"));
+    fill(&mut game, AT, grid);
+    game.take_out(id);
+    (game, id)
+}
+
+fn fill(game: &mut Game, pos: [i32; 3], held: &[(usize, Item, i32)]) {
+    let mut slots = game.chunks.container(pos).expect("container").to_vec();
+    for &(slot, item, count) in held {
+        slots[slot] = Slot::Stack(Stack::plain(item, count));
+    }
+    game.chunks.set_container(pos, &slots);
+}
+
+fn holds(game: &mut Game, pos: [i32; 3]) -> Vec<(usize, Item, i32)> {
+    let slots = game.chunks.container(pos).expect("container");
+    let held = slots
+        .iter()
+        .enumerate()
+        .filter_map(|(at, slot)| match slot {
+            Slot::Stack(stack) => Some((at, stack.kind.item, stack.count)),
+            _ => None,
+        });
+    held.collect()
+}
+
+/// The items thrown out, sorted.
+fn thrown(game: &Game) -> Vec<(&'static str, i32)> {
+    let mut all: Vec<_> = game
+        .items()
+        .iter()
+        .map(|item| (item.stack.kind.item.name(), item.stack.count))
+        .collect();
+    all.sort_unstable();
+    all
+}
+
+fn ticks(game: &mut Game, count: usize) {
+    for _ in 0..count {
+        game.tick();
+    }
+}
+
+fn state(game: &Game, [x, y, z]: [i32; 3]) -> BlockState {
+    game.chunks.block_state(x, y, z).expect("loaded")
+}
+
+fn crafting(game: &Game) -> Option<bool> {
+    state(game, AT).get(properties::CRAFTING)
+}
+
+fn events(out: &[Out]) -> Vec<Vec<u8>> {
+    let kind = u8::try_from(ids::LEVEL_EVENT).unwrap();
+    let bodies = out.iter().filter_map(|out| match out {
+        Out::Packet(packet) if packet[0] == kind => Some(packet[1..].to_vec()),
+        _ => None,
+    });
+    bodies.collect()
+}
+
+fn event(number: i32, [x, y, z]: [i32; 3], data: i32) -> Vec<u8> {
+    let mut body = number.to_be_bytes().to_vec();
+    BlockPos { x, y, z }.encode(&mut body).unwrap();
+    body.extend_from_slice(&data.to_be_bytes());
+    body.push(0);
+    body
+}
+
+/// Two planks one over the other, which make four sticks.
+const STICKS: [(usize, Item, i32); 2] = [(4, Item::OAK_PLANKS, 3), (7, Item::OAK_PLANKS, 2)];
+
+#[test]
+fn a_signal_crafts_four_ticks_later_once_and_shows_it_for_six() {
+    let (mut game, id) = crafter(&STICKS);
+    put(&mut game, WEST, Block::REDSTONE_BLOCK);
+    assert_eq!(state(&game, AT).get(properties::TRIGGERED), Some(true));
+    ticks(&mut game, 3);
+    assert_eq!(thrown(&game), []);
+    ticks(&mut game, 1);
+    assert_eq!(thrown(&game), [("minecraft:stick", 4)]);
+    let left = [(4, Item::OAK_PLANKS, 2), (7, Item::OAK_PLANKS, 1)];
+    assert_eq!(holds(&mut game, AT), left);
+    let seen = events(&game.take_out(id));
+    assert_eq!(seen, [event(1049, AT, 0), event(2010, AT, 5)]);
+    // It shows that it crafted for six ticks, the tick of the craft being one.
+    assert_eq!(crafting(&game), Some(true));
+    ticks(&mut game, 4);
+    assert_eq!(crafting(&game), Some(true));
+    ticks(&mut game, 1);
+    assert_eq!(crafting(&game), Some(false));
+    // A signal which stays crafts no more; one which comes again does.
+    ticks(&mut game, 20);
+    assert_eq!(holds(&mut game, AT), left);
+    put(&mut game, WEST, Block::AIR);
+    assert_eq!(state(&game, AT).get(properties::TRIGGERED), Some(false));
+    ticks(&mut game, 5);
+    assert_eq!(holds(&mut game, AT), left);
+    put(&mut game, WEST, Block::REDSTONE_BLOCK);
+    ticks(&mut game, 4);
+    assert_eq!(holds(&mut game, AT), [(4, Item::OAK_PLANKS, 1)]);
+}
+
+#[test]
+fn a_signal_which_goes_ends_the_show_at_once() {
+    let (mut game, _) = crafter(&STICKS);
+    put(&mut game, WEST, Block::REDSTONE_BLOCK);
+    ticks(&mut game, 4);
+    put(&mut game, WEST, Block::AIR);
+    assert_eq!(crafting(&game), Some(false));
+}
+
+#[test]
+fn a_grid_which_makes_nothing_fails_aloud() {
+    for grid in [&[][..], &[(0, Item::STONE, 5), (8, Item::STONE, 5)]] {
+        let (mut game, id) = crafter(grid);
+        put(&mut game, WEST, Block::REDSTONE_BLOCK);
+        ticks(&mut game, 4);
+        assert_eq!(events(&game.take_out(id)), [event(1050, AT, 0)]);
+        assert_eq!(holds(&mut game, AT), grid);
+        assert_eq!(thrown(&game), []);
+        assert_eq!(crafting(&game), Some(false));
+    }
+}
+
+#[test]
+fn what_is_made_comes_out_of_the_front_whichever_way_it_is() {
+    for (orientation, number, step) in [
+        ("down_north", 0, [0, -1, 0]),
+        ("up_north", 1, [0, 1, 0]),
+        ("north_up", 2, [0, 0, -1]),
+        ("south_up", 3, [0, 0, 1]),
+        ("west_up", 4, [-1, 0, 0]),
+        ("east_up", 5, [1, 0, 0]),
+    ] {
+        let (mut game, id) = crafter(&STICKS);
+        set(&mut game, AT, facing(orientation));
+        game.take_out(id);
+        // From above or from the side, never from in front.
+        let from = if number == 4 { EAST } else { WEST };
+        put(&mut game, from, Block::REDSTONE_BLOCK);
+        ticks(&mut game, 4);
+        let seen = events(&game.take_out(id));
+        assert_eq!(seen[1], event(2010, AT, number), "{orientation}");
+        let at = game.items().iter().next().expect("thrown").body.position;
+        for axis in [0, 2] {
+            let side = at[axis] - f64::from(AT[axis]) - 0.5;
+            assert_eq!(
+                side.signum() as i32 * i32::from(side.abs() > 0.4),
+                step[axis]
+            );
+        }
+    }
+}
+
+#[test]
+fn a_container_in_front_takes_what_is_made_without_a_sound() {
+    let (mut game, id) = crafter(&STICKS);
+    put(&mut game, EAST, Block::CHEST);
+    game.take_out(id);
+    put(&mut game, WEST, Block::REDSTONE_BLOCK);
+    ticks(&mut game, 4);
+    assert_eq!(holds(&mut game, EAST), [(0, Item::STICK, 4)]);
+    assert_eq!(thrown(&game), []);
+    assert_eq!(events(&game.take_out(id)), Vec::<Vec<u8>>::new());
+}
+
+#[test]
+fn what_does_not_fit_in_front_is_thrown() {
+    let (mut game, id) = crafter(&STICKS);
+    put(&mut game, EAST, Block::CHEST);
+    let mut full: Vec<_> = (0..27).map(|slot| (slot, Item::STONE, 64)).collect();
+    full[5] = (5, Item::STICK, 62);
+    fill(&mut game, EAST, &full);
+    game.take_out(id);
+    put(&mut game, WEST, Block::REDSTONE_BLOCK);
+    ticks(&mut game, 4);
+    assert_eq!(holds(&mut game, EAST)[5], (5, Item::STICK, 64));
+    assert_eq!(thrown(&game), [("minecraft:stick", 2)]);
+    let seen = events(&game.take_out(id));
+    assert_eq!(seen, [event(1049, AT, 0), event(2010, AT, 5)]);
+}
+
+#[test]
+fn a_crafter_in_front_is_filled_one_at_a_time() {
+    let (mut game, _) = crafter(&STICKS);
+    set(&mut game, EAST, facing("north_up"));
+    for slot in [0, 2, 3, 4, 5, 6, 7] {
+        assert!(game.chunks.set_slot_state(EAST, slot, false));
+    }
+    put(&mut game, WEST, Block::REDSTONE_BLOCK);
+    ticks(&mut game, 4);
+    assert_eq!(
+        holds(&mut game, EAST),
+        [(1, Item::STICK, 2), (8, Item::STICK, 2)]
+    );
+    assert_eq!(thrown(&game), []);
+}
+
+#[test]
+fn a_hopper_which_was_empty_waits_before_it_passes_on() {
+    let (mut game, _) = crafter(&STICKS);
+    let hopper = Block::HOPPER.default_state();
+    set(
+        &mut game,
+        EAST,
+        hopper.with_property("facing", "east").unwrap(),
+    );
+    ticks(&mut game, 1);
+    put(&mut game, WEST, Block::REDSTONE_BLOCK);
+    ticks(&mut game, 4);
+    assert_eq!(holds(&mut game, EAST), [(0, Item::STICK, 4)]);
+    ticks(&mut game, 6);
+    assert_eq!(holds(&mut game, EAST), [(0, Item::STICK, 4)]);
+}
+
+#[test]
+fn what_a_recipe_leaves_behind_comes_out_too() {
+    let mut cake = vec![
+        (0, Item::MILK_BUCKET, 1),
+        (1, Item::MILK_BUCKET, 1),
+        (2, Item::MILK_BUCKET, 1),
+        (3, Item::SUGAR, 1),
+        (4, Item::EGG, 2),
+        (5, Item::SUGAR, 1),
+    ];
+    cake.extend((6..9).map(|slot| (slot, Item::WHEAT, 1)));
+    let (mut game, _) = crafter(&cake);
+    put(&mut game, WEST, Block::REDSTONE_BLOCK);
+    ticks(&mut game, 4);
+    let bucket = ("minecraft:bucket", 1);
+    let made = [bucket, bucket, bucket, ("minecraft:cake", 1)];
+    assert_eq!(thrown(&game), made);
+    assert_eq!(holds(&mut game, AT), [(4, Item::EGG, 1)]);
+}
+
+#[test]
+fn who_looks_sees_the_grid_emptied() {
+    let (mut game, id) = world(GameType::Creative, &[]);
+    set(&mut game, AT, facing("east_up"));
+    fill(&mut game, AT, &STICKS);
+    crate::game::window::tests::use_block(&mut game, id, AT, false);
+    put(&mut game, WEST, Block::REDSTONE_BLOCK);
+    ticks(&mut game, 4);
+    let shown = game.players[&id].player.inventory().menu();
+    assert_eq!((shown[4].count, shown[7].count), (2, 1));
+}
+
+#[test]
+fn a_crafter_placed_where_it_has_a_signal_crafts() {
+    let (mut game, id) = world(GameType::Creative, &[]);
+    put(&mut game, WEST, Block::REDSTONE_BLOCK);
+    let player = &mut game.players.get_mut(&id).unwrap().player;
+    player.inventory_mut().slots[0] = Slot::Stack(Stack::plain(Item::CRAFTER, 1));
+    let under = [AT[0], AT[1] - 1, AT[2]];
+    crate::game::window::tests::use_block(&mut game, id, under, false);
+    assert_eq!(state(&game, AT).get(properties::TRIGGERED), Some(true));
+    game.take_out(id);
+    ticks(&mut game, 3);
+    assert_eq!(events(&game.take_out(id)), Vec::<Vec<u8>>::new());
+    ticks(&mut game, 1);
+    assert_eq!(events(&game.take_out(id)), [event(1050, AT, 0)]);
+}
+
+fn entry(game: &mut Game) -> Compound {
+    game.chunks.sync_containers(ChunkPos { x: 0, z: 0 });
+    game.chunks.block_entity(AT).expect("entry").clone()
+}
+
+#[test]
+fn the_entry_says_the_signal_and_the_ticks_left_and_they_are_read_back() {
+    let (mut game, _) = crafter(&STICKS);
+    put(&mut game, WEST, Block::REDSTONE_BLOCK);
+    ticks(&mut game, 4);
+    let saved = entry(&mut game);
+    assert_eq!(saved.get("triggered"), Some(&Tag::Int(1)));
+    assert_eq!(saved.get("crafting_ticks_remaining"), Some(&Tag::Int(5)));
+    put(&mut game, WEST, Block::AIR);
+    fill(&mut game, AT, &[(0, Item::STONE, 1)]);
+    assert_eq!(entry(&mut game).get("triggered"), Some(&Tag::Int(0)));
+    // One read while it shows that it crafted stops after the ticks left.
+    let mut read = entry(&mut game);
+    read.insert("crafting_ticks_remaining", Tag::Int(2));
+    let shown = state(&game, AT).set(properties::CRAFTING, true).unwrap();
+    set(&mut game, AT, shown);
+    game.chunks.replace_container(AT, read);
+    assert_eq!(game.chunks.container(AT).map(<[Slot]>::len), Some(9));
+    ticks(&mut game, 1);
+    assert_eq!(crafting(&game), Some(true));
+    ticks(&mut game, 1);
+    assert_eq!(crafting(&game), Some(false));
+}
