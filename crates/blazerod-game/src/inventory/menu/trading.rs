@@ -83,8 +83,10 @@ impl Inventory {
             found.or_else(|| trading.paid(second, first).filter(in_stock))
         });
         let mut result = active.map(|place| trading.offers[place].sell.clone());
+        // With no price there is nothing to speak of.
+        let shown = first.map(|_| active.is_some());
         self.trading.active = active;
-        self.trading.shown = Some(active.is_some());
+        self.trading.shown = shown;
         if let Some(result) = &mut result
             && result.kind.max > 1
         {

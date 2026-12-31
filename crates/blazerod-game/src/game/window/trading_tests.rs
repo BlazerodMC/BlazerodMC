@@ -328,12 +328,14 @@ fn a_villager_speaks_of_the_price_at_most_once_in_twenty_ticks() {
     left(&mut game, player, STORAGE);
     left(&mut game, player, 0);
     assert_eq!(heard(&mut game), [true, false]);
+    // Nothing is said of a price taken out, and no to one which is too small.
     quiet(&mut game, 0);
     left(&mut game, player, 0);
+    assert_eq!(heard(&mut game), [false, false]);
+    click(&mut game, player, 0, 1, ContainerInput::Pickup);
     assert_eq!(heard(&mut game), [false, true]);
     // A trade silences the villager, so the empty result which follows is not spoken of.
     left(&mut game, player, 0);
-    pick(&mut game, player, 0);
     quiet(&mut game, 0);
     shift(&mut game, player, RESULT);
     assert_eq!(heard(&mut game), [false, false]);
@@ -454,4 +456,59 @@ fn the_packet_carries_demand_special_price_and_components() {
     assert_eq!(one.price_multiplier, 0.2);
     let kinds: Vec<_> = one.buy.components.0.iter().map(|c| c.kind()).collect();
     assert_eq!(kinds, [DataComponentType::POTION_CONTENTS]);
+}
+
+/// A sold out trade offers nothing though its price is paid; with no trade picked, the first
+/// of the list which the price pays is found; a double click gathers from no slot.
+#[test]
+fn sold_out_unpicked_and_a_double_click() {
+    let stacks = [
+        (9, "minecraft:stick", 8),
+        (10, "minecraft:emerald", 3),
+        (11, "minecraft:book", 1),
+        (12, "minecraft:emerald", 4),
+    ];
+    let (mut game, player, villager) = shop(FARMER, &stacks);
+    open(&mut game, player, villager);
+    left(&mut game, player, STORAGE);
+    left(&mut game, player, 0);
+    assert_eq!(shown(&game, player, 0), Some(("minecraft:stick", 8)));
+    assert_eq!(shown(&game, player, RESULT), None);
+    shift(&mut game, player, 0);
+
+    left(&mut game, player, STORAGE + 1);
+    left(&mut game, player, 0);
+    left(&mut game, player, STORAGE + 2);
+    left(&mut game, player, 1);
+    assert_eq!(shown(&game, player, RESULT), Some(("minecraft:bread", 6)));
+
+    left(&mut game, player, STORAGE + 3);
+    click(&mut game, player, STORAGE + 3, 0, ContainerInput::PickupAll);
+    assert_eq!(shown(&game, player, 0), Some(("minecraft:emerald", 3)));
+    let inventory = game.players[&player].player.inventory();
+    let carried = inventory.cursor.as_ref().map(|stack| stack.count);
+    assert_eq!(carried, Some(4));
+}
+
+/// `tryMoveItems` stops at a price which cannot go back: what is beside it stays too.
+#[test]
+fn nothing_of_the_price_moves_past_what_cannot_go_back() {
+    let stacks = [(9, "minecraft:wheat", 30), (10, "minecraft:book", 1)];
+    let (mut game, player, villager) = shop(FARMER, &stacks);
+    open(&mut game, player, villager);
+    left(&mut game, player, STORAGE);
+    left(&mut game, player, 0);
+    left(&mut game, player, STORAGE + 1);
+    left(&mut game, player, 1);
+    let playing = game.players.get_mut(&player).unwrap();
+    for slot in 0..36 {
+        let stone = Stack::plain(Item::STONE, 64);
+        playing.player.inventory_mut().slots[slot] = Slot::Stack(stone);
+    }
+    // Room for the book, none for the wheat.
+    let book = Stack::plain(Item::BOOK, 1);
+    playing.player.inventory_mut().slots[20] = Slot::Stack(book);
+    pick(&mut game, player, 0);
+    assert_eq!(shown(&game, player, 0), Some(("minecraft:wheat", 30)));
+    assert_eq!(shown(&game, player, 1), Some(("minecraft:book", 1)));
 }

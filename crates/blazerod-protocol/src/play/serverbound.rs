@@ -403,7 +403,6 @@ pub const UNHANDLED: &[i32] = &[
     id::PICK_ITEM_FROM_BLOCK,
     id::PICK_ITEM_FROM_ENTITY,
     id::SEEN_ADVANCEMENTS,
-    id::SELECT_TRADE,
     id::SET_BEACON,
     id::SET_COMMAND_BLOCK,
     id::SET_COMMAND_MINECART,
