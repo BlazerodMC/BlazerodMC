@@ -57,7 +57,7 @@
 | BLK-0053 | Block `ColoredFallingBlock`: gravel | world/level/block/ColoredFallingBlock.java | #57 | done | #947 | game::falling::tests, every_block_item_is_placed_as_vanilla_places_it |
 | BLK-0054 | Block `CommandBlock`: command_block, repeating_command_block, chain_command_block | world/level/block/CommandBlock.java | #57 | todo | | |
 | BLK-0055 | Block `ComparatorBlock`: comparator | world/level/block/ComparatorBlock.java | #57 | done | #841 | block::redstone::tests::circuits_as_in_vanilla |
-| BLK-0056 | Block `ComposterBlock`: composter | world/level/block/ComposterBlock.java | #57 | todo | | |
+| BLK-0056 | Block `ComposterBlock`: composter | world/level/block/ComposterBlock.java | #57 | wip | #892 | `game::composters::tests` (missing: farmers do not use it) |
 | BLK-0057 | Block `ConcretePowderBlock`: white_concrete_powder, orange_concrete_powder, magenta_concrete_powder, light_blue_concrete_powder, yellow_concrete_powder, lime_concrete_powder (+10) | world/level/block/ConcretePowderBlock.java | #57 | done | #931 | concrete_powder_hardens_in_the_first_water_it_meets, concrete_powder_hardens_as_it_lands_beside_water |
 | BLK-0058 | Block `ConduitBlock`: conduit | world/level/block/ConduitBlock.java | #57 | wip | #900 | every_block_item_is_placed_as_vanilla_places_it (missing: gives no power) |
 | BLK-0059 | Block `CopperBulbBlock`: waxed_copper_bulb, waxed_exposed_copper_bulb, waxed_weathered_copper_bulb, waxed_oxidized_copper_bulb | world/level/block/CopperBulbBlock.java | #57 | wip | #894 | every_block_item_is_placed_as_vanilla_places_it (missing: a signal does not light it) |
@@ -97,7 +97,7 @@
 | BLK-0093 | Block `FireflyBushBlock`: firefly_bush | world/level/block/FireflyBushBlock.java | #59 | done | #527 | plants_hold_and_break_as_vanilla_says |
 | BLK-0094 | Block `FlowerBedBlock`: pink_petals, wildflowers | world/level/block/FlowerBedBlock.java | #59 | done | #527 | plants_hold_and_break_as_vanilla_says |
 | BLK-0095 | Block `FlowerBlock`: dandelion, golden_dandelion, torchflower, poppy, blue_orchid, allium (+8) | world/level/block/FlowerBlock.java | #59 | done | #527 | plants_hold_and_break_as_vanilla_says, plants_are_placed_as_vanilla_places_them |
-| BLK-0096 | Block `FlowerPotBlock`: flower_pot, potted_torchflower, potted_oak_sapling, potted_spruce_sapling, potted_birch_sapling, potted_jungle_sapling (+34) | world/level/block/FlowerPotBlock.java | #59 | todo | | |
+| BLK-0096 | Block `FlowerPotBlock`: flower_pot, potted_torchflower, potted_oak_sapling, potted_spruce_sapling, potted_birch_sapling, potted_jungle_sapling (+34) | world/level/block/FlowerPotBlock.java | #59 | wip | #892 | `game::flower_pots::tests` (missing: potted eyeblossoms do not open or close) |
 | BLK-0097 | Block `FrogspawnBlock`: frogspawn | world/level/block/FrogspawnBlock.java | #59 | wip | #527 | plants_hold_and_break_as_vanilla_says (missing: never hatches) |
 | BLK-0098 | Block `FrostedIceBlock`: frosted_ice | world/level/block/FrostedIceBlock.java | #59 | todo | | |
 | BLK-0099 | Block `FurnaceBlock`: furnace | world/level/block/FurnaceBlock.java | #59 | done | #551, #894 | a_furnace_smelts_where_it_stands, a_furnace_takes_and_gives_by_its_faces, a_broken_furnace_leaves_the_experience_it_owes |
@@ -405,7 +405,7 @@
 | BLK-0401 | Potent sulfur: nauseating gas | world/level/block/entity/PotentSulfurBlockEntity.java applyNauseaEffect | #185 | todo | | |
 | BLK-0402 | Potent sulfur: source and range of the gas | world/level/block/entity/PotentSulfurBlockEntity.java findNoxiousGasSourceBlock | #185 | todo | | |
 | BLK-0403 | Ender chest: per-player inventory | world/level/block/EnderChestBlock.java useWithoutItem | #114 | done | | `what_is_put_in_follows_the_player_from_chest_to_chest`, `it_opens_as_three_rows_with_its_lid_and_its_sounds` |
-| BLK-0404 | Composter: per-item probabilities and ripening | world/level/block/ComposterBlock.java insertItem | #113 | todo | | |
+| BLK-0404 | Composter: per-item probabilities and ripening | world/level/block/ComposterBlock.java insertItem | #113 | done | #892 | `game::composters::tests::each_kind_of_item_rises_as_often_as_vanillas_provider_says` |
 | BLK-0405 | Cauldron filled by a stalactite (water, lava) | world/level/block/AbstractCauldronBlock.java tick | #112 | todo | | |
 | BLK-0406 | Item and cauldron interactions | core/cauldron/CauldronInteraction.java interact | #191 | done | #573 | `game::cauldrons::tests::cauldrons_take_and_give_as_vanillas_do` |
 | BLK-0407 | Dispenser: registry of behaviors per item | core/dispenser/DispenseBehavior.java dispense | #191 | wip | #908 | (missing: boats, minecarts and others have no behaviour) |
