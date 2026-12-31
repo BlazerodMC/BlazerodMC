@@ -135,24 +135,51 @@ fn a_spawner_takes_the_data_of_an_operator_in_creative_alone() {
     }
 }
 
+/// The texts of the data give way to those of the item, which has none: the editor opens.
 #[test]
-fn a_sign_written_by_its_data_is_not_opened() {
-    let data = "{id:'sign',front_text:{messages:['a','','','']}}";
-    for (op, opened) in [(2, 0), (0, 1)] {
+fn a_sign_placed_from_an_item_with_data_is_blank_and_opened() {
+    let data = "{id:'sign',front_text:{messages:['a','','','']},is_waxed:1b}";
+    let blank = place(GameType::Creative, 0, "minecraft:oak_sign", "{id:'sign'}").0;
+    for op in [2, 0] {
         let (mut game, id) = place(GameType::Creative, op, "minecraft:oak_sign", data);
         let editors = packets(&mut game, id)
             .into_iter()
             .filter(|packet| matches!(packet, Clientbound::OpenSignEditor(_)))
             .count();
-        assert_eq!(editors, opened, "{op}");
+        assert_eq!(editors, 1, "{op}");
+        let mut blank = entry_of(&blank);
+        assert_eq!(entry(&mut game), std::mem::take(&mut blank), "{op}");
     }
-    // Data which changes nothing leaves the editor to open.
-    let (mut game, id) = place(GameType::Creative, 2, "minecraft:oak_sign", "{id:'sign'}");
-    let sent = packets(&mut game, id);
-    let opened = sent
-        .iter()
-        .any(|p| matches!(p, Clientbound::OpenSignEditor(_)));
-    assert!(opened);
+}
+
+/// The blank entry is that of a sign placed without any text.
+fn entry_of(game: &Game) -> Compound {
+    let entry = game.chunks.block_entity(CELL).unwrap();
+    block_data::without(entry, &["id", "x", "y", "z", "keepPacked"])
+}
+
+#[test]
+fn a_chiseled_bookshelf_loses_the_books_of_the_data() {
+    let data = "{id:'chiseled_bookshelf',Items:[{Slot:0b,id:'book'}],last_interacted_slot:3}";
+    let (mut game, _) = place(GameType::Survival, 0, "minecraft:chiseled_bookshelf", data);
+    has(&mut game, "{Items:[],last_interacted_slot:3}");
+}
+
+#[test]
+fn a_jukebox_with_a_record_in_its_data_says_so() {
+    let has_record = |game: &Game| {
+        let state = game.chunks.block_state(2, CELL[1], 0).unwrap();
+        state.with_property("has_record", "true") == Some(state)
+    };
+    let data = "{id:'jukebox',RecordItem:{id:'music_disc_cat',count:1}}";
+    let (mut game, _) = place(GameType::Survival, 0, "minecraft:jukebox", data);
+    assert!(has_record(&game));
+    has(
+        &mut game,
+        "{RecordItem:{id:'minecraft:music_disc_cat',count:1}}",
+    );
+    let (game, _) = place(GameType::Survival, 0, "minecraft:jukebox", "{id:'jukebox'}");
+    assert!(!has_record(&game));
 }
 
 #[test]
@@ -160,11 +187,25 @@ fn data_of_another_type_is_left_and_data_not_read_keeps_the_item() {
     let data = "{id:'furnace',cooking_time_spent:5}";
     let (mut game, _) = place(GameType::Creative, 2, "minecraft:chest", data);
     assert_eq!(entry(&mut game), compound("{Items:[]}"));
-    // Its own type, which this server does not read: nothing is placed.
-    let data = "{id:'command_block',Command:'say'}";
-    let (game, id) = place(GameType::Survival, 0, "minecraft:command_block", data);
-    assert_eq!(held(&game, id, 0), 3);
-    assert!(game.chunks.block_state(2, CELL[1], 0).unwrap().air());
+    // Its own type, which this server does not read: nothing is placed. An operator in
+    // creative for a type which is theirs alone, anyone for the others.
+    for (mode, op, item, kind) in [
+        (
+            GameType::Creative,
+            2,
+            "minecraft:command_block",
+            "command_block",
+        ),
+        (GameType::Survival, 0, "minecraft:beehive", "beehive"),
+    ] {
+        let data = format!("{{id:'{kind}',a:1}}");
+        let (game, id) = place(mode, op, item, &data);
+        assert_eq!(held(&game, id, 0), 3, "{item}");
+        assert!(
+            game.chunks.block_state(2, CELL[1], 0).unwrap().air(),
+            "{item}"
+        );
+    }
 }
 
 #[test]

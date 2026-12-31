@@ -60,6 +60,17 @@ fn a_data_without_a_known_type_is_refused() {
     assert!(matches!(parse("5"), Err(Refusal::Invalid(_))));
 }
 
+/// A file may hold anything: without a type, it is not the component.
+#[test]
+fn a_saved_data_without_a_type_is_not_read() {
+    let kind = DataComponentType::BLOCK_ENTITY_DATA;
+    for text in ["{}", "{a:1}", "{id:'nothing'}"] {
+        let units: Vec<u16> = text.encode_utf16().collect();
+        let (tag, _) = snbt::parse_argument(&units, 0).unwrap();
+        assert_eq!(Component::from_nbt(kind, &tag), None, "{text}");
+    }
+}
+
 #[test]
 fn it_goes_over_the_network_as_the_type_and_a_compound() {
     let mut stack = ItemStack::new(Item::from_name("minecraft:chest").unwrap(), 1);

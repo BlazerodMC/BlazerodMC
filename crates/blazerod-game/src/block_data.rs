@@ -90,7 +90,10 @@ fn merge_into(into: &mut Compound, from: &Compound) {
 /// from its item is at its default, whatever the data said. The loot table stays.
 pub(crate) fn reset_implicit(block: Block, entry: &mut Compound) {
     let container = container::kind(block).is_some();
-    if container || campfire::is_campfire(block) || block.class() == "ShelfBlock" {
+    let holds = campfire::is_campfire(block)
+        || block.class() == "ShelfBlock"
+        || block == Block::CHISELED_BOOKSHELF;
+    if container || holds {
         if entry.get("Items").is_some() {
             entry.insert("Items", Tag::List(Vec::new()));
         }
@@ -99,6 +102,16 @@ pub(crate) fn reset_implicit(block: Block, entry: &mut Compound) {
         }
     } else if kind_of(block).is_some_and(|kind| kind.name() == "minecraft:banner") {
         *entry = without(entry, &["CustomName", "patterns"]);
+    } else if let Some(kind) = sign::kind(block) {
+        // The default of the components of a sign's item wins over the data's texts.
+        let blank = sign::entity(kind, [0; 3]);
+        let keys = ["front_text", "back_text", "is_waxed"];
+        *entry = without(entry, &keys);
+        for key in keys {
+            if let Some(value) = blank.get(key) {
+                entry.insert(key, value.clone());
+            }
+        }
     } else if block == Block::ENCHANTING_TABLE {
         *entry = without(entry, &["CustomName"]);
     }

@@ -267,7 +267,7 @@ impl Game {
     }
 
     /// `setPlacedBy` of a sign: a new one opens its front. It is neither waxed nor written:
-    /// an item with the data of a block entity is not placed yet.
+    /// what the data of its item wrote of it is gone by then (`load_item_data`).
     pub(super) fn sign_placed(&mut self, id: i32, at @ [x, y, z]: [i32; 3]) {
         let state = self.chunks.block_state(x, y, z);
         if state.is_some_and(|state| sign::kind(state.block()).is_some()) {

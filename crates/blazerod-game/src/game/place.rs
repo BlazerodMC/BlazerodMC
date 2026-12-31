@@ -730,7 +730,9 @@ impl Game {
             self.chunks.change_block(at, state, UPDATE_ALL);
         }
         let copied = fields.is_some();
-        let loaded = data.is_some_and(|data| self.chunks.load_item_data(placed.pos, &data));
+        if let Some(data) = data {
+            self.chunks.load_item_data(placed.pos, &data);
+        }
         if let Some(fields) = fields {
             self.chunks.fill_container(placed.pos, fields);
         }
@@ -754,10 +756,7 @@ impl Game {
             self.play_sound(None, at, i32::from(sound.id()), BLOCKS_SOURCE, 1.0, 1.0);
         }
         self.swing_arm(id, click.offhand);
-        // `SignItem`: one which the data has written is not opened.
-        if !loaded {
-            self.sign_placed(id, placed.pos);
-        }
+        self.sign_placed(id, placed.pos);
         true
     }
 

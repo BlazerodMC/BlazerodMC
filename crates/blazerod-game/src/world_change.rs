@@ -278,23 +278,28 @@ impl LoadedChunks {
 
     /// Loads the `data` of an item in the block entity of the block just placed at `pos`,
     /// which then takes what its components say (`updateCustomBlockEntityTag`, then
-    /// `applyComponentsFromItemStack`). False if it saves the same as before.
-    pub(crate) fn load_item_data(&mut self, pos @ [x, y, z]: [i32; 3], data: &Compound) -> bool {
-        let Some(block) = self.block_state(x, y, z).map(BlockState::block) else {
-            return false;
+    /// `applyComponentsFromItemStack`).
+    pub(crate) fn load_item_data(&mut self, pos @ [x, y, z]: [i32; 3], data: &Compound) {
+        let Some(state) = self.block_state(x, y, z) else {
+            return;
         };
+        let block = state.block();
         let Some(previous) = self.synced_block_entity(pos).cloned() else {
-            return false;
+            return;
         };
         let Ok(mut entry) = block_data::merge(block, pos, &previous, data) else {
-            return false;
+            return;
         };
-        let before = block_data::merge(block, pos, &previous, &Compound::new()).ok();
-        let changed = before.as_ref() != Some(&entry);
         block_data::reset_implicit(block, &mut entry);
         self.restore_block_entity(pos, entry);
         self.block_changes.push(pos);
-        changed
+        // `JukeboxBlock.setPlacedBy`: the data alone says it holds a record.
+        if block == Block::JUKEBOX
+            && data.get("RecordItem").is_some()
+            && let Some(state) = state.with_property("has_record", "true")
+        {
+            self.change_block(pos, state, UPDATE_CLIENTS);
+        }
     }
 
     /// Loads `data` in the block entity of the block at `pos`: whether it then saves something
