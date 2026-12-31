@@ -233,10 +233,10 @@ fn it_walks_up_to_another_villager_and_stops_two_blocks_off() {
     let mut visits = false;
     for _ in 0..200 {
         around.think(&mut mob, 1);
-        visits |= mob
-            .brain
-            .walk_target
-            .is_some_and(|to| to.aim == Aim::Body(5) && to.close == 2);
+        let to = mob.brain.walk_target.filter(|to| to.aim == Aim::Body(5));
+        // By either choice.
+        assert!(to.is_none_or(|to| to.close == 2), "{to:?}");
+        visits |= to.is_some();
     }
     assert!(visits);
     mob.position = [4.5, 0.0, 0.5];
