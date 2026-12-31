@@ -1,9 +1,8 @@
 //! What the tick of the creatures noted of their fights: the blows on players
 //! (`Mob.doHurtTarget`) and the calls for help (`HurtByTargetGoal.alertOthers`).
 
-use blazerod_data::EntityType;
 use blazerod_data::synced::DAMAGE_TYPE;
-use blazerod_data::{Item, SoundEvent};
+use blazerod_data::{EntityType, Item, MobEffect, SoundEvent};
 use blazerod_nbt::{Compound, Tag};
 use blazerod_protocol::VarInt;
 use blazerod_protocol::play::Clientbound;
@@ -16,6 +15,7 @@ use super::super::combat::enchanted::{DAMAGE, KNOCKBACK, enchanted, fire_seconds
 use super::super::damage::Placed;
 use super::super::entities::MIN_Y;
 use crate::arrow::Arrow;
+use crate::effect::Instance;
 use crate::game::Difficulty;
 use crate::game::commands::kill::mob_name;
 use crate::inventory::{Slot, Stack, read_slot};
@@ -76,6 +76,8 @@ impl Game {
             mob.hasten_bow();
         }
         let (at, owner, category) = (mob.position, mob.uuid, mob.species.category);
+        // The bow it holds, with its enchantments.
+        let bow = mainhand(mob).unwrap_or_else(|| Stack::new(Item::BOW, 1, Compound::new()));
         let from = [at[0], at[1] + mob.eye_height() - f64::from(0.1_f32), at[2]];
         let [east, south] = [target[0] - from[0], target[2] - from[2]];
         let lob = (east * east + south * south).sqrt() * 0.2;
@@ -88,7 +90,7 @@ impl Game {
         let spread = random.next_double() - random.next_double();
         arrow.base_damage = 2.0 + f64::from(hard) * 0.11 + 0.57425 * spread;
         arrow.shoot_along(aim, 1.6, (14 - hard * 4) as f32, random);
-        arrow.weapon = Some(Stack::new(Item::BOW, 1, Compound::new()));
+        arrow.fired_from(bow);
         (arrow.owner, arrow.owner_id) = (Some(owner), id);
         let pitch = 1.0 / (random.next_float() * 0.4 + 0.8);
         self.add_entity(arrow);
@@ -129,21 +131,25 @@ impl Game {
         }
     }
 
+    /// `CaveSpider.doHurtTarget`: none on easy, longer on hard.
+    fn poison(&mut self, player: i32) {
+        let seconds = match self.rules.difficulty {
+            Difficulty::Normal => 7,
+            Difficulty::Hard => 15,
+            Difficulty::Peaceful | Difficulty::Easy => return,
+        };
+        self.add_effect(player, MobEffect::POISON, Instance::new(seconds * 20, 0));
+    }
+
     /// The arm swings, the player is hurt, and may catch the fire of the one who struck.
     fn strike_player(&mut self, id: i32, player: i32) {
         let Some(mob) = self.mobs().get(id) else {
             return;
         };
         let (at, damage, burning) = (mob.position, mob.attack_damage(), mob.fire > 0);
-        let worn = match mob.tag("equipment") {
-            Some(Tag::Compound(worn)) => worn.get("mainhand"),
-            _ => None,
-        };
-        let empty_handed = worn.is_none();
-        let weapon = match worn.map(read_slot) {
-            Some(Slot::Stack(stack)) => Some(stack),
-            _ => None,
-        };
+        let venomous = mob.species.kind == EntityType::CAVE_SPIDER;
+        let weapon = mainhand(mob);
+        let empty_handed = weapon.is_none();
         let by = mob.species.kind;
         let struck = Some(EntityType::PLAYER);
         let damage = enchanted(weapon.as_ref(), DAMAGE, struck, by, damage);
@@ -180,6 +186,9 @@ impl Game {
             self.extra_knockback(id, player, knockback, toward, before);
         }
         self.ignite_for(player, fire_seconds(weapon.as_ref()));
+        if venomous {
+            self.poison(player);
+        }
         if !burning {
             return;
         }
@@ -190,6 +199,17 @@ impl Game {
                 playing.ignite(ticks);
             }
         }
+    }
+}
+
+/// What a creature holds in its main hand.
+fn mainhand(mob: &Mob) -> Option<Stack> {
+    let Some(Tag::Compound(worn)) = mob.tag("equipment") else {
+        return None;
+    };
+    match read_slot(worn.get("mainhand")?) {
+        Slot::Stack(stack) => Some(stack),
+        _ => None,
     }
 }
 

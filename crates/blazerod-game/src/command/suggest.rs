@@ -123,7 +123,12 @@ impl<C> Parsed<'_, C> {
                     names.retain(|n| *n != rest && matches_part(&typed, &n.to_lowercase()));
                     entities.push((start, names));
                 }
-                Kind::Argument(_, ArgumentType::Entity(_) | ArgumentType::GameProfile(_)) => {
+                Kind::Argument(
+                    _,
+                    ArgumentType::Entity(_)
+                    | ArgumentType::GameProfile(_)
+                    | ArgumentType::ScoreHolder { .. },
+                ) => {
                     let mut reader = Reader {
                         input: &self.input[..cursor],
                         cursor: start,

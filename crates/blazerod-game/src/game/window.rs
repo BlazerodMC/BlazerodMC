@@ -38,6 +38,8 @@ const BREWING_MENU: i32 = 12;
 const HOPPER_MENU: i32 = 17;
 /// `minecraft:generic_3x3`, there too.
 const SQUARE_MENU: i32 = 6;
+/// `minecraft:crafter_3x3`, there too.
+const CRAFTER_MENU: i32 = 7;
 /// `minecraft:stonecutter`, there too.
 const STONECUTTER_MENU: i32 = 25;
 /// `minecraft:ui.stonecutter.take_result` in the sound registry.
@@ -66,8 +68,8 @@ pub(super) struct Window {
     open: Option<Open>,
     /// Closed, their containers not yet told ([`Game::settle_openers`]).
     closed: Vec<Open>,
-    /// The values of the open furnace or brewing stand as the client has them.
-    data: Option<[i32; 4]>,
+    /// The values of the open furnace, brewing stand or crafter as the client has them.
+    data: Option<Vec<i32>>,
     /// The data slot of the open stonecutter, smithing table or loom as the client has it.
     selected: Option<i16>,
     /// The ten values of an enchanting table as sent.
@@ -227,7 +229,7 @@ fn halves(
     // Chests alone stay shut under a block.
     if matches!(
         state.block().class(),
-        "BarrelBlock" | "DropperBlock" | "DispenserBlock" | "ShulkerBoxBlock"
+        "BarrelBlock" | "DropperBlock" | "DispenserBlock" | "ShulkerBoxBlock" | "CrafterBlock"
     ) || container::has_tick(state.block())
     {
         return Some((pos, None));
@@ -402,6 +404,7 @@ impl Game {
                 (Some(FurnaceKind::Smoker), _) => "container.smoker",
                 _ if second.is_some() => "container.chestDouble",
                 (None, "BarrelBlock") => "container.barrel",
+                (None, "CrafterBlock") => "container.crafter",
                 (None, "HopperBlock") => "container.hopper",
                 (None, "DropperBlock") => "container.dropper",
                 (None, "DispenserBlock") => "container.dispenser",
@@ -470,6 +473,7 @@ impl Game {
             (None, Some(_)) => DOUBLE_CHEST_MENU,
             (None, None) if state.block() == Block::BREWING_STAND => BREWING_MENU,
             (None, None) if state.block() == Block::HOPPER => HOPPER_MENU,
+            (None, None) if state.block() == Block::CRAFTER => CRAFTER_MENU,
             (None, None) if matches!(state.block(), Block::DROPPER | Block::DISPENSER) => {
                 SQUARE_MENU
             }
@@ -553,6 +557,7 @@ impl Game {
         }
         // The containers are told as the menu is made, before the client is told of it.
         self.settle_openers(id);
+        let disabled = disabled_of(&mut self.chunks, open);
         self.start_open(id, open);
         let Some(playing) = self.players.get_mut(&id) else {
             return;
@@ -577,6 +582,7 @@ impl Game {
                 inventory.furnace = FurnaceKind::of(block);
                 inventory.brewing = block == Block::BREWING_STAND;
                 inventory.boxed = block.class() == "ShulkerBoxBlock";
+                inventory.crafter = disabled;
                 left
             }
         };
@@ -625,7 +631,9 @@ impl Game {
             let slots = self.chunks.container([pos.x, pos.y, pos.z]);
             held.extend_from_slice(slots.unwrap_or_default());
         }
-        playing.player.inventory_mut().show_container(&mut held);
+        let inventory = playing.player.inventory_mut();
+        inventory.crafter = disabled_of(&mut self.chunks, open);
+        inventory.show_container(&mut held);
         self.share_containers(open, &held);
     }
 
@@ -702,17 +710,28 @@ impl Game {
             let Some(Open::Container { first, block, .. }) = playing.window.open else {
                 continue;
             };
-            if !container::ticks(block) {
-                continue;
-            }
             let pos = [first.x, first.y, first.z];
-            let Some(now) = self.chunks.container_data(pos) else {
+            let now = if block == Block::CRAFTER {
+                // Each slot turned off, then whether it has a signal, which nothing tells yet.
+                let disabled = self.chunks.disabled_slots(pos);
+                let slots = (0..9).map(|slot| i32::from(disabled >> slot & 1));
+                slots.chain([0]).collect()
+            } else if container::ticks(block) {
+                let Some(data) = self.chunks.container_data(pos) else {
+                    continue;
+                };
+                data.to_vec()
+            } else {
                 continue;
             };
-            let was = playing.window.data.replace(now);
+            let was = playing.window.data.replace(now.clone());
             let container_id = VarInt(playing.window.counter);
-            for (id, value) in (0..).zip(now) {
-                if was.is_none_or(|was| was[usize::from(id as u16)] != value) {
+            for (index, value) in now.into_iter().enumerate() {
+                let id = index as i16;
+                if was
+                    .as_ref()
+                    .is_none_or(|was| was.get(index) != Some(&value))
+                {
                     playing.send(&Clientbound::ContainerSetData(ContainerSetData {
                         container_id,
                         id,
@@ -720,6 +739,30 @@ impl Game {
                     }));
                 }
             }
+        }
+    }
+
+    /// `handleContainerSlotStateChanged`: a slot of the open crafter turned on or off.
+    pub(super) fn change_slot_state(&mut self, id: i32, container: i32, slot: i32, enabled: bool) {
+        let Some(playing) = self.players.get(&id) else {
+            return;
+        };
+        if playing.player.game_mode == GameType::Spectator
+            || container != playing.window_id()
+            || !playing.window_valid(&self.chunks)
+        {
+            return;
+        }
+        let Some(Open::Container { first, block, .. }) = playing.window.open else {
+            return;
+        };
+        let Ok(slot) = usize::try_from(slot) else {
+            return;
+        };
+        let pos = [first.x, first.y, first.z];
+        // Whoever looks reads it at the next tick, and again before a click.
+        if block == Block::CRAFTER {
+            self.chunks.set_slot_state(pos, slot, enabled);
         }
     }
 
@@ -744,6 +787,18 @@ impl Game {
     }
 }
 
+/// The slots turned off of the crafter which `open` shows, if it shows one.
+fn disabled_of(chunks: &mut LoadedChunks, open: Open) -> Option<u16> {
+    match open {
+        Open::Container {
+            first,
+            block: Block::CRAFTER,
+            ..
+        } => Some(chunks.disabled_slots([first.x, first.y, first.z])),
+        _ => None,
+    }
+}
+
 pub(in crate::game) mod anvil;
 mod enchanting;
 pub(in crate::game) use enchanting::bookshelves;
@@ -753,6 +808,8 @@ mod anvil_tests;
 mod cartography_tests;
 #[cfg(test)]
 mod container_tests;
+#[cfg(test)]
+mod crafter_tests;
 #[cfg(test)]
 mod enchanting_tests;
 #[cfg(test)]

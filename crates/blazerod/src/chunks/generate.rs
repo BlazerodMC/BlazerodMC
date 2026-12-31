@@ -117,9 +117,14 @@ impl Generation {
 
     /// Waits for a final chunk. `None` once stopped.
     pub fn ask(&self, pos: ChunkPos) -> Option<Loading> {
+        self.ask_ahead(pos)?.recv().ok()
+    }
+
+    /// [`Self::ask`] without the wait: what is sent next comes after it.
+    pub(super) fn ask_ahead(&self, pos: ChunkPos) -> Option<mpsc::Receiver<Loading>> {
         let (reply, answer) = mpsc::channel();
         self.events.send(Event::Ask(pos, reply)).ok()?;
-        answer.recv().ok()
+        Some(answer)
     }
 
     /// No new job from now on, and every request is answered [`HALTED`].

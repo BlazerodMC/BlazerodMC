@@ -9,8 +9,8 @@ use blazerod_nbt::{Compound, Tag};
 use blazerod_protocol::handshake::ClientIntent;
 use blazerod_protocol::play::item::ItemStack;
 use blazerod_protocol::play::serverbound::{
-    AcceptTeleportation, ContainerClick, ContainerClose, ContainerInput, Direction,
-    InteractionHand, PlayerLoaded, SetCarriedItem, UseItemOn,
+    AcceptTeleportation, ContainerClick, ContainerClose, ContainerInput, ContainerSlotStateChanged,
+    Direction, InteractionHand, PlayerLoaded, SetCarriedItem, UseItemOn,
 };
 use blazerod_protocol::play::{Clientbound, Serverbound};
 use blazerod_protocol::{BlockPos, List, VarInt};
@@ -246,4 +246,66 @@ fn a_pickaxe_is_made_from_logs() {
         .map(|(slot, count)| (slot.cloned(), count.cloned()))
         .collect();
     assert_eq!(held, [entry(1, 2), entry(7, 1), entry(8, 3)]);
+}
+
+/// The next values of a window: which of them, and what each says.
+fn values(client: &mut Client, window: i32, count: usize) -> Vec<(i16, i16)> {
+    let mut values = Vec::new();
+    while values.len() < count {
+        let body = client.packet();
+        if let Ok(Clientbound::ContainerSetData(data)) = Clientbound::decode(&body) {
+            assert_eq!(data.container_id.0, window);
+            values.push((data.id, data.value));
+        }
+    }
+    values
+}
+
+/// Opens the crafter at `pos`: the ID of the window, its ten values read.
+fn open_crafter(client: &mut Client, pos: [i32; 3], sequence: i32) -> i32 {
+    click(client, pos, sequence);
+    let window = loop {
+        let body = client.packet();
+        if let Ok(Clientbound::OpenScreen(open)) = Clientbound::decode(&body) {
+            assert_eq!(open.menu.0, 7);
+            break open.container_id.0;
+        }
+    };
+    let off: Vec<_> = (0..10).map(|id| (id, 0)).collect();
+    assert_eq!(values(client, window, 10), off);
+    window
+}
+
+#[test]
+fn a_slot_turned_off_is_told_to_all_who_look() {
+    let other = 0xa762_f560_4fce_3236_812a_b80e_fff0_b62b;
+    let server = Server::start_with("crafter-slots", "online-mode=false", &[], |dir| {
+        let world = WorldDir::open(dir.join("world")).unwrap();
+        for (uuid, held) in [(NOTCH, vec![stack(0, "crafter", 1)]), (other, vec![])] {
+            let pos = [0.5, f64::from(Y), 0.5].map(Tag::Double).to_vec();
+            let player = compound(vec![
+                ("Pos", Tag::List(pos)),
+                ("Inventory", Tag::List(held)),
+                ("playerGameType", Tag::Int(0)),
+            ]);
+            world.save_player(uuid, player).unwrap();
+        }
+    });
+    let mut first = enter(&server, "Notch");
+    let mut second = enter(&server, "jeb_");
+    let pos = [2, Y, 0];
+    click(&mut first, [2, Y - 1, 0], 1);
+    assert_eq!(told(&mut first, pos).0.block(), Block::CRAFTER);
+    assert_eq!(told(&mut second, pos).0.block(), Block::CRAFTER);
+    let window = open_crafter(&mut first, pos, 2);
+    let watched = open_crafter(&mut second, pos, 1);
+
+    let off = ContainerSlotStateChanged {
+        slot_id: VarInt(4),
+        container_id: VarInt(window),
+        enabled: false,
+    };
+    send(&mut first, Serverbound::ContainerSlotStateChanged(off));
+    assert_eq!(values(&mut first, window, 1), [(4, 1)]);
+    assert_eq!(values(&mut second, watched, 1), [(4, 1)]);
 }

@@ -1,11 +1,13 @@
-//! `scoreboard objectives` (`ScoreboardCommand`): `list`, `add`, `remove` and `setdisplay`.
+//! `scoreboard` (`ScoreboardCommand`): `objectives` here, `players` apart.
 
 use blazerod_text::{HoverEvent, Text};
+
+mod players;
 
 use super::admin::count;
 use super::{Action, ConsoleOutput, Source, format_list};
 use crate::command::{ArgumentType, NodeId, Tree, Value};
-use crate::game::scoreboard::Objective;
+use crate::game::scoreboard::{Criterion, Objective};
 use crate::game::{Game, SLOTS};
 
 #[derive(Debug, Clone, Copy)]
@@ -14,6 +16,7 @@ pub(super) enum Asked {
     Add,
     Remove,
     SetDisplay,
+    Players(players::Asked),
 }
 
 pub(super) fn register(tree: &mut Tree<Action>, root: NodeId) {
@@ -36,6 +39,7 @@ pub(super) fn register(tree: &mut Tree<Action>, root: NodeId) {
     tree.executes(slot, Action::Scoreboard(Asked::SetDisplay));
     let objective = tree.argument(slot, "objective", ArgumentType::Objective);
     tree.executes(objective, Action::Scoreboard(Asked::SetDisplay));
+    players::register(tree, scoreboard);
 }
 
 fn value<'a>(arguments: &'a [(&str, Value)], wanted: &str) -> Option<&'a Value> {
@@ -44,7 +48,7 @@ fn value<'a>(arguments: &'a [(&str, Value)], wanted: &str) -> Option<&'a Value> 
 }
 
 /// `Objective.getFormattedDisplayName`: the display name in brackets, the name on hover.
-fn formatted(objective: &Objective) -> Text {
+pub(in crate::game) fn formatted(objective: &Objective) -> Text {
     let mut shown = objective.display.clone();
     let hover = HoverEvent::ShowText(Box::new(Text::literal(objective.name.clone())));
     shown.style_mut().hover = Some(hover);
@@ -60,6 +64,9 @@ impl Game {
         output: &mut ConsoleOutput,
     ) {
         let made = match asked {
+            Asked::Players(asked) => {
+                return self.players_command(source, asked, arguments, output);
+            }
             Asked::List => {
                 let all = self.scoreboard.objectives();
                 let message = if all.is_empty() {
@@ -81,7 +88,11 @@ impl Game {
                     Some(Value::Component(display)) => (**display).clone(),
                     _ => Text::literal(name.clone()),
                 };
-                self.add_objective(name, display)
+                let criterion = match value(arguments, "criteria") {
+                    Some(Value::String(word)) if word == "trigger" => Criterion::Trigger,
+                    _ => Criterion::Dummy,
+                };
+                self.add_objective(name, display, criterion)
             }
             Asked::Remove => self.remove_named(value(arguments, "objective")),
             Asked::SetDisplay => {
@@ -118,7 +129,12 @@ impl Game {
             .ok_or_else(|| Text::translatable("arguments.objective.notFound").arg(name.to_owned()))
     }
 
-    fn add_objective(&mut self, name: &str, display: Text) -> Result<(Text, i32), Text> {
+    fn add_objective(
+        &mut self,
+        name: &str,
+        display: Text,
+        criterion: Criterion,
+    ) -> Result<(Text, i32), Text> {
         if self.scoreboard.get(name).is_some() {
             let key = "commands.scoreboard.objectives.add.duplicate";
             return Err(Text::translatable(key));
@@ -126,6 +142,7 @@ impl Game {
         let objective = Objective {
             name: name.to_owned(),
             display,
+            criterion,
         };
         let shown = formatted(&objective);
         self.scoreboard.add(objective);

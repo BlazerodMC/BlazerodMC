@@ -14,7 +14,7 @@ use super::{Game, Round, chunk_of, within};
 use crate::block::has_tag;
 use crate::collision::{BlockView, Bounds, Collider, Mover};
 use crate::entities::Entity;
-use crate::mob::{Category, SPECIES, SpawnRule, Species};
+use crate::mob::{Category, Pack, SPECIES, SpawnRule, Species};
 
 /// How near to a player and to the world spawn nothing appears.
 const CLEAR: f64 = 24.0;
@@ -106,7 +106,7 @@ impl Game {
             let mut listed: Option<&Listed> = None;
             let mut size = (self.entities.random.next_float() * 4.0).ceil() as i32;
             let mut others = 0;
-            let mut young = None;
+            let mut pack = Pack::default();
             let mut tried = 0;
             while tried < size {
                 tried += 1;
@@ -138,7 +138,7 @@ impl Game {
                     break;
                 };
                 if !self.spawns_at(species, entry, at)
-                    || !self.make_spawned(species, at, (others, &mut young), round)
+                    || !self.make_spawned(species, at, (others, &mut pack), round)
                 {
                     continue;
                 }
@@ -290,7 +290,7 @@ impl Game {
         &mut self,
         species: &'static Species,
         at: [i32; 3],
-        pack: (u32, &mut Option<bool>),
+        pack: (u32, &mut Pack),
         round: &mut Round,
     ) -> bool {
         let yaw = self.entities.random.next_float() * 360.0;
@@ -311,9 +311,9 @@ impl Game {
         species: &'static Species,
         position: [f64; 3],
         yaw: f32,
-        (others, young): (u32, &mut Option<bool>),
+        (others, pack): (u32, &mut Pack),
     ) {
-        let mut mob = self.new_mob_of_pack(species, position, others, young);
+        let mut mob = self.new_mob_of_pack(species, position, others, pack);
         (mob.yaw, mob.head_yaw) = (yaw, yaw);
         self.add_entity(Entity::from(mob));
     }

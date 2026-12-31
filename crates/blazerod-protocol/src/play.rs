@@ -30,12 +30,21 @@ use clientbound::{
     ForgetLevelChunk, GameEvent, HurtAnimation, InitializeBorder, LevelEvent, LevelParticles,
     Login, LowDiskSpaceWarning, MapItemData, OpenScreen, OpenSignEditor, PlaceGhostRecipe,
     PlayerAbilities, PlayerChat, PlayerCombatKill, PlayerLookAt, PlayerPosition, PlayerRotation,
+<<<<<<< HEAD
     RecipeBookAdd, RecipeBookRemove, RecipeBookSettings, Respawn, SectionBlocksUpdate, ServerData,
     SetActionBarText, SetBorderCenter, SetBorderLerpSize, SetBorderSize, SetBorderWarningDelay,
     SetBorderWarningDistance, SetChunkCacheCenter, SetCursorItem, SetDefaultSpawnPosition,
     SetDisplayObjective, SetExperience, SetHealth, SetHeldSlot, SetObjective, SetSubtitleText,
     SetTime, SetTitleText, SetTitlesAnimation, Sound, SoundEntity, StopSound, SystemChat,
     TickingState, TickingStep, UpdateRecipes,
+=======
+    RecipeBookAdd, RecipeBookRemove, RecipeBookSettings, ResetScore, Respawn, SectionBlocksUpdate,
+    ServerData, SetActionBarText, SetBorderCenter, SetBorderLerpSize, SetBorderSize,
+    SetBorderWarningDelay, SetBorderWarningDistance, SetChunkCacheCenter, SetDefaultSpawnPosition,
+    SetDisplayObjective, SetExperience, SetHealth, SetHeldSlot, SetObjective, SetScore,
+    SetSubtitleText, SetTime, SetTitleText, SetTitlesAnimation, Sound, SoundEntity, StopSound,
+    SystemChat, TickingState, TickingStep, UpdateRecipes,
+>>>>>>> origin/main
 };
 use entity::{
     AddEntity, AddEntityMotion, Animate, BundleDelimiter, EntityPositionSync, MoveEntityPos,
@@ -47,10 +56,11 @@ use entity::{
 use serverbound::{
     AcceptTeleportation, Attack, Chat, ChatAck, ChatCommand, ChatCommandSigned, ChatSessionUpdate,
     ChunkBatchReceived, ClientCommand, ClientTickEnd, CommandSuggestion, ContainerButtonClick,
-    ContainerClick, ContainerClose, Interact, MovePlayerPos, MovePlayerPosRot, MovePlayerRot,
-    MovePlayerStatusOnly, PlaceRecipe, PlayerAction, PlayerCommand, PlayerInput, PlayerLoaded,
-    Punch, RecipeBookChangeSettings, RecipeBookSeenRecipe, RenameItem, SetCarriedItem,
-    SetCreativeModeSlot, SignUpdate, UseItem, UseItemOn,
+    ContainerClick, ContainerClose, ContainerSlotStateChanged, Interact, MovePlayerPos,
+    MovePlayerPosRot, MovePlayerRot, MovePlayerStatusOnly, PlaceRecipe, PlayerAction,
+    PlayerCommand, PlayerInput, PlayerLoaded, Punch, RecipeBookChangeSettings,
+    RecipeBookSeenRecipe, RenameItem, SetCarriedItem, SetCreativeModeSlot, SignUpdate, UseItem,
+    UseItemOn,
 };
 
 packet_set! {
@@ -71,6 +81,7 @@ packet_set! {
         CONTAINER_CLICK => ContainerClick(ContainerClick),
         CONTAINER_BUTTON_CLICK => ContainerButtonClick(ContainerButtonClick),
         CONTAINER_CLOSE => ContainerClose(ContainerClose),
+        CONTAINER_SLOT_STATE_CHANGED => ContainerSlotStateChanged(ContainerSlotStateChanged),
         SET_CREATIVE_MODE_SLOT => SetCreativeModeSlot(SetCreativeModeSlot<'a>),
         USE_ITEM_ON => UseItemOn(UseItemOn),
         USE_ITEM => UseItem(UseItem),
@@ -183,6 +194,8 @@ packet_set! {
         SET_DEFAULT_SPAWN_POSITION => SetDefaultSpawnPosition(SetDefaultSpawnPosition),
         SET_DISPLAY_OBJECTIVE => SetDisplayObjective(SetDisplayObjective<'a>),
         SET_OBJECTIVE => SetObjective(SetObjective<'a>),
+        SET_SCORE => SetScore(SetScore<'a>),
+        RESET_SCORE => ResetScore(ResetScore<'a>),
         SET_EXPERIENCE => SetExperience(SetExperience),
         REMOVE_MOB_EFFECT => RemoveMobEffect(RemoveMobEffect),
         UPDATE_MOB_EFFECT => UpdateMobEffect(UpdateMobEffect),

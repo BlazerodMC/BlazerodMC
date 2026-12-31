@@ -91,6 +91,8 @@ pub struct Inventory {
     pub(crate) brewing: bool,
     /// The open container is a shulker box.
     pub(crate) boxed: bool,
+    /// The open container is a crafter: its slots turned off, one bit each.
+    pub(crate) crafter: Option<u16>,
     /// The results of transmutations already built.
     made: menu::Transmuted,
     /// The last result of the smithing table.
@@ -152,6 +154,7 @@ impl Inventory {
             kept: None,
             brewing: false,
             boxed: false,
+            crafter: None,
             made: menu::Transmuted::default(),
             smithed: menu::Smithed::default(),
             built: 0,
@@ -212,7 +215,14 @@ impl Inventory {
     #[must_use]
     pub fn menu(&self) -> Vec<ItemStack> {
         let shown = (0..self.menu_len()).filter_map(|menu| self.slot_at(menu));
-        shown.map(|slot| wire(&self.slots[slot])).collect()
+        let mut shown: Vec<_> = shown.map(|slot| wire(&self.slots[slot])).collect();
+        // After the others, what the grid of a crafter would make, which nobody can take.
+        if self.crafter.is_some() {
+            let grid = self.container_slots();
+            let made = crate::crafting::craft(3, grid).map(|made| wire_stack(&made.result()));
+            shown.push(made.unwrap_or(ItemStack::EMPTY));
+        }
+        shown
     }
 
     /// `container_set_content` on login (`initInventoryMenu`), state 1.

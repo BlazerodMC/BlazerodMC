@@ -1,4 +1,4 @@
-use blazerod_data::{Block, BlockState, Item, properties};
+use blazerod_data::{Block, BlockState, Item, ParticleType, properties};
 use blazerod_protocol::BlockPos;
 use blazerod_protocol::play::serverbound::Direction;
 use blazerod_world::save::GameType;
@@ -13,6 +13,7 @@ use crate::inventory::{Slot, Stack};
 use crate::world_change::UPDATE_ALL;
 use blazerod_nbt::{Compound, Tag};
 use blazerod_protocol::play::Clientbound;
+use blazerod_protocol::play::particle::Particle;
 
 const Y: i32 = FLOOR as i32;
 const AT: [i32; 3] = [2, Y, 0];
@@ -691,6 +692,37 @@ fn a_copper_golem_statue_takes_wax_and_axe_without_sneaking() {
     }
 }
 
+#[test]
+fn a_shield_which_transforms_works_from_the_off_hand() {
+    let (mut game, id, _) = facing("minecraft:stick", block("oak_log", &[]));
+    let axe = vec![("minecraft:block_transformer", Tag::String("axe".into()))];
+    give(&mut game, id, 40, "minecraft:shield", 1, axe);
+    let [x, y, z] = AT;
+    let input = Input::UseItemOn {
+        position: BlockPos { x, y, z },
+        face: Direction::Up,
+        cursor: [0.5, 1.0, 0.5],
+        sequence: 1,
+        offhand: true,
+    };
+    game.input(id, input).unwrap();
+    assert_eq!(name(&game, AT), "stripped_oak_log");
+}
+
+/// What an axe leaves is shaped by what stands around it, whatever the old state looked like.
+#[test]
+fn scraped_bars_join_their_neighbours() {
+    let (mut game, id, _) = facing("minecraft:iron_axe", block("waxed_copper_bars", &[]));
+    let east = [AT[0] + 1, AT[1], AT[2]];
+    let quiet = crate::world_change::UPDATE_CLIENTS | crate::world_change::UPDATE_KNOWN_SHAPE;
+    let stone = blazerod_data::Block::STONE.default_state();
+    game.chunks.change_block(east, stone, quiet);
+    sneak(&mut game, id);
+    click(&mut game, id, AT);
+    assert_eq!(name(&game, AT), "copper_bars");
+    assert_eq!(state(&game, AT).get(properties::EAST), Some(true));
+}
+
 /// A water bottle of `item`, one in the hand.
 fn bottle(game: &mut Game, id: i32, item: &str, count: i32, potion: &str) {
     let mut contents = Compound::new();
@@ -720,8 +752,23 @@ fn water_from_any_potion_bottle_makes_mud_and_leaves_what_it_leaves() {
         assert_eq!(named(&game, id, 0), left, "{item}");
         // Both sounds and the drops are for all, the one who poured included.
         for who in [id, other] {
-            let told = events(&mut game, who);
-            assert_eq!(told.len(), 2, "{told:?}");
+            let told = packets(&mut game, who);
+            let drops = told.iter().filter_map(|packet| match packet {
+                Clientbound::LevelParticles(drops) => Some(drops),
+                _ => None,
+            });
+            let drops: Vec<_> = drops.collect();
+            assert_eq!(drops.len(), 5, "{told:?}");
+            // Each somewhere over the top of the dirt, one at a time.
+            for drop in drops {
+                assert_eq!(drop.particle, Particle::of(ParticleType::SPLASH, None));
+                assert_eq!((drop.count.0, drop.x_speed), (1, 1.0));
+                assert_eq!(drop.y, f64::from(AT[1] + 1));
+                assert!((0.0..1.0).contains(&(drop.x - f64::from(AT[0]))));
+                assert!((0.0..1.0).contains(&(drop.z - f64::from(AT[2]))));
+            }
+            let sounds = told.iter().map(|packet| format!("{packet:?}"));
+            assert_eq!(sounds.filter(|p| p.starts_with("Sound")).count(), 2);
         }
     }
 }

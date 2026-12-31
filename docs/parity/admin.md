@@ -109,7 +109,7 @@
 | ADM-0105 | `resource_or_tag` command argument | reports/registries.json (command_argument_type) | #232 | done | #645 | game::commands::effect::tests::a_wrong_effect_or_number_is_refused_as_vanilla_says, game::commands::tests |
 | ADM-0106 | `resource_selector` command argument | reports/registries.json (command_argument_type) | #232 | todo | | |
 | ADM-0107 | `rotation` command argument | reports/registries.json (command_argument_type) | #232 | todo | | |
-| ADM-0108 | `score_holder` command argument | reports/registries.json (command_argument_type) | #232 | todo | | |
+| ADM-0108 | `score_holder` command argument | reports/registries.json (command_argument_type) | #232 | done | #1056 | `game::commands::scoreboard::players::tests::holders_are_named_as_in_vanilla` |
 | ADM-0109 | `scoreboard_slot` command argument | reports/registries.json (command_argument_type) | #232 | done | | |
 | ADM-0110 | `slot_source` command argument | reports/registries.json (command_argument_type) | #232 | todo | | |
 | ADM-0111 | `style` command argument | reports/registries.json (command_argument_type) | #232 | todo | | |
@@ -308,7 +308,7 @@
 | ADM-0304 | `/tm` command | reports/commands.json | #256 | todo | | |
 | ADM-0305 | `/tp` command | reports/commands.json | #256 | done | #772 | `game::commands::tests::the_packets_are_those_of_vanilla`, `game::commands::tests::teleport_moves_a_player_and_tells_them_what_is_relative`, `game::commands::tests::teleport_takes_players_and_items_to_one_another` |
 | ADM-0306 | `/transfer` command | reports/commands.json | #256 | todo | | |
-| ADM-0307 | `/trigger` command | reports/commands.json | #256 | todo | | |
+| ADM-0307 | `/trigger` command | reports/commands.json | #256 | done | #1061 | `game::commands::trigger::tests::a_trigger_works_once_each_time_it_is_enabled` |
 | ADM-0308 | `/unpublish` command | reports/commands.json | #256 | todo | | |
 | ADM-0309 | `/version` command | reports/commands.json | #256 | todo | | |
 | ADM-0310 | `/w` command | reports/commands.json | #256 | todo | | |
@@ -456,7 +456,7 @@
 | ADM-0452 | Ride: players cannot be mounted, loops and different dimensions refused | server/commands/RideCommand.java mount | #250 | todo | | |
 | ADM-0453 | Save-all: optional flush; save-off and save-on refused if already in that state | server/commands/SaveAllCommand.java saveAll | #250 | done | #750 | `players::tests::admin::server_settings_apply_at_once_and_save_all_writes_them`, `game::commands::tests::save_off_and_save_on_are_refused_when_already_so` |
 | ADM-0454 | Schedule: zero time and macro function refused, replace or append, persisted | server/commands/ScheduleCommand.java schedule | #250 | todo | | |
-| ADM-0455 | Scoreboard: commands that change nothing refused (display slot, trigger already enabled) | server/commands/ScoreboardCommand.java setDisplaySlot | #250 | wip | | |
+| ADM-0455 | Scoreboard: commands that change nothing refused (display slot, trigger already enabled) | server/commands/ScoreboardCommand.java setDisplaySlot | #250 | done | #1061 | `game::commands::trigger::tests::a_trigger_works_once_each_time_it_is_enabled` |
 | ADM-0456 | Serverpack: push and pop of resource packs to all connections, id derived from the URL | server/commands/ServerPackCommand.java pushPack | #250 | todo | | |
 | ADM-0457 | Setblock: replace, keep, destroy, strict modes | server/commands/SetBlockCommand.java setBlock | #250 | done | | `game::commands::setblock::tests::keep_writes_only_into_air`, `game::commands::setblock::tests::replace_loses_what_a_container_held_and_destroy_lets_it_out`, `game::commands::setblock::tests::destroy_shows_the_block_breaking_and_leaves_its_fluid`, `game::commands::setblock::tests::a_strict_write_does_nothing_about_being_there`, `game::commands::setblock::tests::a_block_without_support_goes_with_its_drops_unless_the_write_is_strict`, `game::commands::setblock::tests::a_write_tells_the_neighbours_unless_it_is_strict` |
 | ADM-0458 | Spawnpoint: normalized angle, forced respawn point | server/commands/SetSpawnCommand.java setSpawn | #250 | done | #834 | `game::commands::spawn::tests::angles_are_brought_within_their_range`, `game::commands::spawn::tests::a_point_is_set_where_asked_and_holds_without_a_bed` |
@@ -524,7 +524,7 @@
 | ADM-0520 | Unknown or inapplicable option: error with the cursor put back | commands/arguments/selector/options/EntitySelectorOptions.java get | #229 | done | #500 | `command::entity_arguments_are_read_as_vanilla_reads_them` |
 | ADM-0521 | A single positive value, or several exclusions and distinct tags, per invertible option | commands/arguments/selector/options/InvertableSetOptionState.java markParsedElement | #229 | done | #500 | `command::entity_arguments_are_read_as_vanilla_reads_them` |
 | ADM-0522 | Entity/player arguments: refused if several results are possible or entities where only players are allowed | commands/arguments/EntityArgument.java parse | #227 | todo | | |
-| ADM-0523 | Score holder: selector, UUID, online player or fake name (including the # prefix) and * wildcard | commands/arguments/ScoreHolderArgument.java parse | #227 | todo | | |
+| ADM-0523 | Score holder: selector, UUID, online player or fake name (including the # prefix) and * wildcard | commands/arguments/ScoreHolderArgument.java parse | #227 | done | #1056 | `game::commands::scoreboard::players::tests::holders_are_named_as_in_vanilla` |
 | ADM-0524 | Profile argument: name resolved through the name→UUID cache, offline players included | commands/arguments/GameProfileArgument.java parse | #227 | todo | | |
 | ADM-0525 | Command messages: 256 characters max and selectors replaced by names if allowed | commands/arguments/MessageArgument.java parseText | #227 | todo | | |
 | ADM-0526 | Signed command messages verified then filtered and decorated, otherwise sent as disguised messages | commands/arguments/MessageArgument.java resolveChatMessage | #227 | todo | | |

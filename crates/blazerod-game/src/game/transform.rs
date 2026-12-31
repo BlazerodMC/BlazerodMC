@@ -350,7 +350,9 @@ impl Game {
         let at = [x, y, z].map(|c| f64::from(c) + 0.5);
         let splash = i32::from(SoundEvent::ENTITY_GENERIC_SPLASH.id());
         self.play_sound(None, at, splash, BLOCKS_SOURCE, 1.0, 1.0);
-        self.consume_leaving_remainder(id, slot, &stack);
+        if !self.consume_leaving_remainder(id, slot, &stack) {
+            return false;
+        }
         for _ in 0..5 {
             let random = &mut self.loot.level;
             let drop = [
@@ -369,17 +371,19 @@ impl Game {
     }
 
     /// One less of `stack`, held in `slot`, and what `use_remainder` leaves of it: nothing
-    /// changes for a creative player.
-    fn consume_leaving_remainder(&mut self, id: i32, slot: usize, stack: &Stack) {
+    /// changes for a creative player. False if nothing could be taken.
+    fn consume_leaving_remainder(&mut self, id: i32, slot: usize, stack: &Stack) -> bool {
         let Some(playing) = self.players.get_mut(&id) else {
-            return;
+            return false;
         };
         if playing.player.abilities.instabuild {
-            return;
+            return true;
         }
         let selected = playing.player.selected_slot.into();
         let inventory = playing.player.inventory_mut();
-        inventory.take_one(slot);
+        if !inventory.take_one(slot) {
+            return false;
+        }
         let mut changed = vec![slot];
         if let Some(mut left) = remainder(stack) {
             // As what is eaten leaves: it costs what a crafted result does.
@@ -396,6 +400,9 @@ impl Game {
             }
         }
         playing.send_slots(&changed);
+        // What found no room is thrown out.
+        self.spawn_tosses(id);
+        true
     }
 
     /// `TransformBlockDispenseBehavior` of honeycomb, on the block in front.
