@@ -97,8 +97,9 @@ pub(in crate::game) fn entered(mode: GameType) -> (Game, i32) {
     (game, id)
 }
 
+/// No creature comes by itself in it ([`crate::game::tests::wild`]).
 pub(in crate::game) fn game_seeing(view_distance: i32) -> Game {
-    Game::new(
+    crate::game::tests::tame(Game::new(
         Rules {
             hardcore: false,
             difficulty: Difficulty::Easy,
@@ -119,7 +120,7 @@ pub(in crate::game) fn game_seeing(view_distance: i32) -> Game {
             server_data: None,
         },
         0,
-    )
+    ))
 }
 
 /// A player joins at spawn, their teleport confirmed and their client loaded.

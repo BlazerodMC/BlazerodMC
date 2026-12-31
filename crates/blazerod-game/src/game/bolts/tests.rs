@@ -105,8 +105,6 @@ fn a_bolt_lights_fires_on_normal_unless_the_rule_forbids() {
 /// A survival player on the ground of a thunderstorm, or of a clear day.
 fn storm(thundering: bool) -> (Game, i32) {
     let (mut game, id) = struck(Difficulty::Easy, 40.0);
-    // No monster of the dark of the storm in the way.
-    game.run_console("gamerule spawn_mobs false", true);
     game.set_weather(0, 100_000, thundering, thundering);
     for _ in 0..200 {
         advance(&mut game, &[]);

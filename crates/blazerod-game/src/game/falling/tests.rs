@@ -665,6 +665,101 @@ fn a_worn_anvil_which_cannot_stand_drops_as_it_fell() {
 }
 
 #[test]
+fn concrete_powder_hardens_in_the_first_water_it_meets() {
+    // From low, and so fast that it could cross a cell in one tick.
+    for height in [8, 60] {
+        let mut game = flat();
+        for y in 0..4 {
+            set(&mut game, [0, Y + y, 0], Block::WATER);
+        }
+        set(&mut game, [0, Y + height, 0], Block::WHITE_CONCRETE_POWDER);
+        run(&mut game, 100);
+        assert_eq!(at(&game, [0, Y + 3, 0]), Block::WHITE_CONCRETE, "{height}");
+        assert_eq!(at(&game, [0, Y + 2, 0]), Block::WATER, "{height}");
+        assert!(falling(&game).is_empty());
+    }
+}
+
+/// Summoned just above the floor, so that it lands before the water has moved.
+#[test]
+fn concrete_powder_hardens_as_it_lands_beside_water() {
+    let mut game = flat();
+    set(&mut game, [1, Y, 0], Block::WATER);
+    let data = "{BlockState:{id:\"minecraft:red_concrete_powder\"}}";
+    game.run_console(
+        &format!("summon falling_block 0.5 {} 0.5 {data}", f64::from(Y) + 0.1),
+        true,
+    );
+    run(&mut game, 3);
+    assert!(falling(&game).is_empty());
+    assert_eq!(at(&game, [0, Y, 0]), Block::RED_CONCRETE);
+    assert_eq!(at(&game, [0, Y, -1]), Block::AIR);
+}
+
+/// Three blocks in one tick, past one cell of water with air under it: only a source stops it.
+#[test]
+fn fast_powder_stops_in_a_source_it_would_cross_and_not_in_flowing_water() {
+    for level in ["0", "1"] {
+        let mut game = flat();
+        let water = Block::WATER.default_state();
+        let water = water.with_property("level", level).expect("a level");
+        set_state(&mut game, [0, Y + 3, 0], water);
+        let data = "{BlockState:{id:\"minecraft:white_concrete_powder\"},Motion:[0.0d,-3.0d,0.0d]}";
+        game.run_console(
+            &format!("summon falling_block 0.5 {} 0.5 {data}", Y + 5),
+            true,
+        );
+        run(&mut game, 1);
+        let stopped = level == "0";
+        assert_eq!(at(&game, [0, Y + 3, 0]) == Block::WHITE_CONCRETE, stopped);
+        assert_eq!(falling(&game).is_empty(), stopped, "{level}");
+    }
+}
+
+#[test]
+fn a_suspicious_block_falls_when_its_hold_is_dug_away_and_breaks_into_pieces() {
+    for (silent, event) in [("0b", 2001), ("1b", 2014)] {
+        let (mut game, id) = under();
+        game.players.get_mut(&id).unwrap().player.position = [4.5, f64::from(Y), 0.5];
+        let data = format!(
+            "{{BlockState:{{id:\"minecraft:suspicious_sand\"}},Silent:{silent},CancelDrop:1b}}"
+        );
+        game.run_console(
+            &format!("summon falling_block 0.5 {} 0.5 {data}", Y + 2),
+            true,
+        );
+        run(&mut game, 30);
+        let heard = packets(&mut game, id)
+            .into_iter()
+            .any(|packet| matches!(packet, Clientbound::LevelEvent(told) if told.event == event));
+        assert!(heard, "{event}");
+    }
+    let mut game = flat();
+    set(&mut game, [0, Y + 3, 0], Block::STONE);
+    set(&mut game, [0, Y + 4, 0], Block::SUSPICIOUS_GRAVEL);
+    run(&mut game, 5);
+    assert_eq!(at(&game, [0, Y + 4, 0]), Block::SUSPICIOUS_GRAVEL);
+    set(&mut game, [0, Y + 3, 0], Block::AIR);
+    run(&mut game, 3);
+    assert_eq!(at(&game, [0, Y + 4, 0]), Block::AIR);
+    assert_eq!(falling(&game).len(), 1);
+}
+
+#[test]
+fn suspicious_blocks_fall_and_break_leaving_nothing() {
+    for block in [Block::SUSPICIOUS_SAND, Block::SUSPICIOUS_GRAVEL] {
+        let mut game = flat();
+        set(&mut game, [0, Y + 5, 0], block);
+        run(&mut game, 3);
+        assert_eq!(falling(&game).len(), 1, "{}", block.name());
+        run(&mut game, 40);
+        assert!(falling(&game).is_empty());
+        assert_eq!(at(&game, [0, Y, 0]), Block::AIR);
+        assert!(dropped(&game).is_empty());
+    }
+}
+
+#[test]
 fn a_waterlogged_stalactite_falls_dry() {
     let mut game = flat();
     set(&mut game, [0, Y + 9, 0], Block::STONE);

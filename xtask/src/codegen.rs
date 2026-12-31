@@ -621,7 +621,6 @@ fn write_tool(tool: &Value) -> Result<String> {
     ))
 }
 
-/// The constants taken from the datapack registries.
 /// The types of point of interest, and which of them each block state is.
 fn write_points_of_interest(code: &mut String, types: &Map<String, Value>) -> Result {
     let mut states = BTreeMap::new();
@@ -778,6 +777,7 @@ fn write_jigsaw(code: &mut String, jigsaw: &[Value]) -> Result {
     Ok(())
 }
 
+/// The constants taken from the datapack registries.
 fn write_datapack(code: &mut String, registries: &Map<String, Value>) -> Result {
     writeln!(
         code,

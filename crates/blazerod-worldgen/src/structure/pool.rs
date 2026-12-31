@@ -3,7 +3,8 @@
 //! `LegacySinglePoolElement`, `StructureTemplate.processBlockInfos`): what jigsaw
 //! structures are made of.
 //!
-//! Only what vanilla's villages use is written, and anything else is refused.
+//! Only the elements of vanilla's villages are written, and the processors `rule`,
+//! `protected_blocks` and `block_rot`: anything else is refused.
 
 use std::{
     collections::{HashMap, HashSet},
@@ -26,8 +27,11 @@ use crate::{
 /// The most a pool may weigh, all its elements together: vanilla keeps each as many
 /// times as its weight.
 const MAX_WEIGHT: usize = 4096;
-/// The most rules of a processor list: each is asked of each block.
+/// The most rules of a processor list, all its processors together: each is asked of
+/// each block.
 const MAX_RULES: usize = 256;
+/// The most processors of a list.
+const MAX_PROCESSORS: usize = 16;
 /// The most pools which one start may lead to.
 const MAX_POOLS: usize = 1024;
 
@@ -82,7 +86,22 @@ pub struct Piece {
     pub legacy: bool,
     /// The name of its processor list, none for one written out in the pool.
     pub processors: Option<String>,
-    rules: Arc<[Rule]>,
+    /// Those of its list, in order.
+    processing: Arc<[Processor]>,
+}
+
+/// A processor of a list.
+#[derive(Debug)]
+enum Processor {
+    /// `rule`: the first of its rules which holds changes the block.
+    Rules(Box<[Rule]>),
+    /// `protected_blocks`: nothing is written over these.
+    Protected(&'static [u16]),
+    /// `block_rot`: a block, of these alone if given, stays with this chance.
+    Rot {
+        rottable: Option<Box<[u16]>>,
+        integrity: f32,
+    },
 }
 
 #[derive(Debug)]
@@ -112,6 +131,43 @@ impl Test {
             Self::Tag(tag) => tag.contains(&state.block().id()),
             Self::RandomBlock(block, chance) => {
                 state.block() == block && random.next_float() < chance
+            }
+        }
+    }
+}
+
+impl Processor {
+    fn does_nothing(&self) -> bool {
+        matches!(self, Self::Rules(rules) if rules.is_empty())
+    }
+
+    /// The state it leaves for a block of `state` bound for `pos`, none if the block is
+    /// left out. It draws from a source of its own, seeded by the place.
+    fn process(&self, state: Turns, pos: [i32; 3], level: &impl Level) -> Option<Turns> {
+        let [x, y, z] = pos;
+        let random = || LegacyRandom::new(position_seed(x, y, z));
+        let block = BlockState::from_id(state[0])?;
+        match self {
+            Self::Rules(rules) => {
+                let mut random = random();
+                let holds = |rule: &&Rule| {
+                    rule.input.holds(block, &mut random)
+                        && rule.location.holds(level.block(pos), &mut random)
+                };
+                Some(rules.iter().find(holds).map_or(state, |rule| rule.output))
+            }
+            Self::Protected(tag) => {
+                let there = level.block(pos).block().id();
+                (!tag.contains(&there)).then_some(state)
+            }
+            Self::Rot {
+                rottable,
+                integrity,
+            } => {
+                let rots = rottable
+                    .as_ref()
+                    .is_none_or(|blocks| blocks.contains(&block.block().id()));
+                (!rots || random().next_float() <= *integrity).then_some(state)
             }
         }
     }
@@ -210,16 +266,9 @@ impl Piece {
             if bounds.is_some_and(outside) {
                 return None;
             }
-            if !self.rules.is_empty() {
-                let mut random = LegacyRandom::new(position_seed(pos[0], pos[1], pos[2]));
-                let holds = |rule: &&Rule| {
-                    rule.input.holds(state, &mut random)
-                        && rule.location.holds(level.block(pos), &mut random)
-                };
-                if let Some(rule) = self.rules.iter().find(holds) {
-                    turns = rule.output;
-                    state = BlockState::from_id(turns[0])?;
-                }
+            for processor in &*self.processing {
+                turns = processor.process(turns, pos, level)?;
+                state = BlockState::from_id(turns[0])?;
             }
             if self.projection == Projection::TerrainMatching {
                 let ground = level.height(Heightmap::WorldSurfaceWg, pos[0], pos[2]);
@@ -250,7 +299,9 @@ impl Pools {
     pub(super) fn can_be_saved(&self) -> bool {
         let mut elements = self.pools.iter().flat_map(|pool| &pool.elements);
         elements.all(|element| match element {
-            Element::Template(piece) => piece.processors.is_some() || piece.rules.is_empty(),
+            Element::Template(piece) => {
+                piece.processors.is_some() || piece.processing.iter().all(Processor::does_nothing)
+            }
             Element::Empty | Element::Feature { .. } => true,
         })
     }
@@ -366,7 +417,7 @@ fn want(
 fn elements(
     json: &Value,
     registries: &Registries,
-    lists: &mut HashMap<String, Arc<[Rule]>>,
+    lists: &mut HashMap<String, Arc<[Processor]>>,
 ) -> Result<(Vec<Element>, Vec<u16>), LoadError> {
     let Some(list) = json["elements"].as_array() else {
         return invalid("no elements");
@@ -392,7 +443,7 @@ fn elements(
 fn element(
     json: &Value,
     registries: &Registries,
-    lists: &mut HashMap<String, Arc<[Rule]>>,
+    lists: &mut HashMap<String, Arc<[Processor]>>,
 ) -> Result<Element, LoadError> {
     let kind = json["element_type"].as_str().map(qualified);
     let legacy = match kind.as_deref() {
@@ -428,22 +479,23 @@ fn element(
     let Some((template, name)) = found else {
         return invalid(format!("unknown template {}", json["location"]));
     };
-    let rules = match &json["processors"] {
+    let processing = match &json["processors"] {
         Value::String(list) => {
             let list = qualified(list);
             match lists.get(&list) {
-                Some(rules) => rules.clone(),
+                Some(processing) => processing.clone(),
                 None => {
                     let Some(written) = registries.processor_list(&list) else {
                         return invalid(format!("unknown processor list {list}"));
                     };
-                    let read = rules(written).map_err(|e| LoadError(format!("{list}: {e}")))?;
+                    let read =
+                        processors(written).map_err(|e| LoadError(format!("{list}: {e}")))?;
                     lists.insert(list, read.clone());
                     read
                 }
             }
         }
-        written => rules(written)?,
+        written => processors(written)?,
     };
     Ok(Element::Template(Box::new(Piece {
         name,
@@ -451,36 +503,85 @@ fn element(
         projection,
         legacy,
         processors: json["processors"].as_str().map(qualified),
-        rules,
+        processing,
     })))
 }
 
-/// The rules of a processor list, of its `rule` processors one after another. With more
-/// than one, a block is asked of each with a source of its own: refused.
-fn rules(json: &Value) -> Result<Arc<[Rule]>, LoadError> {
+/// The processors of a list, or of one written out in a pool.
+fn processors(json: &Value) -> Result<Arc<[Processor]>, LoadError> {
     let list = json.get("processors").unwrap_or(json);
     let Some(list) = list.as_array() else {
         return invalid("no processors");
     };
-    let processor = match list.as_slice() {
-        [] => return Ok(Arc::new([])),
-        [processor] => processor,
-        _ => return invalid("more than one processor is not supported"),
-    };
-    let kind = processor["processor_type"].as_str().map(qualified);
-    if kind.as_deref() != Some("minecraft:rule") {
-        return invalid(format!(
-            "the processor {} is not supported",
-            processor["processor_type"]
-        ));
+    if list.len() > MAX_PROCESSORS {
+        return invalid(format!("more than {MAX_PROCESSORS} processors"));
     }
-    let Some(rules) = processor["rules"].as_array() else {
-        return invalid("no rules");
-    };
-    if rules.len() > MAX_RULES {
-        return invalid(format!("more than {MAX_RULES} rules"));
+    let mut rules = 0;
+    list.iter()
+        .map(|json| processor(json, &mut rules))
+        .collect()
+}
+
+/// One of them, `read` being the rules of the list so far.
+fn processor(json: &Value, read: &mut usize) -> Result<Processor, LoadError> {
+    let kind = json["processor_type"].as_str().map(qualified);
+    Ok(match kind.as_deref() {
+        Some("minecraft:rule") => {
+            let Some(rules) = json["rules"].as_array() else {
+                return invalid("no rules");
+            };
+            *read += rules.len();
+            if *read > MAX_RULES {
+                return invalid(format!("more than {MAX_RULES} rules"));
+            }
+            Processor::Rules(rules.iter().map(rule).collect::<Result<_, _>>()?)
+        }
+        Some("minecraft:protected_blocks") => {
+            let tag = json["value"].as_str().and_then(|v| v.strip_prefix('#'));
+            let found = tag.and_then(|t| feature::tag("minecraft:block", &qualified(t)).ok());
+            let Some(found) = found else {
+                return invalid(format!("unknown tag {}", json["value"]));
+            };
+            Processor::Protected(found)
+        }
+        Some("minecraft:block_rot") => {
+            let integrity = json["integrity"].as_f64().map(|value| value as f32);
+            let Some(integrity) = integrity.filter(|i| (0.0..=1.0).contains(i)) else {
+                return invalid("no integrity from 0 to 1");
+            };
+            let rottable = json.get("rottable_blocks").map(blocks).transpose()?;
+            Processor::Rot {
+                rottable,
+                integrity,
+            }
+        }
+        _ => {
+            return invalid(format!(
+                "the processor {} is not supported",
+                json["processor_type"]
+            ));
+        }
+    })
+}
+
+/// A set of blocks as a file writes it: a tag, a name or a list of names.
+fn blocks(json: &Value) -> Result<Box<[u16]>, LoadError> {
+    let unknown = || LoadError(format!("unknown blocks {json}"));
+    if let Some(tag) = json.as_str().and_then(|v| v.strip_prefix('#')) {
+        let found = feature::tag("minecraft:block", &qualified(tag)).map_err(|_| unknown())?;
+        return Ok(found.into());
     }
-    rules.iter().map(rule).collect()
+    let names = json
+        .as_array()
+        .map_or_else(|| std::slice::from_ref(json), Vec::as_slice);
+    let id = |name: &Value| {
+        let block = Block::from_name(&qualified(name.as_str()?));
+        block.map(Block::id)
+    };
+    names
+        .iter()
+        .map(|name| id(name).ok_or_else(unknown))
+        .collect()
 }
 
 fn rule(json: &Value) -> Result<Rule, LoadError> {

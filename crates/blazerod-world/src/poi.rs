@@ -67,12 +67,9 @@ impl ChunkPois {
     pub fn scan(chunk: &Chunk) -> Self {
         let mut sections = BTreeMap::new();
         for (y, section) in heights(chunk).zip(chunk.sections()) {
-            let mut any = false;
             // By the palette first, as `maybeHas`: most sections hold none.
-            section.blocks().count(|id, _| {
-                any |= BlockState::from_id(id).and_then(PoiKind::of).is_some();
-            });
-            if !any {
+            let kind = |id| BlockState::from_id(id).and_then(PoiKind::of).is_some();
+            if !section.blocks().maybe_has(kind) {
                 continue;
             }
             let records: Records = (0..4096u16)
