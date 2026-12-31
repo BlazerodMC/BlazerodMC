@@ -9,6 +9,8 @@ use crate::effect::Instance;
 use crate::game::movement::tests::{FLOOR, arrive, world};
 use crate::game::{Input, Out};
 use crate::inventory::Inventory;
+use crate::tnt::Tnt;
+use crate::world_change::UPDATE_ALL;
 
 pub(in crate::game) const Y: i32 = FLOOR as i32;
 /// The block next to the player, who stands at (0.5, -60, 0.5).
@@ -633,5 +635,29 @@ fn silk_touch_creative_and_the_nether_leave_no_water() {
     ] {
         let now = broken_ice(mode, Block::ICE, stone, tool, evaporates);
         assert_eq!(now, Block::AIR, "{mode:?} {evaporates}");
+    }
+}
+
+/// `TntBlock.playerWillDestroy`: by any player but a creative one, unless the rule forbids.
+#[test]
+fn an_unstable_tnt_is_lit_by_who_breaks_it() {
+    for (mode, value, rule, lit, dropped) in [
+        (GameType::Survival, "true", true, 1, 0),
+        (GameType::Survival, "true", false, 0, 0),
+        (GameType::Creative, "true", true, 0, 0),
+        (GameType::Survival, "false", true, 0, 1),
+    ] {
+        let (mut game, miner, _) = mine(mode, Block::TNT);
+        let state = Block::TNT.default_state().with_property("unstable", value);
+        let state = state.expect("a property of TNT");
+        let at = [AT.x, AT.y, AT.z];
+        game.chunks.change_block(at, state, UPDATE_ALL);
+        game.game_rules.values.tnt_explodes = rule;
+        dig(&mut game, miner, Kind::StartDestroyBlock, AT, 1);
+        assert_eq!(block(&game), Block::AIR, "{mode:?} {rule}");
+        let tnt: Vec<_> = game.entities.store.of::<Tnt>().iter().collect();
+        assert_eq!(tnt.len(), lit, "{mode:?} {rule}");
+        assert!(tnt.iter().all(|one| one.owner.is_none()));
+        assert_eq!(game.loot.spawned.len(), dropped, "{mode:?} {rule}");
     }
 }

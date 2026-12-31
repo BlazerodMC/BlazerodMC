@@ -24,6 +24,7 @@ mod panic;
 mod path;
 mod species;
 mod target;
+mod villager;
 mod walk;
 mod wool;
 
@@ -134,6 +135,8 @@ pub struct Mob {
     pub(crate) ai: goals::Ai,
     pub(crate) hunt: target::Hunt,
     pub(crate) bow: bow::Bow,
+    /// Ticks a villager still shakes its head for.
+    pub(crate) unhappy: u8,
     pub(crate) fuse: creeper::Fuse,
     pub(crate) control: control::Control,
     pub(crate) walk: walk::Walker,
@@ -308,6 +311,7 @@ impl Mob {
             ai: goals::Ai::new(uuid as i64),
             hunt: target::Hunt::default(),
             bow: bow::Bow::default(),
+            unhappy: 0,
             fuse: creeper::Fuse::default(),
             control: control::Control::default(),
             walk: walk::Walker::default(),
@@ -600,6 +604,7 @@ impl Mob {
         let from = self.position;
         self.ticks = self.ticks.wrapping_add(1);
         self.hurt_time = self.hurt_time.saturating_sub(1);
+        self.unhappy = self.unhappy.saturating_sub(1);
         self.cooldown = self.cooldown.saturating_sub(1);
         self.player_memory = self.player_memory.saturating_sub(1);
         self.fear = self.fear.saturating_sub(1);
