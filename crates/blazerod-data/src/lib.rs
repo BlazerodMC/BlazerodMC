@@ -560,6 +560,8 @@ pub struct ItemDefaults {
     /// The `uses` and `speed_multiplier` providers of `brewing_fuel`
     /// ([`recipes::brew_uses`], [`recipes::brew_speed`]).
     pub brewing_fuel: Option<(&'static str, &'static str)>,
+    /// The `layers` provider of `compostable`.
+    pub compostable: Option<&'static str>,
     /// The entries of `attribute_modifiers`.
     pub attribute_modifiers: &'static [ItemModifier],
     /// `item_damage_per_attack` of `weapon`, for the items which have it.

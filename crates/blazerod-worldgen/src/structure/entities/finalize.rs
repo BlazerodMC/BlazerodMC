@@ -8,10 +8,10 @@
 //! its knockback resistance; and whatever the creatures of bastions draw, which are left
 //! as their template has them.
 
-use blazerod_data::synced::{self, TAGS};
+use blazerod_data::synced;
 use blazerod_nbt::{Compound, Tag};
 
-use crate::feature::Level;
+use crate::feature::{self, Level};
 use crate::random::{PositionalFactory, RandomSource};
 use crate::region::Region;
 
@@ -44,13 +44,7 @@ pub(super) fn upgrade(saved: &mut Compound) {
 
 /// Whether the biome `id` is in the tag `tag`.
 fn tagged(id: u16, tag: &str) -> bool {
-    let biomes = TAGS
-        .iter()
-        .find(|r| r.registry == "minecraft:worldgen/biome");
-    biomes
-        .into_iter()
-        .flat_map(|registry| registry.tags)
-        .any(|(name, ids)| *name == tag && ids.contains(&id))
+    feature::tag("minecraft:worldgen/biome", tag).is_ok_and(|ids| ids.contains(&id))
 }
 
 /// `SheepColorSpawnRules`: the colour of a sheep made in the biome `biome`. The warm ones

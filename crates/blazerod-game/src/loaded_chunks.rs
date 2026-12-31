@@ -26,6 +26,8 @@ use crate::map::draw::Surface;
 use crate::sign::{self, Sign};
 use crate::world_change::Chain;
 
+mod brushables;
+pub(crate) use brushables::{Stroke, brushable, take_out};
 mod comparators;
 mod containers;
 mod detectors;
@@ -403,6 +405,8 @@ pub struct LoadedChunks {
     /// The vaults and trial spawners; a vault with the game time it last refused what was put
     /// in it.
     workers: std::collections::BTreeMap<[i32; 3], i64>,
+    /// The suspicious blocks being brushed ([`brushables`]).
+    brushed: std::collections::BTreeMap<[i32; 3], brushables::Brushed>,
     /// The daylight detectors, in the order they came ([`detectors`]).
     detectors: Vec<[i32; 3]>,
     /// The chunks which hold a furnace or a brewing stand, in the order they came to: those
@@ -468,6 +472,7 @@ impl LoadedChunks {
             self.forget_spawners(pos);
             self.forget_workers(pos);
             self.forget_detectors(pos);
+            self.forget_brushed_of(pos);
             self.read_signals.remove(&pos);
             self.sync_movers(pos);
             self.movers.forget(pos);
@@ -671,6 +676,9 @@ impl LoadedChunks {
                 self.forget_detector(at);
             }
             self.forget_comparator(at);
+            if brushables::brushable(before.block()) {
+                self.forget_brushed(at);
+            }
             if before.block() == Block::MOVING_PISTON {
                 self.movers.take(at);
             }

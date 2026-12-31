@@ -51,7 +51,7 @@ pub(super) fn towards(face: Face) -> Direction {
 
 /// Whether the block gets to answer (`useItemOn`): the main hand, unless sneaking with something
 /// in either hand.
-fn clicks_the_block(playing: &Playing, click: Click) -> bool {
+pub(super) fn clicks_the_block(playing: &Playing, click: Click) -> bool {
     let inventory = playing.player.inventory();
     let holds = [usize::from(playing.player.selected_slot), OFFHAND]
         .iter()
@@ -61,7 +61,7 @@ fn clicks_the_block(playing: &Playing, click: Click) -> bool {
 
 /// Whether `useItemOn` of the block is asked for this hand: either of them, unless sneaking with
 /// something in one.
-fn asks_the_block(playing: &Playing, click: Click) -> bool {
+pub(super) fn asks_the_block(playing: &Playing, click: Click) -> bool {
     let main = Click {
         offhand: false,
         ..click
@@ -91,6 +91,8 @@ fn lets_through(clicked: BlockState) -> bool {
             | "CampfireBlock"
         // With something in hand, a candle is not put out.
             | "CandleBlock"
+        // What a composter does not compost.
+            | "ComposterBlock"
         // What a note block does not keep, and a bell hit on the wrong side.
             | "NoteBlock" | "BellBlock"
         // Only its front answers, which is done before.
@@ -227,6 +229,8 @@ impl Game {
         }
         if self.use_bed(id, click)
             || self.use_cauldron(id, click)
+            || self.use_flower_pot(id, click)
+            || self.use_composter(id, click)
             || self.use_campfire(id, click)
             || self.use_vault(id, click)
             || self.use_lectern(id, click)
@@ -510,6 +514,9 @@ impl Game {
             return false;
         };
         let item = stack.kind.item;
+        if item == blazerod_data::Item::BRUSH {
+            return self.raise_brush(id, click.offhand);
+        }
         if super::spawn_eggs::is_egg(item) {
             // The client swings by itself.
             return self.egg_on_block(id, click, slot);
