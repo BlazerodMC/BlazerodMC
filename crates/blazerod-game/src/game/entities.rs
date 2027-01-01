@@ -547,6 +547,9 @@ impl Game {
         if let Entity::Item(item) = &mut entity {
             item.dirty = true;
         }
+        // What it flies over in its first tick counts for a portal.
+        let from = entity.body().position;
+        entity.body_mut().portal_from = Some(from);
         let reach = self.entity_reach();
         let (chunks, tickets) = (&self.chunks, &self.tickets);
         let store = &mut self.entities.store;
@@ -665,6 +668,8 @@ impl Game {
         let (chunks, tickets) = (&self.chunks, &self.tickets);
         let store = &mut self.entities.store;
         if let Some(at) = store.index(id) {
+            // Put there, not moved: nothing lies on its way.
+            store.entry_mut(at).entity.body_mut().portal_from = None;
             store.reindex(at, &|chunk| listed(chunks, tickets, chunk));
         }
     }

@@ -790,6 +790,9 @@ impl Store {
             if entity.removed() {
                 continue;
             }
+            if entity.body().held.is_some() {
+                continue;
+            }
             // In the ticking list but too far to tick: `ServerLevel.tick` only asks a creature
             // whether it leaves (`checkDespawn`).
             let [x, _, z] = self.entries[at].section;
