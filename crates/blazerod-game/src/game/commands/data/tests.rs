@@ -853,6 +853,8 @@ fn the_storage_keeps_what_is_put_under_an_id() {
     );
     let from = "data modify storage a name set from block 2 -60 3 CustomName";
     stored_change(&mut game, from, "minecraft:a", 1);
+    let other = "data modify storage a name set value \"D\"";
+    stored_change(&mut game, other, "minecraft:a", 1);
     let to = "data modify block 2 -60 3 CustomName set from storage a name";
     modified(&mut game, to, 1);
     // Emptied, an id is offered no more.
@@ -954,4 +956,22 @@ fn the_bees_and_the_flower_of_a_hive_are_merged_and_removed() {
             .0
             .contains("flower_pos")
     );
+}
+
+#[test]
+fn a_change_which_changes_nothing_or_goes_too_deep_is_refused() {
+    let mut game = flat();
+    let set = "data modify storage a o merge value {k:1}";
+    stored_change(&mut game, set, "minecraft:a", 1);
+    failed(&mut game, set, "commands.data.merge.failed", &[]);
+    // A value of 200 levels at the end of a path of 100: neither is too deep alone.
+    let value = "{a:".repeat(199) + "{}" + &"}".repeat(199);
+    let path = "q.".repeat(99) + "b";
+    let line = format!("data modify storage a {path} set value {value}");
+    failed(&mut game, &line, "arguments.nbtpath.too_deep", &[]);
+    // A path of thousands of names makes nothing, which would take a call for each to drop.
+    let path = "q.".repeat(12_000) + "b";
+    let line = format!("data modify storage a {path} set value 1");
+    failed(&mut game, &line, "arguments.nbtpath.too_deep", &[]);
+    assert_eq!(stored(&mut game, "a"), "{o: {k: 1}}");
 }

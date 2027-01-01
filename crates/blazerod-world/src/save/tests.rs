@@ -844,3 +844,24 @@ fn the_namespaces_with_a_saved_data_are_found_by_its_name() {
         ["minecraft", "zed"]
     );
 }
+
+#[test]
+fn a_saved_data_of_the_namespace_of_a_dot_stands_in_the_data_folder() {
+    let dir = Dir::new("namespace-dot");
+    let world = WorldDir::open(&dir.0).unwrap();
+    world.save_saved_data(None, ".:kept", Tag::Int(1)).unwrap();
+    assert!(dir.0.join("data/kept.dat").is_file());
+    assert_eq!(world.saved_data_namespaces("kept").unwrap(), ["."]);
+    let read = world.load_saved_data(None, ".:kept").unwrap();
+    assert_eq!(read, Some(Tag::Int(1)));
+    for refused in ["..:kept", "a:.", "a:../kept"] {
+        let written = world.save_saved_data(None, refused, Tag::Int(2));
+        assert!(written.is_err(), "{refused}");
+    }
+    // On Windows `a.` is the folder `a`: refused there, kept apart elsewhere.
+    world.save_saved_data(None, "a:kept", Tag::Int(3)).unwrap();
+    let dotted = world.save_saved_data(None, "a.:kept", Tag::Int(4));
+    assert_eq!(dotted.is_err(), cfg!(windows));
+    let read = world.load_saved_data(None, "a:kept").unwrap();
+    assert_eq!(read, Some(Tag::Int(3)));
+}

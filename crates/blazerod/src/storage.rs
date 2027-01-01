@@ -173,11 +173,14 @@ impl Save {
             Self::Scoreboard(data) => dir.save_saved_data(None, SCOREBOARD, data.clone()),
             Self::Map(id, data) => dir.save_saved_data(None, &map_file(*id), data.clone()),
             Self::CommandStorage(namespaces) => {
+                // A file which cannot be written does not keep the others from being so.
+                let mut written = Ok(());
                 for (namespace, data) in namespaces {
                     let id = format!("{namespace}:{COMMAND_STORAGE}");
-                    dir.save_saved_data(None, &id, data.clone())?;
+                    let this = dir.save_saved_data(None, &id, data.clone());
+                    written = written.and(this);
                 }
-                Ok(())
+                written
             }
         }
     }
