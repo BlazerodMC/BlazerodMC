@@ -80,6 +80,7 @@ impl Game {
                     id,
                     position: player.position,
                     eye_height: f64::from(size.eye),
+                    yaw: player.yaw,
                     height: f64::from(size.height),
                     width: f64::from(size.width),
                     alive,
