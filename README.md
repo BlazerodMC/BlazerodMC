@@ -71,7 +71,7 @@ Type `stop` to save and stop.
 | Key | Use |
 |---|---|
 | `level-type=flat` | A flat world |
-| `level-type=normal` with `experimental-noise-terrain=true` | Real terrain. Set both **before the first start**, in a world you can throw away: most structures are missing, and a chunk keeps what it had when it was made |
+| `level-type=normal` with `experimental-noise-terrain=true` | Real terrain. Set both **before the first start**, in a world you can throw away: some structures and the End are missing, and a chunk keeps what it had when it was made. The Nether is open on such a world |
 | `server-ip=127.0.0.1` | Keeps the server to your own machine |
 | `white-list=false` | Lets everybody in |
 
@@ -79,9 +79,9 @@ Type `stop` to save and stop.
 
 | For | Commands |
 |---|---|
-| Players | `/help`, `/list`, `/me`, `/msg`, `/random` |
-| Operators | `/attribute`, `/clear`, `/clone`, `/damage`, `/data get|merge|modify|remove`, `/effect`, `/enchant`, `/experience`, `/xp`, `/fill`, `/gamemode`, `/gamerule`, `/give`, `/kill`, `/locate biome`, `/locate poi`, `/particle`, `/playsound`, `/rotate`, `/say`, `/setblock`, `/setworldspawn`, `/spawnpoint`, `/stopsound`, `/summon`, `/tag`, `/teleport`, `/tellraw`, `/time`, `/title`, `/tp`, `/weather`, `/worldborder` |
-| Administration | `/op`, `/deop`, `/whitelist`, `/kick`, `/ban`, `/ban-ip`, `/pardon`, `/pardon-ip`, `/banlist`, `/save-all`, `/save-off`, `/save-on`, `/difficulty`, `/defaultgamemode`, `/setidletimeout`, `/seed`, `/stop` |
+| Players | `/help`, `/list`, `/me`, `/msg`, `/tell`, `/w`, `/random`, `/trigger` |
+| Operators | `/advancement`, `/attribute`, `/clear`, `/clone`, `/damage`, `/data get|merge|modify|remove`, `/effect`, `/enchant`, `/execute`, `/experience`, `/xp`, `/fill`, `/forceload`, `/gamemode`, `/gamerule`, `/give`, `/kill`, `/locate`, `/particle`, `/playsound`, `/recipe`, `/rotate`, `/say`, `/scoreboard`, `/setblock`, `/setworldspawn`, `/spawnpoint`, `/stopsound`, `/summon`, `/tag`, `/teleport`, `/tellraw`, `/time`, `/title`, `/tp`, `/weather`, `/worldborder` |
+| Administration | `/op`, `/deop`, `/whitelist`, `/kick`, `/ban`, `/ban-ip`, `/pardon`, `/pardon-ip`, `/banlist`, `/save-all`, `/save-off`, `/save-on`, `/difficulty`, `/defaultgamemode`, `/setidletimeout`, `/seed`, `/tick query|rate|sprint`, `/stop` |
 
 In the console, name the player: `gamemode creative <name>`.
 
