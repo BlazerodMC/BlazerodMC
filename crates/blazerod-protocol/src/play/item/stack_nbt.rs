@@ -13,10 +13,11 @@ use super::schema::CONTAINER_SLOTS;
 use super::value::elements;
 use super::{
     COMPONENT_NBT_QUOTA, Component, Filterable, ItemStack, MAX_GENERATION, MAX_LORE, MAX_NESTING,
-    MAX_PAGES, MAX_WRITTEN_PAGES, PAGE_LENGTH, TITLE_LENGTH, Value, WrittenBook,
+    MAX_PAGES, MAX_WRITTEN_PAGES, Owner, PAGE_LENGTH, Profile, TITLE_LENGTH, Value, WrittenBook,
 };
-use crate::MAX_STRING_LENGTH;
-use crate::{Identifier, List, VarInt};
+use crate::profile::{GameProfile, Properties, Property};
+use crate::{Encode, Identifier, List, VarInt};
+use crate::{MAX_STRING_LENGTH, McString, Uuid};
 
 impl Component {
     /// The component `kind` as written in a file, with the bounds of its codec
@@ -65,6 +66,7 @@ impl Component {
                 }
                 Tag::Compound(data)
             }
+            Self::Profile(profile) => write_profile(profile),
             Self::Lore(lines) => {
                 let lines = lines.iter().map(|line| read_tag(line));
                 Tag::List(lines.collect::<Option<_>>()?)
@@ -165,7 +167,23 @@ fn persistent(name: &str) -> Option<DataComponentType> {
     })
 }
 
+/// The component, if it can be written to a client: the encoder itself is asked, once. What
+/// holds stacks is made of components each asked here, so nothing is encoded twice.
 fn read_component(kind: DataComponentType, value: &Tag, depth: u8) -> Option<Component> {
+    let component = read_value(kind, value, depth)?;
+    let holder = matches!(
+        kind,
+        DataComponentType::CONTAINER
+            | DataComponentType::BUNDLE_CONTENTS
+            | DataComponentType::CHARGED_PROJECTILES
+    );
+    if !holder {
+        component.encode(&mut Vec::new()).ok()?;
+    }
+    Some(component)
+}
+
+fn read_value(kind: DataComponentType, value: &Tag, depth: u8) -> Option<Component> {
     let int = |min, max| {
         let value = value.as_int()?;
         (min..=max).contains(&value).then_some(VarInt(value))
@@ -235,6 +253,7 @@ fn read_component(kind: DataComponentType, value: &Tag, depth: u8) -> Option<Com
                 resolved: data.get("resolved").and_then(Tag::as_int).unwrap_or(0) != 0,
             }))
         }
+        DataComponentType::PROFILE => Component::Profile(Box::new(read_profile(value)?)),
         DataComponentType::LORE => {
             let lines = elements(value)?;
             let lines = lines.map(|line| text_nbt(&line));
@@ -242,20 +261,7 @@ fn read_component(kind: DataComponentType, value: &Tag, depth: u8) -> Option<Com
             (lines.len() <= MAX_LORE).then_some(Component::Lore(lines))?
         }
         DataComponentType::BLOCK_ENTITY_DATA => block_entity_data(value)?,
-        _ => {
-            let value = Value::read_nbt(kind, value, depth)?;
-            // A string that is too long would make the whole packet fail. What holds stacks
-            // is made of components each checked here: nothing is encoded twice.
-            if !matches!(
-                kind,
-                DataComponentType::CONTAINER
-                    | DataComponentType::BUNDLE_CONTENTS
-                    | DataComponentType::CHARGED_PROJECTILES
-            ) {
-                value.encode(kind, &mut Vec::new()).ok()?;
-            }
-            Component::Data(kind, value)
-        }
+        _ => Component::Data(kind, Value::read_nbt(kind, value, depth)?),
     })
 }
 
@@ -275,6 +281,173 @@ fn enchantments(value: &Tag) -> Option<List<(VarInt, VarInt)>> {
 
 /// The compound in network NBT. The SNBT form, which a hand-written file may carry, is not read.
 /// Beyond the quota, the client would disconnect while reading it.
+/// `StringUtil.isValidPlayerName`: at most 16 visible characters of ASCII.
+fn player_name(value: &Tag) -> Option<String> {
+    let name = short(value, 16)?;
+    name.bytes().all(|b| (33..127).contains(&b)).then_some(name)
+}
+
+/// `UUIDUtil.CODEC`: four integers.
+fn uuid(value: &Tag) -> Option<Uuid> {
+    let words: Vec<i32> = elements(value)?
+        .map(|word| word.as_int())
+        .collect::<Option<_>>()?;
+    let [a, b, c, d] = words[..] else {
+        return None;
+    };
+    let word = |word: i32| u128::from(word.cast_unsigned());
+    Some(Uuid(
+        word(a) << 96 | word(b) << 64 | word(c) << 32 | word(d),
+    ))
+}
+
+/// `ExtraCodecs.PROPERTY_MAP`: a list of properties, or their values by name.
+fn properties(value: &Tag) -> Option<Properties<'static>> {
+    let mut found = Vec::new();
+    let mut add = |name: String, value: String, signature: Option<String>| {
+        found.push(Property {
+            name: McString(name.into()),
+            value: McString(value.into()),
+            signature: signature.map(|one| McString(one.into())),
+        });
+    };
+    if let Tag::Compound(named) = value {
+        for (name, values) in named.iter() {
+            for one in elements(values)? {
+                // A name which is too long is refused by [`read_component`], not here: vanilla
+                // reads it, and cannot write it either.
+                let name = name.to_string_lossy().to_owned();
+                add(name, short(&one, 32767)?, None);
+            }
+        }
+    } else {
+        for one in elements(value)? {
+            let Tag::Compound(data) = &*one else {
+                return None;
+            };
+            let signature = match data.get("signature") {
+                Some(signature) => Some(short(signature, 1024)?),
+                None => None,
+            };
+            let name = short(data.get("name")?, 64)?;
+            add(name, short(data.get("value")?, 32767)?, signature);
+        }
+    }
+    (found.len() <= 16).then_some(Properties(found))
+}
+
+/// `ResolvableProfile.CODEC`: a name alone, or a record.
+fn read_profile(value: &Tag) -> Option<Profile> {
+    let bare = |owner| Profile {
+        owner,
+        texture: None,
+        cape: None,
+        elytra: None,
+        slim: None,
+    };
+    let Tag::Compound(data) = value else {
+        return Some(bare(Owner::Part {
+            name: Some(player_name(value)?),
+            id: None,
+            properties: Properties::default(),
+        }));
+    };
+    let optional = |key: &str| data.get(key);
+    let name = match optional("name") {
+        Some(name) => Some(player_name(name)?),
+        None => None,
+    };
+    let id = match optional("id") {
+        Some(id) => Some(uuid(id)?),
+        None => None,
+    };
+    let properties = match optional("properties") {
+        Some(listed) => properties(listed)?,
+        None => Properties::default(),
+    };
+    let texture = |key: &str| match optional(key) {
+        Some(texture) => Identifier::from_nbt(texture).map(Some),
+        None => Some(None),
+    };
+    let slim = match optional("model") {
+        Some(model) => Some(match short(model, 16)?.as_str() {
+            "slim" => true,
+            "wide" => false,
+            _ => return None,
+        }),
+        None => None,
+    };
+    let owner = match (id, &name) {
+        (Some(id), Some(name)) => Owner::Whole(GameProfile {
+            id,
+            name: McString(name.clone().into()),
+            properties,
+        }),
+        _ => Owner::Part {
+            name,
+            id,
+            properties,
+        },
+    };
+    Some(Profile {
+        owner,
+        texture: texture("texture")?,
+        cape: texture("cape")?,
+        elytra: texture("elytra")?,
+        slim,
+    })
+}
+
+fn write_profile(profile: &Profile) -> Tag {
+    let mut data = Compound::new();
+    let (name, id, properties) = match &profile.owner {
+        Owner::Whole(whole) => (Some(&*whole.name.0), Some(whole.id), &whole.properties),
+        Owner::Part {
+            name,
+            id,
+            properties,
+        } => (name.as_deref(), *id, properties),
+    };
+    if let Some(name) = name {
+        data.insert("name", string(name));
+    }
+    if let Some(Uuid(id)) = id {
+        let word = |at: u32| ((id >> at) as u32).cast_signed();
+        data.insert(
+            "id",
+            Tag::IntArray(vec![word(96), word(64), word(32), word(0)]),
+        );
+    }
+    if !properties.0.is_empty() {
+        let one = |property: &Property| {
+            let mut entry = Compound::new();
+            entry.insert("name", string(&property.name.0));
+            entry.insert("value", string(&property.value.0));
+            if let Some(signature) = &property.signature {
+                entry.insert("signature", string(&signature.0));
+            }
+            Tag::Compound(entry)
+        };
+        data.insert(
+            "properties",
+            Tag::List(properties.0.iter().map(one).collect()),
+        );
+    }
+    for (key, texture) in [
+        ("texture", &profile.texture),
+        ("cape", &profile.cape),
+        ("elytra", &profile.elytra),
+    ] {
+        if let Some(texture) = texture {
+            data.insert(key, string(texture.as_str()));
+        }
+    }
+    if let Some(slim) = profile.slim {
+        data.insert("model", string(if slim { "slim" } else { "wide" }));
+    }
+    Tag::Compound(data)
+}
+
 /// `Filterable.codec`: the record of `raw` and `filtered`, or the value alone.
 fn read_filtered<T>(value: &Tag, one: impl Fn(&Tag) -> Option<T>) -> Option<Filterable<T>> {
     if let Tag::Compound(data) = value

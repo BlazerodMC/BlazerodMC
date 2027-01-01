@@ -4,6 +4,7 @@
 use super::super::goals::{Seen, squared};
 use super::{Activity, Aim, Ask, Behaviour as Frame, Kind, Mob, Sense, one_of};
 use crate::collision::{BlockView, Collider};
+use crate::experience_orb::Follower;
 use blazerod_data::SoundEvent;
 use blazerod_nbt::{Compound, Tag};
 
@@ -170,6 +171,18 @@ impl Mob {
         match bare.into_iter().find(|one| self.sees(one.1, seen)) {
             Some((_, player)) => self.brain.bare.set(player.id),
             None => self.brain.bare.erase(),
+        }
+    }
+
+    /// `angerNearbyPiglins`, of one of those near: one which has nothing else to do turns
+    /// against `one`, if that is someone to attack and near enough.
+    pub(crate) fn takes_offence(&mut self, one: &Follower) {
+        if self.brain.activity != Activity::Idle || !one.attackable {
+            return;
+        }
+        let within = (self.follow_range() * one.visibility).max(2.0);
+        if squared(self.position, one.position) <= within * within {
+            self.anger_at(one.uuid);
         }
     }
 

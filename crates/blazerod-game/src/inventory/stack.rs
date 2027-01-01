@@ -8,9 +8,10 @@ use std::hash::{BuildHasher, DefaultHasher, Hash, Hasher, RandomState};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, LazyLock, OnceLock};
 
-use blazerod_data::Item;
+use blazerod_data::{DataComponentType, Item};
 use blazerod_nbt::{Compound, JavaString, Tag};
 use blazerod_protocol::Identifier;
+use blazerod_protocol::play::item::Component;
 
 use crate::player::{codec_int, identifier, number};
 
@@ -241,6 +242,7 @@ impl Stack {
 
 impl Kind {
     pub(super) fn new(item: Item, mut raw: Compound) -> Self {
+        whole_profile(&mut raw);
         share_components(&mut raw);
         let defaults = item.defaults();
         let mut max = i32::from(defaults.max_stack_size);
@@ -346,6 +348,22 @@ impl Kind {
         // Only the game thread charges: the cell is still empty.
         let _ = self.charge.set(Charge { tally, bytes });
         true
+    }
+}
+
+/// A head is written in several ways (a name alone, properties by name): it is kept as vanilla
+/// writes it, so that the stacks of one head are one.
+fn whole_profile(raw: &mut Compound) {
+    let Some(Tag::Compound(components)) = raw.get_mut("components") else {
+        return;
+    };
+    for name in ["minecraft:profile", "profile"] {
+        let read = components.get(name);
+        let written =
+            read.and_then(|tag| Component::from_nbt(DataComponentType::PROFILE, tag)?.to_nbt());
+        if let Some(written) = written {
+            components.insert(name, written);
+        }
     }
 }
 
