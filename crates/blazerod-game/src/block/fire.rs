@@ -162,7 +162,9 @@ pub(crate) fn place<W: FireWorld>(
         heights,
     };
     let new_here = before.is_none_or(|before| before.block() != block);
-    if new_here && survives(&view, pos, state) == Ok(false) {
+    // A fire which lit a portal is gone already.
+    let stands = view.view.block_state(pos[0], pos[1], pos[2]) == Some(state);
+    if new_here && stands && survives(&view, pos, state) == Ok(false) {
         world.set(pos, left_by(state), UPDATE_ALL);
     }
     if block == Block::FIRE {

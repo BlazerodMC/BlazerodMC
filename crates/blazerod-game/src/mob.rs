@@ -19,6 +19,7 @@ mod effects;
 pub(crate) mod family;
 mod fowl;
 pub(crate) mod goals;
+pub(crate) mod gossip;
 pub(crate) mod harm;
 pub(crate) mod love;
 pub(crate) mod nbt;
