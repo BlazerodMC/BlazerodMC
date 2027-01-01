@@ -3,7 +3,7 @@
 
 use std::collections::BTreeMap;
 
-use blazerod_data::{DataComponentType, Item, SoundEvent};
+use blazerod_data::{Block, DataComponentType, Item, SoundEvent, properties};
 use blazerod_nbt::Tag;
 use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::serverbound::ContainerInput;
@@ -11,8 +11,10 @@ use blazerod_world::save::GameType;
 use blazerod_worldgen::random::{RandomSource, XoroshiroRandom};
 
 use super::tests::{inventory, told};
+use crate::collision::BlockView;
 use crate::game::mobs::tests::{ready, run};
-use crate::game::movement::tests::packets;
+use crate::game::movement::tests::{FLOOR, packets};
+use crate::game::sleeping::tests::{bedroom, click as click_bed};
 use crate::game::tests::join;
 use crate::game::{Game, Input};
 use crate::inventory::{Slot, Stack};
@@ -542,4 +544,32 @@ fn nothing_of_the_price_moves_past_what_cannot_go_back() {
     pick(&mut game, player, 0);
     assert_eq!(shown(&game, player, 0), Some(("minecraft:wheat", 30)));
     assert_eq!(shown(&game, player, 1), Some(("minecraft:book", 1)));
+}
+
+#[test]
+fn a_sleeper_is_not_traded_with_until_turned_out_of_its_bed() {
+    // A red bed beside the player, at night: its foot at `x` 2, its head at 3.
+    let (mut game, player) = bedroom(Block::RED_BED);
+    let y = FLOOR as i32;
+    let head = [3, y, 0];
+    let state = game.chunks.block_state(3, y, 0).unwrap();
+    let taken = state.set(properties::OCCUPIED, true).unwrap();
+    assert!(game.chunks.change_block(head, taken, 0));
+    let data = FARMER.replacen('{', &format!("{{sleeping_pos:[I;3,{y},0],"), 1);
+    let up = FLOOR + 0.6875;
+    run(&mut game, &format!("summon villager 3.5 {up} 0.5 {data}"));
+    let villager = game.mobs().iter().next().unwrap().id;
+    game.tick();
+    game.take_out(player);
+    assert!(game.mobs().get(villager).unwrap().asleep.is_some());
+    open(&mut game, player, villager);
+    assert_eq!(game.players[&player].trading(), None);
+    click_bed(&mut game, player);
+    assert!(game.mobs().get(villager).unwrap().asleep.is_none());
+    let state = game.chunks.block_state(3, y, 0).unwrap();
+    assert_eq!(state.get(properties::OCCUPIED), Some(false));
+    let told = format!("{:?}", packets(&mut game, player));
+    assert!(!told.contains("bed.occupied"), "{told}");
+    open(&mut game, player, villager);
+    assert_eq!(game.players[&player].trading(), Some(villager));
 }
