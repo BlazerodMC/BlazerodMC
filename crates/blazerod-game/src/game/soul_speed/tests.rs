@@ -188,9 +188,7 @@ fn the_tick_quickens_and_the_client_is_told_once() {
     let (mut game, id) = world(GameType::Survival, &[]);
     game.entities.random = LegacyRandom::new(7);
     floor(&mut game, Block::SOUL_SOIL);
-    let playing = game.players.get_mut(&id).unwrap();
-    playing.player.on_ground = true;
-    playing.player.inventory_mut().slots[36] = Slot::Stack(boots(2));
+    wear(&mut game, id, Some(boots(2)));
     packets(&mut game, id);
     let ticks = |game: &mut Game| {
         for _ in 0..5 {
@@ -203,12 +201,7 @@ fn the_tick_quickens_and_the_client_is_told_once() {
     assert_eq!(told(&mut game, id), [1]);
     ticks(&mut game);
     assert_eq!(told(&mut game, id), [0_usize; 0]);
-    game.players
-        .get_mut(&id)
-        .unwrap()
-        .player
-        .inventory_mut()
-        .slots[36] = Slot::Empty;
+    wear(&mut game, id, None);
     ticks(&mut game);
     assert!(plain(&game, id));
     assert_eq!(told(&mut game, id), [0]);
