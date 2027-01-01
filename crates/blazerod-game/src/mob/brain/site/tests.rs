@@ -66,7 +66,7 @@ fn villager(job: &str) -> Mob {
 fn looks(mob: &mut Mob, world: &World) -> Vec<Ask> {
     mob.brain.job_seek.due = Some(0);
     mob.claim_job(&world.seen(), &mut Collider::default());
-    std::mem::take(&mut mob.brain.beds)
+    std::mem::take(&mut mob.brain.asks)
 }
 
 const NEAR: [i32; 3] = [4, 0, 0];
@@ -117,7 +117,7 @@ fn it_walks_to_its_claim_by_day_and_gives_it_up_after_a_minute() {
     assert!(mob.approach_job());
     assert_eq!(mob.brain.potential, None);
     assert!(!mob.brain.walk_target.is_set());
-    assert_eq!(mob.brain.beds, [Ask::Release(FAR)]);
+    assert_eq!(mob.brain.asks, [Ask::Release(FAR)]);
 }
 
 #[test]
@@ -139,7 +139,7 @@ fn it_takes_the_job_from_two_blocks() {
     assert!(taken);
     assert_eq!((mob.brain.job, mob.brain.job_in), (Some([1, 0, 0]), 1));
     assert_eq!(mob.brain.potential, None);
-    assert_eq!(mob.brain.beds, [Ask::Employed]);
+    assert_eq!(mob.brain.asks, [Ask::Employed]);
     assert_eq!(mob.profession(), "farmer");
     // One with a profession keeps it.
     let (_, mob) = takes("minecraft:cleric", [1, 0, 0]);

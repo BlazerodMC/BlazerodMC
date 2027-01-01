@@ -11,6 +11,7 @@ use crate::collision::{BlockView, Collider};
 
 mod bed;
 mod doors;
+mod piglin;
 mod site;
 
 pub(crate) use bed::Ask;
@@ -88,6 +89,8 @@ pub(crate) enum Activity {
     Work,
     /// Needs a meeting point.
     Meet,
+    /// A piglin with gold in its hand.
+    Admire,
 }
 
 /// What it walks to or looks at.
@@ -128,6 +131,10 @@ pub(crate) struct Brain {
     led: Option<[f64; 3]>,
     /// The doors it has walked through and not yet shut (`DOORS_TO_CLOSE`).
     pub(crate) opened: Vec<[i32; 3]>,
+    /// A piglin's: it admires what it holds (`ADMIRING_ITEM`), and may not for now
+    /// (`ADMIRING_DISABLED`).
+    admiring: Memory<()>,
+    admiring_disabled: Memory<()>,
     /// The doors for the game to open or to shut.
     pub(crate) doors: Vec<([i32; 3], bool)>,
     /// The head of the bed it has claimed (`HOME`).
@@ -149,8 +156,8 @@ pub(crate) struct Brain {
     pub(crate) potential_in: usize,
     /// Since which tick it has been walking to the latter.
     approached: Option<u32>,
-    /// What the game is asked to do with beds.
-    pub(crate) beds: Vec<Ask>,
+    /// What the game is asked to do.
+    pub(crate) asks: Vec<Ask>,
 }
 
 /// What a sense looks for (`Sensor`).
@@ -176,6 +183,7 @@ pub(super) enum Behaviour {
     /// `DoNothing`, from so many ticks to so many.
     DoNothing(u32, u32),
     Villager(villager::Behaviour),
+    Piglin(piglin::Behaviour),
 }
 
 /// A `RunOne` of these: too many do not compile in a constant.
@@ -234,6 +242,8 @@ impl Mob {
         self.brain.hurt.forget();
         self.brain.hurt_by.forget();
         self.brain.woken.forget();
+        self.brain.admiring.forget();
+        self.brain.admiring_disabled.forget();
         self.brain.sense_in.resize(kind.sensors.len(), None);
         for (i, &(sense, every)) in kind.sensors.iter().enumerate() {
             let left = match self.brain.sense_in[i] {
@@ -315,6 +325,9 @@ impl Mob {
             }
             Behaviour::DoNothing(from, until) => {
                 Some(Started::Until(self.ticks_between(from, until)))
+            }
+            Behaviour::Piglin(behaviour) => {
+                self.piglin_start(behaviour, seen).then_some(Started::Done)
             }
             Behaviour::Villager(behaviour) => self
                 .villager_start(behaviour, seen, collider)

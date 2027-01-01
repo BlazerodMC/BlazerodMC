@@ -286,6 +286,9 @@ impl Game {
         // failed, nothing flies to the player unless the whole stack is taken.
         item.stack.count = stack.count;
         item.removed = stack.count == 0;
+        if item.removed {
+            playing.count_entry(StatType::PICKED_UP, item.stack.kind.item.id(), count);
+        }
 
         let take = item.removed.then(|| {
             encoded(&Clientbound::TakeItemEntity(TakeItemEntity {

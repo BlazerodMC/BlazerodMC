@@ -313,3 +313,12 @@ fn a_recipe_placed_takes_the_result_without_paying() {
     assert!(game.orbs().is_empty());
     assert_eq!(counters(&mut game, AT).recipes_used.len(), 1);
 }
+
+#[test]
+fn what_is_taken_out_of_a_furnace_counts_as_crafted() {
+    let (mut game, id) = opened(Block::FURNACE, &[(2, INGOT, 3)], &[]);
+    shift(&mut game, id, 2);
+    let ingot = blazerod_data::Item::IRON_INGOT.id();
+    let stat = crate::stats::Stat::of(blazerod_data::StatType::CRAFTED, ingot);
+    assert_eq!(game.players[&id].player.statistics.get(stat), 3);
+}
