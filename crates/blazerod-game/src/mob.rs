@@ -166,6 +166,14 @@ pub struct Mob {
     /// The entity it sits in, who sits there with it, and whether that has changed.
     pub(crate) vehicle: Option<i32>,
     pub(crate) mates: Vec<i32>,
+    /// The creatures which sit on it (`Entity.passengers`).
+    pub(crate) riders: Vec<i32>,
+    /// Those who watch it are to be told who sits on it.
+    pub(crate) riders_changed: bool,
+    /// The one `finalizeSpawn` made to sit on it, until both are in the world.
+    pub(crate) jockey: Option<Box<Mob>>,
+    /// Whether it sits on a strider which is not cold.
+    pub(crate) warmed: bool,
     pub(crate) reseated: bool,
     /// The ticks until a bird lays.
     pub(crate) egg_time: i32,
@@ -380,6 +388,10 @@ impl Mob {
             stride: noise::Stride::default(),
             vehicle: None,
             mates: Vec::new(),
+            riders: Vec::new(),
+            riders_changed: false,
+            jockey: None,
+            warmed: false,
             reseated: false,
             wool: 0,
             egg_time: 0,

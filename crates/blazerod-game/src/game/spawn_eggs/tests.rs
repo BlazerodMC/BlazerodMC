@@ -93,7 +93,12 @@ fn every_species_has_an_egg_which_spawns_it() {
         let (mut game, id) = world(GameType::Survival, &[]);
         hold(&mut game, id, &format!("{kind}_spawn_egg"), "{}");
         click(&mut game, id, UNDER);
-        assert_eq!(one(&game).species.kind, species.kind);
+        // `finalizeSpawn` may put somebody on the one the egg made, as on a strider: one
+        // stands, and all else sits.
+        let made = mobs(&game);
+        let standing: Vec<_> = made.iter().filter(|mob| mob.vehicle.is_none()).collect();
+        assert_eq!(standing.len(), 1, "{kind}");
+        assert_eq!(standing[0].species.kind, species.kind);
         assert_eq!(count(&game, id, 0), 2);
     }
 }

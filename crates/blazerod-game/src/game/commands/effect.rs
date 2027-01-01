@@ -170,7 +170,10 @@ impl Game {
                 (Effect::Clear, Some(effect)) if player => {
                     self.at_player(id, |game| game.remove_effect(id, effect)) == Some(true)
                 }
-                (Effect::Clear, effect) => self.remove_mob_effect(id, effect),
+                (Effect::Clear, effect) => {
+                    let remove = |game: &mut Game| game.remove_mob_effect(id, effect);
+                    self.at_player(id, remove) == Some(true)
+                }
                 (Effect::Give | Effect::GiveInfinite, Some(effect)) => {
                     let seconds = match kind {
                         Effect::GiveInfinite => Some(INFINITE),
@@ -187,7 +190,10 @@ impl Game {
                             let add = |game: &mut Game| game.add_effect(id, effect, instance);
                             self.at_player(id, add) == Some(true)
                         }
-                        false => self.add_mob_effect(id, effect, instance),
+                        false => {
+                            let add = |game: &mut Game| game.add_mob_effect(id, effect, instance);
+                            self.at_player(id, add) == Some(true)
+                        }
                     }
                 }
                 (_, None) => false,

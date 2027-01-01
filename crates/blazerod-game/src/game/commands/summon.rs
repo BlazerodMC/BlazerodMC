@@ -98,7 +98,9 @@ impl Game {
             let mut data = nbt.cloned().unwrap_or_default();
             // Passengers are made in a boat or a cart only.
             let carried = data.get("Passengers").is_some();
-            let vehicle = kind.name() == "minecraft:minecart" || is_boat(kind.name());
+            let vehicle = kind.name() == "minecraft:minecart"
+                || is_boat(kind.name())
+                || Species::of(kind.name()).is_some();
             if carried && !vehicle {
                 return Err(failed());
             }
