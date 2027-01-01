@@ -135,6 +135,34 @@ fn what_a_part_has_made_is_read_back() {
     assert!(seen[0] > 0 && seen[1] > 0, "{seen:?}");
 }
 
+/// The five fortresses of a world of seed 899 which vanilla 26.4.1 made and saved:
+/// `data/fortress_world.txt` holds the chunk of each start, how many parts it has and the
+/// digest of their lines, `Mob` and `Chest` left out, as what is made changes them.
+#[test]
+fn the_fortresses_of_a_vanilla_world_are_laid_the_same() {
+    for line_of_world in include_str!("data/fortress_world.txt").lines() {
+        let words: Vec<&str> = line_of_world.split(' ').collect();
+        let number = |i: usize| words[i].parse::<i32>().unwrap();
+        let chunk = [number(0), number(1)];
+        let mut held = Compound::new();
+        write_start(&mut held, NAME, &started(899, chunk));
+        let text: String = children(&held)
+            .iter()
+            .map(|child| {
+                let words = line(child);
+                let kept = words.split(' ');
+                let kept = kept.filter(|w| !w.starts_with("Mob=") && !w.starts_with("Chest="));
+                kept.collect::<Vec<_>>().join(" ") + "\n"
+            })
+            .collect();
+        let found = text.bytes().fold(0xcbf2_9ce4_8422_2325_u64, |h, b| {
+            (h ^ u64::from(b)).wrapping_mul(0x100_0000_01b3)
+        });
+        assert_eq!(text.lines().count(), number(2) as usize, "{chunk:?}");
+        assert_eq!(format!("{found:016x}"), words[3], "{chunk:?}");
+    }
+}
+
 /// A file whose parts are not those of a fortress of its chunk is not built.
 #[test]
 fn a_broken_fortress_of_a_file_is_not_built() {
@@ -187,10 +215,9 @@ fn a_broken_fortress_of_a_file_is_not_built() {
     assert_eq!(read(vec![good[0].clone(); 3000], chunk), None);
 }
 
-/// Held back, no fortress starts; switched on, one starts where its set puts it, with the
-/// parts of its chunk.
+/// A fortress starts where its set puts it, with the parts of its chunk.
 #[test]
-fn a_fortress_starts_once_switched_on() {
+fn a_fortress_starts() {
     let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/generated");
     let text = std::fs::read_to_string(path.join("datapack_entries.json"))
         .expect("run `cargo xtask vanilla`");
@@ -216,21 +243,11 @@ fn a_fortress_starts_once_switched_on() {
     let source = serde_json::json!({"type": "minecraft:fixed",
         "biome": "minecraft:nether_wastes"});
     let source = BiomeSource::from_json(&registries, &source, &biomes).unwrap();
-    for switched_on in [false, true] {
-        let mut structures = Structures::load(&registries, &biomes).unwrap();
-        for structure in &mut structures.structures {
-            structure.written |= switched_on;
-        }
-        let state = terrain.structures(structures, &source, [0, 0], NonZeroUsize::MIN);
-        let found = terrain.structure_starts(&state, &source, [3, -4]);
-        if switched_on {
-            assert_eq!(found.len(), 1);
-            assert_eq!(found[0].pieces, fortress(7, [3, -4]));
-            let first = found[0].pieces[0].kind.clone();
-            let start = FortressPart::BridgeCrossing;
-            assert_eq!(first, PieceKind::Fortress(start));
-        } else {
-            assert_eq!(found, []);
-        }
-    }
+    let structures = Structures::load(&registries, &biomes).unwrap();
+    let state = terrain.structures(structures, &source, [0, 0], NonZeroUsize::MIN);
+    let found = terrain.structure_starts(&state, &source, [3, -4]);
+    assert_eq!(found.len(), 1);
+    assert_eq!(found[0].pieces, fortress(7, [3, -4]));
+    let first = found[0].pieces[0].kind.clone();
+    assert_eq!(first, PieceKind::Fortress(FortressPart::BridgeCrossing));
 }
