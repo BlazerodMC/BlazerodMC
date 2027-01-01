@@ -212,7 +212,7 @@ impl Game {
         match holder {
             Holder::Storage(id) => self.command_storage.set(id, data),
             Holder::Block(pos) if self.chunks.set_block_data(*pos, &data) => {}
-            Holder::Entity(id, _) if self.players.contains_key(id) => {
+            Holder::Entity(id, _) if self.player(*id).is_some() => {
                 return Err(Text::translatable("commands.data.entity.invalid"));
             }
             Holder::Entity(id, _) if self.reload_entity(*id, &data) => {}

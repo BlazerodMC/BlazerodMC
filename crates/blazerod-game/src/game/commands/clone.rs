@@ -1,4 +1,5 @@
-//! `CloneCommands`. Only the overworld is served, so both dimensions are that one.
+//! `CloneCommands`. Between two dimensions nothing is copied yet: both are the one of the
+//! command.
 
 use std::collections::VecDeque;
 
@@ -139,7 +140,7 @@ impl Game {
         // Each position after its dimension, in the order of the line.
         let position = |dimension, pos| {
             if let Some(Value::Dimension(id)) = value(dimension)
-                && id != super::super::OVERWORLD
+                && id != super::super::LEVELS[self.rank()]
             {
                 return Err(Text::translatable("argument.dimension.invalid").arg(id.clone()));
             }

@@ -173,6 +173,15 @@ fn store_says_nothing_of_what_it_cannot_write() {
     );
     let (told, _) = run(&mut game, "data get block 2 -60 3 CustomName");
     assert!(told.contains("Found no elements"), "{told}");
+    // Nor one which would take the number.
+    run(&mut game, "setblock 2 -60 3 minecraft:chest");
+    run(
+        &mut game,
+        "execute store result block 2 -60 3 cooking_time_spent int 7 run \
+         setblock 2 -60 3 minecraft:furnace",
+    );
+    let (told, _) = run(&mut game, "data get block 2 -60 3 cooking_time_spent");
+    assert!(told.ends_with('0') && !told.ends_with("10"), "{told}");
     // A holder which is none is told, and nothing runs.
     let (told, result) = run(
         &mut game,

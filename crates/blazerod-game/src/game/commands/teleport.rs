@@ -74,7 +74,7 @@ impl Game {
     /// Asks for the change of dimension of a player, at `to`. Nothing else than a player
     /// changes dimension yet: false for it, as for a place out of the world.
     fn teleport_to(&mut self, id: i32, there: usize, to: Destination) -> bool {
-        let Some(playing) = self.players.get(&id) else {
+        let Some(playing) = self.player(id) else {
             return false;
         };
         if !in_bounds(to.position) {
@@ -145,7 +145,7 @@ impl Game {
                     relative: [false; 3],
                     turns: [false; 2],
                 };
-                if !self.teleport_entity(id, to) {
+                if !self.teleport_in(id, self.level_of(destination), to) {
                     let message = Text::translatable("commands.teleport.invalidPosition");
                     return self.fail(source, message, output);
                 }
@@ -211,13 +211,10 @@ impl Game {
             relative,
             turns,
         };
-        let there = source.dimension.filter(|&there| there != self.rank());
+        // Where the command runs, which `execute in` changes.
+        let there = source.dimension;
         for &id in &targets {
-            let moved = match there {
-                Some(there) => self.teleport_to(id, there, to),
-                None => self.teleport_entity(id, to),
-            };
-            if !moved {
+            if !self.teleport_in(id, there, to) {
                 let message = Text::translatable("commands.teleport.invalidPosition");
                 return self.fail(source, message, output);
             }
@@ -236,6 +233,22 @@ impl Game {
             message.arg(format!("{coordinate:.6}"))
         });
         self.succeed(source, message, true, count, output);
+    }
+
+    /// The rank of the dimension of `id`.
+    fn level_of(&self, id: i32) -> usize {
+        self.elsewhere(id).unwrap_or_else(|| self.rank())
+    }
+
+    /// `to` in the dimension of rank `there`: a change of dimension for who is not in it, which
+    /// players alone make.
+    fn teleport_in(&mut self, id: i32, there: usize, to: Destination) -> bool {
+        let here = self.level_of(id);
+        if here == there {
+            let moved = self.in_level(here, |game| game.teleport_entity(id, to));
+            return moved == Some(true);
+        }
+        self.teleport_to(id, there, to)
     }
 
     /// `performTeleport`: whether the destination is one an entity can be at.
