@@ -1,8 +1,8 @@
 //! The damage a player takes (`Player.hurtServer`) and that of its falls.
 
-use blazerod_data::EntityType;
 use blazerod_data::synced::{DAMAGE_TYPE, TAGS};
 use blazerod_data::{Block, BlockState, MobEffect, SoundEvent};
+use blazerod_data::{CustomStat, EntityType};
 use blazerod_nbt::{Compound, Tag, read_network};
 use blazerod_protocol::VarInt;
 use blazerod_protocol::play::Clientbound;
@@ -54,6 +54,9 @@ pub(super) struct Damage {
     /// The player who last hurt this one and the ticks they are still credited for
     /// (`lastHurtByPlayer`).
     pub(super) credit: Option<(i32, u32)>,
+    /// The kind of creature which last hurt this one and the ticks it is still remembered
+    /// (`lastHurtByMob`).
+    pub(super) slayer: Option<(EntityType, u32)>,
     /// Where a smash sent the player up from (`currentImpulseImpactPos`): a fall which ends there
     /// or above costs nothing, and one below counts from there.
     pub(super) impulse: Option<[f64; 3]>,
@@ -71,6 +74,10 @@ impl Damage {
         self.grace = self.grace.saturating_sub(1);
         self.credit = match self.credit {
             Some((id, ticks)) if ticks > 0 => Some((id, ticks - 1)),
+            _ => None,
+        };
+        self.slayer = match self.slayer {
+            Some((kind, ticks)) if ticks > 0 => Some((kind, ticks - 1)),
             _ => None,
         };
         // `LivingEntity.tick`: the more there are, the sooner one goes.
@@ -161,18 +168,24 @@ fn always_scales(kind: u16) -> bool {
     type_field(kind, "scaling").as_deref() == Some("always")
 }
 
+/// What the resistance effect takes off `damage` (`getDamageAfterMagicAbsorb`).
+fn resisted(player: &Player, kind: u16, damage: f32) -> f32 {
+    let spared =
+        tagged(kind, "minecraft:bypasses_effects") || tagged(kind, "minecraft:bypasses_resistance");
+    let resistance = player.effects.get(MobEffect::RESISTANCE);
+    resistance.filter(|_| !spared).map_or(0.0, |resistance| {
+        // A fifth less a level: nothing is left from the fifth on.
+        let kept = 25 - (i32::from(resistance.amplifier) + 1) * 5;
+        damage - (damage * kept as f32 / 25.0).max(0.0)
+    })
+}
+
 /// `getDamageAfterMagicAbsorb`: the resistance effect, then the enchantments.
 fn magic_absorbed(player: &Player, kind: u16, mut damage: f32) -> f32 {
     if tagged(kind, "minecraft:bypasses_effects") {
         return damage;
     }
-    if let Some(resistance) = player.effects.get(MobEffect::RESISTANCE)
-        && !tagged(kind, "minecraft:bypasses_resistance")
-    {
-        // A fifth less a level: nothing is left from the fifth on.
-        let kept = 25 - (i32::from(resistance.amplifier) + 1) * 5;
-        damage = (damage * kept as f32 / 25.0).max(0.0);
-    }
+    damage -= resisted(player, kind, damage);
     if damage <= 0.0 {
         return 0.0;
     }
@@ -402,6 +415,8 @@ impl Game {
             Some((by, decorated_name(them), them.player.position))
         });
         let difficulty = self.rules.difficulty;
+        let creature = placed.cause.as_ref().filter(|_| placed.creature);
+        let creature = creature.and_then(|cause| self.kind_of(cause.0));
         let Some(playing) = self.players.get_mut(&id) else {
             return false;
         };
@@ -480,6 +495,9 @@ impl Game {
         if let Some(by) = attacker {
             state.credit = Some((by, CREDIT_TICKS));
         }
+        if let Some(kind) = creature {
+            state.slayer = Some((kind, CREDIT_TICKS));
+        }
         // `getDamageAfterArmorAbsorb`: the armor is worn before it protects.
         if !tagged(kind, "minecraft:bypasses_armor") {
             self.wear_armor(id, kind, taken, &ARMOR);
@@ -492,9 +510,11 @@ impl Game {
         };
         let (player, state) = (&mut playing.player, &mut playing.damage);
         let taken = armor_absorbed(player, kind, taken, weapon);
+        let resisted = resisted(player, kind, taken);
         let taken = magic_absorbed(player, kind, taken);
         // `Player.actuallyHurt`: the absorption goes first.
         let past = (taken - player.absorption).max(0.0);
+        let soaked = taken - past;
         let held = player.absorption - (taken - past);
         player.absorption = held.clamp(0.0, player.max_absorption);
         let taken = past;
@@ -528,6 +548,15 @@ impl Game {
         let dead = player.health <= 0.0;
         let health = EntityValue::Float(player.health);
         playing.body.data.set(HEALTH, health);
+        let stopped = block.as_ref().map_or(0.0, |block| block.stopped);
+        for (stat, amount) in [
+            (CustomStat::DAMAGE_RESISTED, resisted),
+            (CustomStat::DAMAGE_ABSORBED, soaked),
+            (CustomStat::DAMAGE_TAKEN, taken),
+            (CustomStat::DAMAGE_BLOCKED_BY_SHIELD, stopped),
+        ] {
+            playing.count_scaled(stat, amount.into(), 10.0);
+        }
         if full {
             // A hit wholly blocked pushes nothing.
             let felt = !blocked || damage > 0.0;
@@ -666,6 +695,11 @@ impl Game {
         if player.abilities.may_fly {
             return false;
         }
+        // Of the whole fall, whatever is forgiven of it.
+        if distance >= 2.0 {
+            playing.count_scaled(CustomStat::FALL_ONE_CM, distance, 100.0);
+        }
+        let player = &playing.player;
         let distance = playing.damage.fallen(distance, player.position[1]);
         let damage = fall_amount(
             distance,

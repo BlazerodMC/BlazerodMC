@@ -1,4 +1,4 @@
-use blazerod_data::{Block, CustomStat, Item, StatType};
+use blazerod_data::{Block, CustomStat, EntityType, Item, StatType};
 use blazerod_nbt::Compound;
 use blazerod_protocol::VarInt;
 use blazerod_protocol::play::Clientbound;
@@ -6,7 +6,7 @@ use blazerod_protocol::play::clientbound::StatCount;
 use blazerod_protocol::play::serverbound::PlayerCommandAction;
 use blazerod_world::save::GameType;
 
-use crate::game::movement::tests::{FLOOR, SPAWN, advance, go, packets, world};
+use crate::game::movement::tests::{FLOOR, SPAWN, advance, arrive, go, packets, world};
 use crate::game::{Game, Input};
 use crate::inventory::{Slot, Stack};
 use crate::stats::Stat;
@@ -213,4 +213,122 @@ fn who_lies_down_has_not_been_long_without_rest() {
     assert_eq!(count(&game, id, CustomStat::TIME_SINCE_REST), 0);
     run(&mut game, 5);
     assert_eq!(count(&game, id, CustomStat::TIME_SINCE_REST), 0);
+}
+
+fn entry(game: &Game, id: i32, kind: StatType, value: u16) -> i32 {
+    game.players[&id]
+        .player
+        .statistics
+        .get(Stat::of(kind, value))
+}
+
+/// A hurt of `damage` on a player with `effect`: what is counted as resisted, absorbed, taken.
+fn hurt_with(effect: &str, damage: f32) -> [i32; 3] {
+    let (mut game, id) = player();
+    if !effect.is_empty() {
+        game.run_console(&format!("effect give @a {effect} 100 0"), false);
+        run(&mut game, 1);
+    }
+    game.hurt(id, "minecraft:generic", damage);
+    [
+        CustomStat::DAMAGE_RESISTED,
+        CustomStat::DAMAGE_ABSORBED,
+        CustomStat::DAMAGE_TAKEN,
+    ]
+    .map(|stat| count(&game, id, stat))
+}
+
+#[test]
+fn damage_is_counted_in_tenths_by_what_became_of_it() {
+    assert_eq!(hurt_with("", 5.0), [0, 0, 50]);
+    assert_eq!(hurt_with("minecraft:resistance", 5.0), [10, 0, 40]);
+    assert_eq!(hurt_with("minecraft:absorption", 5.0), [0, 40, 10]);
+}
+
+/// A creature summoned two blocks south of the player, who then hits it once.
+fn hit(data: &str) -> (Game, i32) {
+    let (mut game, id) = player();
+    run(&mut game, 20);
+    let [x, y, z] = game.players[&id].player.position;
+    let line = format!("summon cow {x:?} {y:?} {:?} {data}", z + 2.0);
+    game.run_console(&line, false);
+    let cow = game.mobs().iter().last().unwrap().id;
+    game.input(id, Input::Attack(cow)).unwrap();
+    (game, id)
+}
+
+#[test]
+fn a_blow_and_a_kill_are_counted() {
+    let cow = EntityType::COW.id();
+    let (game, id) = hit("{NoAI:1b}");
+    assert_eq!(count(&game, id, CustomStat::DAMAGE_DEALT), 10);
+    assert_eq!(entry(&game, id, StatType::KILLED, cow), 0);
+    // Only what it had left is dealt.
+    let (game, id) = hit("{NoAI:1b,Health:0.5f}");
+    assert_eq!(count(&game, id, CustomStat::DAMAGE_DEALT), 5);
+    assert_eq!(count(&game, id, CustomStat::MOB_KILLS), 1);
+    assert_eq!(count(&game, id, CustomStat::PLAYER_KILLS), 0);
+    assert_eq!(entry(&game, id, StatType::KILLED, cow), 1);
+}
+
+#[test]
+fn a_player_who_kills_another_is_counted_on_both_sides() {
+    let (mut game, id) = player();
+    let friend = arrive(&mut game, GameType::Survival, 2);
+    run(&mut game, 20);
+    let [x, y, z] = game.players[&id].player.position;
+    let them = game.players.get_mut(&friend).unwrap();
+    them.loading = 0;
+    them.place([x, y, z + 2.0]);
+    them.player.health = 0.5;
+    game.input(id, Input::Attack(friend)).unwrap();
+    run(&mut game, 1);
+    let human = EntityType::PLAYER.id();
+    assert_eq!(count(&game, id, CustomStat::PLAYER_KILLS), 1);
+    assert_eq!(count(&game, id, CustomStat::MOB_KILLS), 0);
+    assert_eq!(entry(&game, id, StatType::KILLED, human), 1);
+    assert_eq!(entry(&game, friend, StatType::KILLED_BY, human), 1);
+    assert_eq!(count(&game, friend, CustomStat::DEATHS), 1);
+}
+
+#[test]
+fn a_creature_which_kills_is_counted() {
+    let (mut game, id) = player();
+    let [x, y, z] = game.players[&id].player.position;
+    let line = format!("summon zombie {x:?} {y:?} {:?}", z + 1.5);
+    game.run_console("time set midnight", false);
+    game.run_console(&line, false);
+    game.players.get_mut(&id).unwrap().player.health = 1.0;
+    for _ in 0..100 {
+        run(&mut game, 1);
+        if count(&game, id, CustomStat::DEATHS) > 0 {
+            break;
+        }
+    }
+    let zombie = EntityType::ZOMBIE.id();
+    assert_eq!(entry(&game, id, StatType::KILLED_BY, zombie), 1);
+}
+
+#[test]
+fn what_is_dropped_by_hand_is_counted() {
+    let (mut game, id) = player();
+    let playing = game.players.get_mut(&id).unwrap();
+    let slot = playing.hand_slot(false);
+    let sticks = Stack::new(Item::STICK, 3, Compound::new());
+    playing.player.inventory_mut().slots[slot] = Slot::Stack(sticks);
+    playing.drop_held(true);
+    assert_eq!(entry(&game, id, StatType::DROPPED, Item::STICK.id()), 3);
+    assert_eq!(count(&game, id, CustomStat::DROP), 1);
+}
+
+#[test]
+fn a_fall_of_two_blocks_or_more_is_counted() {
+    for (height, counted) in [(1.5, 0), (8.0, 800)] {
+        let (mut game, id) = player();
+        let [x, y, z] = game.players[&id].player.position;
+        go(&mut game, id, [x, y + height, z], false);
+        go(&mut game, id, [x, y, z], true);
+        run(&mut game, 1);
+        assert_eq!(count(&game, id, CustomStat::FALL_ONE_CM), counted);
+    }
 }

@@ -2,12 +2,12 @@
 
 use std::sync::Arc;
 
-use blazerod_data::CustomStat;
+use blazerod_data::{CustomStat, EntityType, StatType};
 use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::clientbound::{AwardStats, StatCount};
 use blazerod_protocol::{List, VarInt};
 
-use super::Playing;
+use super::{Game, Playing};
 use crate::entity_data::SHIFT;
 use crate::stats::Stat;
 
@@ -15,6 +15,21 @@ impl Playing {
     /// Counts `by` more of `stat`.
     pub(super) fn count(&mut self, stat: CustomStat, by: i32) {
         Arc::make_mut(&mut self.player.statistics).add(Stat::custom(stat), by);
+    }
+
+    /// Counts `amount` of damage or of distance, in the tenths or the hundredths which the
+    /// statistic holds.
+    pub(super) fn count_scaled(&mut self, stat: CustomStat, amount: f64, unit: f64) {
+        // `Math.round`; a count of nothing is not entered.
+        let scaled = (amount * unit + 0.5).floor();
+        if scaled > 0.0 {
+            self.count(stat, scaled as i32);
+        }
+    }
+
+    /// Counts `by` more of the type `kind` for the entry `id`.
+    pub(super) fn count_entry(&mut self, kind: StatType, id: u16, by: i32) {
+        Arc::make_mut(&mut self.player.statistics).add(Stat::of(kind, id), by);
     }
 
     /// Starts `stat` over.
@@ -50,6 +65,46 @@ impl Playing {
             stats: List(stats.collect()),
         };
         self.send(&Clientbound::AwardStats(packet));
+    }
+}
+
+impl Game {
+    /// The kill of one of `kind` by the player `id` (`Player.killedEntity`,
+    /// `ServerPlayer.awardKillScore`).
+    pub(super) fn count_slain(&mut self, id: i32, kind: EntityType) {
+        let Some(playing) = self.players.get_mut(&id) else {
+            return;
+        };
+        playing.count_entry(StatType::KILLED, kind.id(), 1);
+        let score = if kind == EntityType::PLAYER {
+            CustomStat::PLAYER_KILLS
+        } else {
+            CustomStat::MOB_KILLS
+        };
+        playing.count(score, 1);
+    }
+
+    /// What the death of the player `id` counts (`ServerPlayer.die`): `killer` is the player
+    /// who is credited with it, else the creature which last hurt them.
+    pub(super) fn count_own_death(&mut self, id: i32, killer: Option<i32>) {
+        let Some(playing) = self.players.get(&id) else {
+            return;
+        };
+        let by = killer.filter(|by| self.players.contains_key(by));
+        let mob = playing.damage.slayer.map(|(kind, _)| kind);
+        let kind = by.map(|_| EntityType::PLAYER).or(mob);
+        if let Some(by) = by.filter(|&by| by != id) {
+            self.count_slain(by, EntityType::PLAYER);
+        }
+        let Some(playing) = self.players.get_mut(&id) else {
+            return;
+        };
+        if let Some(kind) = kind {
+            playing.count_entry(StatType::KILLED_BY, kind.id(), 1);
+        }
+        playing.count(CustomStat::DEATHS, 1);
+        playing.count_anew(CustomStat::TIME_SINCE_DEATH);
+        playing.count_anew(CustomStat::TIME_SINCE_REST);
     }
 }
 

@@ -198,6 +198,9 @@ impl Game {
         let players_doing = mob.player_kill();
         if let Some(killer) = killer {
             self.count_kill(killer, false);
+            if let Some(kind) = self.kind_of(id) {
+                self.count_slain(killer, kind);
+            }
         }
         // A baby animal drops nothing and gives no experience.
         if !(baby && category.ages()) {
