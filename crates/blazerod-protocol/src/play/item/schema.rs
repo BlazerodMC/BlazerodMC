@@ -57,6 +57,8 @@ pub(super) enum Schema {
     Template,
     /// A component without a network codec, sent as its NBT (`fromCodecWithRegistries`).
     NbtUnit,
+    /// `BlockPos.CODEC`: three integers in a file, packed on the network.
+    BlockPos,
 }
 
 #[derive(Clone, Copy)]
@@ -140,6 +142,12 @@ const REACH: Schema = Float(Range::Closed(0.0, 64.0));
 const NO_ITEMS: Value = Value::List(Vec::new());
 
 static UNIT: Schema = Record(&[]);
+static GLOBAL_POS_FIELDS: [Field; 2] =
+    [required("dimension", Id), required("pos", Schema::BlockPos)];
+static LODESTONE_TRACKER: Schema = Record(&[
+    optional("target", Record(&GLOBAL_POS_FIELDS)),
+    flag("tracked", true),
+]);
 const DYE: Schema = Schema::Enum(
     &[
         "white",
@@ -600,6 +608,7 @@ pub(super) fn schema(kind: Kind) -> Option<&'static Schema> {
         | Kind::TROPICAL_FISH_PATTERN_COLOR => &DYE,
         Kind::DYED_COLOR => &Schema::Rgb,
         Kind::MAP_ID => &const { VarInt(i32::MIN, i32::MAX) },
+        Kind::LODESTONE_TRACKER => &LODESTONE_TRACKER,
         Kind::POTION_DURATION_SCALE => &NON_NEGATIVE_FLOAT,
         Kind::OMINOUS_BOTTLE_AMPLIFIER => &const { VarInt(0, 4) },
         Kind::BREAK_SOUND => &Schema::Sound,

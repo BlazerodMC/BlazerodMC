@@ -102,6 +102,7 @@ mod gliding;
 mod item_float_tests;
 mod lectern;
 mod level;
+mod lodestone;
 pub use border::border_is_read;
 pub use commands::forceload::chunk_tickets_are_read;
 pub use level::{Opened, Opener};
@@ -1923,6 +1924,7 @@ impl Game {
         self.send_vitals();
         self.count_vitals();
         self.tick_maps();
+        self.tick_compasses();
         // After all that may destroy one.
         self.remove_marked();
         self.tick_deaths();

@@ -1048,4 +1048,56 @@ mod tests {
         bytes.extend(blast[1..].iter().cycle().take(13 * 257));
         assert!(Component::decode_within(&mut Reader::new(&bytes), &mut Budget::new()).is_err());
     }
+
+    #[test]
+    fn a_lodestone_tracker_goes_as_vanilla_writes_it() {
+        use DataComponentType as Kind;
+        let text = |value: &str| Tag::String(value.into());
+        let there = compound([
+            ("dimension", text("minecraft:the_nether")),
+            ("pos", Tag::IntArray(vec![1, -2, 3])),
+        ]);
+        for (tag, written) in [
+            (
+                compound([("target", there.clone()), ("tracked", Tag::Byte(0))]),
+                compound([("target", there.clone()), ("tracked", Tag::Byte(0))]),
+            ),
+            // Tracked unless said otherwise, and then not written.
+            (
+                compound([("target", there.clone())]),
+                compound([("target", there)]),
+            ),
+            (compound([("tracked", Tag::Byte(1))]), compound([])),
+        ] {
+            let value = Value::from_nbt(Kind::LODESTONE_TRACKER, &tag).unwrap();
+            assert_eq!(value.to_nbt(Kind::LODESTONE_TRACKER), Some(written));
+            let component = Component::Data(Kind::LODESTONE_TRACKER, value);
+            let mut bytes = Vec::new();
+            component.encode(&mut bytes).unwrap();
+            let read = Component::decode_within(&mut Reader::new(&bytes), &mut Budget::new());
+            assert_eq!(read.unwrap(), component);
+        }
+        let value = Value::from_nbt(
+            Kind::LODESTONE_TRACKER,
+            &compound([("tracked", Tag::Byte(1))]),
+        );
+        let mut bytes = Vec::new();
+        Component::Data(Kind::LODESTONE_TRACKER, value.unwrap())
+            .encode(&mut bytes)
+            .unwrap();
+        // The type, no target, tracked.
+        assert_eq!(bytes[bytes.len() - 2..], [0, 1]);
+        // Three numbers, no fewer, no more.
+        for pos in [vec![1, 2], vec![1, 2, 3, 4]] {
+            let there = compound([
+                ("dimension", text("minecraft:overworld")),
+                ("pos", Tag::IntArray(pos)),
+            ]);
+            let read = Value::from_nbt(Kind::LODESTONE_TRACKER, &compound([("target", there)]));
+            assert_eq!(
+                read,
+                Some(Value::Record(vec![None, Some(Value::Bool(true))]))
+            );
+        }
+    }
 }
