@@ -107,12 +107,6 @@ impl Mob {
             .any(|at| state_at(seen.world, at).fluid().name().ends_with("water"))
     }
 
-    /// Whether a player hurt it in the last `ticks`.
-    pub(super) fn hurt_within(&self, ticks: u32) -> bool {
-        let hurt = self.hunt.attacker;
-        hurt.is_some_and(|(_, at)| self.ticks.wrapping_sub(at) <= ticks)
-    }
-
     /// Who hurt it last.
     pub(crate) fn attacker(&self) -> Option<i32> {
         self.hunt.attacker.map(|(id, _)| id)

@@ -24,6 +24,8 @@ const COOLDOWN: u16 = 10;
 const EAGER: u16 = 60;
 /// And once a leap is.
 const EAGER_AFTER_LEAP: u16 = 100;
+/// The ticks for which a hit is remembered.
+const HURT: u16 = 40;
 /// It shoots at what is closer than 16 blocks, squared.
 const RANGE: f64 = 256.0;
 /// A slide is given up after 20 to 40 ticks.
@@ -69,6 +71,8 @@ pub(crate) struct Breeze {
     until: Option<u32>,
     spot: [i32; 3],
     from_water: bool,
+    /// The ticks for which it counts as just hurt (`HURT_BY`), by anything.
+    hurt: Left,
     /// The player a charge leaves for in this tick.
     pub(crate) shot: Option<i32>,
 }
@@ -76,6 +80,11 @@ pub(crate) struct Breeze {
 impl Mob {
     pub(crate) fn is_breeze(&self) -> bool {
         self.species.kind == EntityType::BREEZE
+    }
+
+    /// It was hurt (`HurtBySensor`).
+    pub(crate) fn hurt_felt(&mut self) {
+        self.breeze.hurt.set(HURT);
     }
 
     /// Whether it is on a slide, during which nothing else of its fight goes on.
@@ -97,6 +106,7 @@ impl Mob {
             &mut breeze.recovering,
             &mut breeze.rest,
             &mut breeze.inhaling,
+            &mut breeze.hurt,
         ] {
             left.pass();
         }

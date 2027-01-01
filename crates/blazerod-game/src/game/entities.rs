@@ -649,6 +649,7 @@ impl Game {
             if !self.check_frame(at)
                 && !self.explode_tnt(at)
                 && !self.rocket_event(at)
+                && !self.bobber_event(at)
                 && !self.tick_item_spawner(at)
             {
                 self.settle_falling(at);

@@ -33,6 +33,17 @@ fn no_leap_is_faster_than_it_may_or_higher_than_its_angle() {
     assert!(leap_velocity([0.0; 3], [0.0, 0.0, 0.0], 40, 10.0).is_none());
 }
 
+#[test]
+fn it_leaves_with_95_hundredths_of_the_speed_which_would_reach() {
+    // Level ground: v squared is the way times gravity over the sine of twice the angle.
+    let angle = 40.0_f64.to_radians();
+    let exact = (9.5 * GRAVITY / (2.0 * angle).sin()).sqrt();
+    let [east, up, south] = leap_velocity([0.0; 3], [10.0, 0.0, 0.0], 40, 2.0).unwrap();
+    assert!((east - exact * angle.cos() * 0.95).abs() < 1.0e-6, "{east}");
+    assert!((up - exact * angle.sin() * 0.95).abs() < 1.0e-6, "{up}");
+    assert_eq!(south, 0.0);
+}
+
 #[derive(Default)]
 struct Ground(std::collections::HashMap<[i32; 3], blazerod_data::BlockState>);
 
@@ -68,7 +79,8 @@ fn it_does_not_leap_into_what_hurts() {
         };
         mob.landing(&world, target)
     };
-    assert!(covered(Block::AIR).is_some());
+    // The cell over the one over the floor: where the ray met is a cell of air already.
+    assert_eq!(covered(Block::AIR).map(|spot| spot[1]), Some(1));
     for block in [Block::FIRE, Block::WITHER_ROSE, Block::SWEET_BERRY_BUSH] {
         assert_eq!(covered(block), None, "{}", block.name());
     }

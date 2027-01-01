@@ -27,8 +27,6 @@ const SPEED_PER_BLOCK: f32 = 0.058_333_334;
 /// What of the speed which would reach the spot it leaves with.
 const SHORT: f64 = 0.95_f32 as f64;
 const GRAVITY: f64 = 0.08;
-/// The ticks for which it counts as just hurt (`HURT_BY`).
-const HURT: u32 = 40;
 
 /// `LongJumpUtil.calculateJumpVectorForAngle`: the speed with which to leave `from` at `angle`
 /// degrees to land half a block short of `to`, unless that is faster than `most`.
@@ -198,8 +196,8 @@ impl Mob {
 
     fn land(&mut self) {
         self.noise(SoundEvent::ENTITY_BREEZE_LAND, 1.0, 1.0);
-        let hurt = self.hurt_within(HURT);
-        self.breeze.rest.set(if hurt { REST_HURT } else { REST });
+        let calm = self.breeze.hurt.gone();
+        self.breeze.rest.set(if calm { REST } else { REST_HURT });
         self.breeze.eager.set(EAGER_AFTER_LEAP);
         self.end_leap();
     }

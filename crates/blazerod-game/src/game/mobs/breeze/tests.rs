@@ -11,14 +11,17 @@ use blazerod_text::Text;
 
 use super::*;
 use crate::arrow::Arrow;
+use crate::bobber::Bobber;
 use crate::collision::BlockView;
+use crate::entities::Entity;
 use crate::experience_orb::ExperienceOrb;
 use crate::game::Input;
+use crate::game::breaking::tests::hold;
 use crate::game::damage::Placed;
 use crate::game::explosion::Source;
 use crate::game::tests::{advance, game, join};
 use crate::item_entity::ItemEntity;
-use crate::thrown::Thrown;
+use crate::thrown::{Thrown, kind_of};
 use crate::world_change::UPDATE_ALL;
 
 fn run(game: &mut Game, line: &str) {
@@ -93,7 +96,7 @@ fn it_inhales_leaps_lands_and_is_eager_to_shoot() {
     let (mut game, player, feet) = ready("survival");
     let one = breeze(&mut game, feet, 12);
     let (mut charged, mut jumped, mut landed, mut shot) = (None, None, None, None);
-    let mut from = None;
+    let (mut from, mut flat) = (None, 0.0_f64);
     for tick in 0..300 {
         game.tick();
         let (sounds, _) = told(&mut game, player);
@@ -106,6 +109,12 @@ fn it_inhales_leaps_lands_and_is_eager_to_shoot() {
         if jumped.is_none() && heard(SoundEvent::ENTITY_BREEZE_JUMP) {
             assert_eq!(mob.pose(), Pose::LongJumping);
             jumped = Some(tick);
+            flat = mob.velocity[0].hypot(mob.velocity[2]);
+        }
+        // Nothing slows it down in the air.
+        if jumped.is_some_and(|at| tick == at + 3) {
+            let now = mob.velocity[0].hypot(mob.velocity[2]);
+            assert!(flat > 0.1 && (now - flat).abs() < 1.0e-9, "{flat} {now}");
         }
         if jumped.is_some() && landed.is_none() && heard(SoundEvent::ENTITY_BREEZE_LAND) {
             assert_eq!(mob.pose(), Pose::Standing);
@@ -424,4 +433,131 @@ fn a_snowball_comes_back_off_a_breeze_whole() {
     let balls = game.entities.store.of::<Thrown>();
     let back: Vec<_> = balls.iter().map(|ball| ball.velocity[2] < 0.0).collect();
     assert_eq!(back, [true]);
+}
+
+#[test]
+fn a_hook_comes_back_off_a_breeze_and_takes_no_hold() {
+    let (mut game, player, feet) = ready("survival");
+    hold(&mut game, player, 0, "fishing_rod", None);
+    let one = breeze(&mut game, feet, 5);
+    let at = game.mobs().get(one).unwrap().position;
+    game.input(player, use_item(&game, player)).unwrap();
+    game.tick();
+    let hook = game.entities.store.of::<Bobber>().iter().next().unwrap().id;
+    let bobber = game.entities.store.get_mut::<Bobber>(hook).unwrap();
+    bobber.position = [at[0], at[1] + 1.0, at[2] - 0.8];
+    bobber.velocity = [0.0, 0.0, 0.6];
+    game.take_out(player);
+    let mut heard = Vec::new();
+    for _ in 0..6 {
+        game.tick();
+        heard.extend(told(&mut game, player).0);
+        let bobber = game.entities.store.get::<Bobber>(hook).unwrap();
+        assert_eq!(bobber.hooked, None);
+    }
+    let deflected = id(SoundEvent::ENTITY_BREEZE_DEFLECT);
+    assert_eq!(heard.iter().filter(|s| s.0 == deflected).count(), 1);
+    let bobber = game.entities.store.get::<Bobber>(hook).unwrap();
+    assert!(bobber.velocity[2] < 0.0);
+}
+
+fn use_item(game: &Game, player: i32) -> Input {
+    let player = &game.players[&player].player;
+    Input::UseItem {
+        sequence: 1,
+        offhand: false,
+        rotation: [player.yaw, player.pitch],
+    }
+}
+
+/// Whether the kind of `entity` flies at things. Every kind is named, so that a new one has to
+/// be answered for here, and in [`everything_thrown_or_shot_comes_back_off_a_breeze`] if it
+/// does.
+fn flies(entity: &Entity) -> bool {
+    match entity {
+        Entity::Arrow(_) | Entity::Thrown(_) | Entity::Rocket(_) | Entity::Bobber(_) => true,
+        // A wind charge goes through the deflection (`Breeze.deflection`).
+        Entity::WindCharge(_) => true,
+        Entity::Item(_)
+        | Entity::Orb(_)
+        | Entity::Mob(_)
+        | Entity::Cloud(_)
+        | Entity::Falling(_)
+        | Entity::Tnt(_)
+        | Entity::Boat(_)
+        | Entity::Bolt(_)
+        | Entity::OminousItem(_)
+        | Entity::Frame(_)
+        | Entity::ArmorStand(_) => false,
+    }
+}
+
+#[test]
+fn everything_thrown_or_shot_comes_back_off_a_breeze() {
+    // Every item which is thrown, each kind of entity once; the arrows; a rocket.
+    let mut thrown: Vec<(EntityType, Item)> = Vec::new();
+    for item in (0..).map_while(Item::from_id) {
+        if let Some(kind) = kind_of(item)
+            && thrown.iter().all(|one| one.0 != kind)
+        {
+            thrown.push((kind, item));
+        }
+    }
+    assert!(thrown.len() >= 6);
+    let arrows = [
+        EntityType::ARROW,
+        EntityType::SPECTRAL_ARROW,
+        EntityType::TRIDENT,
+    ];
+    let shot = arrows.map(|kind| (kind, Item::ARROW));
+    let rocket = [(EntityType::FIREWORK_ROCKET, Item::FIREWORK_ROCKET)];
+    for (kind, item) in thrown.into_iter().chain(shot).chain(rocket) {
+        let (mut game, player, feet) = ready("creative");
+        let one = breeze(&mut game, feet, 5);
+        let at = game.mobs().get(one).unwrap().position;
+        let from = [at[0], at[1] + 1.0, at[2] - 1.2];
+        let flung = 10_000;
+        let stack = crate::crafting::stack(item, 1, None);
+        if kind == EntityType::FIREWORK_ROCKET {
+            let [x, y, z] = from;
+            let motion = "{Motion:[0.0d,0.0d,0.6d],LifeTime:200}";
+            run(
+                &mut game,
+                &format!("summon firework_rocket {x} {y} {z} {motion}"),
+            );
+        } else if arrows.contains(&kind) {
+            let mut arrow = Arrow::new(flung, 7, from, stack);
+            (arrow.velocity, arrow.kind) = ([0.0, 0.0, 0.6], kind);
+            game.add_entity(arrow);
+        } else {
+            let mut one = Thrown::new(flung, 7, kind, from, stack);
+            one.velocity = [0.0, 0.1, 0.6];
+            game.add_entity(one);
+        }
+        game.take_out(player);
+        let mut heard = Vec::new();
+        for _ in 0..6 {
+            game.tick();
+            heard.extend(told(&mut game, player).0);
+        }
+        let deflected = id(SoundEvent::ENTITY_BREEZE_DEFLECT);
+        let times = heard.iter().filter(|s| s.0 == deflected).count();
+        assert_eq!(times, 1, "{}", kind.name());
+        let mut going: Vec<f64> = Vec::new();
+        for entry in game.entities.store.live_mut() {
+            let moving = match &entry.entity {
+                Entity::Arrow(one) => one.velocity[2],
+                Entity::Thrown(one) => one.velocity[2],
+                Entity::Rocket(one) => one.velocity[2],
+                _ => continue,
+            };
+            assert!(flies(&entry.entity));
+            going.push(moving);
+        }
+        assert!(
+            matches!(going[..], [back] if back < 0.0),
+            "{} {going:?}",
+            kind.name()
+        );
+    }
 }

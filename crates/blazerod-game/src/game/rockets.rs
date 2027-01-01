@@ -206,6 +206,16 @@ impl Game {
             let sound = i32::from(SoundEvent::ENTITY_FIREWORK_ROCKET_LAUNCH.id());
             self.play_sound(None, position, sound, AMBIENT_SOURCE, 3.0, 1.0);
         }
+        // A breeze sends it back, unburst.
+        if let Some(Struck::Entity(target)) = struck
+            && self.deflects(target)
+        {
+            if let Some(rocket) = self.entities.store.get_mut::<Rocket>(id) {
+                rocket.velocity = rocket.velocity.map(|v| v * -0.5);
+                rocket.needs_sync = true;
+            }
+            return true;
+        }
         if let Some(Struck::Block(cell, face)) = struck {
             self.chunks
                 .hit_target(cell, position, face, OTHER_ON_TARGET);
