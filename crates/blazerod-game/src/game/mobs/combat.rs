@@ -14,9 +14,11 @@ use super::super::damage::{Placed, tagged};
 use super::super::drops::DEFAULT_PICKUP_DELAY;
 use crate::arrow::Arrow;
 use crate::fireball::Fireball;
+use crate::game::movement::View;
 use crate::loot::{Context, Tool};
 use crate::mob::effects::is_in;
 use crate::mob::gossip::Kind;
+use crate::mob::harm::Harm;
 use crate::mob::{DEATH_TICKS, Mob};
 use crate::tool;
 use crate::wind_charge::WindCharge;
@@ -147,9 +149,15 @@ impl Game {
             }
             return false;
         }
+        // `Shulker.hurtServer`: an arrow gets nowhere with a closed shell.
+        let arrow =
+            direct.is_some_and(|direct| self.entities.store.get::<Arrow>(direct.0).is_some());
         let Some(mob) = self.entities.store.get_mut::<Mob>(id) else {
             return false;
         };
+        if mob.is_shulker() && mob.closed() && arrow {
+            return false;
+        }
         // `Enderman.hurtServer`: no projectile reaches it.
         if mob.is_enderman() && mob.vehicle.is_none() && tagged(kind, "minecraft:is_projectile") {
             self.dodge(id);
@@ -179,6 +187,16 @@ impl Game {
         if let Some(by) = mob_striker {
             mob.hurt_by_mob(by);
         }
+        // Badly hurt, one time in four it is elsewhere.
+        if mob.is_shulker()
+            && mob.health < mob.max_health() * 0.5
+            && mob.ai.random.next_int_bounded(4) == 0
+        {
+            self.teleport_shulker(id);
+        }
+        let Some(mob) = self.entities.store.get_mut::<Mob>(id) else {
+            return false;
+        };
         mob.witch.scorched = tagged(kind, "minecraft:is_fire").then_some(mob.ticks);
         // The hurt sound stands in for the next of its own.
         if full {
@@ -277,6 +295,21 @@ impl Game {
         let random = &mut self.entities.random;
         if let Some(mob) = self.entities.store.get_mut::<Mob>(id) {
             mob.knockback(power, toward, random);
+        }
+    }
+
+    fn teleport_shulker(&mut self, id: i32) {
+        let min_y = self.min_y();
+        let view = View::new(&self.chunks);
+        let Some(mob) = self.entities.store.get_mut::<Mob>(id) else {
+            return;
+        };
+        if !mob.teleport_shell(&view, &mut self.collider, min_y) {
+            return;
+        }
+        // Told now: the harms of a tick which is being done are put back over what it adds.
+        if let Some(Harm::Jumped(from)) = mob.harms.pop() {
+            self.jumped(id, from);
         }
     }
 

@@ -41,6 +41,8 @@ pub(crate) enum Harm {
     Attributes,
     /// Long enough outside the Nether.
     Zombify,
+    /// A shulker left the cell named for another.
+    Jumped([i32; 3]),
 }
 
 impl Mob {

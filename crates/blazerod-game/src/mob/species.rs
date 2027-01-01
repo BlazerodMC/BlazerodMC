@@ -26,6 +26,7 @@ mod pig;
 mod piglin;
 mod piglin_brute;
 mod sheep;
+mod shulker;
 mod silverfish;
 mod skeleton;
 mod slime;
@@ -57,6 +58,7 @@ pub use pig::PIG;
 pub use piglin::PIGLIN;
 pub use piglin_brute::PIGLIN_BRUTE;
 pub use sheep::SHEEP;
+pub use shulker::SHULKER;
 pub use silverfish::SILVERFISH;
 pub use skeleton::SKELETON;
 pub use slime::SLIME;
@@ -317,6 +319,7 @@ pub(crate) const SPECIES: &[&Species] = &[
     &PIGLIN,
     &PIGLIN_BRUTE,
     &SHEEP,
+    &SHULKER,
     &SILVERFISH,
     &SKELETON,
     &SLIME,
@@ -373,6 +376,7 @@ impl Species {
             self.kind,
             EntityType::BLAZE
                 | EntityType::GHAST
+                | EntityType::SHULKER
                 | EntityType::MAGMA_CUBE
                 | EntityType::STRIDER
                 | EntityType::WITHER

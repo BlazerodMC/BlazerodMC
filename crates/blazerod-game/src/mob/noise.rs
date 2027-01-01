@@ -49,7 +49,15 @@ impl Mob {
         if self.species.kind == EntityType::DROWNED && self.in_water {
             return Some(DROWNED_IN_WATER);
         }
-        self.species.voice(self.sound, self.baby() || self.tiny())
+        let voice = self.species.voice(self.sound, self.baby() || self.tiny());
+        // `SHULKER_HURT_CLOSED`.
+        match self.is_shulker() && self.closed() {
+            true => voice.map(|mut voice| {
+                voice.hurt = SoundEvent::ENTITY_SHULKER_HURT_CLOSED;
+                voice
+            }),
+            false => voice,
+        }
     }
 
     /// `getSoundVolume`: a cube is as loud as it is large.
@@ -95,7 +103,9 @@ impl Mob {
         };
         let pitch = self.voice_pitch();
         // A sleeper says nothing (`Villager.getAmbientSound`).
-        let quiet = self.asleep.is_some() || self.is_busy();
+        // A shut shell is not heard (`Shulker.playAmbientSound`).
+        let shut = self.is_shulker() && self.closed();
+        let quiet = self.asleep.is_some() || self.is_busy() || shut;
         let mut ambient = voice.ambient.filter(|_| !quiet);
         if self.is_breeze() {
             // Quiet on the ground while it fights (`playAmbientSound`).
