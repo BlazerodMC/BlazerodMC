@@ -24,7 +24,7 @@ fn ground(x: i32, y: i32, z: i32) -> BlockState {
         Block::NETHERRACK,
         Block::CRIMSON_NYLIUM,
         Block::WARPED_NYLIUM,
-        Block::NETHERRACK,
+        Block::SOUL_SAND,
     ];
     let odd = [
         Block::LAVA,
@@ -38,7 +38,7 @@ fn ground(x: i32, y: i32, z: i32) -> BlockState {
         Block::CRIMSON_ROOTS,
         Block::WARPED_FUNGUS,
         Block::OAK_SAPLING,
-        Block::GLASS,
+        Block::OAK_PLANKS,
         Block::GLOWSTONE,
         Block::NETHER_WART_BLOCK,
     ];
@@ -76,6 +76,11 @@ fn the_features_of_the_nether_write_what_vanillas_do() {
         "warped_fungus",
         "crimson_fungus_planted",
         "warped_fungus_planted",
+        "large_basalt_columns",
+        "small_basalt_columns",
+        "basalt_pillar",
+        "patch_fire",
+        "patch_soul_fire",
     ];
     let listed: Vec<Value> = names
         .iter()
@@ -181,4 +186,25 @@ fn hostile_features_of_the_nether_are_refused() {
     let mut unsure = base("crimson_fungus_planted");
     unsure["planted"] = json!("yes");
     features::refused(&[], unsure, "invalid planted");
+}
+
+/// No feature of a biome of the Nether is left unwritten, those written in another one
+/// included: what is not written is never added to land already made.
+#[test]
+fn every_feature_of_the_nether_is_written() {
+    for biome in [
+        "nether_wastes",
+        "crimson_forest",
+        "warped_forest",
+        "soul_sand_valley",
+        "basalt_deltas",
+    ] {
+        let dimension = json!({"settings": "minecraft:nether", "min_y": 0, "height": 256,
+            "biome": biome});
+        let entries = features::entries();
+        let text = &entries["worldgen/biome"][format!("minecraft:{biome}")];
+        let listed: Value = serde_json::from_str(text.as_str().unwrap()).unwrap();
+        let features = features::load(&dimension, listed["features"].clone()).unwrap();
+        assert_eq!(features.unwritten(), [""; 0], "{biome}");
+    }
 }

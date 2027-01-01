@@ -81,7 +81,7 @@
 | GEN-0077 | `no_op` feature | reports/registries.json (worldgen/feature_type) | #197 | done | #598 | `ores_match_vanilla` |
 | GEN-0078 | `ore` feature | reports/registries.json (worldgen/feature_type) | #197 | done | #598 | `ores_match_vanilla` |
 | GEN-0079 | `overlay` feature | reports/registries.json (worldgen/feature_type) | #197 | done | #629 | `plants_match_vanilla` |
-| GEN-0080 | `projected_random_patchy_square` feature | reports/registries.json (worldgen/feature_type) | #197 | todo | | |
+| GEN-0080 | `projected_random_patchy_square` feature | reports/registries.json (worldgen/feature_type) | #197 | done | | `the_features_of_the_nether_write_what_vanillas_do`, `every_feature_of_the_nether_is_written` |
 | GEN-0081 | `random_boolean_selector` feature | reports/registries.json (worldgen/feature_type) | #197 | done | #629 | `plants_match_vanilla` |
 | GEN-0082 | `random_neighbor_spread` feature | reports/registries.json (worldgen/feature_type) | #197 | done | | `the_features_of_the_nether_write_what_vanillas_do`, `hostile_features_of_the_nether_are_refused` |
 | GEN-0083 | `random_selector` feature | reports/registries.json (worldgen/feature_type) | #197 | done | #629 | `plants_match_vanilla` |
@@ -92,12 +92,12 @@
 | GEN-0088 | `sequence` feature | reports/registries.json (worldgen/feature_type) | #197 | done | #629 | `plants_match_vanilla` |
 | GEN-0089 | `simple_block` feature | reports/registries.json (worldgen/feature_type) | #197 | wip | #629 | `plants_match_vanilla` (lacks: no test that every vanilla simple block loads) |
 | GEN-0090 | `simple_random_selector` feature | reports/registries.json (worldgen/feature_type) | #197 | done | #629 | `plants_match_vanilla` |
-| GEN-0091 | `single_block_pillar` feature | reports/registries.json (worldgen/feature_type) | #197 | todo | | |
+| GEN-0091 | `single_block_pillar` feature | reports/registries.json (worldgen/feature_type) | #197 | done | | `the_features_of_the_nether_write_what_vanillas_do`, `every_feature_of_the_nether_is_written` |
 | GEN-0092 | `speleothem` feature | reports/registries.json (worldgen/feature_type) | #198 | done | | `speleothems_match_vanilla` |
 | GEN-0093 | `speleothem_cluster` feature | reports/registries.json (worldgen/feature_type) | #198 | done | | `speleothems_match_vanilla` |
 | GEN-0094 | `spike` feature | reports/registries.json (worldgen/feature_type) | #198 | done | | `blobs_and_spikes_match_vanilla` |
 | GEN-0095 | `spring_feature` feature | reports/registries.json (worldgen/feature_type) | #198 | done | | `bamboo_vines_and_springs_match_vanilla` |
-| GEN-0096 | `stepped_column_cluster` feature | reports/registries.json (worldgen/feature_type) | #198 | todo | | |
+| GEN-0096 | `stepped_column_cluster` feature | reports/registries.json (worldgen/feature_type) | #198 | done | | `the_features_of_the_nether_write_what_vanillas_do`, `every_feature_of_the_nether_is_written` |
 | GEN-0097 | `template` feature | reports/registries.json (worldgen/feature_type) | #198 | wip |  | `templates_match_vanilla` (of the processors only the loot rule of the desert well; no data pack templates) (lacks: of the processors only the loot rule of the desert well; no data pack templates) |
 | GEN-0098 | `tree` feature | reports/registries.json (worldgen/feature_type) | #198 | wip |  | `trees_match_vanilla` (lacks: no test that every vanilla tree loads) |
 | GEN-0099 | `underwater_magma` feature | reports/registries.json (worldgen/feature_type) | #198 | done | | `underwater_magma_matches_vanilla` |
