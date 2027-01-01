@@ -81,6 +81,10 @@ pub(super) fn fresh(species: &Species) -> Compound {
     }
     data.insert("Fire", Tag::Short(0));
     data.insert("Air", Tag::Short(300));
+    // `AbstractPiglin` picks things up from the start.
+    if matches!(species.kind, EntityType::PIGLIN | EntityType::PIGLIN_BRUTE) {
+        data.insert("CanPickUpLoot", Tag::Byte(1));
+    }
     data
 }
 

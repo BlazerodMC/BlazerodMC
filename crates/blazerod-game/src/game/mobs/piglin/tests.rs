@@ -243,6 +243,9 @@ fn a_child_and_one_admiring_attack_nobody_nor_is_a_creative_player_attacked() {
     let (mut game, player, _) = facing(2.0, "{PersistenceRequired:1b,IsBaby:1b}");
     assert_eq!(hurt(&mut game, player, 100), 0.0);
     let (mut game, player, piglin) = facing(2.0, GROWN);
+    // With gold in its hand, as one which admires has.
+    let held = game.entities.store.get_mut::<Mob>(piglin).unwrap();
+    held.set_offhand(Some(Stack::plain(Item::GOLD_INGOT, 1).entry()));
     game.entities
         .store
         .get_mut::<Mob>(piglin)
@@ -609,4 +612,97 @@ fn a_brute_keeps_its_anger_when_saved_and_is_worth_twenty() {
     );
     let worth: i32 = game.orbs().iter().map(|orb| orb.value).sum();
     assert_eq!(worth, 20);
+}
+
+/// A piglin 2 blocks south of a player in gold, and `count` of `item` thrown down `south`
+/// blocks beyond it.
+fn strewn(data: &str, item: &str, count: i32, south: f64) -> (Game, i32, i32) {
+    let (mut game, player, piglin) = met(1, data);
+    let [x, y, z] = game.players[&player].player.position;
+    run(
+        &mut game,
+        &format!(
+            "summon item {x} {y} {} {{Item:{{id:\"{item}\",count:{count}}},PickupDelay:10s}}",
+            z + 2.0 + south
+        ),
+    );
+    (game, player, piglin)
+}
+
+fn lying(game: &Game) -> i32 {
+    game.items().iter().map(|item| item.stack.count).sum()
+}
+
+#[test]
+fn it_walks_to_gold_takes_one_ingot_and_pays_for_it() {
+    let (mut game, _, piglin) = strewn(GROWN, "minecraft:gold_ingot", 3, 5.0);
+    let mut took = None;
+    for tick in 0..200 {
+        game.tick();
+        if mob(&game, piglin).holds_currency() {
+            took = Some(tick);
+            break;
+        }
+    }
+    assert!(took.is_some_and(|tick| tick >= 5), "{took:?}");
+    assert_eq!(lying(&game), 2);
+    for _ in 0..125 {
+        game.tick();
+    }
+    // Something else lies there now: what it paid.
+    let paid = game
+        .items()
+        .iter()
+        .any(|item| item.stack.kind.item != Item::GOLD_INGOT);
+    assert!(paid);
+}
+
+#[test]
+fn what_is_not_wanted_is_left_lying() {
+    for (data, item, south, rule) in [
+        (
+            "{PersistenceRequired:1b,IsBaby:1b}",
+            "minecraft:gold_ingot",
+            3.0,
+            true,
+        ),
+        (GROWN, "minecraft:iron_ingot", 3.0, true),
+        (GROWN, "minecraft:gold_ingot", 12.0, true),
+        (GROWN, "minecraft:gold_ingot", 3.0, false),
+        (
+            "{PersistenceRequired:1b,CanPickUpLoot:0b}",
+            "minecraft:gold_ingot",
+            3.0,
+            true,
+        ),
+    ] {
+        let (mut game, _, piglin) = strewn(data, item, 3, south);
+        if !rule {
+            run(&mut game, "gamerule mob_griefing false");
+        }
+        for _ in 0..100 {
+            game.tick();
+        }
+        assert!(
+            !mob(&game, piglin).holds_in_offhand(),
+            "{data} {item} {south} {rule}"
+        );
+        assert_eq!(lying(&game), 3);
+    }
+}
+
+#[test]
+fn one_which_cannot_reach_the_gold_gives_it_up() {
+    let (mut game, player, piglin) = strewn(GROWN, "minecraft:gold_ingot", 3, 5.0);
+    // Held where it is.
+    let [x, y, z] = game.players[&player].player.position;
+    let mut admired = 0;
+    for _ in 0..300 {
+        let held = game.entities.store.get_mut::<Mob>(piglin).unwrap();
+        held.position = [x, y, z + 2.0];
+        game.tick();
+        admired += u32::from(mob(&game, piglin).admiring());
+    }
+    assert!((150..=205).contains(&admired), "{admired}");
+    assert!(!mob(&game, piglin).may_seek());
 }

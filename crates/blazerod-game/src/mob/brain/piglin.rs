@@ -255,6 +255,25 @@ impl Mob {
         self.halt();
     }
 
+    /// Sends it to what it has in sight on the ground.
+    pub(crate) fn seek(&mut self, at: [f64; 3]) {
+        self.walk_at(Aim::Spot(at), 1.0, 0);
+    }
+
+    pub(crate) fn admiring(&self) -> bool {
+        self.brain.admiring.is_set()
+    }
+
+    /// Whether gold on the ground may catch its eye.
+    pub(crate) fn may_seek(&self) -> bool {
+        !self.brain.admiring_disabled.is_set() && !self.brain.walk_off.is_set()
+    }
+
+    /// `DISABLE_WALK_TO_ADMIRE_ITEM`.
+    pub(crate) fn give_up_walking(&mut self, ticks: u32) {
+        self.brain.walk_off.set_for((), ticks);
+    }
+
     /// `canAdmire`, what is held aside.
     pub(crate) fn may_admire(&self) -> bool {
         !self.baby()

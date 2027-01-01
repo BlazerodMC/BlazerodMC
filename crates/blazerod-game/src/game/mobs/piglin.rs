@@ -2,15 +2,18 @@
 //! and `wasHurtBy`): gold handed over, and what is thrown back for it.
 
 use blazerod_data::Item;
+use blazerod_nbt::Tag;
 use blazerod_protocol::VarInt;
 use blazerod_protocol::play::Clientbound;
-use blazerod_protocol::play::entity::{Hand, SwingAnimation, SwingKind};
+use blazerod_protocol::play::entity::{Hand, SwingAnimation, SwingKind, TakeItemEntity};
 use blazerod_world::save::GameType;
 
 use super::Mob;
+use crate::collision::Bounds;
 use crate::game::Game;
 use crate::game::movement::View;
 use crate::inventory::Stack;
+use crate::item_entity::ItemEntity;
 use crate::loot::Context;
 use crate::raycast::clip_colliders;
 
@@ -23,6 +26,12 @@ const TABLE: &str = "minecraft:gameplay/piglin_bartering";
 const HAND_BELOW_EYES: f64 = 0.3;
 const THROW: f64 = 0.3;
 const SWING: i32 = 6;
+/// The ticks between two looks for gold, how far one is seen from and walked to from, and the
+/// ticks it tries to reach one, and then leaves it be.
+const LOOKS_EVERY: i64 = 20;
+const SEES: f64 = 32.0;
+const WALKS_WITHIN: f64 = 9.0;
+const TRIES: u32 = 200;
 /// How far the grown ones hear of a hit.
 const BROADCAST: f64 = 16.0;
 /// How much farther than its target one may be, in squared blocks, and still be turned to.
@@ -45,6 +54,135 @@ impl Game {
         mob.admire(ADMIRES);
         self.use_up(id, slot);
         true
+    }
+
+    /// Gold on the ground (`NearestItemSensor`, `GoToWantedItem`, `StartAdmiringItemIfSeen`,
+    /// the two ways of giving it up, and `pickUpItem`), for the grown piglins.
+    pub(in crate::game) fn piglins_seek_gold(&mut self) {
+        let seekers: Vec<i32> = self
+            .mobs()
+            .iter()
+            .filter(|mob| mob.piglin() && !mob.baby() && !mob.dead() && !mob.no_ai)
+            .map(|mob| mob.id)
+            .collect();
+        for id in seekers {
+            self.seek_gold(id);
+        }
+    }
+
+    fn seek_gold(&mut self, id: i32) {
+        let Some(mob) = self.entities.store.get::<Mob>(id) else {
+            return;
+        };
+        // `mobGriefing`, and `CanPickUpLoot`.
+        if !mob.griefs || mob.tag("CanPickUpLoot").and_then(Tag::as_int) != Some(1) {
+            return;
+        }
+        let [x, y, z] = mob.position;
+        let eyes = [x, y + mob.eye_height(), z];
+        let mut wanted = mob.brain.wanted;
+        if (self.time + i64::from(id)).rem_euclid(LOOKS_EVERY) == 0 {
+            wanted = self.nearest_gold(mob.position, eyes);
+        }
+        let item = wanted.and_then(|item| {
+            let found = self.entities.store.get::<ItemEntity>(item)?;
+            (!found.removed).then(|| (item, found.position))
+        });
+        let holds = mob.holds_in_offhand();
+        let bounds = mob.body.bounds();
+        let Some(mob) = self.entities.store.get_mut::<Mob>(id) else {
+            return;
+        };
+        mob.brain.wanted = item.map(|item| item.0);
+        if holds {
+            return;
+        }
+        let near = item.filter(|&(_, at)| {
+            let squared: f64 = (0..3).map(|i| (at[i] - mob.position[i]).powi(2)).sum();
+            squared < WALKS_WITHIN * WALKS_WITHIN
+        });
+        if !mob.admiring() {
+            if near.is_some() && mob.may_seek() {
+                mob.admire(ADMIRES);
+            }
+            return;
+        }
+        let Some((item, at)) = near else {
+            mob.stop_admiring(false, 0);
+            return;
+        };
+        // `StopAdmiringIfTiredOfTryingToReachItem`.
+        mob.brain.reaching += 1;
+        if mob.brain.reaching > TRIES {
+            mob.stop_admiring(false, 0);
+            mob.give_up_walking(TRIES);
+            mob.brain.reaching = 0;
+            return;
+        }
+        mob.seek(at);
+        let reach = Bounds {
+            min: [bounds.min[0] - 1.0, bounds.min[1], bounds.min[2] - 1.0],
+            max: [bounds.max[0] + 1.0, bounds.max[1], bounds.max[2] + 1.0],
+        };
+        if self
+            .entities
+            .store
+            .items_within(reach, |one| one.pickup_delay == 0)
+            .contains(&item)
+        {
+            self.take_gold(id, item);
+        }
+    }
+
+    /// The nearest gold ingot within 32 blocks, 16 up or down, which is in sight.
+    fn nearest_gold(&self, from: [f64; 3], eyes: [f64; 3]) -> Option<i32> {
+        let [x, y, z] = from;
+        let area = Bounds {
+            min: [x - SEES, y - SEES / 2.0, z - SEES],
+            max: [x + SEES, y + SEES / 2.0, z + SEES],
+        };
+        let gold = self
+            .entities
+            .store
+            .items_within(area, |item| item.stack.kind.item == Item::GOLD_INGOT);
+        let view = View::new(&self.chunks);
+        let mut near: Vec<(f64, i32)> = gold
+            .into_iter()
+            .filter_map(|id| {
+                let at = self.entities.store.get::<ItemEntity>(id)?.position;
+                let squared: f64 = (0..3).map(|i| (at[i] - from[i]).powi(2)).sum();
+                let seen = clip_colliders(&view, eyes, [at[0], at[1] + 0.125, at[2]]).is_none();
+                (squared <= SEES * SEES && seen).then_some((squared, id))
+            })
+            .collect();
+        near.sort_by(|a, b| a.0.total_cmp(&b.0));
+        near.first().map(|one| one.1)
+    }
+
+    /// One ingot off the pile into its other hand, which all who see it are shown.
+    fn take_gold(&mut self, id: i32, item: i32) {
+        let Some(found) = self.entities.store.get_mut::<ItemEntity>(item) else {
+            return;
+        };
+        let mut one = found.stack.clone();
+        one.count = 1;
+        found.stack.count -= 1;
+        found.removed = found.stack.count == 0;
+        let gone = found.removed;
+        if let Some(mob) = self.entities.store.get_mut::<Mob>(id) {
+            mob.set_offhand(Some(one.entry()));
+            mob.admire(ADMIRES);
+            mob.brain.reaching = 0;
+        }
+        let take = Clientbound::TakeItemEntity(TakeItemEntity {
+            item_id: VarInt(item),
+            player_id: VarInt(id),
+            amount: VarInt(1),
+        });
+        self.send_to_viewers(item, &take);
+        if gone {
+            self.remove_entities(&[item]);
+        }
     }
 
     /// The admiring is over: the gold is gone, and something is thrown for it.
