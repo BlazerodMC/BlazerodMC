@@ -163,27 +163,42 @@ fn a_strider_is_heard_stepping_loud_and_another_way_on_lava() {
     }
 }
 
-#[test]
-fn a_strider_in_its_lava_does_not_stroll_out_of_it() {
-    let mut shore = world(Block::STONE, 3);
-    for z in -8..=8 {
-        for x in -8..=0 {
-            for y in 0..3 {
-                shore.0.insert([x, y, z], Block::LAVA.default_state());
-            }
-        }
-    }
-    let mut mob = strider([-2.5, 2.5, 0.5]);
+/// How far the strider goes in 6000 ticks of strolls, and that it stays west of `east`.
+fn strolls(world: &World, from: [f64; 3], east: f64) -> f64 {
+    let mut mob = strider(from);
     let mut collider = Collider::default();
-    let mut walked: f64 = 0.0;
+    let mut walked = 0.0;
     for _ in 0..6000 {
         // As with a player near: one long left alone strolls no more.
         mob.idle = 0;
         let from = mob.position;
-        mob.tick(&shore, &mut collider, &[], -64);
+        mob.tick(world, &mut collider, &[], -64);
         walked += (mob.position[0] - from[0]).hypot(mob.position[2] - from[2]);
-        assert!(mob.position[0] < 1.0, "{:?}", mob.position);
+        assert!(mob.position[0] < east, "{:?}", mob.position);
     }
+    walked
+}
+
+#[test]
+fn a_strider_in_its_lava_does_not_stroll_out_of_it() {
+    let mut shore = world(Block::AIR, 0);
+    for z in -8..=8 {
+        for x in -8..=0 {
+            shore.0.insert([x, 0, z], Block::LAVA.default_state());
+        }
+        for x in 1..=8 {
+            shore.0.insert([x, 0, z], Block::STONE.default_state());
+        }
+    }
+    let walked = strolls(&shore, [-2.5, 0.5, 0.5], 1.0);
+    assert!(walked > 10.0, "{walked}");
+}
+
+#[test]
+fn a_strider_strolls_over_lava_with_nothing_solid_near() {
+    // Deeper than a spot is looked for below it: only the lava itself can be stopped in.
+    let deep = world(Block::LAVA, 10);
+    let walked = strolls(&deep, [0.5, 9.5, 0.5], 30.0);
     assert!(walked > 10.0, "{walked}");
 }
 

@@ -345,3 +345,112 @@ fn a_boat_with_creatures_alone_in_it_falls_and_floats_as_an_empty_one() {
         boat.position
     );
 }
+
+/// A strider with a zombified piglin on it.
+fn jockey() -> Compound {
+    let mut strider = entry("minecraft:strider");
+    let piglin = vec![Tag::Compound(entry("minecraft:zombified_piglin"))];
+    strider.insert("Passengers", Tag::List(piglin));
+    strider
+}
+
+fn of(game: &Game, kind: EntityType) -> &crate::mob::Mob {
+    let mut mobs = game.mobs().iter();
+    mobs.find(|mob| mob.species.kind == kind).unwrap()
+}
+
+/// The chunk leaves with everybody, and what was written is read again.
+fn left_and_read(game: &mut Game) -> Compound {
+    let entries = written(game);
+    let [one] = &entries[..] else {
+        panic!("one entry: {entries:?}");
+    };
+    let one = one.clone();
+    game.follow_entities(&[(HERE, false)]);
+    game.take_entity_jobs();
+    game.tick();
+    assert!(game.mobs().is_empty() && game.boats().is_empty());
+    assert!(game.minecarts().is_empty());
+    read(game, entries);
+    one
+}
+
+#[test]
+fn a_tower_is_written_whole_and_read_back_in_every_vehicle() {
+    let mut minecart = Minecart::new(1, 9, [4.5, -60.0, 4.5]).save();
+    minecart.insert("Passengers", Tag::List(vec![Tag::Compound(jockey())]));
+    let mut alone = jockey();
+    alone.insert(
+        "Pos",
+        Minecart::new(1, 9, [4.5, -60.0, 4.5])
+            .save()
+            .get("Pos")
+            .unwrap()
+            .clone(),
+    );
+    for entry in [boat_with(vec![jockey()]), minecart, alone] {
+        let (mut game, _) = ready();
+        read(&mut game, vec![entry]);
+        for round in 0..2 {
+            game.tick();
+            let strider = of(&game, EntityType::STRIDER).id;
+            let piglin = of(&game, EntityType::ZOMBIFIED_PIGLIN);
+            assert_eq!(piglin.vehicle, Some(strider), "{round}");
+            left_and_read(&mut game);
+        }
+    }
+}
+
+#[test]
+fn a_boat_takes_up_a_creature_with_its_rider_and_sets_it_down_so() {
+    let (mut game, _) = ready();
+    run(&mut game, "summon oak_boat 2.5 -60 2.5");
+    let jockey = r#"summon chicken 2.5 -60 2.5 {Passengers:[{id:"minecraft:zombie"}]}"#;
+    run(&mut game, jockey);
+    game.tick();
+    let boat = game.boats().iter().next().unwrap().id;
+    let chicken = of(&game, EntityType::CHICKEN).id;
+    assert_eq!(game.boats().get(boat).unwrap().riders, [chicken]);
+    let one = left_and_read(&mut game);
+    assert_eq!(riders(&one), ["minecraft:chicken"]);
+    game.tick();
+    let boat = game.boats().iter().next().unwrap().id;
+    game.break_boat(boat, false);
+    game.tick();
+    let chicken = of(&game, EntityType::CHICKEN);
+    assert_eq!(chicken.vehicle, None);
+    assert_eq!(of(&game, EntityType::ZOMBIE).vehicle, Some(chicken.id));
+}
+
+/// The lengths of the lists of passengers of `vehicle` which the player was told, in order.
+fn told(game: &mut Game, player: i32, vehicle: i32) -> Vec<usize> {
+    let out = game.take_out(player).into_iter();
+    out.filter_map(|out| match out {
+        crate::game::Out::Packet(body) => match Clientbound::decode(&body) {
+            Ok(Clientbound::SetPassengers(set)) if set.vehicle.0 == vehicle => {
+                Some(set.passengers.0.len())
+            }
+            _ => None,
+        },
+        _ => None,
+    })
+    .collect()
+}
+
+#[test]
+fn who_watches_is_told_who_sits_on_a_creature_and_who_no_longer_does() {
+    let (mut game, player) = ready();
+    game.take_out(player);
+    run(
+        &mut game,
+        r#"summon strider 2.5 -60 2.5 {Passengers:[{id:"minecraft:zombified_piglin"}]}"#,
+    );
+    let strider = of(&game, EntityType::STRIDER).id;
+    game.tick();
+    assert_eq!(told(&mut game, player, strider).last(), Some(&1));
+    run(&mut game, "kill @e[type=zombified_piglin]");
+    for _ in 0..30 {
+        game.tick();
+    }
+    assert_eq!(told(&mut game, player, strider).last(), Some(&0));
+}
