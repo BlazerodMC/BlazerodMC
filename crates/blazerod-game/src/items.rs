@@ -42,10 +42,12 @@ impl Store {
         min_y: i32,
         gone: &mut Vec<i32>,
     ) {
+        let fast_lava = self.dimension == 1;
         let Some(item) = self.at_mut::<ItemEntity>(at) else {
             return;
         };
-        let Some((before, moved)) = item.advance(world, collider, random, min_y) else {
+        // `fast_lava`, which only the Nether has.
+        let Some((before, moved)) = item.advance(world, collider, random, min_y, fast_lava) else {
             return;
         };
         let rate = if moved { 2 } else { 40 };

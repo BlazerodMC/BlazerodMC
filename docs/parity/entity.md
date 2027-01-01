@@ -47,7 +47,7 @@
 | ENT-0043 | `end_crystal` entity | reports/registries.json (entity_type) | #122 | todo | | |
 | ENT-0044 | `ender_dragon` entity | reports/registries.json (entity_type) | #122 | todo | | |
 | ENT-0045 | `ender_pearl` entity | reports/registries.json (entity_type) | #122 | wip | | `game::thrown::tests::a_pearl_brings_its_thrower_where_it_fell_and_hurts_them` (missing: no endermite) |
-| ENT-0046 | `enderman` entity | reports/registries.json (entity_type) | #122 | todo | | |
+| ENT-0046 | `enderman` entity | reports/registries.json (entity_type) | #122 | wip | #1326 | `game::mobs::enderman_tests::one_who_looks_at_its_eyes_is_turned_on_after_a_moment` (lacks: the blocks it carries) |
 | ENT-0047 | `endermite` entity | reports/registries.json (entity_type) | #123 | todo | | |
 | ENT-0048 | `evoker` entity | reports/registries.json (entity_type) | #123 | todo | | |
 | ENT-0049 | `evoker_fangs` entity | reports/registries.json (entity_type) | #123 | todo | | |
@@ -138,7 +138,7 @@
 | ENT-0134 | `spruce_chest_boat` entity | reports/registries.json (entity_type) | #126 | wip | | `game::riding::cargo::who_sneaks_opens_the_chest_and_what_is_put_there_stays` (lacks: paddle sounds, pushing and picking up entities, bubble columns) |
 | ENT-0135 | `squid` entity | reports/registries.json (entity_type) | #126 | todo | | |
 | ENT-0136 | `stray` entity | reports/registries.json (entity_type) | #1192 | done | | `the_arrows_of_a_stray_slow_and_those_of_a_bogged_poison` |
-| ENT-0137 | `strider` entity | reports/registries.json (entity_type) | #126 | wip | (lacks: saddle, riding) | `mob::strider::tests::a_strider_shivers_and_slows_out_of_all_that_is_warm` |
+| ENT-0137 | `strider` entity | reports/registries.json (entity_type) | #126 | wip | (lacks: steering with the stick) | `mob::strider::tests::a_strider_shivers_and_slows_out_of_all_that_is_warm` |
 | ENT-0138 | `sulfur_cube` entity | reports/registries.json (entity_type) | #126 | todo | | |
 | ENT-0139 | `tadpole` entity | reports/registries.json (entity_type) | #126 | todo | | |
 | ENT-0140 | `text_display` entity | reports/registries.json (entity_type) | #126 | todo | | |
@@ -243,7 +243,7 @@
 | ENT-0239 | Head rotation, velocity and metadata sent only when they change | server/level/ServerEntity.java sendChanges | #129 | wip |  | `mirror::tests::a_rotation_alone_does_not_move_the_base` (lacks: not every part has a test) |
 | ENT-0240 | Specific synchronization of the new minecarts by position path | server/level/ServerEntity.java handleMinecartPosRot | #129 | todo | | |
 | ENT-0241 | Explosion damage and knockback, knockback resistance, redirected projectiles | world/level/ServerExplosion.java hurtEntities | #141 | wip | | a_player_in_the_open_is_hurt_and_thrown, a_wall_shelters, a_creature_is_hurt_and_thrown_away (missing: redirected projectiles) |
-| ENT-0242 | Relative position and orientation kept through a portal | world/level/block/NetherPortalBlock.java createDimensionTransition | #141 | wip | #1303 | `game::portals::tests::they_arrive_in_a_portal_keep_their_motion_and_hear_it_and_do_not_bounce` (lacks: players alone) |
+| ENT-0242 | Relative position and orientation kept through a portal | world/level/block/NetherPortalBlock.java createDimensionTransition | #141 | wip | #1317 | `game::portals::tests::they_arrive_in_a_portal_keep_their_motion_and_hear_it_and_do_not_bounce`, `game::portal_entities::tests::a_cart_takes_its_rider_and_a_chest_boat_keeps_what_it_holds` (lacks: a player who rides) |
 | ENT-0243 | Unique network ID per world (counter), random UUID per entity, equality on the id | world/entity/Entity.java Entity | #131 | wip |  | (lacks: no test) |
 | ENT-0244 | Command tags: 1024 maximum per entity, saved | world/entity/Entity.java addTag | #131 | done |  | `game::commands::tag::tests::an_entity_holds_no_more_than_1024_tags`, `game::commands::tag::tests::a_new_item_is_saved_whole_when_it_is_tagged` |
 | ENT-0245 | Base tick: boarding cooldown, dismount if vehicle removed, portal, fluids, swimming, fire, void, leash | world/entity/Entity.java baseTick | #131 | wip | | `game::breathing::tests::the_void_hurts_everyone` (missing: no riding, portals or leash) |
@@ -293,7 +293,7 @@
 | ENT-0289 | NBT load: positions clamped, motion > 10 cancelled, non-finite values rejected | world/entity/Entity.java load | #132 | wip |  | `mob::tests::a_hostile_entry_is_bounded_or_left_alone` (lacks: motion over 10 and clamps not all checked) |
 | ENT-0290 | Recursive save of passengers, vehicle of a single player not saved with the chunk | world/entity/Entity.java shouldBeSaved | #132 | wip |  | `game::riding::tests::a_rider_is_saved_on_top_of_their_boat` (lacks: only a player's boat) |
 | ENT-0291 | Removal reasons (destroy / save) and detachment of passengers | world/entity/Entity.java setRemoved | #132 | wip |  | `game::riding::tests::a_boat_which_breaks_and_a_command_put_their_riders_off` (lacks: boats only) |
-| ENT-0292 | Entity-side portals: cooldown, wait time, expiry outside the portal | world/entity/PortalProcessor.java processPortalTeleportation | #137 | wip | #1303 | `game::portals::tests::walking_out_gives_the_crossing_up_and_the_time_runs_back` (lacks: players alone) |
+| ENT-0292 | Entity-side portals: cooldown, wait time, expiry outside the portal | world/entity/PortalProcessor.java processPortalTeleportation | #137 | wip | #1317 | `game::portals::tests::walking_out_gives_the_crossing_up_and_the_time_runs_back`, `game::portal_entities::tests::an_item_crosses_once_and_rests_in_the_portal_it_comes_out_of` (lacks: ender pearls, a player who rides) |
 | ENT-0293 | Same-dimension teleport: relative/absolute positions, passengers follow, packets | world/entity/Entity.java teleportSameDimension | #132 | todo | | |
 | ENT-0294 | Dimension change: entity recreation, passengers remounted, spectators follow | world/entity/Entity.java teleportCrossDimension | #133 | todo | | |
 | ENT-0295 | Return from the End blocked for a passenger without credits, portal gamerule | world/entity/Entity.java canTeleport | #133 | todo | | |
@@ -461,7 +461,7 @@
 | ENT-0457 | Container vehicles: deferred loot table, contents dropped on destruction, menu | world/entity/vehicle/ContainerEntity.java unpackChestVehicleLootTable | #179 | todo | | |
 | ENT-0458 | Opening a container vehicle: angered piglins | world/entity/vehicle/boat/AbstractChestBoat.java interact | #179 | todo | | |
 | ENT-0459 | Item on the ground: spawn with random velocity, gravity 0.04, friction, bounce, getting out of blocks | world/entity/item/ItemEntity.java tick | #139 | done |  | `item_entity::tests::items_move_and_merge_as_in_vanilla`, `item_entity::tests::an_item_without_gravity_bounces_as_in_vanilla`, `game::drop::tests::a_popped_stack_starts_inside_the_block` |
-| ENT-0460 | Item on the ground: floating in water and lava | world/entity/item/ItemEntity.java setFluidMovement | #139 | todo | | |
+| ENT-0460 | Item on the ground: floating in water and lava | world/entity/item/ItemEntity.java setFluidMovement | #139 | done | | `game::item_float_tests` |
 | ENT-0461 | Item on the ground: merging of nearby stacks (same components and target, minimum age) | world/entity/item/ItemEntity.java tryToMerge | #139 | done | #464 | `items_move_and_merge_as_in_vanilla`, `only_stacks_with_the_same_components_merge`, `only_stacks_reserved_for_the_same_player_merge` |
 | ENT-0462 | Item on the ground: despawn at 6000 ticks, special ages (unlimited, extended, fake) | world/entity/item/ItemEntity.java tick | #139 | done | #440 | `item_entity::tests::items_move_and_merge_as_in_vanilla` |
 | ENT-0463 | Item on the ground: pickup delay, reserved target, statistic and pickup packet | world/entity/item/ItemEntity.java playerTouch | #139 | wip |  | `game::drop::tests::the_take_packet_is_vanillas`, `game::drop::tests::a_thrown_stack_is_picked_up_after_forty_ticks` (lacks: statistic) |

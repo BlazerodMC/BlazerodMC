@@ -897,16 +897,21 @@ impl LoadedChunks {
         due
     }
 
-    /// `copyAreaFrom` of the block ticks: those of the box from `low` to `high` also wait
-    /// `offset` further, where a chunk is loaded.
-    pub(crate) fn copy_block_ticks(&mut self, low: [i32; 3], high: [i32; 3], offset: [i32; 3]) {
+    /// The block ticks of the box from `low` to `high`, for [`Self::paste_block_ticks`].
+    pub(crate) fn block_ticks_in(&self, low: [i32; 3], high: [i32; 3]) -> Vec<Tick> {
+        self.ticks.area(low, high)
+    }
+
+    /// `copyAreaFrom` of the block ticks: those of a box, of this dimension or another,
+    /// wait `offset` further, where a chunk is loaded.
+    pub(crate) fn paste_block_ticks(&mut self, ticks: Vec<Tick>, offset: [i32; 3]) {
         let chunks = &self.chunks;
         let loaded = |at| {
             chunks
                 .get(&at)
                 .is_some_and(|c| matches!(c, Some((Ok(_), _))))
         };
-        for at in self.ticks.copy_area(low, high, offset, loaded) {
+        for at in self.ticks.paste(ticks, offset, loaded) {
             self.ticks_changed(at);
         }
     }

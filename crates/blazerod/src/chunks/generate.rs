@@ -257,6 +257,17 @@ impl Driver {
 
     fn decorated(&mut self, pos: ChunkPos, chunks: [Held; 9], changed: [bool; 9]) {
         let mut near = self.scheduler.decorated(pos, chunks);
+        // What the decoration made for the start of a chunk it could not write: into the
+        // one held here, and the writer puts it in its file.
+        let made = self.source.generator.take_made();
+        for &at in &made {
+            if let Some(held) = self.scheduler.chunk_mut(at).filter(|held| !held.sealed)
+                && let Some(mut structures) = held.saved.structures().cloned()
+                && self.source.generator.write_made(at, &mut structures) > 0
+            {
+                held.saved.set_structures(structures);
+            }
+        }
         let Some(writer) = &self.writer else {
             return;
         };
@@ -272,6 +283,9 @@ impl Driver {
         });
         let time = self.source.time.load(Ordering::Relaxed);
         writer.save_together(chunks.collect(), time, None);
+        if !made.is_empty() {
+            writer.made(made);
+        }
     }
 
     /// Reorders what is pending once the players have moved. With much of it pending this
