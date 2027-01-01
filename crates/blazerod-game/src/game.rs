@@ -409,6 +409,8 @@ pub struct InvalidMovement;
 
 #[derive(Debug)]
 struct Playing {
+    /// The client has its advancements screen.
+    advancements_sent: bool,
     uuid: u128,
     name: String,
     properties: Properties<'static>,
@@ -1201,6 +1203,7 @@ impl Game {
         let body = Body::new(id, &arrival.player, &arrival.client, &inventory);
         let travel = Travel::new(arrival.player.position);
         let mut playing = Playing {
+            advancements_sent: false,
             uuid: arrival.uuid,
             name: arrival.name,
             properties: arrival.properties,
@@ -1454,7 +1457,6 @@ impl Game {
             entries,
             replace: true,
         }));
-        playing.send_advancements();
         self.send_scoreboard(playing);
         playing.teleport();
         if let Some(data) = self.rules.server_data.as_ref().filter(|_| !transferred) {

@@ -1,10 +1,12 @@
 import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
+import io.netty.buffer.Unpooled;
 import java.io.PrintWriter;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HexFormat;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.TreeMap;
@@ -15,12 +17,14 @@ import net.minecraft.advancements.AdvancementNode;
 import net.minecraft.advancements.AdvancementTree;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.LayeredRegistryAccess;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.server.RegistryLayer;
 import net.minecraft.server.WorldLoader;
 import net.minecraft.server.packs.repository.ServerPacksSource;
 import net.minecraft.server.permissions.PermissionSet;
+import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.util.Unit;
 import net.minecraft.util.Util;
 import net.minecraft.world.level.WorldDataConfiguration;
@@ -31,7 +35,10 @@ import net.minecraft.world.level.WorldDataConfiguration;
  * for `crates/blazerod-game/src/advancements/places.txt`: a line a name, x and y. Run by hand
  * with the server jar and its libraries on the class path:
  *
- * <pre>java -cp ... AdvancementPlaces.java .ref/generated/data places.txt</pre>
+ * <pre>java -cp ... AdvancementPlaces.java .ref/generated/data places.txt icons.txt</pre>
+ *
+ * <p>The second file is `advancements/icons.txt`: a line a name and the bytes of its icon as
+ * `ItemStackTemplate.STREAM_CODEC` writes them.
  */
 public class AdvancementPlaces {
     public static void main(String[] args) throws Exception {
@@ -94,6 +101,17 @@ public class AdvancementPlaces {
             for (var name : all.keySet()) {
                 AdvancementNode node = tree.get(Identifier.withDefaultNamespace(name));
                 out.print("minecraft:" + name + " " + node.x() + " " + node.y() + "\n");
+            }
+        }
+        var registries = layers.compositeAccess();
+        try (var out = new PrintWriter(Files.newBufferedWriter(Path.of(args[2]), StandardCharsets.UTF_8))) {
+            for (var name : all.keySet()) {
+                var icon = all.get(name).value().display().orElseThrow().icon();
+                var buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(), registries);
+                ItemStackTemplate.STREAM_CODEC.encode(buffer, icon);
+                var bytes = new byte[buffer.readableBytes()];
+                buffer.readBytes(bytes);
+                out.print("minecraft:" + name + " " + HexFormat.of().formatHex(bytes) + "\n");
             }
         }
         System.exit(0);

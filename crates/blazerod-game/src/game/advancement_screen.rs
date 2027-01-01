@@ -1,5 +1,5 @@
-//! The advancements as a client shows them (`PlayerAdvancements.flushDirty`): at each join the
-//! screen is emptied and told all which it may show, with what is met of it.
+//! The advancements as a client shows them (`PlayerAdvancements.flushDirty`): at the first tick
+//! after each join the screen is emptied and told all which it may show, with what is met of it.
 
 use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::clientbound::{
@@ -42,7 +42,7 @@ fn entry(tree: &'static [Node], node: &'static Node) -> Option<AdvancementEntry<
     })
 }
 
-/// The criteria of `node` with when each was met; `None` if the file says nothing of any.
+/// Every criterion of `node` with when it was met, if it was.
 fn progress(node: &'static Node, of: &Advancements) -> Option<AdvancementProgress<'static>> {
     let criteria: Vec<(McString<'static>, Option<i64>)> = node
         .requirements
@@ -50,7 +50,6 @@ fn progress(node: &'static Node, of: &Advancements) -> Option<AdvancementProgres
         .flatten()
         .map(|one| (McString(one.as_str().into()), of.met(node.id, one)))
         .collect();
-    criteria.iter().any(|one| one.1.is_some()).then_some(())?;
     Some(AdvancementProgress {
         id: name(node.id)?,
         criteria: List(criteria),
@@ -58,8 +57,11 @@ fn progress(node: &'static Node, of: &Advancements) -> Option<AdvancementProgres
 }
 
 impl Playing {
-    /// The first packet of a login.
+    /// `ServerPlayer.tick`: the first one after a login sends the screen.
     pub(super) fn send_advancements(&mut self) {
+        if std::mem::replace(&mut self.advancements_sent, true) {
+            return;
+        }
         let tree: &'static [Node] = &TREE;
         let mine = &self.player.advancements;
         let done: Vec<bool> = tree

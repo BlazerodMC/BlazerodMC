@@ -2,12 +2,15 @@ use std::sync::Arc;
 
 use blazerod_data::Item;
 use blazerod_protocol::play::Clientbound;
+use blazerod_protocol::play::item::ItemTemplate;
+use blazerod_protocol::{Decode, Encode, Reader};
 
 use crate::advancements::Advancements;
 use crate::advancements::tree::{TREE, visible};
 use crate::game::movement::tests::packets;
 use crate::game::tests::{advance, game, join};
 use crate::game::{Arrival, Game};
+use crate::inventory::wire_stack;
 
 /// The names of the advancements of each packet, with each criterion of those with progress.
 type Told = (bool, Vec<String>, Vec<(String, Vec<(String, Option<i64>)>)>);
@@ -53,6 +56,9 @@ fn every_join_empties_the_screen_and_tells_all_it_shows() {
         transferred: false,
     };
     let second = game.join(arrival(player)).unwrap();
+    // Nothing while the player is placed: the screen comes with their first tick, once.
+    assert!(told(&mut game, second).is_empty());
+    game.tick();
     let seen = told(&mut game, second);
     let [(reset, added, progress)] = &seen[..] else {
         panic!("{seen:?}");
@@ -73,12 +79,27 @@ fn every_join_empties_the_screen_and_tells_all_it_shows() {
     );
     assert_eq!(names, &expected[1..]);
     let at = 1_767_319_445_000;
-    let root = ("crafting_table".to_owned(), Some(at));
-    assert_eq!(progress, &[("minecraft:story/root".to_owned(), vec![root])]);
+    // Every one shown has its progress, with each of its criteria.
+    let mut told_of: Vec<String> = progress.iter().map(|one| one.0.clone()).collect();
+    told_of.sort();
+    assert_eq!(told_of, &expected[1..]);
+    for (name, criteria) in progress {
+        let node = TREE.iter().find(|node| node.id == name).expect(name);
+        assert_eq!(criteria.len(), node.requirements.iter().flatten().count());
+        let met: Vec<_> = criteria.iter().filter(|one| one.1.is_some()).collect();
+        if name == "minecraft:story/root" {
+            assert_eq!(met, [&("crafting_table".to_owned(), Some(at))]);
+        } else {
+            assert!(met.is_empty(), "{name}");
+        }
+    }
 
     let (_, player) = game.leave(second).unwrap();
     let third = game.join(arrival(player)).unwrap();
+    game.tick();
     assert_eq!(told(&mut game, third), seen);
+    game.tick();
+    assert!(told(&mut game, third).is_empty());
 }
 
 /// The layout against what vanilla's `TreeNodePosition` gives for the same brothers in the
@@ -170,4 +191,44 @@ fn requirements_need_one_of_each_group() {
     assert!(node.done(|one| first.contains(&one)));
     assert!(!node.done(|one| first[1..].contains(&one)));
     assert!(!node.done(|_| false));
+}
+
+/// The icon of each, as the client is sent it: the bytes of vanilla's `ItemStackTemplate`, whose
+/// components stand in the order of the data where ours stand in that of their ids.
+#[test]
+fn every_icon_is_sent_as_vanilla_sends_it() {
+    let icons = include_str!("../../advancements/icons.txt");
+    assert_eq!(icons.lines().count(), TREE.len());
+    for line in icons.lines() {
+        let (name, hex) = line.split_once(' ').expect(line);
+        let node = TREE.iter().find(|node| node.id == name).expect(name);
+        let icon = ItemTemplate(wire_stack(&node.display.as_ref().unwrap().icon));
+        let mut bytes = Vec::new();
+        icon.encode(&mut bytes).unwrap();
+        let theirs: Vec<u8> = (0..hex.len())
+            .step_by(2)
+            .map(|at| u8::from_str_radix(&hex[at..at + 2], 16).unwrap())
+            .collect();
+        let mut theirs = ItemTemplate::decode(&mut Reader::new(&theirs)).expect(name);
+        theirs
+            .0
+            .added
+            .sort_by_key(|component| component.kind().id());
+        let mut sorted = Vec::new();
+        theirs.encode(&mut sorted).unwrap();
+        assert_eq!(bytes, sorted, "{name}");
+    }
+}
+
+/// Of the data of this version: tasks, challenges and goals.
+const FRAMES: [usize; 3] = [92, 25, 10];
+const QUIET: usize = 5;
+
+/// Goals and challenges are told apart, and the few which come without a toast.
+#[test]
+fn the_frames_and_toasts_of_the_data() {
+    let shown = || TREE.iter().filter_map(|node| node.display.as_ref());
+    let frames = [0, 1, 2].map(|frame| shown().filter(|one| one.frame == frame).count());
+    assert_eq!(frames, FRAMES);
+    assert_eq!(shown().filter(|one| !one.toast).count(), QUIET);
 }

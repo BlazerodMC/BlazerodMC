@@ -203,9 +203,10 @@ fn the_entry_is_in_vanilla_order() {
     // vanilla has it after the content of the inventory; then their own tracking
     // (`sendChanges`, to themselves too), then their first `doTick`.
     assert_eq!(
-        first[..6],
+        first[..7],
         [
             "RecipeBookAdd",
+            "UpdateAdvancements",
             "SetEntityData",
             "UpdateAttributes",
             "SetHealth",

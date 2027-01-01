@@ -53,6 +53,8 @@ impl Budget {
 pub enum Component {
     /// A network NBT compound.
     CustomData(Vec<u8>),
+    /// `item_name`: a text component, in network NBT.
+    ItemName(Vec<u8>),
     MaxStackSize(VarInt),
     MaxDamage(VarInt),
     Damage(VarInt),
@@ -77,6 +79,7 @@ impl Component {
     pub fn kind(&self) -> DataComponentType {
         match self {
             Self::CustomData(_) => DataComponentType::CUSTOM_DATA,
+            Self::ItemName(_) => DataComponentType::ITEM_NAME,
             Self::MaxStackSize(_) => DataComponentType::MAX_STACK_SIZE,
             Self::MaxDamage(_) => DataComponentType::MAX_DAMAGE,
             Self::Damage(_) => DataComponentType::DAMAGE,
@@ -97,7 +100,9 @@ impl Encode for Component {
     fn encode(&self, out: &mut Vec<u8>) -> Result<(), Error> {
         encode_kind(self.kind(), out)?;
         match self {
-            Self::CustomData(nbt) => RawNbt::<COMPONENT_NBT_QUOTA>(nbt).encode(out),
+            Self::CustomData(nbt) | Self::ItemName(nbt) => {
+                RawNbt::<COMPONENT_NBT_QUOTA>(nbt).encode(out)
+            }
             Self::MaxStackSize(value)
             | Self::MaxDamage(value)
             | Self::Damage(value)
@@ -136,6 +141,7 @@ impl Component {
         matches!(
             kind,
             Kind::CUSTOM_DATA
+                | Kind::ITEM_NAME
                 | Kind::MAX_STACK_SIZE
                 | Kind::MAX_DAMAGE
                 | Kind::DAMAGE
@@ -162,6 +168,10 @@ impl Component {
             DataComponentType::CUSTOM_DATA => {
                 let nbt = RawNbt::<COMPONENT_NBT_QUOTA>::decode(reader)?;
                 Self::CustomData(nbt.0.to_vec())
+            }
+            DataComponentType::ITEM_NAME => {
+                let nbt = RawNbt::<COMPONENT_NBT_QUOTA>::decode(reader)?;
+                Self::ItemName(nbt.0.to_vec())
             }
             DataComponentType::MAX_STACK_SIZE => Self::MaxStackSize(Decode::decode(reader)?),
             DataComponentType::MAX_DAMAGE => Self::MaxDamage(Decode::decode(reader)?),
