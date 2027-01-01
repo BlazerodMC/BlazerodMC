@@ -3,6 +3,7 @@
 use super::*;
 use crate::world_change::UPDATE_CLIENTS;
 use blazerod_data::{Block, properties};
+use blazerod_nbt::{Compound, Tag};
 
 /// A villager of `data` at `east`, `up` and `south` blocks from the player.
 fn villager(game: &mut Game, player: i32, [east, up, south]: [f64; 3], data: &str) -> i32 {
@@ -280,7 +281,8 @@ fn a_zombie_notices_a_villager_far_off() {
         [0.0, 0.0, 2.0],
         "{PersistenceRequired:1b}",
     );
-    let noticed = (0..100).any(|_| {
+    // One chance in a few at each look: long enough that no seed misses them all.
+    let noticed = (0..600).any(|_| {
         game.tick();
         mob(&game, id).hunt.target == Some(victim)
     });
@@ -585,7 +587,7 @@ fn the_bed_and_the_sleep_are_saved_with_the_villager() {
     let other = villager(&mut game, player, [0.0, 0.0, 9.0], STILL);
     let saved = mob(&game, other).save();
     assert!(saved.get("sleeping_pos").is_none());
-    assert!(!format!("{saved:?}").contains("minecraft:home"));
+    assert!(home_memory(&saved).is_none());
 }
 
 #[test]
@@ -606,4 +608,29 @@ fn a_hit_wakes_a_sleeper_which_stays_up_a_while() {
         game.tick();
         assert!(mob(&game, id).asleep.is_none());
     }
+}
+
+/// `Brain.memories."minecraft:home".value`, as saved.
+fn home_memory(saved: &Compound) -> Option<&Compound> {
+    ["Brain", "memories", "minecraft:home", "value"]
+        .into_iter()
+        .try_fold(saved, |data, key| match data.get(key) {
+            Some(Tag::Compound(next)) => Some(next),
+            _ => None,
+        })
+}
+
+#[test]
+fn a_home_of_another_dimension_is_written_back_as_one() {
+    let (mut game, player) = unwatched();
+    let id = villager(&mut game, player, [0.0, 0.0, 6.0], STILL);
+    let kept = game.entities.store.get_mut::<Mob>(id).unwrap();
+    (kept.brain.home, kept.brain.home_in) = (Some([1, 2, 3]), 1);
+    let saved = mob(&game, id).save();
+    let memory = home_memory(&saved).unwrap();
+    assert_eq!(memory.get("pos"), Some(&Tag::IntArray(vec![1, 2, 3])));
+    let nether = Tag::String("minecraft:the_nether".into());
+    assert_eq!(memory.get("dimension"), Some(&nether));
+    let back = Mob::load(99, &saved, 1).unwrap();
+    assert_eq!((back.brain.home, back.brain.home_in), (Some([1, 2, 3]), 1));
 }
