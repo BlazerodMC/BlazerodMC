@@ -243,3 +243,37 @@ fn a_map_with_too_many_marks_goes_into_no_frame() {
         assert_eq!(frame.item.is_some(), taken, "{marks}");
     }
 }
+
+#[test]
+fn two_frames_of_one_way_in_a_cell_are_not_read() {
+    let (mut game, id, target) = read();
+    click(&mut game, id, target);
+    assert_eq!(gives(&mut game), 1);
+    // As a command may summon them, before either looks at what holds it.
+    let other = Frame::new(900, 900, false, BESIDE, crate::block::Direction::West);
+    game.add_entity(other);
+    set(&mut game, [3, Y + 1, 3], Block::STONE);
+    assert_eq!(gives(&mut game), 0);
+}
+
+#[test]
+fn a_painting_is_not_read() {
+    let (mut game, _, _) = read();
+    game.run_console("kill @e[type=item_frame]", true);
+    let canvas = crate::hanging::Canvas::named("kebab").expect("one by one");
+    let west = crate::block::Direction::West;
+    game.add_entity(Frame::painting(901, 901, BESIDE, west, canvas));
+    assert_eq!(game.chunks.frame_signal(BESIDE, west), None);
+}
+
+#[test]
+fn a_frame_shows_its_map_every_tenth_tick() {
+    let (mut game, _, target, _) = framed();
+    let frame = game.entities.store.get_mut::<Frame>(target).unwrap();
+    let mut shows = 0;
+    for _ in 0..30 {
+        frame.tick();
+        shows += u32::from(frame.map_due);
+    }
+    assert_eq!(shows, 3);
+}
