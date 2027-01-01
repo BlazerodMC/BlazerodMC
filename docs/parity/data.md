@@ -193,15 +193,15 @@
 | DAT-0189 | `villager/variant` component predicate | reports/registries.json (data_component_predicate_type) | #226 | wip | #1174 | `loot::trade::tests::what_is_of_another_variant_is_not_offered` (lacks: villager trades only) |
 | DAT-0190 | `writable_book_content` component predicate | reports/registries.json (data_component_predicate_type) | #226 | todo | | |
 | DAT-0191 | `written_book_content` component predicate | reports/registries.json (data_component_predicate_type) | #226 | todo | | |
-| DAT-0192 | `broken` statistic type | reports/registries.json (stat_type) | #233 | todo | | |
-| DAT-0193 | `crafted` statistic type | reports/registries.json (stat_type) | #233 | todo | | |
+| DAT-0192 | `broken` statistic type | reports/registries.json (stat_type) | #233 | done | #1263 | `game::statistics::tests::a_tool_which_wears_out_is_broken` |
+| DAT-0193 | `crafted` statistic type | reports/registries.json (stat_type) | #233 | done | #1263 | `game::statistics::tests::what_is_taken_from_a_grid_is_crafted`, `game::furnaces::menu_tests::what_is_taken_out_of_a_furnace_counts_as_crafted` |
 | DAT-0194 | `custom` statistic type | reports/registries.json (stat_type) | #233 | done | #1225 | `stats::tests::a_file_of_vanilla_is_read_and_written`, `game::statistics::tests::the_client_which_asks_is_told_what_changed` |
 | DAT-0195 | `dropped` statistic type | reports/registries.json (stat_type) | #233 | done | #1235 | `game::statistics::tests::what_is_dropped_by_hand_is_counted` |
 | DAT-0196 | `killed` statistic type | reports/registries.json (stat_type) | #233 | done | #1235 | `game::statistics::tests::a_blow_and_a_kill_are_counted`, `game::statistics::tests::a_player_who_kills_another_is_counted_on_both_sides` |
 | DAT-0197 | `killed_by` statistic type | reports/registries.json (stat_type) | #233 | done | #1235 | `game::statistics::tests::a_player_who_kills_another_is_counted_on_both_sides`, `game::statistics::tests::a_creature_which_kills_is_counted` |
-| DAT-0198 | `mined` statistic type | reports/registries.json (stat_type) | #233 | todo | | |
-| DAT-0199 | `picked_up` statistic type | reports/registries.json (stat_type) | #233 | todo | | |
-| DAT-0200 | `used` statistic type | reports/registries.json (stat_type) | #233 | todo | | |
+| DAT-0198 | `mined` statistic type | reports/registries.json (stat_type) | #233 | done | #1263 | `game::statistics::tests::a_block_broken_is_mined_and_the_tool_used` |
+| DAT-0199 | `picked_up` statistic type | reports/registries.json (stat_type) | #233 | done | #1263 | `game::statistics::tests::what_is_picked_up_is_counted_by_how_many` |
+| DAT-0200 | `used` statistic type | reports/registries.json (stat_type) | #233 | wip | #1263 | `game::statistics::tests::a_block_broken_is_mined_and_the_tool_used`, `game::statistics::tests::a_blow_with_a_weapon_uses_it` (lacks: the use of the other items, by hand or on a block) |
 | DAT-0201 | `abs` float provider | reports/registries.json (context_float_provider_type) | #238 | todo | | |
 | DAT-0202 | `add` float provider | reports/registries.json (context_float_provider_type) | #238 | todo | | |
 | DAT-0203 | `avg` float provider | reports/registries.json (context_float_provider_type) | #238 | todo | | |
