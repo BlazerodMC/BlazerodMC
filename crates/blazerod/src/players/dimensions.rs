@@ -99,9 +99,17 @@ impl Players {
         if self.dimensions.iter().any(|files| files.dimension == name) {
             return Ok(());
         }
+        let sea = noise.as_ref().map(|noise| noise.sea_level());
         let opened = self.files_of(name, generator, noise);
         match opened {
-            Ok(files) => self.dimensions.push(files),
+            Ok(files) => {
+                // Or the dimension takes the flat world's, -63.
+                if let Some(sea) = sea {
+                    self.game
+                        .in_dimension(name, |game| game.set_noise_terrain(sea));
+                }
+                self.dimensions.push(files);
+            }
             Err(error) => {
                 self.game.close_idle_dimension(name);
                 return Err(error);

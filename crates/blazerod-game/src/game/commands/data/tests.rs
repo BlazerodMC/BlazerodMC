@@ -975,3 +975,296 @@ fn a_change_which_changes_nothing_or_goes_too_deep_is_refused() {
     failed(&mut game, &line, "arguments.nbtpath.too_deep", &[]);
     assert_eq!(stored(&mut game, "a"), "{o: {k: 1}}");
 }
+
+const PIG: &str = "@e[type=minecraft:pig,limit=1]";
+
+/// The answer to `data get entity <pig> <path>`, without what is before the data.
+fn of_pig(game: &mut Game, path: &str) -> String {
+    let (told, _) = run(game, &format!("data get entity {PIG} {path}"));
+    let start = said("commands.data.entity.query", &["Bob", ""]);
+    told.strip_prefix(&start).unwrap_or(&told).to_owned()
+}
+
+fn pig_change(game: &mut Game, command: &str, result: i32) {
+    let (told, got) = run(game, command);
+    let wanted = said("commands.data.entity.modified", &["Bob"]);
+    assert_eq!((told, got), (wanted, Some(result)), "{command}");
+}
+
+/// A world with the pig Bob, which does not move by itself, and a player who sees it.
+fn with_pig() -> (Game, i32) {
+    let (mut game, id) = world(GameType::Creative, &[]);
+    run(
+        &mut game,
+        "summon minecraft:pig 2 -60 3 {NoAI:1b,CustomName:\"Bob\"}",
+    );
+    ticks(&mut game, 2);
+    packets(&mut game, id);
+    (game, id)
+}
+
+fn entity_id(game: &Game) -> i32 {
+    let mut found = game.entities.store.entities();
+    found.next().expect("the pig").id()
+}
+
+#[test]
+fn data_changes_an_entity_which_is_then_seen_anew() {
+    let (mut game, viewer) = with_pig();
+    let pig = entity_id(&game);
+    let uuid = of_pig(&mut game, "UUID");
+    let merge = format!("data merge entity {PIG} {{Health:3.5f,Age:-100,NoGravity:1b}}");
+    pig_change(&mut game, &merge, 1);
+    assert_eq!(of_pig(&mut game, "Health"), "3.5f");
+    assert_eq!(of_pig(&mut game, "NoGravity"), "1b");
+    assert_eq!(of_pig(&mut game, "UUID"), uuid);
+    assert_eq!(entity_id(&game), pig);
+    failed(&mut game, &merge, "commands.data.merge.failed", &[]);
+    // Those who saw it are told it is gone, then of it again.
+    let seen: Vec<&str> = packets(&mut game, viewer)
+        .iter()
+        .filter_map(|packet| match packet {
+            Clientbound::RemoveEntities(_) => Some("gone"),
+            Clientbound::AddEntity(added) if added.entity_id.0 == pig => Some("added"),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(seen, ["gone", "added"]);
+    let remove = format!("data remove entity {PIG} NoGravity");
+    pig_change(&mut game, &remove, 1);
+    // Vanilla writes it only when set.
+    let gone = said("arguments.nbtpath.nothing_found", &["NoGravity"]);
+    assert_eq!(of_pig(&mut game, "NoGravity"), gone);
+}
+
+#[test]
+fn neither_the_kind_nor_the_uuid_of_an_entity_can_be_written() {
+    let (mut game, _) = with_pig();
+    let uuid = of_pig(&mut game, "UUID");
+    let merge = format!("data merge entity {PIG} {{id:\"minecraft:cow\",UUID:[I;1,2,3,4]}}");
+    // The command has something to change, and vanilla says it did.
+    pig_change(&mut game, &merge, 1);
+    assert_eq!(of_pig(&mut game, "UUID"), uuid);
+}
+
+#[test]
+fn an_entity_moved_by_its_data_is_where_the_data_says() {
+    let (mut game, _) = with_pig();
+    let there = format!("data modify entity {PIG} Pos set value [40.5d,-60.0d,3.5d]");
+    pig_change(&mut game, &there, 1);
+    assert_eq!(of_pig(&mut game, "Pos[0]"), "40.5d");
+    // The index has it in its new section, which is what the file of the chunk is made of.
+    let store = &game.entities.store;
+    assert_eq!(store.in_chunk([2, 0]).len(), 1);
+    assert!(store.in_chunk([0, 0]).is_empty());
+    let moved = "data get entity @e[x=38,y=-62,z=1,dx=5,dy=5,dz=5,type=pig,limit=1] Pos[0]";
+    let (told, result) = run(&mut game, moved);
+    assert_eq!(result, Some(40), "{told}");
+    let left = "data get entity @e[x=0,y=-62,z=1,dx=5,dy=5,dz=5,type=pig,limit=1] Pos[0]";
+    failed(&mut game, left, "argument.entity.notfound.entity", &[]);
+    ticks(&mut game, 3);
+    assert_eq!(of_pig(&mut game, "Pos[0]"), "40.5d");
+}
+
+#[test]
+fn the_data_of_a_player_is_read_only() {
+    let mut game = flat();
+    let id = join(&mut game, 7);
+    let name = game.players[&id].name.clone();
+    let health = format!("data merge entity {name} {{Health:1.0f}}");
+    failed(&mut game, &health, "commands.data.entity.invalid", &[]);
+    let (told, _) = run(&mut game, &format!("data get entity {name} Health"));
+    assert!(told.ends_with("20.0f"), "{told}");
+    // What changes nothing is said to before that.
+    let same = format!("data merge entity {name} {{Health:20.0f}}");
+    failed(&mut game, &same, "commands.data.merge.failed", &[]);
+}
+
+#[test]
+fn data_takes_from_an_entity_into_another() {
+    let (mut game, _) = with_pig();
+    run(&mut game, "data merge storage a {n:\"Max\"}");
+    let line = format!("data modify entity {PIG} CustomName set from storage a n");
+    let (told, result) = run(&mut game, &line);
+    let wanted = said("commands.data.entity.modified", &["Max"]);
+    assert_eq!((told, result), (wanted, Some(1)));
+}
+
+#[test]
+fn a_pattern_asks_for_all_it_says() {
+    let mut game = flat();
+    run(
+        &mut game,
+        "data merge storage a {l:[1,2],e:[],i:[I;7],o:{k:1}}",
+    );
+    let get = |game: &mut Game, path: &str| run(game, &format!("data get storage a {path}")).1;
+    for (path, result) in [
+        ("{l:[2,1]}.o.k", Some(1)),
+        // One element of the list may answer for two, but the list is no shorter.
+        ("{l:[1,1]}.o.k", Some(1)),
+        ("{l:[1,1,1]}.o.k", None),
+        ("{l:[3]}.o.k", None),
+        // An empty list asks for an empty one.
+        ("{e:[]}.o.k", Some(1)),
+        ("{l:[]}.o.k", None),
+        ("o{k:1}.k", Some(1)),
+        ("o{k:2}.k", None),
+        ("i[]", Some(7)),
+    ] {
+        assert_eq!(get(&mut game, path), result, "{path}");
+    }
+}
+
+#[test]
+fn a_player_is_read_as_they_are_without_what_the_mouse_holds() {
+    let (mut game, id) = world(GameType::Creative, &[]);
+    let name = game.players[&id].name.clone();
+    let stone = tag("{id:\"minecraft:stone\",count:3}");
+    let crate::inventory::Slot::Stack(stack) = crate::inventory::read_slot(&stone) else {
+        panic!("a stack");
+    };
+    let playing = game.players.get_mut(&id).unwrap();
+    playing.player.inventory_mut().cursor = Some(stack);
+    playing.body.velocity = [0.5, 0.0, 0.0];
+    let (told, _) = run(&mut game, &format!("data get entity {name} Motion"));
+    assert!(told.ends_with("[0.5d, 0.0d, 0.0d]"), "{told}");
+    let (told, _) = run(&mut game, &format!("data get entity {name}"));
+    assert!(!told.contains("minecraft:stone"), "{told}");
+    // Nothing of it is moved by having been read.
+    let playing = game.players.get_mut(&id).unwrap();
+    assert!(playing.player.inventory_mut().cursor.is_some());
+}
+
+#[test]
+fn what_a_furnace_holds_is_read_as_it_burns() {
+    let mut game = flat();
+    run(
+        &mut game,
+        "setblock 2 -60 3 minecraft:furnace{Items:[{Slot:0b,id:\"minecraft:beef\"},\
+         {Slot:1b,id:\"minecraft:coal\"}],cooking_total_time:200s}",
+    );
+    ticks(&mut game, 20);
+    let (told, result) = run(&mut game, "data get block 2 -60 3 cooking_time_spent");
+    assert!(result.is_some_and(|spent| spent >= 10), "{told}");
+}
+
+#[test]
+fn operators_are_not_told_of_a_read() {
+    let (mut game, id) = world(GameType::Creative, &[]);
+    game.set_command_rules(CommandRules {
+        operators: [(1, 2)].into_iter().collect(),
+        ..CommandRules::default()
+    });
+    packets(&mut game, id);
+    run(&mut game, "data get storage a");
+    game.tick();
+    let told = packets(&mut game, id)
+        .into_iter()
+        .any(|packet| match packet {
+            Clientbound::SystemChat(chat) => {
+                let bytes = chat.content.0;
+                bytes.windows(15).any(|at| at == b"chat.type.admin")
+            }
+            _ => false,
+        });
+    assert!(!told);
+}
+
+#[test]
+fn a_frame_changed_by_data_tells_its_comparators_anew() {
+    let mut game = flat();
+    run(&mut game, "setblock 2 -60 3 minecraft:stone");
+    // The frame hangs on the east face of the stone, the comparator reads through it from west.
+    run(
+        &mut game,
+        "summon minecraft:item_frame 3 -60 3 {Facing:5b,Item:{id:\"minecraft:stone\",count:1}}",
+    );
+    run(&mut game, "setblock 1 -61 3 minecraft:stone");
+    run(
+        &mut game,
+        "setblock 1 -60 3 minecraft:comparator[facing=east]",
+    );
+    // A block beside it has the comparator look.
+    run(&mut game, "setblock 1 -60 2 minecraft:stone");
+    let out = |game: &mut Game| {
+        ticks(game, 5);
+        let entry = game.chunks.synced_block_entity([1, -60, 3]).unwrap();
+        entry.get("OutputSignal").cloned()
+    };
+    assert_eq!(out(&mut game), Some(Tag::Int(1)));
+    let frame = "@e[type=item_frame,limit=1]";
+    run(
+        &mut game,
+        &format!("data merge entity {frame} {{ItemRotation:3b}}"),
+    );
+    assert_eq!(out(&mut game), Some(Tag::Int(4)));
+    run(&mut game, &format!("data remove entity {frame} Item"));
+    assert_eq!(out(&mut game), Some(Tag::Int(0)));
+}
+
+#[test]
+fn a_creature_in_a_boat_is_put_back_in_its_seat() {
+    let (mut game, viewer) = world(GameType::Creative, &[]);
+    run(&mut game, "summon minecraft:oak_boat 2 -60 3");
+    run(
+        &mut game,
+        "summon minecraft:pig 2 -60 3 {CustomName:\"Bob\"}",
+    );
+    let mut found = game.entities.store.entities();
+    let boat = found.next().expect("the boat").id();
+    let pig = found.next().expect("the pig").id();
+    drop(found);
+    let held = game.entities.store.get_mut::<crate::boat::Boat>(boat);
+    held.expect("a boat").riders.push(pig);
+    ticks(&mut game, 2);
+    packets(&mut game, viewer);
+    run(
+        &mut game,
+        &format!("data merge entity {PIG} {{Health:3.0f}}"),
+    );
+    let seated = packets(&mut game, viewer).into_iter().any(|packet| {
+        matches!(packet, Clientbound::SetPassengers(passengers)
+            if passengers.vehicle.0 == boat && passengers.passengers.0.iter().any(|p| p.0 == pig))
+    });
+    assert!(seated);
+    // The boat keeps who sits in it when it is read anew.
+    run(
+        &mut game,
+        "data merge entity @e[type=oak_boat,limit=1] {Invulnerable:1b}",
+    );
+    let held = game.entities.store.get::<crate::boat::Boat>(boat);
+    assert_eq!(held.expect("a boat").riders, [pig]);
+}
+
+#[test]
+fn a_projectile_read_anew_is_still_of_who_shot_it() {
+    let (mut game, id) = world(GameType::Creative, &[]);
+    run(&mut game, "summon minecraft:arrow 2 -55 3 {NoGravity:1b}");
+    let arrow = entity_id(&game);
+    let held = game.entities.store.get_mut::<crate::arrow::Arrow>(arrow);
+    held.expect("an arrow").owner_id = id;
+    let change = "data merge entity @e[type=arrow,limit=1] {PierceLevel:2b}";
+    let (told, result) = run(&mut game, change);
+    assert_eq!(result, Some(1), "{told}");
+    let held = game.entities.store.get::<crate::arrow::Arrow>(arrow);
+    assert_eq!(held.expect("an arrow").owner_id, id);
+}
+
+#[test]
+fn who_looks_into_a_chest_boat_sees_what_data_puts_in_it() {
+    let (mut game, id) = world(GameType::Creative, &[]);
+    let [x, y, z] = game.players[&id].player.position;
+    run(
+        &mut game,
+        &format!("summon minecraft:oak_chest_boat {x} {y} {}", z + 2.0),
+    );
+    let boat = entity_id(&game);
+    game.open_cargo(id, boat);
+    let shown = |game: &Game| game.players[&id].player.inventory().menu()[0].count;
+    assert_eq!(shown(&game), 0);
+    let change = "data merge entity @e[type=oak_chest_boat,limit=1] \
+                  {Items:[{Slot:0b,id:\"minecraft:stone\",count:5}]}";
+    let (told, result) = run(&mut game, change);
+    assert_eq!(result, Some(1), "{told}");
+    assert_eq!(shown(&game), 5);
+}

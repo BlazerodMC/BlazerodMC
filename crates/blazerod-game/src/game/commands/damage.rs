@@ -113,7 +113,7 @@ impl Game {
     }
 
     /// The entity `id` which is no player.
-    pub(super) fn stored(&self, id: i32) -> Option<&Stored> {
+    pub(in crate::game) fn stored(&self, id: i32) -> Option<&Stored> {
         let store = &self.entities.store;
         Some(&store.entry(store.index(id)?).entity)
     }
