@@ -518,6 +518,17 @@ impl Mob {
         matches!(self.tag("equipment"), Some(Tag::Compound(worn)) if worn.get("offhand").is_some())
     }
 
+    /// `isBarterCurrency` of its other hand: a gold ingot there is paid for.
+    pub(crate) fn holds_currency(&self) -> bool {
+        let Some(Tag::Compound(worn)) = self.tag("equipment") else {
+            return false;
+        };
+        let Some(Tag::Compound(held)) = worn.get("offhand") else {
+            return false;
+        };
+        matches!(held.get("id"), Some(Tag::String(id)) if id.to_string_lossy() == "minecraft:gold_ingot")
+    }
+
     /// What is in its other hand, or nothing.
     pub(crate) fn set_offhand(&mut self, stack: Option<Compound>) {
         let mut worn = Compound::new();

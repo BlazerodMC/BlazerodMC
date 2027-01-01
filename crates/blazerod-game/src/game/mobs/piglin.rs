@@ -5,11 +5,14 @@ use blazerod_data::Item;
 use blazerod_protocol::VarInt;
 use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::entity::{Hand, SwingAnimation, SwingKind};
+use blazerod_world::save::GameType;
 
 use super::Mob;
 use crate::game::Game;
+use crate::game::movement::View;
 use crate::inventory::Stack;
 use crate::loot::Context;
+use crate::raycast::clip_colliders;
 
 /// `ADMIRE_DURATION`.
 const ADMIRES: u32 = 119;
@@ -20,6 +23,8 @@ const TABLE: &str = "minecraft:gameplay/piglin_bartering";
 const HAND_BELOW_EYES: f64 = 0.3;
 const THROW: f64 = 0.3;
 const SWING: i32 = 6;
+/// The eyes of a standing player.
+const EYES: f64 = 1.62;
 
 impl Game {
     /// A gold ingot held to a piglin which may take it: it takes one.
@@ -43,11 +48,11 @@ impl Game {
         let Some(mob) = self.entities.store.get_mut::<Mob>(id) else {
             return;
         };
-        mob.set_offhand(None);
-        let (position, eyes, baby) = (mob.position, mob.eye_height(), mob.baby());
-        if baby {
+        if mob.baby() || !mob.holds_currency() {
             return;
         }
+        mob.set_offhand(None);
+        let (position, eyes) = (mob.position, mob.eye_height());
         let context = Context {
             this_entity: true,
             ..Context::default()
@@ -58,9 +63,16 @@ impl Game {
         }
         // Towards the nearest player it may see, at the height of their chest.
         let near = |at: [f64; 3]| (0..3).map(|i| (at[i] - position[i]).powi(2)).sum::<f64>();
-        let players = self.players.values().map(|playing| playing.player.position);
-        let nearest = players
+        // `NEAREST_VISIBLE_PLAYER`: no spectator, and in sight.
+        let view = View::new(&self.chunks);
+        let mine = [position[0], position[1] + eyes, position[2]];
+        let nearest = self
+            .players
+            .values()
+            .filter(|playing| playing.player.game_mode != GameType::Spectator)
+            .map(|playing| playing.player.position)
             .filter(|&at| near(at) <= 16.0 * 16.0)
+            .filter(|&[x, y, z]| clip_colliders(&view, mine, [x, y + EYES, z]).is_none())
             .min_by(|&a, &b| near(a).total_cmp(&near(b)));
         let towards = match nearest {
             Some([x, y, z]) => [x, y + 1.0, z],
@@ -103,7 +115,8 @@ impl Game {
         if !mob.piglin() {
             return;
         }
-        if mob.holds_in_offhand() {
+        // `stopHoldingOffHandItem` with no barter: the currency of a grown one is lost.
+        if !mob.baby() && mob.holds_currency() {
             mob.set_offhand(None);
         }
         mob.stop_admiring(by_player, PUT_OFF);

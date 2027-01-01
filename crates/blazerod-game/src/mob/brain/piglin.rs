@@ -73,7 +73,8 @@ impl Mob {
         let walking = self.brain.walk_target.is_set();
         match behaviour {
             Behaviour::StopAdmiring => {
-                let done = !self.brain.admiring.is_set() && self.holds_in_offhand();
+                // Anything else stays in its hand, and a child keeps what it has.
+                let done = !self.brain.admiring.is_set() && !self.baby() && self.holds_currency();
                 if done && !self.brain.asks.contains(&Ask::Barter) {
                     self.brain.asks.push(Ask::Barter);
                 }

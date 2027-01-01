@@ -189,3 +189,47 @@ fn the_child_flag_is_told_at_its_own_place_and_a_child_is_quicker() {
     assert_eq!(child.young_boost().map(|boost| boost.2), Some(0.2));
     assert_eq!(child.dimensions()[0], 0.49);
 }
+
+#[test]
+fn only_a_grown_ones_gold_ingot_is_paid_for() {
+    for (data, item) in [
+        (GROWN, "minecraft:diamond_block"),
+        (GROWN, "minecraft:golden_apple"),
+        ("{PersistenceRequired:1b,IsBaby:1b}", "minecraft:gold_ingot"),
+    ] {
+        let held = format!(
+            "{{equipment:{{offhand:{{id:\"{item}\",count:1}}}},{}",
+            &data[1..]
+        );
+        let (mut game, _, piglin) = met(1, &held);
+        for _ in 0..200 {
+            game.tick();
+        }
+        assert!(mob(&game, piglin).holds_in_offhand(), "{item}");
+        assert_eq!(thrown(&game), 0, "{item}");
+        run(
+            &mut game,
+            "damage @e[type=piglin,limit=1] 1 minecraft:player_attack by @p",
+        );
+        let child = data.contains("IsBaby");
+        let kept = child || item != "minecraft:gold_ingot";
+        assert_eq!(mob(&game, piglin).holds_in_offhand(), kept, "{item}");
+    }
+}
+
+#[test]
+fn nothing_is_thrown_to_a_spectator() {
+    let (mut game, player, piglin) = met(3, GROWN);
+    let watcher = crate::game::tests::join(&mut game, 7);
+    let [x, y, z] = game.players[&player].player.position;
+    let them = game.players.get_mut(&watcher).unwrap();
+    // Nearer than the one who pays, on the far side of the piglin.
+    them.player.position = [x, y, z + 3.0];
+    them.player.game_mode = blazerod_world::save::GameType::Spectator;
+    give(&mut game, player, piglin);
+    for _ in 0..125 {
+        game.tick();
+    }
+    let paid = game.items().iter().next().expect("something for the gold");
+    assert!(paid.velocity[2] < 0.0, "{:?}", paid.velocity);
+}
