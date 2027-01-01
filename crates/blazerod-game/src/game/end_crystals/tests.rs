@@ -128,6 +128,8 @@ fn a_hand_an_arrow_a_snowball_and_a_tnt_reach_it() {
         use_block(&mut game, id, AT, false);
         run(&mut game, line);
         for _ in 0..10 {
+            let a: Vec<_> = game.arrows().iter().map(|a| (a.position, a.velocity)).collect();
+            eprintln!("DBG {a:?} {} {:?}", crystals(&game).len(), game.entities.store.any_within(crystals(&game).first().map_or(crate::collision::Bounds { min: [0.0; 3], max: [0.0; 3] }, |c| c.bounds())));
             game.tick();
         }
         assert!(crystals(&game).is_empty(), "{line}");
@@ -211,5 +213,23 @@ fn fire_stands_under_one_in_the_end_alone() {
         game.light_end_crystals();
         let there = game.chunks.block_state(3, Y, 0).unwrap();
         assert_eq!(there.block() == Block::FIRE, burns, "{dimension}");
+    }
+}
+
+#[test]
+fn the_blast_is_blamed_on_who_struck_and_what_it_reaches_is_theirs() {
+    // A cow killed by a player leaves experience; one killed by nobody's blast does not.
+    for by_a_player in [true, false] {
+        let (mut game, id) = world(GameType::Creative, &[]);
+        run(&mut game, "summon end_crystal 5.5 -60 0.5");
+        run(&mut game, "summon cow 7.5 -60 0.5 {Health:1f}");
+        let one = crystals(&game)[0].id;
+        let blow = DAMAGE_TYPE.registry.id("minecraft:arrow").unwrap();
+        assert!(game.hurt_mob(one, blow, 1.0, by_a_player.then_some(id)));
+        for _ in 0..25 {
+            game.tick();
+        }
+        assert!(game.mobs().iter().next().is_none());
+        assert_eq!(!game.orbs().is_empty(), by_a_player, "{by_a_player}");
     }
 }
