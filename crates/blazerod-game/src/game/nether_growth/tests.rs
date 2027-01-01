@@ -1,14 +1,14 @@
 use blazerod_data::{Block, Item};
+use blazerod_protocol::play::Clientbound;
 use blazerod_world::save::GameType;
 
 use crate::collision::BlockView;
 use crate::game::Game;
-use crate::game::movement::tests::{FLOOR, world};
+use crate::game::movement::tests::{FLOOR, packets, world};
 use crate::game::place::tests::give;
 use crate::game::window::tests::use_block;
 use crate::inventory::Slot;
 use crate::item_entity::ItemEntity;
-use crate::world_change::{UPDATE_CLIENTS, UPDATE_KNOWN_SHAPE};
 
 const Y: i32 = FLOOR as i32;
 const AT: [i32; 3] = [4, Y, 4];
@@ -89,13 +89,12 @@ fn bone_meal_grows_a_huge_fungus_on_its_own_nylium_alone() {
 #[test]
 fn what_a_planted_fungus_grows_through_is_dropped() {
     let (mut game, id) = garden(GameType::Survival, "crimson_nylium", "crimson_fungus");
-    // Roots which hang there with nothing under them, for the stem to grow through.
-    let roots = Block::CRIMSON_ROOTS.default_state();
-    // Put there with no shape looked at: they would pop at once.
+    // Roots which hang there with nothing under them, for the stem to grow through: put with no
+    // shape looked at, or they would pop at once. The same as a player types.
     for y in Y + 1..Y + 5 {
-        let flags = UPDATE_CLIENTS | UPDATE_KNOWN_SHAPE;
-        assert!(game.chunks.change_block([4, y, 4], roots, flags));
+        game.run_console(&format!("setblock 4 {y} 4 crimson_roots strict"), true);
     }
+    packets(&mut game, id);
     let mut spent = 0;
     while grown(&game, &[Block::CRIMSON_STEM]) == 0 {
         use_block(&mut game, id, AT, false);
@@ -108,4 +107,15 @@ fn what_a_planted_fungus_grows_through_is_dropped() {
         .filter(|item| item.stack.kind.item == Item::CRIMSON_ROOTS)
         .count();
     assert_eq!(dropped, 4);
+    // Each is seen to break (`destroyBlock`).
+    let broken: Vec<i32> = packets(&mut game, id)
+        .into_iter()
+        .filter_map(|packet| match packet {
+            Clientbound::LevelEvent(event) if event.event == 2001 => Some(event.position.y),
+            _ => None,
+        })
+        .collect();
+    for y in Y + 1..Y + 5 {
+        assert!(broken.contains(&y), "{y} {broken:?}");
+    }
 }
