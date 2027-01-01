@@ -108,13 +108,13 @@ pub struct Source {
 /// The most answers kept of saved chunks read for their starts.
 const CHECKED: usize = 4096;
 
-/// The `structures` of a chunk, its starts by name alone.
 #[cfg(test)]
 thread_local! {
     /// The chunks this thread has decoded and the bytes it has read for portals.
     static READ: std::cell::Cell<(usize, usize)> = const { std::cell::Cell::new((0, 0)) };
 }
 
+/// The `structures` of a chunk, its starts by name alone.
 fn starts_named(structures: Option<&Compound>) -> Compound {
     let mut starts = Compound::new();
     if let Some(Tag::Compound(held)) = structures.and_then(|held| held.get("starts")) {
