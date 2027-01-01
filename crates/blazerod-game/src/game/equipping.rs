@@ -27,7 +27,7 @@ const GENERIC: &str = "minecraft:item.armor.equip_generic";
 pub(super) struct Equippable {
     pub(super) swappable: bool,
     /// May be put on a player by a dispenser.
-    dispensable: bool,
+    pub(super) dispensable: bool,
     /// `None` for a sound given inline, which is not played.
     sound: Option<String>,
 }

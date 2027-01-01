@@ -2307,8 +2307,9 @@ fn the_list_commands_complete_their_names() {
     // (ten) and objectives (one) of `scoreboard players`, the objective of `trigger`, and the
     // score holders of `execute if score` (six, and six of `unless`) and `store` (two), and
     // the ids of `data`: a target of `get`, `merge`, `remove` and `modify`, and the source
-    // of each operation of `modify`, `from` and `string`, of each target (thirty).
-    assert_eq!(tree_packet(3).nodes.iter().filter(|n| asked(n)).count(), 79);
+    // of each operation of `modify`, `from` and `string`, of each target (thirty), and those
+    // of `execute if data`, `unless data` and `store` into data (four).
+    assert_eq!(tree_packet(3).nodes.iter().filter(|n| asked(n)).count(), 83);
 }
 
 /// Every message argument is signed (`SignableCommand.of`).

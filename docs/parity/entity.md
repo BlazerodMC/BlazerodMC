@@ -41,7 +41,7 @@
 | ENT-0037 | `dolphin` entity | reports/registries.json (entity_type) | #122 | todo | | |
 | ENT-0038 | `donkey` entity | reports/registries.json (entity_type) | #122 | todo | | |
 | ENT-0039 | `dragon_fireball` entity | reports/registries.json (entity_type) | #122 | todo | | |
-| ENT-0040 | `drowned` entity | reports/registries.json (entity_type) | #122 | wip | #1228 | `game::mobs::drowned_tests` (lacks: swimming, the trident thrown, its drops, the zombie nautilus) |
+| ENT-0040 | `drowned` entity | reports/registries.json (entity_type) | #122 | wip | #1228, #1259 | `game::mobs::drowned_tests` (lacks: the trident thrown, its drops, the zombie nautilus) |
 | ENT-0041 | `egg` entity | reports/registries.json (entity_type) | #122 | done | | `game::mobs::fowl::tests::a_thrown_egg_gives_no_chick_one_or_four_of_the_look_of_the_egg` |
 | ENT-0042 | `elder_guardian` entity | reports/registries.json (entity_type) | #122 | todo | | |
 | ENT-0043 | `end_crystal` entity | reports/registries.json (entity_type) | #122 | todo | | |
@@ -149,7 +149,7 @@
 | ENT-0145 | `tropical_fish` entity | reports/registries.json (entity_type) | #127 | todo | | |
 | ENT-0146 | `turtle` entity | reports/registries.json (entity_type) | #127 | todo | | |
 | ENT-0147 | `vex` entity | reports/registries.json (entity_type) | #127 | todo | | |
-| ENT-0148 | `villager` entity | reports/registries.json (entity_type) | #127 | wip | #1092, #1114, #1129, #1147, #1165, #1188, #1222, #1247 | `mob::villager::tests::a_saved_villager_is_written_back_with_nothing_lost`, `game::mobs::villager_tests::a_jobless_one_shakes_its_head_at_the_main_hand_for_two_seconds` `game::mobs::attack::tests::villager::a_villager_flees_a_zombie`, `mob::brain::tests::it_stays_in_panic_while_the_one_who_hurt_it_is_within_six_blocks` (lacks: jobs, trading, breeding, gossip) |
+| ENT-0148 | `villager` entity | reports/registries.json (entity_type) | #127 | wip | #1092, #1114, #1129, #1147, #1165, #1188, #1222, #1247, #1252 | `mob::villager::tests::a_saved_villager_is_written_back_with_nothing_lost`, `game::mobs::villager_tests::a_jobless_one_shakes_its_head_at_the_main_hand_for_two_seconds` `game::mobs::attack::tests::villager::a_villager_flees_a_zombie`, `mob::brain::tests::it_stays_in_panic_while_the_one_who_hurt_it_is_within_six_blocks` (lacks: work at job sites, trading, breeding, gossip) |
 | ENT-0149 | `vindicator` entity | reports/registries.json (entity_type) | #127 | todo | | |
 | ENT-0150 | `wandering_trader` entity | reports/registries.json (entity_type) | #127 | todo | | |
 | ENT-0151 | `warden` entity | reports/registries.json (entity_type) | #127 | todo | | |
@@ -164,7 +164,7 @@
 | ENT-0160 | `zombie_horse` entity | reports/registries.json (entity_type) | #127 | todo | | |
 | ENT-0161 | `zombie_nautilus` entity | reports/registries.json (entity_type) | #127 | todo | | |
 | ENT-0162 | `zombie_villager` entity | reports/registries.json (entity_type) | #127 | todo | | |
-| ENT-0163 | `zombified_piglin` entity | reports/registries.json (entity_type) | #127 | todo | | |
+| ENT-0163 | `zombified_piglin` entity | reports/registries.json (entity_type) | #127 | wip | #1261 | `game::mobs::anger::tests` (lacks: portals and the Nether do not make it) |
 | ENT-0164 | `air_drag_modifier` attribute | reports/registries.json (attribute) | #128 | todo | | |
 | ENT-0165 | `armor` attribute | reports/registries.json (attribute) | #128 | done | #894 | game::damage::tests::equipment_gives_the_attributes_and_the_damage_of_vanilla, game::combat::tests::armor_reduces_the_hit_and_wears |
 | ENT-0166 | `armor_toughness` attribute | reports/registries.json (attribute) | #128 | done | #894 | game::damage::tests::equipment_gives_the_attributes_and_the_damage_of_vanilla |
@@ -493,7 +493,7 @@
 | ENT-0489 | Cushion: sitting down and getting up | world/entity/decoration/Cushion.java interact | #138 | todo | | |
 | ENT-0490 | Cushion: support required, destruction by fire, lava, lightning, adventure mode | world/entity/decoration/Cushion.java wouldSurviveAt | #139 | todo | | |
 | ENT-0491 | Armor stand: equipment swap according to clicked height, disabled slots | world/entity/decoration/ArmorStand.java interact | #138 | done | | `game::armor_stands::tests` |
-| ENT-0492 | Armor stand: broken by two hits within 5 ticks, fire, explosion, arrows | world/entity/decoration/ArmorStand.java hurtServer | #138 | wip | | `game::armor_stands::tests` (lacks: fire, arrows) |
+| ENT-0492 | Armor stand: broken by two hits within 5 ticks, fire, explosion, arrows | world/entity/decoration/ArmorStand.java hurtServer | #138 | wip | | `game::armor_stands::tests` (lacks: arrows, rain putting it out) |
 | ENT-0493 | Armor stand: marker, small, arms, base plate, invisible, poses, NBT | world/entity/decoration/ArmorStand.java readAdditionalSaveData | #138 | done | | `game::armor_stands::tests` |
 | ENT-0494 | Armor stand: pushed by minecarts only | world/entity/decoration/ArmorStand.java pushEntities | #138 | todo | | |
 | ENT-0495 | Mannequin: profile, pose, description, immovable, skin layers, NBT | world/entity/decoration/Mannequin.java readAdditionalSaveData | #139 | todo | | |

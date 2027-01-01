@@ -152,9 +152,23 @@ impl Game {
         &mut self,
         kind: ParticleType,
         at: [f64; 3],
+        spread: [f32; 3],
+        speed: f32,
+        count: i32,
+    ) {
+        self.send_particles_drawn(kind, at, spread, speed, count, 0);
+    }
+
+    /// [`Self::send_particles`] with the way the client draws their places
+    /// (`RandomizationType`).
+    pub(in crate::game) fn send_particles_drawn(
+        &mut self,
+        kind: ParticleType,
+        at: [f64; 3],
         [x_dist, y_dist, z_dist]: [f32; 3],
         speed: f32,
         count: i32,
+        randomization: i32,
     ) {
         let packet = Clientbound::LevelParticles(LevelParticles {
             particle: Particle::simple(kind.id().into()),
@@ -170,7 +184,7 @@ impl Game {
             y_speed: speed,
             z_speed: speed,
             count: VarInt(count),
-            randomization: VarInt(0),
+            randomization: VarInt(randomization),
         });
         for playing in self.players.values_mut() {
             let from = playing.player.position;
