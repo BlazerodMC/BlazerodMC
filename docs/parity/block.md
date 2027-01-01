@@ -18,7 +18,7 @@
 | BLK-0014 | Block `BaseCoralWallFanBlock`: dead_tube_coral_wall_fan, dead_brain_coral_wall_fan, dead_bubble_coral_wall_fan, dead_fire_coral_wall_fan, dead_horn_coral_wall_fan | world/level/block/BaseCoralWallFanBlock.java | #55 | done | #900, #1059 | every_block_item_is_placed_as_vanilla_places_it, `block::coral::tests::coral_plants_and_fans_go_with_what_holds_them`, `game::place::every_block::every_block_item_is_placed_as_vanilla_places_it` |
 | BLK-0015 | Block `BeaconBlock`: beacon | world/level/block/BeaconBlock.java | #55 | done | #1203 | game::beacons::tests |
 | BLK-0016 | Block `BedBlock`: white_bed, orange_bed, magenta_bed, light_blue_bed, yellow_bed, lime_bed (+10) | world/level/block/BedBlock.java | #55 | wip |  | `game::beds::tests::a_bed_is_placed_with_its_head_beyond_its_foot`, `game::sleeping::tests::a_player_lies_down_at_night_and_the_others_see_it` (lacks: no explosion where beds do not work; monsters nearby do not prevent sleep) |
-| BLK-0017 | Block `BeehiveBlock`: bee_nest, beehive | world/level/block/BeehiveBlock.java | #55 | wip |  | `game::dispensers::tool_tests::shears_harvest_a_full_hive_and_wear` (lacks: bees never come out; a player cannot harvest it) |
+| BLK-0017 | Block `BeehiveBlock`: bee_nest, beehive | world/level/block/BeehiveBlock.java | #55 | wip | #1221 | `game::hives::tests::shears_take_three_combs_from_a_full_hive_and_wear`, `a_placed_hive_has_the_honey_and_the_bees_of_its_item` (lacks: no bee is made: none comes out or brings honey) |
 | BLK-0018 | Block `BeetrootBlock`: beetroots | world/level/block/BeetrootBlock.java | #55 | wip | #527, #556 | plants_hold_and_break_as_vanilla_says, growing_blocks_tick_at_random_as_vanilla_does (missing: a ravager does not trample it) |
 | BLK-0019 | Block `BellBlock`: bell | world/level/block/BellBlock.java | #55 | wip | #971 | `game::sound_blocks::tests` (missing: no wind charge rings it) |
 | BLK-0020 | Block `BigDripleafBlock`: big_dripleaf | world/level/block/BigDripleafBlock.java | #56 | done | #988 | `game::place::water_plant_tests`, `game::tilting::tests::a_leaf_stood_on_goes_down_step_by_step_and_comes_back`, `game::tilting::tests::a_signal_holds_it_up_and_brings_it_back`, `game::tilting::tests::an_arrow_and_a_snowball_send_it_all_the_way_down` |
@@ -146,7 +146,7 @@
 | BLK-0142 | Block `MushroomBlock`: brown_mushroom, red_mushroom | world/level/block/MushroomBlock.java | #61 | wip | #527 | plants_hold_and_break_as_vanilla_says, plants_are_placed_as_vanilla_places_them (missing: bone meal grows no huge mushroom) |
 | BLK-0143 | Block `MyceliumBlock`: mycelium | world/level/block/MyceliumBlock.java | #61 | done | #556 | growing_blocks_tick_at_random_as_vanilla_does, grass_stops_spreading_when_the_light_of_the_evening_falls_under_9, every_block_item_is_placed_as_vanilla_places_it |
 | BLK-0144 | Block `NetherFungusBlock`: warped_fungus, crimson_fungus | world/level/block/NetherFungusBlock.java | #61 | wip | #527 | plants_hold_and_break_as_vanilla_says (missing: bone meal grows no huge fungus) |
-| BLK-0145 | Block `NetherPortalBlock`: nether_portal | world/level/block/NetherPortalBlock.java | #61 | todo | | |
+| BLK-0145 | Block `NetherPortalBlock`: nether_portal | world/level/block/NetherPortalBlock.java | #61 | wip | #1230 | `game::nether_frame_tests::it_goes_with_any_part_of_its_frame_or_of_itself_and_not_with_water` (lacks: nothing travels through it and no zombified piglin comes out) |
 | BLK-0146 | Block `NetherRootsBlock`: warped_roots, crimson_roots | world/level/block/NetherRootsBlock.java | #61 | done | #527 | plants_hold_and_break_as_vanilla_says |
 | BLK-0147 | Block `NetherSproutsBlock`: nether_sprouts | world/level/block/NetherSproutsBlock.java | #61 | done | #527 | plants_hold_and_break_as_vanilla_says |
 | BLK-0148 | Block `NetherWartBlock`: nether_wart | world/level/block/NetherWartBlock.java | #61 | done | #527, #548 | plants_hold_and_break_as_vanilla_says, warts_grow_at_the_speed_of_the_game_rule |
@@ -276,7 +276,7 @@
 | BLK-0272 | Block entity `banner` | reports/registries.json (block_entity_type) | #182 | done |  | `game::place::banner_tests::a_woven_banner_keeps_its_patterns_from_the_hand_to_the_ground` |
 | BLK-0273 | Block entity `barrel` | reports/registries.json (block_entity_type) | #182 | done |  | `game::window::opener_tests::a_barrel_is_open_while_someone_looks_into_it`, `game::window::loot_tests::a_chest_is_filled_when_it_is_first_opened` |
 | BLK-0274 | Block entity `beacon` | reports/registries.json (block_entity_type) | #182 | done | #1203 | game::beacons::tests::setblock_takes_its_powers_and_its_name, the_choice_is_paid_saved_and_told |
-| BLK-0275 | Block entity `beehive` | reports/registries.json (block_entity_type) | #182 | wip |  | `game::saplings::tests::a_tree_keeps_the_bees_of_its_nest` (lacks: the bees kept never come out) |
+| BLK-0275 | Block entity `beehive` | reports/registries.json (block_entity_type) | #182 | wip | #1221 | `game::hives::tests::setblock_and_a_saved_entry_keep_the_bees` (lacks: the bees kept never come out) |
 | BLK-0276 | Block entity `bell` | reports/registries.json (block_entity_type) | #182 | wip |  | `game::sound_blocks::tests::a_bell_rings_by_hand_from_the_side_hit` (lacks: raiders are not alerted or highlighted) |
 | BLK-0277 | Block entity `blast_furnace` | reports/registries.json (block_entity_type) | #182 | done | #551 | a_furnace_is_kept_with_all_its_fields |
 | BLK-0278 | Block entity `brewing_stand` | reports/registries.json (block_entity_type) | #182 | done | #813 | `game::furnaces::brewing_tests::a_stand_is_kept_with_all_its_fields`, `game::furnaces::brewing_tests::a_stand_goes_on_after_its_chunk_comes_back`, `game::furnaces::brewing_tests::a_broken_stand_lets_out_what_it_holds` |
@@ -343,7 +343,7 @@
 | BLK-0339 | Table of ignition and burn probabilities | world/level/block/FireBlock.java bootStrap | #114 | done | #677 | fire_ages_burns_and_spreads_as_vanilla_does |
 | BLK-0340 | Gamerule of the fire spread radius around players | server/level/ServerLevel.java canSpreadFireAround | #111 | done | #677 | the_game_rule_and_the_distance_of_players_stop_fire |
 | BLK-0341 | Choice of fire: soul fire depending on the support, fire on faces | world/level/block/BaseFireBlock.java getState | #112 | done | #677 | a_fire_without_its_floor_goes_without_particles |
-| BLK-0342 | Lighting a Nether portal with fire | world/level/block/BaseFireBlock.java onPlace | #113 | todo | | |
+| BLK-0342 | Lighting a Nether portal with fire | world/level/block/BaseFireBlock.java onPlace | #113 | done | #1230 | `game::nether_frame_tests::fire_which_holds_on_nothing_is_lit_in_a_frame`, `game::nether_frame_tests::the_end_has_no_portal_of_the_nether` |
 | BLK-0343 | Entities in fire: ignition and damage | world/level/block/BaseFireBlock.java entityInside | #113 | done |  | `game::hazards::tests::fire_catches_after_a_second_burns_after_and_water_puts_it_out`, `game::item_harm::tests::lava_fire_and_cactus_wear_an_item_out`, `game::mobs::harm::tests::a_fire_block_takes_one_point_and_soul_fire_two` |
 | BLK-0344 | Campfire: lighting by a flaming projectile | world/level/block/CampfireBlock.java onProjectileHit | #113 | done |  | `game::arrows::tests::a_flaming_arrow_lights_tnt_a_campfire_and_a_candle` |
 | BLK-0345 | Campfire: extinguishing by water and ejection | world/level/block/CampfireBlock.java douse | #113 | done |  | `game::thrown::splash::tests::water_puts_out_fires_candles_and_campfires` |
@@ -353,7 +353,7 @@
 | BLK-0349 | Respawn anchor: charging | world/level/block/RespawnAnchorBlock.java useItemOn | #115 | wip |  | `game::dispensers::tool_tests::glowstone_charges_an_anchor_up_to_four` (lacks: a player cannot charge it) |
 | BLK-0350 | Respawn anchor: explosion outside the allowed dimension | world/level/block/RespawnAnchorBlock.java explode | #115 | todo | | |
 | BLK-0351 | Search for a respawn position near the anchor | world/level/block/RespawnAnchorBlock.java findStandUpPosition | #115 | todo | | |
-| BLK-0352 | Portal destroyed if the frame is broken | world/level/block/NetherPortalBlock.java updateShape | #115 | todo | | |
+| BLK-0352 | Portal destroyed if the frame is broken | world/level/block/NetherPortalBlock.java updateShape | #115 | done | #1230 | `game::nether_frame_tests::it_goes_with_any_part_of_its_frame_or_of_itself_and_not_with_water` |
 | BLK-0353 | Pattern of the 12 frames with eyes of the End portal | world/level/block/EndPortalFrameBlock.java getOrCreatePortalShape | #114 | todo | | |
 | BLK-0354 | Placing the eyes and activating the End portal | world/item/EnderEyeItem.java useOn | #111 | todo | | |
 | BLK-0355 | Maps: decorations of players and item frames | world/level/saveddata/maps/MapItemSavedData.java tickCarriedBy | #116 | wip | #873 | `game::maps::tests::markers_stand_where_vanilla_puts_them` (missing: no item frames) |
@@ -374,14 +374,14 @@
 | BLK-0370 | Hopper: 8-tick cooldown, push then suck | world/level/block/entity/HopperBlockEntity.java pushItemsTick | #185 | done | #907 | an_item_goes_through_every_eight_ticks |
 | BLK-0371 | Hopper: cooldown adjustment between hoppers | world/level/block/entity/HopperBlockEntity.java tryMoveInItem | #185 | done | #907 | an_empty_hopper_given_an_item_waits_less_if_it_has_had_its_tick |
 | BLK-0372 | Insertion and extraction by face of containers | world/level/block/entity/HopperBlockEntity.java canPlaceItemInContainer | #185 | done | #907 | a_furnace_takes_and_gives_by_its_faces, a_brewing_stand_takes_by_its_faces |
-| BLK-0373 | Hopper: items on the ground and container entities | world/level/block/entity/HopperBlockEntity.java suckInItems | #185 | wip | #907 | only_what_lies_over_a_hopper_is_taken_and_some_blocks_do_not_cover_it (missing: no container entities) |
+| BLK-0373 | Hopper: items on the ground and container entities | world/level/block/entity/HopperBlockEntity.java suckInItems | #185 | wip | #907 | only_what_lies_over_a_hopper_is_taken_and_some_blocks_do_not_cover_it (lacks: container entities but chest boats), `game::riding::cargo::a_hopper_under_a_chest_boat_empties_it` |
 | BLK-0374 | Furnaces: XP accumulated per recipe | world/level/block/entity/AbstractFurnaceBlockEntity.java awardUsedRecipesAndPopExperience | #184 | done | #557, #894 | taking_the_result_gives_its_experience_once, a_broken_furnace_leaves_the_experience_it_owes |
 | BLK-0375 | Beacon: pyramid levels | world/level/block/entity/BeaconBlockEntity.java updateBase | #184 | done | #1203 | game::beacons::tests::the_levels_are_the_whole_layers_under_it |
 | BLK-0376 | Beacon: beam, occlusion and colors | world/level/block/entity/BeaconBlockEntity.java tick | #184 | done | #1203 | game::beacons::tests::what_is_opaque_over_it_stops_the_beam_and_glass_does_not |
 | BLK-0377 | Beacon: effects and range depending on the level | world/level/block/entity/BeaconBlockEntity.java applyEffects | #184 | done | #1203 | game::beacons::tests::it_gives_its_power_as_far_as_its_levels_say, four_levels_double_the_power_or_add_regeneration |
 | BLK-0378 | Conduit: activation, effect and attack of monsters | world/level/block/entity/ConduitBlockEntity.java serverTick | #185 | todo | | |
 | BLK-0379 | Beehive: stored bees, durations, honey and exit conditions | world/level/block/entity/BeehiveBlockEntity.java tickOccupants | #184 | todo | | |
-| BLK-0380 | Beehive: harvesting, smoke and aggressive bees | world/level/block/BeehiveBlock.java angerNearbyBees | #113 | wip |  | `game::dispensers::tool_tests::shears_harvest_a_full_hive_and_wear` (lacks: no harvest by a player, smoke or angry bees) |
+| BLK-0380 | Beehive: harvesting, smoke and aggressive bees | world/level/block/BeehiveBlock.java angerNearbyBees | #113 | wip | #1221 | `game::hives::tests::a_bottle_of_the_stack_becomes_honey` (lacks: no smoke or angry bees, which need the bee) |
 | BLK-0381 | Bell: alert and highlighting of raiders | world/level/block/entity/BellBlockEntity.java updateEntities | #184 | todo | | |
 | BLK-0382 | Jukebox: playback and signal | world/level/block/entity/JukeboxBlockEntity.java tickWithRecord | #185 | done | #1157 | game::jukebox::tests::a_disc_put_in_plays_and_gives_its_signals |
 | BLK-0383 | Jukebox: playlist and looping | world/level/block/entity/JukeboxBlockEntity.java advancePlaylist | #185 | todo | | |
@@ -408,13 +408,13 @@
 | BLK-0404 | Composter: per-item probabilities and ripening | world/level/block/ComposterBlock.java insertItem | #113 | done | #892 | `game::composters::tests::each_kind_of_item_rises_as_often_as_vanillas_provider_says` |
 | BLK-0405 | Cauldron filled by a stalactite (water, lava) | world/level/block/AbstractCauldronBlock.java tick | #112 | todo | | |
 | BLK-0406 | Item and cauldron interactions | core/cauldron/CauldronInteraction.java interact | #191 | done | #573 | `game::cauldrons::tests::cauldrons_take_and_give_as_vanillas_do` |
-| BLK-0407 | Dispenser: registry of behaviors per item | core/dispenser/DispenseBehavior.java dispense | #191 | wip | #908 | (missing: boats, minecarts and others have no behaviour) |
+| BLK-0407 | Dispenser: registry of behaviors per item | core/dispenser/DispenseBehavior.java dispense | #191 | wip | #908 | (lacks: minecarts and others have no behaviour) |
 | BLK-0408 | Dispenser: shooting projectiles | core/dispenser/ShootProjectileDispenseBehavior.java execute | #191 | wip | #908 | game::dispensers::tests::what_is_shot_leaves_each_face_as_vanillas_does (missing: not every projectile) |
 | BLK-0409 | Dispenser: spawn eggs | core/dispenser/SpawnMobDispenseBehavior.java execute | #191 | done | #973 | `a_dispenser_spawns_from_every_face_but_the_powered_one` |
 | BLK-0410 | Dispenser: buckets (filling) | core/dispenser/FillBucketDispenseBehavior.java execute | #191 | done | #908, #964 | game::dispensers::tool_tests::a_bucket_takes_a_source_from_every_side |
 | BLK-0411 | Dispenser: buckets (emptying) | core/dispenser/EmptyBucketDispenseBehavior.java execute | #191 | wip | #908 | game::dispensers::tool_tests::a_full_bucket_is_poured (missing: no creature buckets) |
 | BLK-0412 | Dispenser: equipping entities | core/dispenser/EquipDispenseBehavior.java execute | #191 | wip | #908 | game::dispensers::tests::a_player_in_front_is_dressed_from_every_side (missing: only players are dressed) |
-| BLK-0413 | Dispenser: boats and minecarts | core/dispenser/PlaceBoatDispenseBehavior.java execute | #191 | todo | | |
+| BLK-0413 | Dispenser: boats and minecarts | core/dispenser/PlaceBoatDispenseBehavior.java execute | #191 | wip | | `game::riding::cargo::a_dispenser_launches_a_boat_on_water_and_drops_it_elsewhere` (lacks: minecarts) |
 | BLK-0414 | Dispenser: building the wither and golems | core/dispenser/SpawnWitherFromWitherSkeletonSkullDispenseBehavior.java execute | #191 | todo | | |
 | BLK-0415 | Dispenser: shearing, brush, bone meal and other tools | core/dispenser/ShearDispenseBehavior.java execute | #191 | wip | #908 | game::dispensers::tool_tests::bone_meal_grows_what_takes_it game::dispensers::tool_tests::shears_harvest_a_full_hive_and_wear (missing: no brushing) |
 | BLK-0416 | Anvil: fall and damage to entities | world/level/block/AnvilBlock.java falling | #112 | done | | an_anvil_hurts_what_it_lands_on |
