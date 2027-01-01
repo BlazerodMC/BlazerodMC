@@ -168,6 +168,7 @@ mod traversal;
 mod trials;
 mod vaults;
 
+mod fireballs;
 mod visibility;
 pub(crate) mod wear;
 mod weather;

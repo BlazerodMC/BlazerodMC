@@ -20,6 +20,7 @@ use crate::cloud::Cloud;
 use crate::collision::{BlockView, Collider};
 use crate::experience_orb::{ExperienceOrb, GROUPS, Surroundings};
 use crate::falling::FallingBlock;
+use crate::fireball::Fireball;
 use crate::game::Tracked;
 use crate::hanging::Frame;
 use crate::item_entity::ItemEntity;
@@ -51,6 +52,7 @@ macro_rules! each {
             Entity::OminousItem($one) => $what,
             Entity::Frame($one) => $what,
             Entity::WindCharge($one) => $what,
+            Entity::Fireball($one) => $what,
             Entity::ArmorStand($one) => $what,
         }
     };
@@ -85,6 +87,7 @@ pub enum Entity {
     OminousItem(Box<OminousItem>),
     Frame(Box<Frame>),
     WindCharge(Box<WindCharge>),
+    Fireball(Box<Fireball>),
     ArmorStand(Box<ArmorStand>),
 }
 
@@ -97,7 +100,7 @@ pub(crate) enum PistonReaction {
 }
 
 /// The number of variants of [`Entity`].
-pub(crate) const KINDS: usize = 17;
+pub(crate) const KINDS: usize = 18;
 
 /// What shares a part of a section, for those that look for their likes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -118,6 +121,7 @@ pub(crate) enum Key {
     OminousItem,
     Frame,
     WindCharge,
+    Fireball,
     ArmorStand,
     Minecart,
 }
@@ -179,6 +183,7 @@ kind!(OminousItem, OminousItem, 12);
 kind!(Frame, Frame, 13);
 kind!(WindCharge, WindCharge, 14);
 kind!(ArmorStand, ArmorStand, 15);
+kind!(Fireball, Fireball, 17);
 
 impl Entity {
     /// None for what is not of a kind we can hold: the caller keeps it as it is.
@@ -198,6 +203,7 @@ impl Entity {
             .or_else(|| OminousItem::load(id, data, new_uuid).map(Self::from))
             .or_else(|| Frame::load(id, data, new_uuid).map(Self::from))
             .or_else(|| WindCharge::load(id, data, new_uuid).map(Self::from))
+            .or_else(|| Fireball::load(id, data, new_uuid).map(Self::from))
             .or_else(|| ArmorStand::load(id, data, new_uuid).map(Self::from))
     }
 
@@ -241,6 +247,7 @@ impl Entity {
             | Self::Rocket(_)
             | Self::Bobber(_)
             | Self::WindCharge(_)
+            | Self::Fireball(_)
             | Self::Boat(_)
             | Self::Minecart(_)
             // Which does not move: a piston takes it down.
@@ -272,6 +279,7 @@ impl Entity {
             Self::OminousItem(_) => Key::OminousItem,
             Self::Frame(_) => Key::Frame,
             Self::WindCharge(_) => Key::WindCharge,
+            Self::Fireball(_) => Key::Fireball,
             Self::ArmorStand(_) => Key::ArmorStand,
         }
     }
@@ -291,6 +299,7 @@ impl Entity {
             | Self::Rocket(_)
             | Self::Bobber(_)
             | Self::Boat(_)
+            | Self::Fireball(_)
             | Self::Minecart(_)
             | Self::WindCharge(_)
             | Self::OminousItem(_)
@@ -811,7 +820,8 @@ impl Store {
                 | Entity::Thrown(_)
                 | Entity::Rocket(_)
                 | Entity::Bobber(_)
-                | Entity::WindCharge(_) => {
+                | Entity::WindCharge(_)
+                | Entity::Fireball(_) => {
                     let entity = &mut self.entries[at].entity;
                     let targets = around.targets.of(entity.id());
                     let min_y = around.min_y;
