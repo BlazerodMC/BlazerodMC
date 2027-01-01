@@ -893,7 +893,7 @@ mod tests {
         }
         let origin = [0, 64, 0];
         assert_eq!(
-            generator.closest_structure(origin, &["minecraft:ancient_city"]),
+            generator.closest_structure(origin, &["minecraft:monument"]),
             None
         );
         let treasure = ["minecraft:buried_treasure"];
