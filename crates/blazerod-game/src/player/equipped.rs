@@ -192,7 +192,59 @@ impl Equipped {
     }
 }
 
+/// The identifier of what Soul Speed gives.
+const SOUL_SPEED: &str = "minecraft:enchantment.soul_speed";
+
 impl Player {
+    /// The level of Soul Speed of the boots, as last taken into account, unless broken.
+    pub(crate) fn soul_speed_level(&self) -> Option<i32> {
+        let Slot::Stack(stack) = &self.equipped.was[FEET_SLOT] else {
+            return None;
+        };
+        if stack.count <= 0 || broken(stack) {
+            return None;
+        }
+        let worn = tool::enchantments(Some(stack));
+        let found = worn.iter().find(|one| one.0 == "minecraft:soul_speed");
+        found.map(|one| one.1)
+    }
+
+    /// Takes what Soul Speed of `level` gives, or takes it off. Whether an attribute changed.
+    pub(crate) fn set_soul_speed(&mut self, level: Option<i32>) -> bool {
+        let Ok(id) = Identifier::parse(SOUL_SPEED) else {
+            return false;
+        };
+        let quick = level.map(|level| 0.0405_f32 + 0.0105 * (level - 1) as f32);
+        let wanted: Vec<Modifier> = quick
+            .into_iter()
+            .flat_map(|quick| {
+                [
+                    (Attribute::MOVEMENT_SPEED, f64::from(quick)),
+                    (Attribute::MOVEMENT_EFFICIENCY, 1.0),
+                ]
+            })
+            .map(|(attribute, amount)| Modifier {
+                attribute,
+                id: id.clone(),
+                operation: 0,
+                amount,
+            })
+            .collect();
+        let has: Vec<&Modifier> = self
+            .equipped
+            .modifiers
+            .iter()
+            .filter(|m| m.id == id)
+            .collect();
+        if has.into_iter().eq(wanted.iter()) {
+            return false;
+        }
+        self.equipped.modifiers.retain(|m| m.id != id);
+        self.equipped.modifiers.extend(wanted);
+        self.recompute_attributes();
+        true
+    }
+
     /// `stopLocationBasedEffects` of the stack which was in the `Inventory` slot `slot`: its
     /// modifiers go. Whether it was equipped.
     pub(crate) fn lose_modifiers(&mut self, slot: usize, stack: &Stack) -> bool {

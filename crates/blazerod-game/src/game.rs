@@ -160,6 +160,7 @@ mod shelves;
 mod signs;
 mod sleeping;
 mod snacks;
+mod soul_speed;
 mod sound_blocks;
 mod spawn_eggs;
 mod spawners;
@@ -450,6 +451,7 @@ struct Playing {
     /// `lastKnownClientMovement`: how far the latest accepted movement went, nothing after a tick
     /// without one.
     known_movement: [f64; 3],
+    soul: soul_speed::Soul,
     using: Option<eating::Using>,
     /// The hand of a use which takes no time, for [`Game::eat_at_once`].
     eats_at_once: Option<bool>,
@@ -1275,6 +1277,7 @@ impl Game {
             vehicle: None,
             keys: PlayerKeys::default(),
             known_movement: [0.0; 3],
+            soul: soul_speed::Soul::default(),
             tosses: Vec::new(),
             equip_sounds: Vec::new(),
             vitals: None,
@@ -1893,6 +1896,7 @@ impl Game {
         self.crash_gliders();
         self.tick_sleepers();
         self.tick_hazards();
+        self.tick_soul_speed();
         self.tick_effects();
         self.tick_eating();
         self.tick_hunger();

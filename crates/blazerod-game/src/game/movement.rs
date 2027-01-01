@@ -41,7 +41,7 @@ use crate::inventory::Creative;
 use crate::loaded_chunks::poi::{Around, Occupancy};
 use crate::loaded_chunks::{LoadedChunk, LoadedChunks};
 use crate::mob::tagged as block_tagged;
-use crate::player::FEET_SLOT;
+use crate::player::{FEET_SLOT, index_of};
 
 /// Per packet, the square of the tolerated distance beyond the velocity.
 const TOO_FAST: f32 = 100.0;
@@ -1131,18 +1131,22 @@ impl Playing {
         if here == 1.0 { below } else { here }
     }
 
-    fn speed_factor(&self, chunks: &LoadedChunks) -> f32 {
+    pub(super) fn speed_factor(&self, chunks: &LoadedChunks) -> f32 {
         if self.player.abilities.flying || self.gliding() {
             return 1.0;
         }
         let [here, below] = self.here_and_below(chunks);
         let factor = here.block().speed_factor();
         let keeps = matches!(here.block(), Block::WATER | Block::BUBBLE_COLUMN);
-        if keeps || factor != 1.0 {
+        let factor = if keeps || factor != 1.0 {
             factor
         } else {
             below.block().speed_factor()
-        }
+        };
+        // `getBlockSpeedFactor`: `movement_efficiency` makes up what a block takes.
+        let which = const { index_of("minecraft:movement_efficiency") };
+        let made_up = self.player.value(which) as f32;
+        factor + made_up * (1.0 - factor)
     }
 
     /// `doTick` skips a spectator against a chunk that is not there.
