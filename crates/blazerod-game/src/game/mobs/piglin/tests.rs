@@ -1,3 +1,4 @@
+use crate::boat::Boat;
 use blazerod_data::synced::DAMAGE_TYPE;
 use blazerod_data::{Block, Item};
 use blazerod_nbt::Tag;
