@@ -204,7 +204,11 @@ fn a_movement_counts_by_the_way_it_is_made() {
 fn who_lies_down_has_not_been_long_without_rest() {
     let (mut game, id) = player();
     run(&mut game, 5);
-    let head = SPAWN.map(|c| c.floor() as i32);
+    let head @ [x, y, z] = SPAWN.map(|c| c.floor() as i32);
+    // By day, or out of a bed, one is woken at once.
+    game.run_console("time set midnight", false);
+    let bed = format!("setblock {x} {y} {z} red_bed[part=head]");
+    game.run_console(&bed, false);
     game.lie_down(id, head, Block::RED_BED.default_state());
     assert_eq!(count(&game, id, CustomStat::TIME_SINCE_REST), 0);
     run(&mut game, 5);
