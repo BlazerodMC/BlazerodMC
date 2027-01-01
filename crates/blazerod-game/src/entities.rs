@@ -62,6 +62,7 @@ mod by_block;
 pub(crate) mod census;
 pub(crate) mod described;
 pub(crate) mod flying;
+mod pushing;
 use by_block::{ByBlock, Place};
 use flying::{Flying, by_flight};
 
@@ -821,6 +822,7 @@ impl Store {
                         }
                         mob.tick(world, collider, around.followers, around.min_y);
                     }
+                    self.push_neighbours(at, world, around);
                 }
                 Entity::Arrow(_)
                 | Entity::Thrown(_)

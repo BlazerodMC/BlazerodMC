@@ -839,6 +839,7 @@ impl Game {
                 darken,
                 sea_level,
                 griefing: self.game_rules.values.mob_griefing,
+                cramming: self.game_rules.values.max_entity_cramming,
                 peaceful,
                 difficulty: self.rules.difficulty as u8,
                 simulated: &|chunk| ticks(chunks, tickets, chunk),

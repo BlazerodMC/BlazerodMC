@@ -69,6 +69,7 @@ impl Surroundings<'_> {
             darken: 0,
             sea_level: 63,
             griefing: true,
+            cramming: 24,
             peaceful: false,
             difficulty: 2,
             simulated: &|_| true,
@@ -97,6 +98,8 @@ pub struct Surroundings<'a> {
     /// `getSkyDarken`, which creatures weigh the light with.
     pub darken: u8,
     pub(crate) sea_level: i32,
+    /// The game rule `max_entity_cramming`.
+    pub(crate) cramming: i32,
     /// The game rule `mob_griefing`.
     pub griefing: bool,
     /// Whether the difficulty is peaceful.
