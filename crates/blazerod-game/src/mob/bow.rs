@@ -1,7 +1,7 @@
 //! `RangedBowAttackGoal`: coming into range, strafing around the target, drawing the bow and
 //! letting go. A tick only notes the shot, [`crate::game`] makes the arrow.
 
-use blazerod_nbt::Tag;
+use blazerod_data::Item;
 use blazerod_worldgen::random::RandomSource;
 
 use super::Mob;
@@ -51,13 +51,7 @@ impl Default for Bow {
 impl Mob {
     /// Whether the main hand holds a bow.
     pub(crate) fn holds_bow(&self) -> bool {
-        let Some(Tag::Compound(worn)) = self.tag("equipment") else {
-            return false;
-        };
-        let Some(Tag::Compound(held)) = worn.get("mainhand") else {
-            return false;
-        };
-        matches!(held.get("id"), Some(Tag::String(id)) if id.to_string_lossy() == "minecraft:bow")
+        self.holds("mainhand", Item::BOW)
     }
 
     /// `Hard` draws again sooner.

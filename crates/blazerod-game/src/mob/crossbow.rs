@@ -57,13 +57,7 @@ pub(crate) struct Crossbow {
 impl Mob {
     /// Whether the main hand holds a crossbow: no more is read of it than its name.
     pub(super) fn holds_crossbow(&self) -> bool {
-        let Some(Tag::Compound(worn)) = self.tag("equipment") else {
-            return false;
-        };
-        let Some(Tag::Compound(held)) = worn.get("mainhand") else {
-            return false;
-        };
-        matches!(held.get("id"), Some(Tag::String(id)) if id.to_string_lossy() == "minecraft:crossbow")
+        self.holds("mainhand", Item::CROSSBOW)
     }
 
     /// What the main hand holds, if it is a crossbow.

@@ -51,7 +51,7 @@ use std::ops::{Deref, DerefMut};
 use std::sync::LazyLock;
 
 use blazerod_data::synced::{SyncedRegistry, TAGS};
-use blazerod_data::{Block, BlockState, EntityType, Fluid, MobEffect};
+use blazerod_data::{Block, BlockState, EntityType, Fluid, Item, MobEffect};
 use blazerod_nbt::{Compound, Tag};
 use blazerod_protocol::Identifier;
 use blazerod_worldgen::mth;
@@ -599,13 +599,26 @@ impl Mob {
 
     /// `isBarterCurrency` of its other hand: a gold ingot there is paid for.
     pub(crate) fn holds_currency(&self) -> bool {
+        self.holds("offhand", Item::GOLD_INGOT)
+    }
+
+    /// Whether `item` is held or worn at `at`, going by the id alone, so that nothing is built.
+    /// An id without a namespace is one of `minecraft`.
+    pub(crate) fn holds(&self, at: &str, item: Item) -> bool {
         let Some(Tag::Compound(worn)) = self.tag("equipment") else {
             return false;
         };
-        let Some(Tag::Compound(held)) = worn.get("offhand") else {
+        let Some(Tag::Compound(held)) = worn.get(at) else {
             return false;
         };
-        matches!(held.get("id"), Some(Tag::String(id)) if id.to_string_lossy() == "minecraft:gold_ingot")
+        let Some(Tag::String(id)) = held.get("id") else {
+            return false;
+        };
+        fn path(name: &[u8]) -> &[u8] {
+            let bare = name.strip_prefix(b"minecraft:");
+            bare.or_else(|| name.strip_prefix(b":")).unwrap_or(name)
+        }
+        path(id.as_bytes()) == path(item.name().as_bytes())
     }
 
     /// The stack of its other hand.

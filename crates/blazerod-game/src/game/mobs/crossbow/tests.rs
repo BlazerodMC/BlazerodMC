@@ -305,3 +305,18 @@ fn a_piglin_stands_while_it_draws_from_between_the_two_distances() {
     let [x, _, z] = mob(&game, id).position;
     assert!((x - from[0]).hypot(z - from[2]) < 0.5, "{from:?} {x} {z}");
 }
+
+#[test]
+fn an_id_without_its_namespace_is_the_same_item() {
+    for id in ["crossbow", ":crossbow", "minecraft:crossbow"] {
+        let (mut game, player) = ready();
+        let held = format!("{{id:\"{id}\",count:1}}");
+        let piglin = piglin(&mut game, player, [0.0, 6.0], &held);
+        assert!(mob(&game, piglin).holds("mainhand", Item::CROSSBOW), "{id}");
+        until(&mut game, |game| loaded(game, piglin) == 1);
+    }
+    let (mut game, player) = ready();
+    let piglin = piglin(&mut game, player, [0.0, 6.0], PLAIN);
+    let one = mob(&game, piglin);
+    assert!(!one.holds("offhand", Item::CROSSBOW) && !one.holds("mainhand", Item::BOW));
+}
