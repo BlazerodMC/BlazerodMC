@@ -278,3 +278,68 @@ fn riders_we_cannot_hold_leave_no_seat_for_a_player() {
     game.board(player, boat);
     assert!(game.boats().get(boat).unwrap().riders.is_empty());
 }
+
+#[test]
+fn who_sits_does_not_despawn_far_from_everybody() {
+    let (mut game, _) = ready();
+    read(&mut game, vec![boat_with(vec![entry("minecraft:zombie")])]);
+    let id = game.mobs().iter().next().unwrap().id;
+    let far = crate::experience_orb::Follower {
+        id: 7,
+        position: [1000.0, -60.0, 0.0],
+        eye_height: 1.62,
+        yaw: 0.0,
+        alive: true,
+        height: 1.8,
+        width: 0.6_f32.into(),
+        attackable: true,
+        visibility: 1.0,
+        hands: [blazerod_data::Item::AIR; 2],
+        crouching: false,
+    };
+    let zombie = game.entities.store.get_mut::<crate::mob::Mob>(id).unwrap();
+    assert!(!zombie.check_despawn(&[far]));
+}
+
+#[test]
+fn a_change_of_data_keeps_who_sits() {
+    let (mut game, _) = ready();
+    read(
+        &mut game,
+        vec![boat_with(vec![villager(), entry("minecraft:mule")])],
+    );
+    let before = game.boats().iter().next().unwrap().riders.clone();
+    run(
+        &mut game,
+        "data merge entity @e[type=oak_boat,limit=1] {Glowing:1b}",
+    );
+    let boat = game.boats().iter().next().unwrap();
+    assert_eq!((&boat.riders, boat.stowed.len()), (&before, 1));
+    let cart = r#"summon minecart 4.5 -60 4.5 {Passengers:[{id:"minecraft:villager"}]}"#;
+    run(&mut game, cart);
+    run(
+        &mut game,
+        "data merge entity @e[type=minecart,limit=1] {Glowing:1b}",
+    );
+    assert_eq!(game.minecarts().iter().next().unwrap().riders.len(), 1);
+}
+
+#[test]
+fn a_boat_with_creatures_alone_in_it_falls_and_floats_as_an_empty_one() {
+    let (mut game, _) = ready();
+    run(&mut game, "fill 0 -60 0 5 -60 5 water");
+    run(
+        &mut game,
+        r#"summon oak_boat 2.5 -55 2.5 {Passengers:[{id:"minecraft:villager"}]}"#,
+    );
+    for _ in 0..60 {
+        game.tick();
+    }
+    let boat = game.boats().iter().next().unwrap();
+    assert_eq!(boat.riders.len(), 1);
+    assert!(
+        (-60.0..-58.5).contains(&boat.position[1]),
+        "{:?}",
+        boat.position
+    );
+}
