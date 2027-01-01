@@ -258,11 +258,11 @@
 | IA-0254 | Warden: sniffing and locating a target | world/entity/ai/behavior/warden/Sniffing.java stop | #157 | todo | | |
 | IA-0255 | Warden: roar before attack and forced dismount | world/entity/ai/behavior/warden/Roar.java tick | #157 | todo | | |
 | IA-0256 | Monsters in full light accumulate inaction faster (accelerated despawn) | world/entity/monster/Monster.java updateNoActionTime | #165 | done |  | `game::mobs::habits::tests::the_light_tires_a_monster_left_alone` |
-| IA-0257 | Slimes/magma cubes: periodic jump, random direction, chase, floating | world/entity/monster/cubemob/AbstractCubeMob.java getJumpDelay | #165 | wip | #1173 | `game::mobs::cube_tests` (missing: magma cubes, golems, passengers) |
+| IA-0257 | Slimes/magma cubes: periodic jump, random direction, chase, floating | world/entity/monster/cubemob/AbstractCubeMob.java getJumpDelay | #165 | wip | #1173, #PR | `game::mobs::cube_tests`, `game::mobs::magma_tests` (lacks: golems, passengers) |
 | IA-0258 | Sulfur cube: looks for items, attracted by temptation | world/entity/monster/cubemob/SulfurCube.java SulfurCubeSearchForItemsGoal | #165 | todo | | |
 | IA-0259 | Zombie reinforcements on hard when injured: 50 position attempts at 7-40 blocks, cumulative chance penalty | world/entity/monster/zombie/Zombie.java hurtServer | #166 | todo | | |
 | IA-0260 | Zombie tramples and destroys turtle eggs | world/entity/monster/zombie/Zombie.java ZombieAttackTurtleEggGoal | #166 | todo | | |
-| IA-0261 | Drowned: return to water by day, beach by night, swimming to the surface, attacking only at night or a target in water | world/entity/monster/zombie/Drowned.java okTarget | #166 | wip | #1228 | `game::mobs::drowned_tests` (lacks: going to water by day, the beach by night, swimming) |
+| IA-0261 | Drowned: return to water by day, beach by night, swimming to the surface, attacking only at night or a target in water | world/entity/monster/zombie/Drowned.java okTarget | #166 | done | #1228, #1259 | `game::mobs::drowned_tests` |
 | IA-0262 | Drowned with a trident at range | world/entity/monster/zombie/Drowned.java performRangedAttack | #166 | todo | | |
 | IA-0263 | Frostbite: ranged attack and slowing/freezing | world/entity/monster/zombie/Frostbite.java performRangedAttack | #166 | todo | | |
 | IA-0264 | Zombified piglin: alerts fellow mobs, persistent anger, spawn in the Nether | world/entity/monster/zombie/ZombifiedPiglin.java alertOthers | #166 | todo | | |

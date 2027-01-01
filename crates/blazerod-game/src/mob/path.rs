@@ -412,6 +412,8 @@ pub(crate) struct Gait {
     pub(crate) floats: bool,
     /// Whether it opens doors (`canOpenDoors`).
     pub(crate) doors: bool,
+    /// Whether its ways lead through water, up and down in it (`AmphibiousNodeEvaluator`).
+    pub(crate) amphibious: bool,
 }
 
 struct Search<'a, V: BlockView> {
@@ -453,8 +455,30 @@ struct Stride {
 impl<V: BlockView> Search<'_, V> {
     fn kind(&mut self, at: [i32; 3]) -> Kind {
         let (world, size, doors) = (self.world, self.size, self.gait.doors);
+        let amphibious = self.gait.amphibious;
         let kinds = self.kinds.entry(at);
-        *kinds.or_insert_with(|| kind_for_body(world, at, size, doors))
+        *kinds.or_insert_with(|| {
+            let kind = kind_for_body(world, at, size, doors);
+            // Water beside what closes the way is a border.
+            let [x, y, z] = at;
+            let beside = [
+                [1, 0, 0],
+                [-1, 0, 0],
+                [0, 1, 0],
+                [0, -1, 0],
+                [0, 0, 1],
+                [0, 0, -1],
+            ];
+            let walled = || {
+                beside.iter().any(|[dx, dy, dz]| {
+                    of_state(state_at(world, [x + dx, y + dy, z + dz])) == Kind::Blocked
+                })
+            };
+            match kind {
+                Kind::Water if amphibious && walled() => Kind::WaterBorder,
+                _ => kind,
+            }
+        })
     }
 
     /// Whether the node is at a shut door on its way: no corner is cut by one, though one is
@@ -489,7 +513,13 @@ impl<V: BlockView> Search<'_, V> {
         });
         let node = &mut self.nodes[index];
         node.kind = kind;
-        node.malus = kind.malus();
+        // `AmphibiousNodeEvaluator.prepare`: water costs nothing, dry land does.
+        node.malus = match kind {
+            Kind::Water if self.gait.amphibious => 0.0,
+            Kind::WaterBorder if self.gait.amphibious => 4.0,
+            Kind::Walkable if self.gait.amphibious => 6.0,
+            _ => kind.malus(),
+        };
         index
     }
 
@@ -501,7 +531,7 @@ impl<V: BlockView> Search<'_, V> {
         let kind = self.kind(at);
         match kind {
             Kind::Open => self.fall(at),
-            Kind::Water if !self.gait.floats => self.dive(at),
+            Kind::Water if !self.gait.floats && !self.gait.amphibious => self.dive(at),
             _ if kind.malus() >= 0.0 => Landing::Onto(self.node(at, kind)),
             // Nothing is climbed from these.
             Kind::Rail | Kind::DropDown | Kind::PowderSnow => Landing::No,
@@ -552,7 +582,7 @@ impl<V: BlockView> Search<'_, V> {
 
     /// The height a walker stands at in the cell `at`: at the surface of water only if it swims.
     fn floor(&self, at: [i32; 3]) -> f64 {
-        if self.gait.floats {
+        if self.gait.floats || self.gait.amphibious {
             floor(self.world, at)
         } else {
             ground(self.world, at)
@@ -603,6 +633,18 @@ impl<V: BlockView> Search<'_, V> {
             climbs: u8::from(headroom && self.kind(at) != Kind::Sticky),
             way: [0, 0],
         };
+        // Straight up and down, from water into water.
+        if self.gait.amphibious {
+            for dy in [1, -1] {
+                let next = [x, y + dy, z];
+                if y + dy >= self.min_y && self.kind(next) == Kind::Water {
+                    let node = self.node(next, Kind::Water);
+                    if !self.nodes[node].closed {
+                        out.push(node);
+                    }
+                }
+            }
+        }
         let ways = [[0, -1], [1, 0], [0, 1], [-1, 0]];
         let sides = ways.map(|way| {
             let side = self.step([x + way[0], y, z + way[1]], Stride { way, ..stride });

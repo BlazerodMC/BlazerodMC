@@ -176,7 +176,7 @@ impl Game {
     }
 
     /// The others of its kind around who have no target take its attacker.
-    fn call_for_help(&mut self, id: i32, attacker: i32) {
+    pub(super) fn call_for_help(&mut self, id: i32, attacker: i32) {
         let Some(mob) = self.mobs().get(id) else {
             return;
         };

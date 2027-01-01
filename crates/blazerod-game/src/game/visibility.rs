@@ -419,6 +419,8 @@ impl Game {
             }
             playing.send_bench_data();
             playing.unlock_by_items();
+            // `advancements.flushDirty`, at the end of `ServerPlayer.tick`.
+            playing.send_advancements();
             let body = &mut playing.body;
             let changes = body.equipment.change(id, selected);
             for packet in changes.into_iter().flatten() {

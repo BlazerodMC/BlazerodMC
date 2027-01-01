@@ -93,6 +93,11 @@ impl Game {
                 self.shoot_wind_charge(pos, facing);
                 return true;
             }
+            Some("minecraft:armor_stand") => {
+                self.dispense_armor_stand(facing.from(pos), facing);
+                self.clicked(pos, facing);
+                return true;
+            }
             Some("minecraft:equipment") => {
                 if self.dress(facing.from(pos), &one) {
                     self.clicked(pos, facing);
@@ -221,12 +226,12 @@ impl Game {
     /// Puts `stack` on the first player in the cell `target` who may wear it there and wears
     /// nothing (`EquipDispenseBehavior`). Mobs are not dressed yet.
     fn dress(&mut self, target: [i32; 3], stack: &Stack) -> bool {
-        let Some(slot) = dispensed_slot(stack) else {
-            return false;
-        };
         let cell = Bounds {
             min: target.map(f64::from),
             max: target.map(|c| f64::from(c) + 1.0),
+        };
+        let Some(slot) = dispensed_slot(stack) else {
+            return self.dress_armor_stand(&cell, stack);
         };
         let found = self.players.iter_mut().find_map(|(&id, playing)| {
             let body = playing.size().bounds(playing.player.position);
@@ -239,7 +244,7 @@ impl Game {
             free.then_some((id, playing))
         });
         let Some((id, playing)) = found else {
-            return false;
+            return self.dress_armor_stand(&cell, stack);
         };
         let before = playing.worn_stacks();
         playing.player.inventory_mut().fill(slot, stack.clone());

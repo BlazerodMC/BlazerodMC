@@ -8,6 +8,7 @@
 //! on a fire, and the blocks other than fire and lava which act on what is inside them or on them.
 //! A player is looked at as far off when sneaking or invisible as otherwise.
 
+mod anger;
 mod bow;
 mod brain;
 mod breeze;
@@ -31,6 +32,7 @@ mod panic;
 mod path;
 pub(crate) mod silverfish;
 mod species;
+mod swim;
 mod target;
 mod villager;
 mod walk;
@@ -46,6 +48,7 @@ use blazerod_protocol::Identifier;
 use blazerod_worldgen::mth;
 use blazerod_worldgen::random::{LegacyRandom, RandomSource};
 
+pub(crate) use anger::Anger;
 pub(crate) use cube::CubeNews;
 pub(crate) use fowl::laying_wait;
 pub(crate) use path::opened_by_mobs;
@@ -54,7 +57,7 @@ pub(crate) use species::VILLAGER;
 pub(crate) use species::Voice;
 pub use species::{
     BOGGED, BREEZE, CAVE_SPIDER, CHICKEN, COW, Category, DROWNED, HUSK, MAGMA_CUBE, PIG, SHEEP,
-    SILVERFISH, SKELETON, SLIME, SPIDER, STRAY, Species, Variants, WITCH, ZOMBIE,
+    SILVERFISH, SKELETON, SLIME, SPIDER, STRAY, Species, Variants, WITCH, ZOMBIE, ZOMBIFIED_PIGLIN,
 };
 pub(crate) use species::{Pack, SPECIES, SpawnRule, handle_attributes};
 pub(crate) use witch::{News, potion_components};
@@ -164,6 +167,7 @@ pub struct Mob {
     pub(crate) bow: bow::Bow,
     pub(crate) witch: witch::Witch,
     pub(crate) cube: cube::Cube,
+    pub(crate) anger: anger::Anger,
     pub(crate) breeze: breeze::Breeze,
     pub(crate) silverfish: silverfish::Silverfish,
     /// Ticks a villager still shakes its head for.
@@ -197,6 +201,11 @@ pub struct Mob {
     scale: f32,
     /// Whether some of it was in water when its tick began.
     pub(crate) in_water: bool,
+    /// Whether its eyes were too.
+    under_water: bool,
+    /// The level of the sea where it is, as of this tick.
+    pub(crate) sea_level: i32,
+    swim: swim::Swim,
     /// The width and the height it had before it grew, until it has been given room.
     grown: Option<[f32; 2]>,
 }
@@ -356,6 +365,7 @@ impl Mob {
             bow: bow::Bow::default(),
             witch: witch::Witch::default(),
             cube: cube::Cube::default(),
+            anger: anger::Anger::default(),
             breeze: breeze::Breeze::default(),
             silverfish: silverfish::Silverfish::default(),
             unhappy: 0,
@@ -376,6 +386,9 @@ impl Mob {
             data: Box::new(nbt::fresh(species)),
             scale: 1.0,
             in_water: false,
+            under_water: false,
+            sea_level: 0,
+            swim: swim::Swim::default(),
             grown: None,
         };
         // Drawn by the constructor, before anything else of its own.
@@ -546,7 +559,7 @@ impl Mob {
         let drinking = self.drinks().then(|| Identifier::parse("drinking").ok());
         let extra = match drinking.flatten() {
             Some(id) => Some((id, 0, -witch::SLOWED)),
-            None => self.young_boost(),
+            None => self.anger_boost().or_else(|| self.young_boost()),
         };
         attribute_with(self.attributes(), "minecraft:movement_speed", range, extra)
     }
@@ -693,6 +706,7 @@ impl Mob {
         }
         let [water, lava] = fluid_heights(world, &self.body);
         self.in_water = water > 0.0;
+        self.under_water = self.in_water && self.eyes_in_water(world);
         if !self.dead() {
             self.breathe(world, collider, (water, lava));
             if !self.no_ai {
@@ -743,6 +757,7 @@ impl Mob {
             if self.is_breeze() {
                 self.tick_breeze(&seen, collider);
             }
+            self.watch_target(&seen);
             self.navigate(&seen);
             if self.cube_size().is_some() {
                 self.hop();
@@ -952,6 +967,13 @@ impl Mob {
     ) -> f64 {
         let falling = self.velocity[1] <= 0.0;
         let from = self.position[1];
+        // `Drowned.travelInWater`: one which swims is hardly held back, and does not sink.
+        if self.under_water && self.wants_to_swim() {
+            self.step_forward(0.01);
+            let covered = self.body.travel(world, collider, false, gravity);
+            self.velocity = self.velocity.map(|v| v * 0.9);
+            return covered;
+        }
         self.step_forward(0.02);
         let covered = self.body.travel(world, collider, false, gravity);
         let [x, y, z] = self.velocity;

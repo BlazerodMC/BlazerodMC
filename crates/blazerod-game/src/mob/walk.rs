@@ -64,6 +64,11 @@ impl Walker {
         self.way.last().is_some_and(|end| far(end) <= close)
     }
 
+    /// The cell its way ends in.
+    pub(super) fn goal(&self) -> Option<[i32; 3]> {
+        self.way.last().copied()
+    }
+
     pub(super) fn done(&self) -> bool {
         self.next >= self.way.len()
     }
@@ -89,6 +94,10 @@ fn wet(world: &impl BlockView, at: [i32; 3]) -> bool {
 impl Mob {
     /// `WaterAvoidingRandomStrollGoal.getPosition`: somewhere to stroll to.
     pub(super) fn wander<V: BlockView>(&mut self, seen: &Seen<V>) -> Option<[f64; 3]> {
+        // `RandomStrollGoal`, which takes water as well.
+        if self.amphibious() {
+            return self.random_spot(seen, [10, 7], false);
+        }
         if seen.fluids.0 > 0.0 {
             return self
                 .random_spot(seen, [15, 7], true)
@@ -133,7 +142,14 @@ impl Mob {
                 continue;
             }
             let [x, y, z] = at;
-            if y < seen.min_y || !state_at(seen.world, [x, y - 1, z]).solid_render() {
+            let under = state_at(seen.world, [x, y - 1, z]);
+            // A stable destination: of one which swims, anything but air below.
+            let stable = if self.amphibious() {
+                !under.air()
+            } else {
+                under.solid_render()
+            };
+            if y < seen.min_y || !stable {
                 continue;
             }
             if land {
@@ -147,7 +163,8 @@ impl Mob {
             }
             // A rail costs nothing here: only a way refuses one.
             let kind = path::kind_at(seen.world, at);
-            if kind != path::Kind::Rail && kind.malus() != 0.0 {
+            let swum = self.amphibious() && kind == path::Kind::Water;
+            if kind != path::Kind::Rail && kind.malus() != 0.0 && !swum {
                 continue;
             }
             // `getWalkTargetValue`: an animal likes grass, then light; a monster the dark.
@@ -183,7 +200,7 @@ impl Mob {
             // Gone to even with no way there.
             (self.walk.beyond, self.walk.modifier) = (Some(cell(at)), modifier);
         }
-        if !(self.on_ground || seen.fluids.0 > 0.0 || seen.fluids.1 > 0.0) {
+        if !(self.on_ground || seen.fluids.0 > 0.0 || seen.fluids.1 > 0.0 || self.amphibious()) {
             // `canUpdatePath`: no way is looked for, and the one walked goes on, as with the
             // `moveTo` which takes an entity.
             return climbs;
@@ -208,7 +225,9 @@ impl Mob {
         let size = [(width / 2.0).into(), height.into()];
         let gait = self.gait();
         let afloat = gait.floats && seen.fluids.0 > 0.0;
-        let start = path::start(world, min_y, size, self.position, self.on_ground, afloat);
+        // One which swims starts in the water it is in, as it stands on ground.
+        let on_ground = self.on_ground || gait.amphibious && seen.fluids.0 > 0.0;
+        let start = path::start(world, min_y, size, self.position, on_ground, afloat);
         let (way, _) = path::find(world, collider, min_y, size, start, target, gait);
         let from = self.surface(world, seen.fluids.0);
         let walk = &mut self.walk;
@@ -240,6 +259,7 @@ impl Mob {
             },
             drop: self.max_fall(),
             floats: self.swims_up(),
+            amphibious: self.amphibious(),
             doors: self.villager(),
         }
     }
@@ -313,7 +333,7 @@ impl Mob {
         let afloat = seen.fluids.0 > 0.0 || seen.fluids.1 > 0.0;
         let at = self.surface(seen.world, seen.fluids.0);
         let node = self.walk.way[self.walk.next];
-        if self.on_ground || afloat {
+        if self.on_ground || afloat || self.amphibious() {
             self.follow(seen.world, at, node);
         } else {
             let above = at[1] > f64::from(node[1]);
@@ -326,7 +346,9 @@ impl Mob {
             // `getGroundY`.
             let [x, mut y, z] = self.stand_at(node);
             let under = cell([x, y, z]);
-            if !state_at(seen.world, [under[0], under[1] - 1, under[2]]).air() {
+            // One which swims makes for the node itself.
+            let grounded = !self.amphibious();
+            if grounded && !state_at(seen.world, [under[0], under[1] - 1, under[2]]).air() {
                 y = path::ground(seen.world, under);
             }
             self.walk.wanted = Some([x, y, z]);
@@ -401,6 +423,9 @@ impl Mob {
 
     /// `MoveControl.tick`.
     pub(super) fn steer(&mut self, world: &impl BlockView, afloat: bool) {
+        if self.paddle() {
+            return;
+        }
         let speed = (self.walk.modifier * self.movement_speed()) as f32;
         let wanted = self.walk.wanted.take();
         // What is left of a strafe fades as `zza` does.
