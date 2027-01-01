@@ -235,7 +235,9 @@ impl Flying for Bobber {
         min_y: i32,
         targets: &[Target],
     ) -> bool {
+        let free = self.hooked.is_none();
         self.tick(world, collider, random, min_y, targets);
-        false
+        // The game is asked when it takes hold of something.
+        free && self.hooked.is_some()
     }
 }
