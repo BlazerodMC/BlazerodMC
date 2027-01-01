@@ -181,7 +181,7 @@ impl Mob {
                 data.insert(key, Tag::String(name.into()));
             }
         }
-        if self.piglin() {
+        if self.piglin_kind() {
             self.save_anger(&mut data);
         }
         if let Some(effects) = self.effects.write() {
@@ -234,7 +234,7 @@ impl Mob {
         data.insert("Brain", Tag::Compound(brain));
     }
 
-    /// The `angry_at` memory of a piglin, with the ticks it has left.
+    /// The `angry_at` memory of a piglin of either kind, with the ticks it has left.
     fn save_anger(&self, data: &mut Compound) {
         let mut brain = compound(data.get("Brain"));
         let mut memories = Compound::new();
@@ -358,7 +358,7 @@ impl Mob {
                 (mob.brain.potential, mob.brain.potential_in) = (Some(site), dimension);
             }
         }
-        if mob.piglin() {
+        if mob.piglin_kind() {
             let memories = compound(compound(data.get("Brain")).get("memories"));
             let angry = compound(memories.get(ANGRY));
             let left = angry.get("ttl").and_then(Tag::as_int);

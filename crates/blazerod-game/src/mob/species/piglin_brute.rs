@@ -14,7 +14,7 @@ pub static PIGLIN_BRUTE: Species = Species {
     name: "entity.minecraft.piglin_brute",
     category: Category::Monster,
     peaceful: false,
-    despawns_far: false,
+    despawns_far: true,
     spawn_rule: None,
     size: [[0.6, 1.95, 1.79]; 2],
     max_health: 50.0,

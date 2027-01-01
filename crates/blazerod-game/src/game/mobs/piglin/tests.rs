@@ -438,13 +438,13 @@ fn a_new_brute_has_its_axe_and_keeps_its_home_when_saved() {
     assert_eq!((one.health, one.persistent), (50.0, false));
     let back = Mob::load(99, &one.save(), 1).unwrap();
     assert_eq!(back.brain.home, Some(home));
-    // It does not go with the players' being far away.
+    // A summoned one goes once the players are far.
     let [x, y, z] = game.players[&player].player.position;
     run(&mut game, &format!("tp @a {x} {y} {}", z - 200.0));
-    for _ in 0..1000 {
+    for _ in 0..3 {
         game.tick();
     }
-    assert!(game.mobs().get(brute).is_some());
+    assert!(game.mobs().get(brute).is_none());
 }
 
 #[test]
@@ -591,4 +591,22 @@ fn it_is_heard_to_turn_angry_and_raises_its_arms_and_children_keep_out_of_it() {
         game.tick();
     }
     assert_eq!(mob(&game, piglin).hunt.target, None);
+}
+
+#[test]
+fn a_brute_keeps_its_anger_when_saved_and_is_worth_twenty() {
+    let (mut game, player, brute) = guarded(3.0);
+    run(
+        &mut game,
+        "damage @e[type=piglin_brute,limit=1] 1 minecraft:player_attack by @p",
+    );
+    let uuid = game.players[&player].uuid;
+    let back = Mob::load(99, &mob(&game, brute).save(), 1).unwrap();
+    assert_eq!(back.brain.angry_at.get(), Some(uuid));
+    run(
+        &mut game,
+        "damage @e[type=piglin_brute,limit=1] 100 minecraft:player_attack by @p",
+    );
+    let worth: i32 = game.orbs().iter().map(|orb| orb.value).sum();
+    assert_eq!(worth, 20);
 }

@@ -120,8 +120,9 @@ impl Game {
         if !mob.piglin_kind() {
             return;
         }
-        // `stopHoldingOffHandItem` with no barter: the currency of a grown one is lost.
-        if !mob.baby() && mob.holds_currency() {
+        // `stopHoldingOffHandItem` with no barter: the currency of a grown one is lost. A
+        // brute's hands are left alone.
+        if mob.piglin() && !mob.baby() && mob.holds_currency() {
             mob.set_offhand(None);
         }
         mob.stop_admiring(player.is_some(), PUT_OFF);
