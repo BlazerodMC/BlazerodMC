@@ -58,6 +58,7 @@ import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePiecesBuilder;
 import net.minecraft.world.level.levelgen.structure.structures.JungleTemplePiece;
+import net.minecraft.world.level.levelgen.structure.structures.NetherFortressStructure;
 import net.minecraft.world.level.levelgen.structure.structures.StrongholdStructure;
 
 /**
@@ -70,9 +71,10 @@ import net.minecraft.world.level.levelgen.structure.structures.StrongholdStructu
  *
  * A case is `seed chunkX chunkZ`. The mode `temple-starts` says whether a jungle temple and
  * whether a desert pyramid would start there, by the heights of the ground alone. The mode `stronghold-layout` also takes the sea level and the
- * floor of the world, and prints a line a piece. `stronghold` and `jungle_temple` print
+ * floor of the world, and prints a line a piece, as `fortress-layout` does. `stronghold`, `fortress` and `jungle_temple` print
  * what was written: blocks (`b`), fluid ticks (`t`), marks (`m`), containers with their
- * loot (`c`), spawners (`s`) and what the piece saves afterwards (`p`).
+ * loot (`c`), spawners (`s`) and what the pieces save afterwards (`p`); `fortress` also
+ * prints them as laid (`l`).
  */
 public class StructureVectors {
     static final int MIN_Y = -64;
@@ -132,6 +134,10 @@ public class StructureVectors {
                     BlockPos pos = ((BlockPos) args[0]).immutable();
                     written.put(pos, (BlockState) args[1]);
                     entities.remove(pos);
+                    // `WorldGenRegion.setBlock` marks what some blocks ask for, as soul
+                    // sand does the block above it.
+                    BlockPos mark = ((BlockState) args[1]).getPostProcessPos((WorldGenLevel) proxy, pos);
+                    if (mark != null) marks.add(at(mark));
                     return true;
                 }
                 case "getBlockEntity": {
@@ -185,6 +191,20 @@ public class StructureVectors {
         var context = (Structure.GenerationContext) make(Structure.GenerationContext.class,
             "chunkGenerator", generator, "random", new WorldgenRandom(new LegacyRandomSource(0L)),
             "seed", seed, "chunkPos", pos);
+        var builder = new StructurePiecesBuilder();
+        generate.invoke(null, builder, context);
+        return builder;
+    }
+
+    /** The pieces of a nether fortress, by vanilla's own `generatePieces`, with the draws
+     *  a structure start begins with. */
+    static StructurePiecesBuilder fortress(long seed, ChunkPos pos) throws Exception {
+        Method generate = NetherFortressStructure.class.getDeclaredMethod("generatePieces", StructurePiecesBuilder.class, Structure.GenerationContext.class);
+        generate.setAccessible(true);
+        var random = new WorldgenRandom(new LegacyRandomSource(0L));
+        random.setLargeFeatureSeed(seed, pos.x(), pos.z());
+        var context = (Structure.GenerationContext) make(Structure.GenerationContext.class,
+            "random", random, "seed", seed, "chunkPos", pos);
         var builder = new StructurePiecesBuilder();
         generate.invoke(null, builder, context);
         return builder;
@@ -273,6 +293,11 @@ public class StructureVectors {
                 stronghold(seed, start, sea, minY).build().pieces().forEach(piece -> out.println(saved(piece)));
                 continue;
             }
+            if (mode.equals("fortress-layout")) {
+                out.println("case " + seed + " " + start.x() + " " + start.z());
+                fortress(seed, start).build().pieces().forEach(piece -> out.println(saved(piece)));
+                continue;
+            }
             written.clear();
             ticks.clear();
             marks.clear();
@@ -282,9 +307,12 @@ public class StructureVectors {
                 var random = new WorldgenRandom(new LegacyRandomSource(0L));
                 random.setLargeFeatureSeed(seed, start.x(), start.z());
                 pieces = List.of(new JungleTemplePiece(random, start.getMinBlockX(), start.getMinBlockZ()));
+            } else if (mode.equals("fortress")) {
+                pieces = fortress(seed, start).build().pieces();
             } else {
                 pieces = stronghold(seed, start, 63, MIN_Y).build().pieces();
             }
+            var laid = pieces.stream().map(StructureVectors::saved).map(line -> "l " + line).toList();
             BoundingBox all = BoundingBox.encapsulatingBoxes(pieces.stream().map(StructurePiece::getBoundingBox).toList()).orElseThrow();
             for (int x = all.minX() >> 4; x <= all.maxX() >> 4; x++) {
                 for (int z = all.minZ() >> 4; z <= all.maxZ() >> 4; z++) {
@@ -299,6 +327,10 @@ public class StructureVectors {
                 }
             }
             out.println("case " + seed + " " + start.x() + " " + start.z());
+            if (mode.equals("fortress")) {
+                // As laid, before `postProcess` takes what a piece had still to make.
+                laid.forEach(out::println);
+            }
             var sorted = new ArrayList<>(written.keySet());
             sorted.sort(Comparator.<BlockPos>comparingInt(p -> p.getY()).thenComparingInt(p -> p.getZ()).thenComparingInt(p -> p.getX()));
             for (BlockPos pos : sorted) {
@@ -316,7 +348,9 @@ public class StructureVectors {
                 }
             }
             held.forEach(out::println);
-            if (temple) out.println("p " + saved(pieces.get(0)));
+            if (temple || mode.equals("fortress")) {
+                pieces.forEach(piece -> out.println("p " + saved(piece)));
+            }
         }
         out.flush();
     }
