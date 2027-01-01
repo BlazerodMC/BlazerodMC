@@ -81,6 +81,8 @@ pub(super) struct Window {
     offers: Option<[i16; 10]>,
     /// The tick of the last sound of the open stonecutter: one a tick (`lastSoundTime`).
     sounded: Option<i64>,
+    /// The profession of the villager when its window was opened.
+    trade: i32,
 }
 
 #[derive(Debug, Clone, Copy)]
