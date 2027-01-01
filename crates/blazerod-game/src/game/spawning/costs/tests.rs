@@ -13,7 +13,7 @@ use super::*;
 use crate::game::Input;
 use crate::game::tests::{advance, game, join, wild};
 use crate::loaded_chunks::LoadedChunk;
-use crate::mob::{SKELETON, SpawnRule, ZOMBIFIED_PIGLIN};
+use crate::mob::{PIGLIN, SKELETON, SpawnRule, ZOMBIFIED_PIGLIN};
 use crate::world_change::UPDATE_ALL;
 
 const NETHER: &str = "minecraft:the_nether";
@@ -70,18 +70,7 @@ fn nether(named: &str) -> Game {
 
 #[test]
 fn zombified_piglins_appear_in_the_wastes_about_a_player_there() {
-    let mut game = game();
-    wild(&mut game);
-    game.entities.random = LegacyRandom::new(7);
-    let player = join(&mut game, 1);
-    advance(&mut game);
-    advance(&mut game);
-    game.input(player, Input::Loaded).unwrap();
-    assert!(game.open_dimension(NETHER));
-    game.run_console(
-        "execute in minecraft:the_nether run tp @a 0.5 -60 0.5",
-        true,
-    );
+    let mut game = visited();
     let piglins = |game: &mut Game| {
         game.in_dimension(NETHER, |nether| {
             let mobs = nether.mobs();
@@ -123,6 +112,34 @@ fn a_zombified_piglin_appears_on_anything_but_nether_wart() {
         ZOMBIFIED_PIGLIN.spawn_rule,
         Some(SpawnRule::ZombifiedPiglin)
     );
+}
+
+#[test]
+fn a_piglin_appears_on_anything_but_nether_wart_even_in_peace() {
+    let mut game = nether("minecraft:crimson_forest");
+    game.in_dimension(NETHER, |nether| {
+        let at = [3, -60, 3];
+        nether.rules.difficulty = Difficulty::Peaceful;
+        assert!(nether.rule_holds(&PIGLIN, at));
+        let wart = Block::NETHER_WART_BLOCK.default_state();
+        assert!(nether.chunks.change_block([3, -61, 3], wart, UPDATE_ALL));
+        assert!(!nether.rule_holds(&PIGLIN, at));
+    })
+    .unwrap();
+    assert_eq!(PIGLIN.spawn_rule, Some(SpawnRule::Piglin));
+}
+
+/// A spawner asks nothing of the ground, which is `ON_GROUND`'s.
+#[test]
+fn the_rules_of_the_piglins_ask_for_no_ground() {
+    let mut game = nether("minecraft:nether_wastes");
+    game.in_dimension(NETHER, |nether| {
+        for species in [&PIGLIN, &ZOMBIFIED_PIGLIN] {
+            assert!(nether.rule_holds(species, [3, -55, 3]), "{}", species.name);
+            assert!(!nether.on_ground(species, [3, -55, 3]));
+        }
+    })
+    .unwrap();
 }
 
 #[test]
@@ -176,4 +193,45 @@ fn skeletons_of_the_soul_sand_valley_leave_room_around_each_other() {
         assert_eq!(nether.afforded(&SKELETON, at, &mut round), None);
     })
     .unwrap();
+}
+
+/// A game whose Nether is open, with a player there, its chunks still to be given.
+fn visited() -> Game {
+    let mut game = game();
+    wild(&mut game);
+    game.entities.random = LegacyRandom::new(7);
+    let player = join(&mut game, 1);
+    advance(&mut game);
+    advance(&mut game);
+    game.input(player, Input::Loaded).unwrap();
+    assert!(game.open_dimension(NETHER));
+    game.run_console(
+        "execute in minecraft:the_nether run tp @a 0.5 -60 0.5",
+        true,
+    );
+    game
+}
+
+#[test]
+fn skeletons_of_the_valley_appear_apart_from_each_other() {
+    let mut game = visited();
+    let mut seen: Vec<i32> = Vec::new();
+    for _ in 0..600 {
+        game.in_dimension(NETHER, |nether| give(nether, "minecraft:soul_sand_valley"));
+        game.tick();
+        game.in_dimension(NETHER, |nether| {
+            let all: Vec<Mob> = nether.mobs().iter().cloned().collect();
+            let cell = |mob: &Mob| mob.position.map(|c| c.floor() as i32);
+            for one in all.iter().filter(|mob| !seen.contains(&mob.id)) {
+                let before = all.iter().filter(|other| other.id < one.id);
+                let weight: f64 = before
+                    .map(|other| 0.7 / squared(cell(one), cell(other)).sqrt())
+                    .sum();
+                // Each has had a step since: a little more than the budget.
+                assert!(weight * 0.7 <= 0.25, "{weight}");
+            }
+            seen = all.iter().map(|mob| mob.id).collect();
+        });
+    }
+    assert!(seen.len() > 5, "{}", seen.len());
 }

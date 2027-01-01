@@ -31,6 +31,26 @@ impl Game {
         }
     }
 
+    /// `tellNeutralMobsThatIDied`: those within 32 blocks, 10 up and down, of the player who
+    /// dies stop being angry at them.
+    pub(in crate::game) fn forgive(&mut self, player: i32) {
+        let Some(playing) = self.players.get(&player) else {
+            return;
+        };
+        let (died, uuid) = (playing.player.position, playing.uuid);
+        let sore: Vec<i32> = self
+            .mobs()
+            .iter()
+            .filter(|mob| mob.anger.at == Some(uuid) && near(died, mob))
+            .map(|mob| mob.id)
+            .collect();
+        for id in sore {
+            if let Some(mob) = self.entities.store.get_mut::<Mob>(id) {
+                calm(mob);
+            }
+        }
+    }
+
     fn temper(&mut self, id: i32) {
         let now = self.time;
         let peaceful = self.rules.difficulty == Difficulty::Peaceful;
@@ -57,20 +77,15 @@ impl Game {
             mob.anger.id = here.map(|(&by, _)| by);
         }
         mob.anger.targeted = hunted.is_some();
-        // The dead are forgiven, and those who cannot be hurt left alone.
+        // Those who cannot be hurt are left alone.
         let them = mob.anger.id.and_then(|by| self.players.get(&by));
         let spared = them.is_some_and(|one| {
-            let player = &one.player;
-            // A death is told to those within 32 blocks, 10 up and down
-            // (`tellNeutralMobsThatIDied`).
-            let told = player.health <= 0.0 && near(player.position, mob);
-            told || matches!(player.game_mode, GameType::Creative | GameType::Spectator)
+            let mode = one.player.game_mode;
+            matches!(mode, GameType::Creative | GameType::Spectator)
         });
         mob.anger.angry = mob.anger.end > now;
         if spared || peaceful || (!mob.anger.angry && hunted.is_none()) {
-            mob.anger = crate::mob::Anger::default();
-            mob.anger.end = -1;
-            mob.forget_target();
+            calm(mob);
             return;
         }
         if mob.anger.cry_in > 0 {
@@ -109,6 +124,13 @@ impl Game {
             self.call_for_help(id, by);
         }
     }
+}
+
+/// `stopBeingAngry`.
+fn calm(mob: &mut Mob) {
+    mob.anger = crate::mob::Anger::default();
+    mob.anger.end = -1;
+    mob.forget_target();
 }
 
 /// Whether the box of `mob` reaches that about the cell of `died`.

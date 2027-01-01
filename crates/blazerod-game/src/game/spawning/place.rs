@@ -259,11 +259,13 @@ impl Game {
                         .is_some_and(|c| sees_sky(c, [x, y, z]))
             }
             Some(SpawnRule::Slime) => self.slime_rule([x, y, z]),
+            // The ground is `ON_GROUND`'s to ask, which a spawner does not.
+            Some(SpawnRule::Piglin) => {
+                below.is_none_or(|below| below.block() != Block::NETHER_WART_BLOCK)
+            }
             Some(SpawnRule::ZombifiedPiglin) => {
                 self.rules.difficulty != Difficulty::Peaceful
-                    && below.is_some_and(|below| {
-                        below.block() != Block::NETHER_WART_BLOCK && below.valid_spawn()
-                    })
+                    && below.is_none_or(|below| below.block() != Block::NETHER_WART_BLOCK)
             }
             Some(SpawnRule::ColdMonster) => {
                 self.dark_enough([x, y, z])

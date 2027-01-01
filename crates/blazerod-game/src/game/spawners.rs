@@ -185,7 +185,7 @@ impl Game {
                     | SpawnRule::ColdMonster
                     | SpawnRule::Drowned,
                 ) => self.dark_enough(block),
-                Some(SpawnRule::Animal | SpawnRule::ZombifiedPiglin) => {
+                Some(SpawnRule::Animal | SpawnRule::ZombifiedPiglin | SpawnRule::Piglin) => {
                     self.rule_holds(species, block)
                 }
                 Some(SpawnRule::Slime) | None => true,
