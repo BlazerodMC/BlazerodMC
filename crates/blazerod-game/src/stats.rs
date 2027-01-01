@@ -16,6 +16,15 @@ pub struct Stat {
 }
 
 impl Stat {
+    /// The count of the type `kind` for the entry `id` of the registry which it counts.
+    #[must_use]
+    pub fn of(kind: StatType, id: u16) -> Self {
+        Self {
+            kind: kind.id(),
+            value: id,
+        }
+    }
+
     #[must_use]
     pub fn custom(stat: CustomStat) -> Self {
         Self {

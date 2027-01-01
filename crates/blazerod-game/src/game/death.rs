@@ -1,7 +1,7 @@
 //! The death of a player (`ServerPlayer.die`), its message (`CombatTracker`) and its respawn
 //! (`PlayerList.respawn`).
 
-use blazerod_data::{Block, BlockState, CustomStat};
+use blazerod_data::{Block, BlockState};
 use blazerod_protocol::common::clientbound::PostEffects;
 use blazerod_protocol::play::clientbound::{self as packets, GameEventKind};
 use blazerod_protocol::play::entity::{PlayerInfoUpdate, player_info};
@@ -229,9 +229,6 @@ impl Game {
         playing.clear_fire();
         playing.set_frozen(0);
         playing.death.waiting = true;
-        playing.count(CustomStat::DEATHS, 1);
-        playing.count_anew(CustomStat::TIME_SINCE_DEATH);
-        playing.count_anew(CustomStat::TIME_SINCE_REST);
         let [x, y, z] = playing.player.position.map(|c| c.floor() as i32);
         playing.player.last_death = Some(GlobalPos {
             dimension: playing.player.dimension.clone(),
@@ -262,6 +259,7 @@ impl Game {
             self.award_experience(at, [0.0; 3], reward);
         }
         self.count_death(id, killer.map(|(by, _)| by));
+        self.count_own_death(id, killer.map(|(by, _)| by));
         self.show_to_viewers_and_self(
             id,
             Clientbound::EntityEvent(packets::EntityEvent {

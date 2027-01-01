@@ -54,6 +54,9 @@ fn a_raised_shield_stops_a_hit_from_the_front() {
     let (mut game, attacker, victim) = guard();
     let received = strike(&mut game, attacker, victim, 90.0);
     assert_eq!(health(&game, victim), 20.0);
+    let stopped = crate::stats::Stat::custom(blazerod_data::CustomStat::DAMAGE_BLOCKED_BY_SHIELD);
+    // The six of an iron sword, in tenths.
+    assert_eq!(game.players[&victim].player.statistics.get(stopped), 60);
     // No damage event, tilt or motion: the block, then the attacker's hit which did nothing.
     assert_eq!(order(&received), ["sound", "sound"]);
     let block = id_of(SoundEvent::ITEM_SHIELD_BLOCK);

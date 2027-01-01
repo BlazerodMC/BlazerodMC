@@ -4,7 +4,7 @@
 use std::sync::LazyLock;
 
 use blazerod_data::synced::TAGS;
-use blazerod_data::{EntityType, Item, ParticleType, SoundEvent};
+use blazerod_data::{CustomStat, EntityType, Item, ParticleType, SoundEvent};
 use blazerod_protocol::VarInt;
 use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::clientbound::LevelParticles;
@@ -120,7 +120,7 @@ impl Game {
 
     /// The hearts which fly off `target`, whose health was `before` the hit
     /// (`damageStatsAndHearts`).
-    pub(super) fn damage_indicator(&mut self, target: i32, before: f32) {
+    pub(super) fn damage_dealt(&mut self, id: i32, target: i32, before: f32) {
         let found = match self.players.get(&target) {
             Some(them) => {
                 let height = f64::from(them.size().height);
@@ -135,6 +135,9 @@ impl Game {
             return;
         };
         let lost = before - health;
+        if let Some(playing) = self.players.get_mut(&id) {
+            playing.count_damage(CustomStat::DAMAGE_DEALT, lost);
+        }
         if lost <= 2.0 {
             return;
         }
