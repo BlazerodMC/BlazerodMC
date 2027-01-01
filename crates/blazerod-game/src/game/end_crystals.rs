@@ -5,10 +5,7 @@
 //! respawn, [`Game::aim_end_crystal`] for their beam, and it will be told of one destroyed in
 //! [`Game::destroy_end_crystal`].
 
-use std::sync::Arc;
-
-use blazerod_data::{Block, Item};
-use blazerod_nbt::Compound;
+use blazerod_data::Block;
 use blazerod_protocol::BlockPos;
 use blazerod_protocol::play::entity::EntityValue;
 use blazerod_text::Text;

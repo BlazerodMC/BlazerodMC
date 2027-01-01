@@ -489,7 +489,8 @@ fn flies(entity: &Entity) -> bool {
         | Entity::Bolt(_)
         | Entity::OminousItem(_)
         | Entity::Frame(_)
-        | Entity::ArmorStand(_) => false,
+        | Entity::ArmorStand(_)
+        | Entity::EndCrystal(_) => false,
     }
 }
 
