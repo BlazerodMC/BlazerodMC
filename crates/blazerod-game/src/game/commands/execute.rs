@@ -274,7 +274,11 @@ impl Game {
                 let from = source.dimension;
                 let Some(to) = self.reach_rank(id) else {
                     if id == "minecraft:the_nether" {
-                        return Err(Text::literal("The Nether is not open on this server yet"));
+                        return Err(Text::literal(if self.can_open(id) {
+                            "The Nether cannot be opened: the server's log says why"
+                        } else {
+                            "The Nether is not open on this server yet"
+                        }));
                     }
                     return Err(Text::translatable("argument.dimension.invalid").arg(id.clone()));
                 };

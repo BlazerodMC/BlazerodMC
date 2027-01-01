@@ -138,6 +138,7 @@ impl Game {
         if let Ok(name) = name {
             playing.player.dimension = name;
         }
+        playing.player.kept_place = None;
         let Some((position, [yaw, pitch])) = place else {
             // The dead have no chunk, no ticket and no body.
             self.players.insert(id, playing);
