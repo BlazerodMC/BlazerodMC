@@ -23,8 +23,13 @@ const Y: i32 = FLOOR as i32;
 const NETHER: &str = "minecraft:the_nether";
 
 /// A lit portal in the overworld at x 2 and 3, the Nether open, and a player away from it.
-fn portal() -> Game {
-    let (mut game, _) = world(GameType::Creative, &[]);
+pub(super) fn portal() -> Game {
+    standing_by().0
+}
+
+/// The same, with the id of the player.
+pub(super) fn standing_by() -> (Game, i32) {
+    let (mut game, id) = world(GameType::Creative, &[]);
     assert!(game.open_dimension(NETHER));
     for command in [
         format!("fill 1 {} 0 4 {} 0 obsidian", Y - 1, Y + 3),
@@ -33,11 +38,11 @@ fn portal() -> Game {
     ] {
         game.run_console(&command, true);
     }
-    game
+    (game, id)
 }
 
 /// A tick, with what the server does for the chunks, the records and the files asked.
-fn serve(game: &mut Game) {
+pub(super) fn serve(game: &mut Game) {
     game.tick();
     for search in game.take_portal_searches(8) {
         game.portals_read(search.request, Vec::new());

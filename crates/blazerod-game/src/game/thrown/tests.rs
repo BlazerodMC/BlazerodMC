@@ -541,7 +541,7 @@ fn a_sleeper_and_the_dead_are_not_brought() {
         playing.player.sleeping = asleep.then_some(bed);
         playing.player.health = health;
         let (owner, start) = (playing.uuid, playing.player.position);
-        game.bring_thrower(Some(owner), [0.5, FLOOR, 9.5]);
+        game.bring_thrower(Some(owner), [0.5, FLOOR, 9.5], false);
         assert_eq!(game.players[&id].player.position, start, "{asleep}");
     }
 }
@@ -563,7 +563,7 @@ fn a_pearl_ends_the_fall_of_its_thrower() {
     let playing = game.players.get_mut(&id).unwrap();
     playing.player.fall_distance = 30.0;
     let owner = playing.uuid;
-    game.bring_thrower(Some(owner), [0.5, FLOOR, 9.5]);
+    game.bring_thrower(Some(owner), [0.5, FLOOR, 9.5], false);
     assert_eq!(game.players[&id].player.fall_distance, 0.0);
 }
 
@@ -574,7 +574,7 @@ fn a_pearl_takes_its_thrower_off_their_boat() {
     let playing = game.players.get_mut(&id).unwrap();
     playing.vehicle = Some(999);
     let owner = playing.uuid;
-    game.bring_thrower(Some(owner), [0.5, FLOOR, 9.5]);
+    game.bring_thrower(Some(owner), [0.5, FLOOR, 9.5], false);
     assert_eq!(game.players[&id].riding(), None);
 }
 
@@ -585,7 +585,7 @@ fn the_arrival_is_followed_up() {
     let playing = game.players.get_mut(&id).unwrap();
     playing.body.moved = false;
     let owner = playing.uuid;
-    game.bring_thrower(Some(owner), [0.5, FLOOR, 9.5]);
+    game.bring_thrower(Some(owner), [0.5, FLOOR, 9.5], false);
     assert!(game.players[&id].body.moved);
 }
 
@@ -826,20 +826,20 @@ fn a_loaded_stack_of_many_is_one() {
 }
 
 #[test]
-fn a_pearl_which_lands_in_another_dimension_brings_its_thrower_over_unhurt() {
+fn a_pearl_which_lands_in_another_dimension_brings_its_thrower_over_and_hurts_them() {
     let (mut game, id) = pearl(GameType::Survival);
     assert!(game.open_dimension("minecraft:the_nether"));
     let health = game.players[&id].player.health;
     let owner = Some(game.players[&id].uuid);
     game.in_dimension("minecraft:the_nether", |level| {
-        level.bring_thrower(owner, [4.0, 70.0, 5.0]);
+        level.bring_thrower(owner, [4.0, 70.0, 5.0], true);
     });
     game.apply_travels();
     let found = game.in_dimension("minecraft:the_nether", |level| {
         let player = &level.players.get(&id)?.player;
-        Some((player.position, player.health))
+        Some((player.position, player.health, player.portal_cooldown))
     });
-    assert_eq!(found, Some(Some(([4.0, 70.0, 5.0], health))));
+    assert_eq!(found, Some(Some(([4.0, 70.0, 5.0], health - 5.0, 10))));
 }
 
 #[test]

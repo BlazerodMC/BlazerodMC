@@ -377,4 +377,6 @@ impl Game {
 }
 
 #[cfg(test)]
+mod pearl_tests;
+#[cfg(test)]
 mod tests;

@@ -27,6 +27,8 @@ pub(super) struct Travel {
     pub(super) place: Option<([f64; 3], [f32; 2])>,
     /// Through a Nether portal, which turns them by so much.
     pub(super) portal: Option<f32>,
+    /// Brought by their ender pearl, which hurts them on arrival.
+    pub(super) pearl: bool,
 }
 
 /// Every player, those of the dimension in the fields first. A function of the two fields,
@@ -96,6 +98,9 @@ impl Game {
             // Who was asked to it is open: checked when asked, and nothing closes between.
             self.in_level(travel.to, |game| {
                 game.arrive(id, playing, travel.place, travel.portal);
+                if travel.pearl {
+                    game.hurt_by_pearl_across(id);
+                }
             });
         }
     }
