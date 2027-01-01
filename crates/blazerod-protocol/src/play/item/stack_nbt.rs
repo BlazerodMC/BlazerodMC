@@ -11,7 +11,7 @@ use blazerod_nbt::{Compound, JavaString, Tag};
 
 use super::schema::CONTAINER_SLOTS;
 use super::value::elements;
-use super::{COMPONENT_NBT_QUOTA, Component, ItemStack, MAX_NESTING, Value};
+use super::{COMPONENT_NBT_QUOTA, Component, ItemStack, MAX_LORE, MAX_NESTING, Value};
 use crate::{Identifier, List, VarInt};
 
 impl Component {
@@ -33,10 +33,11 @@ impl Component {
                 Ok((Some(tag @ Tag::Compound(_)), _)) => tag,
                 _ => return None,
             },
-            Self::ItemName(bytes) => match blazerod_nbt::read_network(bytes, u64::MAX) {
-                Ok((Some(tag), _)) => tag,
-                _ => return None,
-            },
+            Self::CustomName(bytes) | Self::ItemName(bytes) => read_tag(bytes)?,
+            Self::Lore(lines) => {
+                let lines = lines.iter().map(|line| read_tag(line));
+                Tag::List(lines.collect::<Option<_>>()?)
+            }
             Self::MaxStackSize(value) => number(value.0, 1, 99)?,
             Self::MaxDamage(value) => number(value.0, 1, i32::MAX)?,
             Self::Damage(value) | Self::RepairCost(value) => number(value.0, 0, i32::MAX)?,
@@ -159,12 +160,13 @@ fn read_component(kind: DataComponentType, value: &Tag, depth: u8) -> Option<Com
             Component::StoredEnchantments(enchantments(value)?)
         }
         DataComponentType::CUSTOM_DATA => Component::CustomData(custom_data(value)?),
-        // A text component: a string, or the record which one is written as.
-        DataComponentType::ITEM_NAME => {
-            matches!(value, Tag::String(_) | Tag::Compound(_)).then_some(())?;
-            let mut bytes = Vec::new();
-            blazerod_nbt::write_network(Some(value), &mut bytes).ok()?;
-            Component::ItemName(bytes)
+        DataComponentType::CUSTOM_NAME => Component::CustomName(text_nbt(value)?),
+        DataComponentType::ITEM_NAME => Component::ItemName(text_nbt(value)?),
+        DataComponentType::LORE => {
+            let lines = elements(value)?;
+            let lines = lines.map(|line| text_nbt(&line));
+            let lines: Vec<Vec<u8>> = lines.collect::<Option<_>>()?;
+            (lines.len() <= MAX_LORE).then_some(Component::Lore(lines))?
         }
         DataComponentType::BLOCK_ENTITY_DATA => block_entity_data(value)?,
         _ => {
@@ -200,6 +202,22 @@ fn enchantments(value: &Tag) -> Option<List<(VarInt, VarInt)>> {
 
 /// The compound in network NBT. The SNBT form, which a hand-written file may carry, is not read.
 /// Beyond the quota, the client would disconnect while reading it.
+fn read_tag(bytes: &[u8]) -> Option<Tag> {
+    blazerod_nbt::read_network(bytes, u64::MAX).ok()?.0
+}
+
+/// A text component as a file holds one, a string, a record or a list, in network NBT. Whether
+/// it says something which can be shown is for whoever knows text components.
+fn text_nbt(value: &Tag) -> Option<Vec<u8>> {
+    if !matches!(value, Tag::String(_) | Tag::Compound(_) | Tag::List(_)) {
+        return None;
+    }
+    let mut bytes = Vec::new();
+    blazerod_nbt::write_network(Some(value), &mut bytes).ok()?;
+    blazerod_nbt::read_network(&bytes, COMPONENT_NBT_QUOTA).ok()?;
+    Some(bytes)
+}
+
 fn custom_data(value: &Tag) -> Option<Vec<u8>> {
     if !matches!(value, Tag::Compound(_)) {
         return None;

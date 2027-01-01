@@ -3,12 +3,13 @@
 
 use blazerod_data::synced::TAGS;
 use blazerod_data::{DataComponentType, Item};
-use blazerod_nbt::snbt;
+use blazerod_nbt::{Tag, snbt};
 use blazerod_protocol::Identifier;
 use blazerod_protocol::play::item::{Component, MAX_VALUE_DEPTH, Refusal};
 
 use super::reader::{Reader, SyntaxError};
 use crate::block_data;
+use crate::inventory::texts::is_text;
 
 /// `ItemInput`.
 #[derive(Debug, Clone, PartialEq)]
@@ -227,6 +228,20 @@ fn value(reader: &mut Reader, kind: DataComponentType) -> Result<Component, Synt
         SyntaxError::new(key, start).arg(kind.name().to_owned())
     };
     let parsed = Component::parse(kind, &tag);
+    // The protocol only sees the shape of a text: `/give` refuses one which says nothing.
+    let texts = match (kind, &tag) {
+        (DataComponentType::CUSTOM_NAME | DataComponentType::ITEM_NAME, _) => is_text(&tag),
+        (DataComponentType::LORE, Tag::List(lines)) => lines.iter().all(is_text),
+        _ => true,
+    };
+    if parsed.is_ok() && !texts {
+        reader.cursor = start;
+        return Err(
+            SyntaxError::new("arguments.item.component.malformed", start)
+                .arg(kind.name().to_owned())
+                .arg("Not a text component".to_owned()),
+        );
+    }
     // The data of a block entity which this server does not read would be lost.
     if let Ok(Component::BlockEntityData(..)) = &parsed
         && !block_data::reads(parsed.as_ref().ok().and_then(Component::to_nbt).as_ref())
