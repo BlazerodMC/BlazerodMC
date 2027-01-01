@@ -6,7 +6,7 @@
 use blazerod_data::{Block, BlockState, EntityType, Fluid};
 use blazerod_world::ChunkPos;
 use blazerod_world::heightmap::HeightmapType;
-use blazerod_world::save::GameType;
+use blazerod_world::save::{Difficulty, GameType};
 use blazerod_worldgen::random::RandomSource;
 
 use super::lists::{self, Listed};
@@ -14,6 +14,7 @@ use super::{Game, Round, chunk_of, within};
 use crate::block::has_tag;
 use crate::collision::{BlockView, Bounds, Collider, Mover};
 use crate::entities::Entity;
+use crate::game::LEVELS;
 use crate::game::mobs::biome_tagged;
 use crate::game::weather::sees_sky;
 use crate::mob::{Category, Pack, SPECIES, SpawnRule, Species};
@@ -138,11 +139,16 @@ impl Game {
                 let Some(species) = Species::of(&entry.kind) else {
                     break;
                 };
-                if !self.spawns_at(species, entry, at)
-                    || !self.make_spawned(species, at, (others, &mut pack), round)
-                {
+                if !self.spawns_at(species, entry, at) {
                     continue;
                 }
+                let Some(charge) = self.afforded(species, at, round) else {
+                    continue;
+                };
+                if !self.make_spawned(species, at, (others, &mut pack), round) {
+                    continue;
+                }
+                round.charged(at, charge);
                 others += 1;
                 made += 1;
                 if made >= CLUSTER {
@@ -214,7 +220,7 @@ impl Game {
 
     /// `ON_GROUND`, then the rule of the species: a block which takes a spawn, with two empty
     /// blocks on it.
-    pub(super) fn on_ground(&mut self, species: &Species, [x, y, z]: [i32; 3]) -> bool {
+    pub(in crate::game) fn on_ground(&mut self, species: &Species, [x, y, z]: [i32; 3]) -> bool {
         let state = |dy: i32| self.chunks.block_state(x, y + dy, z);
         if species.spawn_rule == Some(SpawnRule::Drowned) {
             // `IN_WATER`: water, with no block above it which would smother.
@@ -222,7 +228,11 @@ impl Game {
             let open = state(1).is_some_and(|above| !above.redstone_conductor());
             return wet && open && self.rule_holds(species, [x, y, z]);
         }
-        let valid = state(-1).is_some_and(BlockState::valid_spawn);
+        // A magma block takes what fire leaves alone (`Blocks.MAGMA_BLOCK`'s `isValidSpawn`);
+        // `valid_spawn` is what a zombie gets.
+        let valid = state(-1).is_some_and(|ground| {
+            ground.valid_spawn() || (ground.block() == Block::MAGMA_BLOCK && species.fire_immune())
+        });
         valid
             && [0, 1].into_iter().all(|dy| state(dy).is_some_and(empty))
             && self.rule_holds(species, [x, y, z])
@@ -250,9 +260,18 @@ impl Game {
                     && self
                         .chunks
                         .get(chunk)
-                        .is_some_and(|c| sees_sky(c, [x, y, z]))
+                        .is_some_and(|c| sees_sky(&self.chunks, c, [x, y, z]))
             }
             Some(SpawnRule::Slime) => self.slime_rule([x, y, z]),
+            // The ground is `ON_GROUND`'s to ask, which a spawner does not.
+            Some(SpawnRule::Piglin) => {
+                below.is_none_or(|below| below.block() != Block::NETHER_WART_BLOCK)
+            }
+            Some(SpawnRule::ZombifiedPiglin) => {
+                self.rules.difficulty != Difficulty::Peaceful
+                    && below.is_none_or(|below| below.block() != Block::NETHER_WART_BLOCK)
+            }
+            Some(SpawnRule::MagmaCube) => true,
             Some(SpawnRule::ColdMonster) => {
                 self.dark_enough([x, y, z])
                     && below.is_some_and(BlockState::valid_spawn)
@@ -299,16 +318,25 @@ impl Game {
             z: z >> 4,
         };
         let chunk = self.chunks.get(chunk);
-        chunk.is_some_and(|chunk| sees_sky(chunk, [x, top - 1, z]))
+        chunk.is_some_and(|chunk| sees_sky(&self.chunks, chunk, [x, top - 1, z]))
     }
 
-    /// `Monster.isDarkEnoughToSpawn` in the overworld, whose dimension type lets no light of
-    /// blocks in (`monster_spawn_block_light_limit`) and draws the most light allowed among
-    /// 0 to 7 (`monster_spawn_light_level`).
+    /// `Monster.isDarkEnoughToSpawn`. The overworld's dimension type lets no light of blocks
+    /// in (`monster_spawn_block_light_limit`) and draws the most light allowed among 0 to 7
+    /// (`monster_spawn_light_level`); the Nether's lets block light be 7.
     pub(in crate::game) fn dark_enough(&mut self, [x, y, z]: [i32; 3]) -> bool {
-        let random = &mut self.entities.random;
-        if i32::from(self.chunks.sky_light(x, y, z)) > random.next_int_bounded(32) {
+        // The Nether has no light of the sky, whatever a chunk without such a layer reads.
+        // To go once the loaded chunks read none themselves.
+        let nether = LEVELS[self.dimension] == "minecraft:the_nether";
+        let sky = match nether {
+            true => 0,
+            false => i32::from(self.chunks.sky_light(x, y, z)),
+        };
+        if sky > self.entities.random.next_int_bounded(32) {
             return false;
+        }
+        if nether {
+            return self.chunks.block_light(x, y, z) <= 7;
         }
         if self.chunks.block_light(x, y, z) > 0 {
             return false;
@@ -396,10 +424,13 @@ pub(in crate::game) fn spawn_bounds(species: &Species, position: [f64; 3]) -> Bo
 
 /// `getSpawnAABB`: the room among the blocks which one asks for where it appears.
 fn room_bounds(species: &Species, position: [f64; 3]) -> Bounds {
-    // A slime appears only where four times the smallest one would fit
+    // A slime or magma cube appears only where four times the smallest one would fit
     // (`spawnDimensionsScale`).
-    let slime = species.kind == blazerod_data::EntityType::SLIME;
-    grown_bounds(species, position, if slime { 4.0 } else { 1.0 })
+    let cube = matches!(
+        species.kind,
+        blazerod_data::EntityType::SLIME | blazerod_data::EntityType::MAGMA_CUBE
+    );
+    grown_bounds(species, position, if cube { 4.0 } else { 1.0 })
 }
 
 /// The box of one of `species` standing at `position`, `times` over.

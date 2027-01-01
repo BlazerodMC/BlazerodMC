@@ -72,7 +72,7 @@ impl Game {
             z: z >> 4,
         };
         let chunk = self.chunks.get(chunk);
-        if !chunk.is_some_and(|chunk| sees_sky(chunk, cell)) {
+        if !chunk.is_some_and(|chunk| sees_sky(&self.chunks, chunk, cell)) {
             return;
         }
         let uuid = self.random_uuid();

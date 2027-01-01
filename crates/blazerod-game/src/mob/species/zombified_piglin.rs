@@ -4,15 +4,14 @@
 use blazerod_data::{EntityType, Item, SoundEvent};
 use blazerod_worldgen::random::{LegacyRandom, RandomSource};
 
-use super::{Pack, Species, Voice, zombie};
+use super::{Pack, SpawnRule, Species, Voice, zombie};
 use crate::mob::Mob;
 use crate::mob::goals::Goal;
 
 pub static ZOMBIFIED_PIGLIN: Species = Species {
     kind: EntityType::ZOMBIFIED_PIGLIN,
     name: "entity.minecraft.zombified_piglin",
-    // Portals and the Nether do not make it yet.
-    spawn_rule: None,
+    spawn_rule: Some(SpawnRule::ZombifiedPiglin),
     size: [[0.6, 1.95, 1.79], [0.49, 0.98, 0.78]],
     attack_damage: 5.0,
     voices: &[(

@@ -4,7 +4,7 @@ use blazerod_data::{EntityType, SoundEvent};
 use blazerod_nbt::{Compound, Tag};
 use blazerod_worldgen::random::{LegacyRandom, RandomSource};
 
-use super::{Category, Pack, Species, Voice};
+use super::{Category, Pack, SpawnRule, Species, Voice};
 use crate::mob::Mob;
 use crate::mob::goals::Goal;
 
@@ -14,7 +14,7 @@ pub static PIGLIN: Species = Species {
     category: Category::Monster,
     peaceful: true,
     despawns_far: true,
-    spawn_rule: None,
+    spawn_rule: Some(SpawnRule::Piglin),
     size: [[0.6, 1.95, 1.79], [0.49, 0.98, 0.78]],
     max_health: 16.0,
     speed: 0.35_f32 as f64,

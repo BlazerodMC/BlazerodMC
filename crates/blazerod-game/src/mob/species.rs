@@ -17,6 +17,7 @@ mod cow;
 mod creeper;
 mod drowned;
 mod husk;
+mod magma_cube;
 mod pig;
 mod piglin;
 mod sheep;
@@ -38,6 +39,7 @@ pub use creeper::CREEPER;
 pub use drowned::DROWNED;
 pub(crate) use drowned::IN_WATER as DROWNED_IN_WATER;
 pub use husk::HUSK;
+pub use magma_cube::MAGMA_CUBE;
 pub use pig::PIG;
 pub use piglin::PIGLIN;
 pub use sheep::SHEEP;
@@ -192,6 +194,10 @@ pub(crate) enum SpawnRule {
     Monster,
     /// `Monster.checkSurfaceMonstersSpawnRules`: a monster's, under the open sky.
     SurfaceMonster,
+    /// `Piglin.checkPiglinSpawnRules`: anywhere but on nether wart.
+    Piglin,
+    /// `ZombifiedPiglin.checkZombifiedPiglinSpawnRules`: any light, but not on nether wart.
+    ZombifiedPiglin,
     /// `Monster.checkColdVariantSpawnRules`: a monster's, under the open sky or the powder
     /// snow below it, or anywhere in the biomes which have them underground.
     ColdMonster,
@@ -199,6 +205,8 @@ pub(crate) enum SpawnRule {
     Slime,
     /// `Drowned.checkDrownedSpawnRules`, in water over water.
     Drowned,
+    /// `MagmaCube.checkMagmaCubeSpawnRules`, on the ground: anywhere a monster may be.
+    MagmaCube,
 }
 
 /// What those of a pack have alike, drawn by the first of them (`SpawnGroupData`).
@@ -267,7 +275,7 @@ pub struct Species {
 }
 
 /// The species the server has.
-pub(crate) const SPECIES: [&Species; 20] = [
+pub(crate) const SPECIES: [&Species; 21] = [
     &BOGGED,
     &BREEZE,
     &CHICKEN,
@@ -275,6 +283,7 @@ pub(crate) const SPECIES: [&Species; 20] = [
     &CREEPER,
     &DROWNED,
     &HUSK,
+    &MAGMA_CUBE,
     &PIG,
     &PIGLIN,
     &SHEEP,
@@ -322,7 +331,10 @@ impl Species {
 
     /// `EntityType.fireImmune`: no fire nor lava does it any harm.
     pub(crate) fn fire_immune(&self) -> bool {
-        self.kind == EntityType::ZOMBIFIED_PIGLIN
+        matches!(
+            self.kind,
+            EntityType::MAGMA_CUBE | EntityType::ZOMBIFIED_PIGLIN
+        )
     }
 
     /// Whether it is a `Zombie`, which hunts villagers and calls for help.
