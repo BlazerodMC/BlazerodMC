@@ -4,7 +4,7 @@
 //! trial spawner, which takes it as vanilla's does.
 
 use blazerod_data::properties::{self, TrialSpawnerState};
-use blazerod_data::{Block, Item};
+use blazerod_data::{Block, EntityType, Item};
 use blazerod_nbt::{Compound, Tag};
 use blazerod_protocol::{BlockPos, Identifier};
 use blazerod_text::Text;
@@ -187,6 +187,8 @@ impl Game {
         }
         mob.born_of_an_egg();
         let mut mob = dressed(mob, stack, false);
+        // `Hoglin.getBreedOffspring`.
+        mob.persistent |= species.kind == EntityType::HOGLIN;
         if species.young_flag {
             // `Zombie.onOffspringSpawnedFromEgg`.
             let special = self.special_difficulty(at);

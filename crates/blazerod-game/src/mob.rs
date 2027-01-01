@@ -62,7 +62,7 @@ pub use species::{
     PIGLIN, SHEEP, SILVERFISH, SKELETON, SLIME, SPIDER, STRAY, Species, Variants, WITCH, ZOMBIE,
     ZOMBIFIED_PIGLIN,
 };
-pub(crate) use species::{Pack, SPECIES, SpawnRule, handle_attributes, hoglin_young};
+pub(crate) use species::{Pack, SPECIES, SpawnRule, handle_attributes};
 pub(crate) use witch::{News, potion_components};
 pub(crate) use wool::{Graze, drawn_color};
 
@@ -416,6 +416,11 @@ impl Mob {
         let was = self.baby();
         self.age = age;
         if was != self.baby() {
+            // `Hoglin.ageBoundaryReached`: the base, which its file keeps, follows the age.
+            if self.species.kind == EntityType::HOGLIN {
+                let base = if self.baby() { 0.5 } else { 6.0 };
+                self.set_base("minecraft:attack_damage", base);
+            }
             self.refit();
         }
     }

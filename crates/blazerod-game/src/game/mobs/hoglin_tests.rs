@@ -116,3 +116,15 @@ fn a_young_one_killed_gives_three_points_and_nothing_else() {
         assert_eq!(game.items().iter().count() == 0, points == 3, "{age}");
     }
 }
+
+#[test]
+fn one_which_vanilla_saved_young_grows_into_its_6_points() {
+    let (mut game, _) = flat();
+    let tags = r#"{Age:-2,attributes:[{id:"minecraft:attack_damage",base:0.5d}]}"#;
+    let young = summon(&mut game, &format!("hoglin 5.5 {Y} 0.5 {tags}"));
+    assert_eq!(mob(&game, young).attack_damage(), 0.5);
+    for _ in 0..3 {
+        game.tick();
+    }
+    assert_eq!(mob(&game, young).attack_damage(), 6.0);
+}

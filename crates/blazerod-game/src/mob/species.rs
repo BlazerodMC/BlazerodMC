@@ -40,7 +40,6 @@ pub use creeper::CREEPER;
 pub use drowned::DROWNED;
 pub(crate) use drowned::IN_WATER as DROWNED_IN_WATER;
 pub use hoglin::HOGLIN;
-pub(crate) use hoglin::young as hoglin_young;
 pub use husk::HUSK;
 pub use magma_cube::MAGMA_CUBE;
 pub use pig::PIG;

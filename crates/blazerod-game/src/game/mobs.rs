@@ -17,6 +17,7 @@ use blazerod_protocol::{List, VarInt};
 use blazerod_world::ChunkPos;
 use blazerod_world::save::Difficulty;
 use blazerod_worldgen::random::RandomSource;
+use blazerod_worldgen::structure::hoglin_young;
 
 use super::Game;
 use super::effects::shown;
@@ -28,7 +29,7 @@ use crate::entity_data::{
 use crate::inventory::{Slot, read_slot, wire_stack};
 use crate::mob::convert::{Conversion, Tracker};
 use crate::mob::harm::MAX_AIR;
-use crate::mob::{BABY_AGE, Mob, Pack, Species, drawn_color, hoglin_young};
+use crate::mob::{BABY_AGE, Mob, Pack, Species, drawn_color};
 use crate::player::{ATTRIBUTES, MOST_SENT, every_entry};
 
 mod anger;

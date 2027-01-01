@@ -2,7 +2,6 @@
 //! breed or turn into a zoglin yet; what of that its file holds is kept.
 
 use blazerod_data::{EntityType, SoundEvent};
-use blazerod_worldgen::random::{LegacyRandom, RandomSource};
 
 use super::{Category, Species, Voice};
 use crate::mob::goals::Goal;
@@ -48,8 +47,3 @@ pub static HOGLIN: Species = Species {
     wool: false,
     lays: None,
 };
-
-/// `Hoglin.finalizeSpawn`, before that of every animal and creature: one in five is young.
-pub(crate) fn young(random: &mut LegacyRandom) -> bool {
-    random.next_float() < 0.2
-}
