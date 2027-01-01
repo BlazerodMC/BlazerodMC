@@ -106,8 +106,9 @@ pub(super) fn load() {
     LazyLock::force(&TRANSFORMERS);
 }
 
-/// What the rules see of the world. They ask for blocks alone.
-struct Seen<'a>(&'a LoadedChunks);
+/// What the rules see of the world, with its lowest and highest block. They ask for blocks
+/// alone.
+struct Seen<'a>(&'a LoadedChunks, [i32; 2]);
 
 impl Level for Seen<'_> {
     fn block(&self, [x, y, z]: [i32; 3]) -> BlockState {
@@ -124,11 +125,11 @@ impl Level for Seen<'_> {
     }
 
     fn min_y(&self) -> i32 {
-        -64
+        self.1[0]
     }
 
     fn max_y(&self) -> i32 {
-        319
+        self.1[1]
     }
 }
 
@@ -182,8 +183,9 @@ impl Game {
     fn change(&mut self, name: &str, pos @ [x, y, z]: [i32; 3], face: Direction) -> Option<Change> {
         let old = self.chunks.block_state(x, y, z)?;
         let entries = TRANSFORMERS.get(name)?;
+        let heights = [self.min_y(), self.max_y()];
         let random = &mut self.loot.level;
-        let seen = Seen(&self.chunks);
+        let seen = Seen(&self.chunks, heights);
         let taken = entries.iter().filter(|entry| {
             let refused = entry.disallowed.iter().any(|no| no == face_name(face));
             !refused

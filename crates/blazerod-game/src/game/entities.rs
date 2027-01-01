@@ -38,11 +38,6 @@ use crate::experience_orb::Surroundings;
 use crate::loaded_chunks::LoadedChunks;
 use crate::mirror::{Mirror, State, Update};
 
-/// The lowest height of the Overworld.
-pub(super) const MIN_Y: i32 = -64;
-/// Its highest.
-const MAX_Y: i32 = 319;
-
 /// The entities that are not players. Vanilla seeds `Level.random` from no fixed value.
 #[derive(Debug)]
 pub(super) struct Entities {
@@ -623,14 +618,15 @@ impl Game {
         self.entities.store.customers = customers
             .filter_map(|(&id, playing)| Some((playing.trading()?, id)))
             .collect();
+        let (min_y, max_y) = (self.min_y(), self.max_y());
         let mut pass = self.entities.store.begin_tick();
         loop {
             let (chunks, tickets) = (&self.chunks, &self.tickets);
             let entities = &mut self.entities;
             let around = Surroundings {
                 followers: &followers,
-                min_y: MIN_Y,
-                max_y: MAX_Y,
+                min_y,
+                max_y,
                 game_time,
                 targets: &targets,
                 darken,

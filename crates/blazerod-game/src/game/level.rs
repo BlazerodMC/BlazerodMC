@@ -6,6 +6,7 @@ use std::collections::hash_map::RandomState;
 use std::collections::{BTreeMap, HashMap};
 use std::hash::BuildHasher;
 use std::mem::swap;
+use std::ops::RangeInclusive;
 
 use blazerod_worldgen::random::LegacyRandom;
 
@@ -19,6 +20,15 @@ use super::{Game, LEVELS, Playing, beacons, block_events, border, entities, spaw
 /// of the overworld to one of the nether.
 pub(super) fn coordinate_scale(rank: usize) -> f64 {
     if rank == 1 { 8.0 } else { 1.0 }
+}
+
+/// `DimensionType.minY` and the highest block of a dimension, by its rank in [`LEVELS`].
+pub(super) fn heights(rank: usize) -> RangeInclusive<i32> {
+    match rank {
+        0 => -64..=319,
+        // The nether and the end.
+        _ => 0..=255,
+    }
 }
 
 /// What one dimension has of its own.
@@ -113,6 +123,16 @@ impl Game {
         }
         self.others.retain(|level| level.dimension != dimension);
         true
+    }
+
+    /// `Level.getMinY` of the dimension in the fields.
+    pub(super) fn min_y(&self) -> i32 {
+        *heights(self.dimension).start()
+    }
+
+    /// `Level.getMaxY`.
+    pub(super) fn max_y(&self) -> i32 {
+        *heights(self.dimension).end()
     }
 
     /// The rank of the dimension in the fields.
@@ -286,5 +306,7 @@ impl Game {
     }
 }
 
+#[cfg(test)]
+mod height_tests;
 #[cfg(test)]
 mod tests;
