@@ -1,7 +1,0 @@
-/target
-/.ref/
-/run/
-/data/generated/
-/.claude/worktrees/
-/.claude/settings.local.json
-logs/
