@@ -214,7 +214,8 @@ impl Game {
             return;
         }
         let seats = if chest { 1 } else { SEATS };
-        let full = under || boat.riders.len() >= seats || playing.riding() == Some(target);
+        let taken = boat.riders.len() + boat.stowed.len();
+        let full = under || taken >= seats || playing.riding() == Some(target);
         // `AbstractChestBoat.interact`: the chest, for who sneaks or finds no room.
         if chest && (sneaks || full) {
             self.open_cargo(id, target);
@@ -414,7 +415,7 @@ impl Game {
             && self.border.holds_block(x.floor() as i32, z.floor() as i32)
     }
 
-    fn water_at(&self, at: [f64; 3]) -> bool {
+    pub(super) fn water_at(&self, at: [f64; 3]) -> bool {
         let [x, y, z] = at.map(|c| c.floor() as i32);
         let state = self.chunks.block_state(x, y, z);
         state.is_some_and(|state| state.fluid() == Fluid::WATER)

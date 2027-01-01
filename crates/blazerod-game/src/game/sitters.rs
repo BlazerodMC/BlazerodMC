@@ -6,10 +6,11 @@ use blazerod_data::EntityType;
 use blazerod_nbt::{Compound, Tag};
 
 use super::Game;
+use super::entities::ticks;
 use super::riding::{SEATS, seat_point};
 use crate::boat::{has_chest, is_boat};
 use crate::collision::Bounds;
-use crate::entities::{Entity, Store};
+use crate::entities::{Entity, Store, section};
 use crate::mob::Mob;
 
 /// Whether the entry is of a boat or a cart which holds riders.
@@ -32,6 +33,7 @@ fn sinks(kind: EntityType) -> f64 {
         | EntityType::DROWNED
         | EntityType::ZOMBIE_VILLAGER
         | EntityType::ZOMBIFIED_PIGLIN
+        | EntityType::PIGLIN
         | EntityType::SKELETON
         | EntityType::STRAY
         | EntityType::BOGGED => f64::from(-0.7_f32),
@@ -110,6 +112,7 @@ impl Game {
             return None;
         }
         self.last_entity_id += 1;
+        let place = entity.body().position;
         self.add_entity(entity);
         let riders = match data.get("Passengers") {
             Some(Tag::List(riders)) => riders.as_slice(),
@@ -123,7 +126,7 @@ impl Game {
             // One with riders of its own is not seated yet: it stays in the entry.
             let spare = self.random_uuid();
             let mob = Mob::load(self.last_entity_id + 1, rider, spare);
-            let Some(mob) = mob else {
+            let Some(mut mob) = mob else {
                 stowed.push(rider.clone());
                 continue;
             };
@@ -132,6 +135,8 @@ impl Game {
             }
             self.last_entity_id += 1;
             let rider = mob.id;
+            // Filed with its vehicle: it may have no place of its own, as from a command.
+            mob.body.position = place;
             self.add_entity(mob);
             self.sit(rider, id);
         }
@@ -178,6 +183,7 @@ impl Game {
                 mob.body.position = at;
                 mob.mates.clone_from(&mates);
             }
+            self.entity_moved(id);
         }
     }
 
@@ -188,10 +194,17 @@ impl Game {
         for id in boats {
             let first = self.boats().get(id).and_then(|boat| boat.riders.first());
             let manned = first.is_some_and(|first| self.players.contains_key(first));
-            if let Some(boat) = self.entities.store.get_mut::<crate::boat::Boat>(id) {
-                boat.manned = manned;
+            let Some(boat) = self.entities.store.get_mut::<crate::boat::Boat>(id) else {
+                continue;
+            };
+            boat.manned = manned;
+            // `ejectPassengers`: long enough under water, everybody is out.
+            if boat.swamped() {
+                let top = boat.body.bounds().max[1];
+                self.set_out(id, top);
+            } else {
+                self.take_up_into_boat(id);
             }
-            self.take_up_into_boat(id);
             self.seat(id);
         }
         let carts: Vec<i32> = self.minecarts().iter().map(|cart| cart.id).collect();
@@ -201,21 +214,38 @@ impl Game {
         }
     }
 
-    /// The creatures whose box meets `within` and who sit nowhere.
-    fn loose_creatures(&self, within: Bounds, widest: f64) -> Vec<i32> {
-        let mut found: Vec<i32> = self
-            .mobs()
-            .iter()
-            .filter(|mob| !mob.removed && !mob.dead() && mob.vehicle.is_none())
-            .filter(|mob| {
+    /// Whether the chunk of `position` ticks: nothing is taken up elsewhere.
+    fn takes_up_at(&self, [x, _, z]: [f64; 3]) -> bool {
+        let chunk = [x, z].map(|c| (c.floor() as i32) >> 4);
+        ticks(&self.chunks, &self.tickets, chunk)
+    }
+
+    /// The creatures whose box meets `within` and who sit nowhere, looked for in the sections
+    /// around, in their order.
+    fn loose_creatures(&mut self, within: Bounds, widest: f64) -> Vec<i32> {
+        let mut found = Vec::new();
+        self.entities.store.find(
+            section(within.min.map(|c| c - 2.0)),
+            section(within.max.map(|c| c + 2.0)),
+            None,
+            |_, entity| {
+                let Entity::Mob(mob) = entity else {
+                    return false;
+                };
                 let other = mob.body.bounds();
-                mob.body.half_width() * 2.0 < widest
+                !mob.removed
+                    && !mob.dead()
+                    && mob.vehicle.is_none()
+                    && mob.body.half_width() * 2.0 < widest
                     && (0..3).all(|a| other.min[a] < within.max[a] && other.max[a] > within.min[a])
-            })
-            .map(|mob| mob.id)
-            .collect();
-        found.sort_unstable();
+            },
+            &mut found,
+        );
+        let store = &mut self.entities.store;
         found
+            .into_iter()
+            .map(|at| store.entry_mut(at).entity.id())
+            .collect()
     }
 
     /// The push of `AbstractBoat.tick`: a boat which no player rows takes creatures up.
@@ -230,6 +260,12 @@ impl Game {
         };
         let free = seats.saturating_sub(boat.riders.len() + boat.stowed.len());
         if boat.removed || boat.manned || free == 0 || self.mobs().is_empty() {
+            return;
+        }
+        // `canAddPassenger`: not with its top in water.
+        let [x, y, z] = boat.position;
+        let under = self.water_at([x, y + boat.body.height(), z]);
+        if under || !self.takes_up_at(boat.position) {
             return;
         }
         let mut near = boat.body.bounds();
@@ -250,7 +286,13 @@ impl Game {
         };
         let [vx, _, vz] = cart.velocity;
         let empty = cart.riders.is_empty() && cart.stowed.is_empty();
-        if cart.removed || !empty || vx * vx + vz * vz < 0.01 || self.mobs().is_empty() {
+        let rolls = vx * vx + vz * vz >= 0.01;
+        if cart.removed
+            || !empty
+            || !rolls
+            || self.mobs().is_empty()
+            || !self.takes_up_at(cart.position)
+        {
             return;
         }
         let mut near = cart.body.bounds();
@@ -271,18 +313,40 @@ impl Game {
             }
             return;
         }
-        let (riders, stowed, position) = if let Some(boat) = self.boats().get(id) {
-            (boat.riders.clone(), boat.stowed.clone(), boat.position)
-        } else if let Some(cart) = self.minecarts().get(id) {
-            (cart.riders.clone(), cart.stowed.clone(), cart.position)
-        } else {
-            return;
+        let floor = match (self.boats().get(id), self.minecarts().get(id)) {
+            (Some(boat), _) => boat.position[1],
+            (None, Some(cart)) => cart.position[1],
+            (None, None) => return,
         };
+        self.set_out(id, floor);
+    }
+
+    /// Everybody but the players out of `vehicle`, no lower than `floor`: a short one sits
+    /// with its feet under its seat (`dismountVehicle`).
+    fn set_out(&mut self, vehicle: i32, floor: f64) {
+        let store = &mut self.entities.store;
+        let (riders, stowed, position) =
+            if let Some(boat) = store.get_mut::<crate::boat::Boat>(vehicle) {
+                let stowed = std::mem::take(&mut boat.stowed);
+                (boat.riders.clone(), stowed, boat.position)
+            } else if let Some(cart) = store.get_mut::<crate::minecart::Minecart>(vehicle) {
+                let stowed = std::mem::take(&mut cart.stowed);
+                (cart.riders.clone(), stowed, cart.position)
+            } else {
+                return;
+            };
         for rider in riders {
-            if let Some(mob) = self.entities.store.get_mut::<Mob>(rider) {
-                mob.vehicle = None;
-                mob.mates.clear();
-                mob.reseated = true;
+            let Some(mob) = self.entities.store.get_mut::<Mob>(rider) else {
+                continue;
+            };
+            mob.vehicle = None;
+            mob.mates.clear();
+            mob.reseated = true;
+            mob.body.position[1] = mob.body.position[1].max(floor);
+            self.entity_moved(rider);
+            if let Some((seated, changed)) = self.seats_of(vehicle) {
+                seated.retain(|&other| other != rider);
+                *changed = true;
             }
         }
         if !stowed.is_empty() {

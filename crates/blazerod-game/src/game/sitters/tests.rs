@@ -193,3 +193,88 @@ fn a_boat_takes_up_who_touches_it_and_a_cart_only_when_it_rolls() {
     game.tick();
     assert_eq!(game.minecarts().get(cart).unwrap().riders.len(), 1);
 }
+
+#[test]
+fn who_sits_low_is_set_down_on_the_floor_and_not_in_it() {
+    for rider in ["minecraft:zombie", "minecraft:piglin"] {
+        let (mut game, _) = ready();
+        read(&mut game, vec![boat_with(vec![entry(rider)])]);
+        for _ in 0..20 {
+            game.tick();
+        }
+        let boat = game.boats().iter().next().unwrap();
+        let (id, bottom) = (boat.id, boat.position[1]);
+        let mob = game.mobs().iter().next().unwrap();
+        assert!(
+            (mob.position[1] - (bottom + 0.1875 - 0.7)).abs() < 0.01,
+            "{rider}"
+        );
+        game.break_boat(id, false);
+        game.tick();
+        let mob = game.mobs().iter().next().unwrap();
+        assert!(mob.position[1] >= bottom, "{rider}: {}", mob.position[1]);
+    }
+}
+
+/// Whether the store has a creature filed in the sections around `at`.
+fn filed_by(game: &Game, at: [f64; 3]) -> bool {
+    let section = crate::entities::section(at);
+    let mut found = Vec::new();
+    let is_mob =
+        |_, entity: &crate::entities::Entity| matches!(entity, crate::entities::Entity::Mob(_));
+    let store = &game.entities.store;
+    store.find(section, section, None, is_mob, &mut found);
+    !found.is_empty()
+}
+
+#[test]
+fn who_sits_is_filed_where_the_vehicle_is() {
+    let (mut game, _) = ready();
+    run(
+        &mut game,
+        r#"summon minecart -40 -60 -40 {Passengers:[{id:"minecraft:villager"}]}"#,
+    );
+    assert!(filed_by(&game, [-40.0, -60.0, -40.0]));
+    assert!(!filed_by(&game, [0.0, -60.0, 0.0]));
+    run(&mut game, "tp @e[type=minecart] 40 -60 40");
+    game.tick();
+    assert!(filed_by(&game, [40.0, -60.0, 40.0]));
+    assert!(!filed_by(&game, [-40.0, -60.0, -40.0]));
+}
+
+#[test]
+fn a_sunk_boat_puts_its_creatures_out_and_takes_no_other() {
+    let (mut game, _) = ready();
+    run(&mut game, "fill 0 -60 0 5 -45 5 water");
+    read(&mut game, vec![boat_with(vec![villager()])]);
+    for _ in 0..70 {
+        game.tick();
+    }
+    let boat = game.boats().iter().next().unwrap();
+    assert!(boat.riders.is_empty(), "{:?}", boat.position);
+    let mob = game.mobs().iter().next().unwrap();
+    assert!(mob.vehicle.is_none());
+    for _ in 0..5 {
+        game.tick();
+    }
+    assert!(game.boats().iter().next().unwrap().riders.is_empty());
+}
+
+#[test]
+fn a_boat_takes_up_from_the_other_side_of_a_section_too() {
+    let (mut game, _) = ready();
+    run(&mut game, "summon oak_boat 0.2 -60 0.2");
+    run(&mut game, "summon cow -0.9 -60 -0.9");
+    game.tick();
+    assert_eq!(game.boats().iter().next().unwrap().riders.len(), 1);
+}
+
+#[test]
+fn riders_we_cannot_hold_leave_no_seat_for_a_player() {
+    let (mut game, player) = ready();
+    let mule = || entry("minecraft:mule");
+    read(&mut game, vec![boat_with(vec![mule(), mule()])]);
+    let boat = game.boats().iter().next().unwrap().id;
+    game.board(player, boat);
+    assert!(game.boats().get(boat).unwrap().riders.is_empty());
+}
