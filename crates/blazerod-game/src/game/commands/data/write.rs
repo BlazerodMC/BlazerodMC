@@ -73,7 +73,7 @@ fn targets(tree: &mut Tree<Action>, parent: usize) -> [usize; 3] {
 }
 
 /// A selector of one entity.
-fn one() -> ArgumentType {
+pub(in crate::game::commands) fn one() -> ArgumentType {
     ArgumentType::Entity(blazerod_protocol::commands::EntityFlags {
         single: true,
         players_only: false,
@@ -187,16 +187,29 @@ impl Game {
             Change::Modify(_, origin) => self.origin_values(source, origin, asked)?,
             _ => Vec::new(),
         };
-        let (holder, data) = match asked.target {
-            Some(Value::Selector(target)) => self.entity_data(source, target)?,
-            Some(&Value::BlockPos(pos)) => self.block_entity_data(source, pos)?,
-            Some(Value::String(id)) => self.storage_data(id),
-            _ => return Err(Text::translatable("commands.data.block.invalid")),
+        let Some(target) = asked.target else {
+            return Err(Text::translatable("commands.data.block.invalid"));
         };
+        let (holder, data) = self.data_of(source, target)?;
         let (data, changed) = changed(change, data, &values, asked)?;
         // `remove` and `modify` give back how many places changed, `merge` one.
         let result = i32::try_from(changed).unwrap_or(i32::MAX);
-        match &holder {
+        self.set_data(&holder, data)?;
+        // Vanilla names the entity as it is now.
+        let holder = match holder {
+            Holder::Entity(id, name) => Holder::Entity(id, self.entity_name(id).unwrap_or(name)),
+            other => other,
+        };
+        Ok((holder, result))
+    }
+
+    /// `DataAccessor.setData`.
+    pub(in crate::game::commands) fn set_data(
+        &mut self,
+        holder: &Holder,
+        data: Compound,
+    ) -> Result<(), Text> {
+        match holder {
             Holder::Storage(id) => self.command_storage.set(id, data),
             Holder::Block(pos) if self.chunks.set_block_data(*pos, &data) => {}
             Holder::Entity(id, _) if self.players.contains_key(id) => {
@@ -207,12 +220,7 @@ impl Game {
             Holder::Block(_) => return Err(Text::translatable("commands.setblock.failed")),
             Holder::Entity(..) => return Err(Text::translatable("commands.summon.failed")),
         }
-        // Vanilla names the entity as it is now.
-        let holder = match holder {
-            Holder::Entity(id, name) => Holder::Entity(id, self.entity_name(id).unwrap_or(name)),
-            other => other,
-        };
-        Ok((holder, result))
+        Ok(())
     }
 
     fn origin_values(
@@ -224,12 +232,10 @@ impl Game {
         if let Origin::Value = origin {
             return Ok(asked.value.cloned().into_iter().collect());
         }
-        let data = match asked.source {
-            Some(Value::Selector(target)) => self.entity_data(source, target)?.1,
-            Some(&Value::BlockPos(pos)) => self.block_entity_data(source, pos)?.1,
-            Some(Value::String(id)) => self.storage_data(id).1,
-            _ => return Ok(Vec::new()),
+        let Some(from) = asked.source else {
+            return Ok(Vec::new());
         };
+        let data = self.data_of(source, from)?.1;
         let data = Tag::Compound(data);
         let found = match asked.source_path {
             None => vec![data],
