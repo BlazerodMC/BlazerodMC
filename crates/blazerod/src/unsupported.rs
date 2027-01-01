@@ -7,18 +7,11 @@ use crate::config::Config;
 pub fn settings(config: &Config) -> Vec<String> {
     let c = config;
     // Whether the value was changed, the key, and why it changes nothing.
-    let settings: [(bool, &str, &str); 10] = [
-        (c.enforce_whitelist, "enforce-whitelist", NOT_YET),
-        (c.op_permission_level != 4, "op-permission-level", NOT_YET),
+    let settings: [(bool, &str, &str); 7] = [
         (
             c.function_permission_level != 2,
             "function-permission-level",
             NOT_YET,
-        ),
-        (
-            c.max_world_size != 29_999_984,
-            "max-world-size",
-            "is only partly supported: no block changes past the border, but players may cross it unharmed",
         ),
         (
             c.management_server_enabled,
@@ -68,17 +61,17 @@ mod tests {
         assert_eq!(warnings(""), [""; 0]);
         // Settings which work are not named, whatever their value.
         assert_eq!(
-            warnings("max-players=3\nwhite-list=false\nhardcore=true\nspawn-protection=5"),
+            warnings(
+                "max-players=3\nwhite-list=false\nhardcore=true\nspawn-protection=5\n\
+                 enforce-whitelist=true\nop-permission-level=2\nmax-world-size=1000"
+            ),
             [""; 0]
         );
         // Nor those which ask for what is done already.
         let asked = "announce-player-achievements=true\nstatus-heartbeat-interval=-5";
         assert_eq!(warnings(asked), [""; 0]);
         for (line, key) in [
-            ("enforce-whitelist=true", "enforce-whitelist"),
-            ("op-permission-level=2", "op-permission-level"),
             ("function-permission-level=4", "function-permission-level"),
-            ("max-world-size=1000", "max-world-size"),
             (
                 "management-server-enabled=true",
                 "management-server-enabled",

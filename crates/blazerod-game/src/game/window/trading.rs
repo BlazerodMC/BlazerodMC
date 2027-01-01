@@ -4,7 +4,7 @@
 use blazerod_data::SoundEvent;
 use blazerod_nbt::{Compound, Tag};
 use blazerod_protocol::play::Clientbound;
-use blazerod_protocol::play::clientbound::{ItemCost, MerchantOffer, MerchantOffers};
+use blazerod_protocol::play::clientbound::{EntityEvent, ItemCost, MerchantOffer, MerchantOffers};
 use blazerod_protocol::{List, VarInt};
 use blazerod_text::Text;
 
@@ -18,6 +18,8 @@ use crate::mob::Mob;
 const BEYOND: f64 = 4.0;
 /// `notifyTradeUpdated`: the ticks which a villager keeps quiet after it has spoken.
 const QUIET: i32 = 20;
+/// The entity event of a villager which has just traded.
+const PLEASED: i8 = 14;
 
 /// The entries of the `Recipes` of a villager which are read as offers.
 fn offers_of(mob: &Mob) -> Vec<Offer> {
@@ -88,6 +90,21 @@ pub(super) fn trader_gone(entities: &Store, playing: &Playing) -> bool {
     })
 }
 
+impl Game {
+    /// The window of `id` takes the offers which the villager holds now.
+    fn show_new_offers(&mut self, id: i32, villager: i32) {
+        let Some(mob) = self.entities.store.get::<Mob>(villager) else {
+            return;
+        };
+        let offers = offers_of(mob);
+        let Some(playing) = self.players.get_mut(&id) else {
+            return;
+        };
+        playing.player.inventory_mut().offers_changed(offers);
+        self.send_offers_of_villager(id, villager);
+    }
+}
+
 impl Playing {
     /// The villager whose window is open.
     pub(in crate::game) fn trading(&self) -> Option<i32> {
@@ -120,9 +137,8 @@ impl Game {
         let Some(mob) = self.entities.store.get::<Mob>(villager) else {
             return;
         };
-        let [_, job, level] = mob.villager_data();
+        let [_, job, _] = mob.villager_data();
         let offers = offers_of(mob);
-        let xp = mob.tag("Xp").and_then(Tag::as_int).unwrap_or(0);
         let custom = mob.tag("CustomName").and_then(|tag| Text::from_nbt(tag).0);
         let job = u16::try_from(job)
             .ok()
@@ -141,8 +157,22 @@ impl Game {
         if playing.trading() != Some(villager) {
             return;
         }
-        let sent = offers.iter().map(wire_offer).collect();
         playing.player.inventory_mut().trading = Trading::new(offers);
+        self.send_offers_of_villager(id, villager);
+    }
+
+    /// `sendMerchantOffers`: what the open window offers, with the level and the experience of
+    /// its villager.
+    fn send_offers_of_villager(&mut self, id: i32, villager: i32) {
+        let Some(mob) = self.entities.store.get::<Mob>(villager) else {
+            return;
+        };
+        let level = mob.villager_data()[2];
+        let xp = mob.tag("Xp").and_then(Tag::as_int).unwrap_or(0);
+        let sent = offers_of(mob).iter().map(wire_offer).collect();
+        let Some(playing) = self.players.get_mut(&id) else {
+            return;
+        };
         let packet = MerchantOffers {
             container_id: VarInt(playing.window.counter),
             offers: List(sent),
@@ -181,10 +211,31 @@ impl Game {
             return;
         };
         let interval = mob.species.category.ambient_interval();
+        let mut sold = Vec::new();
         if !made.is_empty() {
+            let offers = offers_of(mob);
             count_uses(mob, &made);
             mob.ambient_time = -interval;
+            sold.extend(made.iter().filter_map(|&place| offers.get(place).cloned()));
         }
+        let mut rose = false;
+        for offer in &sold {
+            rose |= self.reward_trade(villager, offer);
+        }
+        if rose {
+            self.show_new_offers(id, villager);
+        }
+        if !sold.is_empty() {
+            // `level.broadcastEntityEvent(this, 14)`: the client shows it is pleased.
+            let event = EntityEvent {
+                entity_id: villager,
+                event: PLEASED,
+            };
+            self.send_to_viewers(villager, &Clientbound::EntityEvent(event));
+        }
+        let Some(mob) = self.entities.store.get_mut::<Mob>(villager) else {
+            return;
+        };
         let Some(offered) = shown.filter(|_| mob.ambient_time > QUIET - interval) else {
             return;
         };

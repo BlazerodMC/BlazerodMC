@@ -13,7 +13,7 @@ use blazerod_worldgen::random::RandomSource;
 use super::Game;
 use super::spawning::place::spawn_bounds;
 use crate::chunk_levels::BLOCK_TICKING_LEVEL;
-use crate::collision::{BlockView, Bounds, Collider, Mover};
+use crate::collision::{BlockView, Bounds};
 use crate::entities::Entity;
 use crate::mob::{Mob, SpawnRule, Species};
 use crate::spawner::{self, Rules};
@@ -168,7 +168,7 @@ impl Game {
             .chunks
             .block_state(block[0], block[1], block[2])
             .is_none()
-            || Collider::default().touches(&self.chunks, Mover::default(), bounds)
+            || self.hemmed(species, position)
         {
             return Attempt::Nothing;
         }
@@ -183,7 +183,7 @@ impl Game {
                     self.dark_enough(block)
                 }
                 Some(SpawnRule::Animal) => self.rule_holds(species, block),
-                None => true,
+                Some(SpawnRule::Slime) | None => true,
             },
         };
         if !allowed {
