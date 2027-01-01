@@ -98,6 +98,7 @@ mod fishing;
 mod gliding;
 mod lectern;
 mod level;
+mod sitters;
 pub use explosion::Interaction;
 mod experience;
 mod falling;
@@ -1819,6 +1820,7 @@ impl Game {
         self.tend_bobbers();
         // Before the entities are announced, with who sits in them.
         self.seat_riders();
+        self.seat_creatures();
         self.tick_entities();
         self.press_plates();
         self.press_buttons();
