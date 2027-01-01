@@ -5,6 +5,8 @@ use blazerod_data::EntityType;
 use blazerod_nbt::Tag;
 use blazerod_text::Text;
 
+use crate::armor_stand::ArmorStand;
+
 use super::Entity;
 use super::flying::{Flying, by_flight};
 
@@ -22,6 +24,7 @@ impl Entity {
             Self::Bolt(_) => EntityType::LIGHTNING_BOLT.name(),
             Self::OminousItem(_) => EntityType::OMINOUS_ITEM_SPAWNER.name(),
             Self::Frame(frame) => frame.kind().name(),
+            Self::ArmorStand(_) => ArmorStand::kind().name(),
         })
     }
 
@@ -47,6 +50,7 @@ impl Entity {
             Self::Mob(mob) => [mob.pitch, mob.yaw],
             Self::Cloud(_) | Self::Falling(_) | Self::Tnt(_) | Self::Bolt(_) | Self::OminousItem(_) | Self::Frame(_) => [0.0; 2],
             Self::Boat(boat) => [0.0, boat.yaw],
+            Self::ArmorStand(stand) => [0.0, stand.yaw],
         })
     }
 
@@ -65,6 +69,7 @@ impl Entity {
                 Self::Mob(mob) => (mob.pitch, mob.yaw) = (pitch, yaw),
                 Self::Cloud(_) | Self::Falling(_) | Self::Tnt(_) | Self::Bolt(_) | Self::OminousItem(_) | Self::Frame(_) => {},
                 Self::Boat(boat) => boat.yaw = yaw,
+                Self::ArmorStand(stand) => stand.yaw = yaw,
             }
         )
     }
@@ -80,6 +85,11 @@ impl Entity {
             Self::Tnt(_) => f64::from(0.15_f32),
             // `eyeHeight`: its whole height.
             Self::Boat(_) => f64::from(height),
+            // `eyeHeight` of the type, halved with a small one.
+            Self::ArmorStand(stand) => {
+                let small = if stand.small { 0.5 } else { 1.0 };
+                f64::from(1.7775_f32 * small)
+            }
             Self::Orb(_)
             | Self::Thrown(_)
             | Self::Cloud(_)

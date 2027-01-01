@@ -346,6 +346,9 @@ impl Game {
             return;
         }
         playing.acted();
+        if self.armor_stands().get(target).is_some() {
+            return self.punch_armor_stand(id, target);
+        }
         if self.frames().get(target).is_some() {
             return self.punch_frame(id, target);
         }

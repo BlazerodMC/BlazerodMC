@@ -43,6 +43,7 @@ pub mod access;
 mod command_storage;
 mod scoreboard;
 pub(crate) use scoreboard::{CRITERIA, SLOTS};
+mod armor_stands;
 mod arrows;
 pub(crate) mod beacons;
 mod beds;
@@ -80,6 +81,7 @@ mod droppers;
 mod drops;
 mod eating;
 pub(crate) mod effects;
+mod end_frame;
 mod entities;
 #[cfg(test)]
 mod entity_bench;
@@ -278,6 +280,8 @@ pub enum Input {
     Interact {
         target: i32,
         offhand: bool,
+        /// Where on it, from its feet.
+        location: [f64; 3],
     },
     /// The selected hotbar slot, as the client writes it.
     HeldSlot(i16),
@@ -1511,7 +1515,11 @@ impl Game {
             Input::Command(PlayerCommandAction::StopSleeping) => self.wake(id, false),
             Input::Command(PlayerCommandAction::OpenInventory) => self.open_ridden_cargo(id),
             Input::Attack(target) => self.attack_packet(id, *target),
-            Input::Interact { target, offhand } => self.interact_packet(id, *target, *offhand),
+            Input::Interact {
+                target,
+                offhand,
+                location,
+            } => self.interact_packet(id, *target, *offhand, location[1]),
             Input::Paddle(paddles) => self.paddle(id, *paddles),
             &Input::MoveVehicle {
                 position,

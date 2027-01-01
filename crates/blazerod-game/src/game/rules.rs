@@ -22,6 +22,7 @@ pub(super) struct GameRules {
     pub(super) fire_damage: bool,
     pub(super) fire_spread_radius_around_player: i32,
     pub(super) freeze_damage: bool,
+    pub(super) global_sound_events: bool,
     pub(super) lava_source_conversion: bool,
     pub(super) max_block_modifications: i32,
     pub(super) max_snow_accumulation_height: i32,
@@ -56,6 +57,7 @@ impl Default for GameRules {
             fire_damage: true,
             fire_spread_radius_around_player: 128,
             freeze_damage: true,
+            global_sound_events: true,
             lava_source_conversion: false,
             max_block_modifications: 32_768,
             max_snow_accumulation_height: 1,
@@ -114,6 +116,10 @@ impl GameRules {
             Integer(&mut self.fire_spread_radius_around_player, -1..=ANY),
         );
         visit("minecraft:freeze_damage", Boolean(&mut self.freeze_damage));
+        visit(
+            "minecraft:global_sound_events",
+            Boolean(&mut self.global_sound_events),
+        );
         visit(
             "minecraft:lava_source_conversion",
             Boolean(&mut self.lava_source_conversion),

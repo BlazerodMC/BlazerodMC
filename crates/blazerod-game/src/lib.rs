@@ -5,6 +5,7 @@
 #![forbid(unsafe_code)]
 
 pub mod advancements;
+pub mod armor_stand;
 pub mod arrow;
 pub mod block;
 mod block_data;
