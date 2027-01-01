@@ -215,7 +215,8 @@ impl Mob {
         let pitch = -degrees(blazerod_worldgen::mth::atan2(dy, level));
         self.yaw += wrap(yaw - self.yaw).clamp(-TURN, TURN);
         self.pitch += wrap(pitch - self.pitch).clamp(-TURN, TURN);
-        (self.cube.heading, self.cube.hurried) = (self.yaw, !self.tiny() && !self.no_ai);
+        (self.cube.heading, self.cube.hurried) =
+            (self.yaw, (!self.tiny() || self.magma()) && !self.no_ai);
     }
 
     /// `CubeMobRandomDirectionGoal.tick`.

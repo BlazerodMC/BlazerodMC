@@ -214,7 +214,7 @@ impl Game {
 
     /// `ON_GROUND`, then the rule of the species: a block which takes a spawn, with two empty
     /// blocks on it.
-    pub(super) fn on_ground(&mut self, species: &Species, [x, y, z]: [i32; 3]) -> bool {
+    pub(in crate::game) fn on_ground(&mut self, species: &Species, [x, y, z]: [i32; 3]) -> bool {
         let state = |dy: i32| self.chunks.block_state(x, y + dy, z);
         if species.spawn_rule == Some(SpawnRule::Drowned) {
             // `IN_WATER`: water, with no block above it which would smother.
@@ -222,7 +222,11 @@ impl Game {
             let open = state(1).is_some_and(|above| !above.redstone_conductor());
             return wet && open && self.rule_holds(species, [x, y, z]);
         }
-        let valid = state(-1).is_some_and(BlockState::valid_spawn);
+        // A magma block takes what fire leaves alone (`Blocks.MAGMA_BLOCK`'s `isValidSpawn`);
+        // `valid_spawn` is what a zombie gets.
+        let valid = state(-1).is_some_and(|ground| {
+            ground.valid_spawn() || (ground.block() == Block::MAGMA_BLOCK && species.fire_immune())
+        });
         valid
             && [0, 1].into_iter().all(|dy| state(dy).is_some_and(empty))
             && self.rule_holds(species, [x, y, z])

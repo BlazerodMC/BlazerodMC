@@ -5,7 +5,7 @@ use blazerod_data::{Block, Item};
 
 use super::husk_tests::{beside, ready, run, set, summon};
 use super::*;
-use crate::mob::MAGMA_CUBE;
+use crate::mob::{MAGMA_CUBE, ZOMBIE};
 
 fn only(game: &Game, id: i32) -> Mob {
     game.mobs().get(id).unwrap().clone()
@@ -138,4 +138,44 @@ fn it_appears_by_any_light_where_there_is_room() {
     set(&mut game, [at[0] + 1, at[1], at[2]], Block::STONE);
     let middle = at.map(f64::from);
     assert!(game.hemmed(&MAGMA_CUBE, [middle[0] + 0.5, middle[1], middle[2] + 0.5]));
+}
+
+/// Even the smallest is hurried when it chases: a third of the rest.
+#[test]
+fn the_smallest_chases_as_hastily_as_the_others() {
+    let (mut game, player) = ready("midnight", "survival");
+    run(&mut game, "effect give @a minecraft:resistance infinite 4");
+    let there = beside(&game, player, 0, 12);
+    let id = summon(
+        &mut game,
+        "magma_cube",
+        there,
+        "{Size:0,PersistenceRequired:1b}",
+    );
+    let (mut down, mut shortest) = (0, u32::MAX);
+    let mut hops = 0;
+    for _ in 0..600 {
+        game.tick();
+        if only(&game, id).on_ground {
+            down += 1;
+        } else if down > 0 {
+            hops += 1;
+            // The first may have been drawn before it saw anybody.
+            if hops > 2 {
+                shortest = shortest.min(down);
+            }
+            down = 0;
+        }
+    }
+    // Unhurried, no rest is under 80 ticks.
+    assert!(shortest < 80, "{shortest}");
+}
+
+#[test]
+fn a_magma_block_takes_it_and_not_a_zombie() {
+    let (mut game, player) = ready("midnight", "spectator");
+    let at = beside(&game, player, 0, 12);
+    set(&mut game, [at[0], at[1] - 1, at[2]], Block::MAGMA_BLOCK);
+    assert!(game.on_ground(&MAGMA_CUBE, at));
+    assert!(!game.on_ground(&ZOMBIE, at));
 }
