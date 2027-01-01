@@ -72,6 +72,7 @@ use crate::collision::{BlockView, Collider};
 use crate::effect::Effects;
 use crate::experience_orb::Follower;
 use crate::game::{CLIMBABLE, after_armor, block_tagged};
+use crate::inventory::{Slot, Stack, read_slot};
 use crate::player::{attribute as value_of, attribute_with, player_range};
 
 /// `getGravity` of a creature (`Attributes.GRAVITY`).
@@ -585,6 +586,17 @@ impl Mob {
         matches!(held.get("id"), Some(Tag::String(id)) if id.to_string_lossy() == "minecraft:gold_ingot")
     }
 
+    /// The stack of its other hand.
+    pub(crate) fn offhand(&self) -> Option<Stack> {
+        let Some(Tag::Compound(worn)) = self.tag("equipment") else {
+            return None;
+        };
+        match read_slot(worn.get("offhand")?) {
+            Slot::Stack(stack) => Some(stack),
+            _ => None,
+        }
+    }
+
     /// What is in its other hand, or nothing.
     pub(crate) fn set_offhand(&mut self, stack: Option<Compound>) {
         let mut worn = Compound::new();
@@ -803,6 +815,7 @@ impl Mob {
             self.breathe(world, collider, (water, lava));
             if !self.no_ai {
                 self.tick_conversions(world);
+                self.tick_zombification();
             }
         } else if water > 0.0 {
             self.set_fire(self.fire.min(0));
