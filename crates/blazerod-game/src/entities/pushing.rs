@@ -2,21 +2,23 @@
 //! (`LivingEntity.pushEntities`, `Entity.push`). Players and vehicles push nobody yet, and
 //! teams, which can forbid it, do not exist yet.
 
-use blazerod_data::EntityType;
+use blazerod_worldgen::random::RandomSource;
 
 use super::{Entity, Store, section};
-use crate::collision::BlockView;
+use crate::collision::{BlockView, Bounds};
 use crate::experience_orb::Surroundings;
 use crate::mob::Mob;
 use crate::mob::harm::Harm;
 
+/// Whether two boxes share some room: touching is not enough (`AABB.intersects`).
+fn overlap(one: Bounds, other: Bounds) -> bool {
+    (0..3).all(|axis| one.min[axis] < other.max[axis] && one.max[axis] > other.min[axis])
+}
+
 /// `isPushable`, for a creature against another.
 fn pushable(mob: &Mob, world: &impl BlockView, around: &Surroundings) -> bool {
     let [x, _, z] = section(mob.position);
-    !mob.dead()
-        && mob.species.kind != EntityType::BAT
-        && !mob.on_climbable(world)
-        && (around.simulated)([x, z])
+    !mob.dead() && !mob.on_climbable(world) && (around.simulated)([x, z])
 }
 
 /// What `Entity.push` takes from the one pushed, and gives to the other, `from` being where
@@ -43,13 +45,10 @@ impl Store {
         let Some(mob) = self.at::<Mob>(at) else {
             return;
         };
-        if mob.species.kind == EntityType::BAT {
-            return;
-        }
         let (id, position, bounds) = (mob.id, mob.position, mob.body.bounds());
         let root = self.root(id);
         // One which carries another, or does not move by itself, only pushes.
-        let moves = mob.passengers.is_empty() && !mob.no_ai && pushable(mob, world, around);
+        let moves = mob.riders.is_empty() && !mob.no_ai && pushable(mob, world, around);
         // With the margin by which the sections are searched.
         let low = section(bounds.min.map(|c| c - 2.0));
         let high = section(bounds.max.map(|c| c + 2.0));
@@ -58,7 +57,7 @@ impl Store {
         let overlapping = |_, entity: &Entity| match entity {
             Entity::Mob(other) => {
                 other.id != id
-                    && other.body.bounds().intersects(&bounds)
+                    && overlap(other.body.bounds(), bounds)
                     && pushable(other, world, around)
             }
             _ => false,
@@ -90,7 +89,7 @@ impl Store {
                 continue;
             };
             own = [own[0] + x, own[1] + z];
-            let takes = other.passengers.is_empty() && !other.no_ai;
+            let takes = other.riders.is_empty() && !other.no_ai;
             if let Some(other) = self.at_mut::<Mob>(other_at)
                 && takes
             {
@@ -116,3 +115,6 @@ impl Store {
         id
     }
 }
+
+#[cfg(test)]
+mod tests;

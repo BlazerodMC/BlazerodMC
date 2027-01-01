@@ -655,3 +655,4 @@
 | ENT-0651 | Mobs carrying an inventory: pickup into the inventory and persistence | world/entity/npc/InventoryCarrier.java pickUpItem | #140 | todo | | |
 | ENT-0652 | Shearable equipment on a mob (saddle, harness, armor) removed with shears | world/entity/Mob.java attemptToShearEquipment | #137 | todo | | |
 | ENT-0653 | Salmon in three sizes drawn on spawn | world/entity/animal/fish/Salmon.java finalizeSpawn | #138 | todo | | |
+| ENT-0654 | Creatures which overlap push each other apart, and cramming hurts | world/entity/LivingEntity.java pushEntities | #1339 | wip | | `entities::pushing::tests` (lacks: players and vehicles, teams' collision rule, iron golems and wardens minding who touches them) |
