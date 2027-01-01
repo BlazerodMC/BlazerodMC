@@ -35,6 +35,8 @@ pub enum Goal {
     Panic(f64),
     /// `ZombieAttackGoal`, a `MeleeAttackGoal`, with its speed.
     Attack(f64),
+    /// `EndermanFreezeWhenLookedAt`.
+    Freeze,
     /// `SwellGoal`.
     Swell,
     /// `RangedBowAttackGoal`, with its speed.
@@ -87,6 +89,7 @@ impl Goal {
     fn controls(self) -> u8 {
         match self {
             Self::Float => JUMP,
+            Self::Freeze => JUMP | MOVE,
             Self::Swell | Self::Hide(_) | Self::ToWater(_) => MOVE,
             Self::ToBeach(_) | Self::ToLava(_) => MOVE | JUMP,
             // `DrownedSwimUpGoal` holds no control.
@@ -120,6 +123,7 @@ impl Goal {
         !matches!(
             self,
             Self::LookAtPlayer(_)
+                | Self::Freeze
                 | Self::Panic(_)
                 | Self::Leap(_)
                 | Self::Breed(_)
@@ -281,6 +285,7 @@ impl Mob {
         match goal {
             Goal::Float => self.swims(seen.fluids),
             Goal::Swell => self.swells(seen),
+            Goal::Freeze => self.enderman.watched && self.target_of(seen).is_some(),
             // Not asked again for a second.
             Goal::Attack(_) | Goal::Bite(_) => {
                 let ticks = self.ticks;
@@ -389,6 +394,7 @@ impl Mob {
         match goal {
             Goal::Float => self.swims(seen.fluids),
             Goal::Swell => self.swells(seen),
+            Goal::Freeze => self.enderman.watched && self.target_of(seen).is_some(),
             // Asked anew, the nearest one with food at each asking.
             Goal::Tempt(_) => self.tempted(seen),
             Goal::Breed(_) => self.goes_on_courting(seen),
@@ -476,7 +482,7 @@ impl Mob {
             self.hunt.aggressive = true;
             return;
         }
-        if goal == Goal::Swell {
+        if goal == Goal::Swell || goal == Goal::Freeze {
             self.walk.stop();
             return;
         }
@@ -507,6 +513,7 @@ impl Mob {
             Goal::CubeFloat | Goal::CubeAttack | Goal::CubeTurn | Goal::CubeHop => {}
             Goal::Float
             | Goal::Swell
+            | Goal::Freeze
             | Goal::Panic(_)
             | Goal::Attack(_)
             | Goal::Bite(_)
@@ -645,6 +652,12 @@ impl Mob {
             Goal::Bow(modifier) => self.shoot_at_target(seen, collider, modifier),
             Goal::Throw(modifier) => self.throw_at_target(seen, collider, modifier),
             Goal::Swell => self.swell(seen),
+            Goal::Freeze => {
+                if let Some(player) = self.target_of(seen) {
+                    let [x, y, z] = player.position;
+                    self.control.look_at([x, y + player.eye_height, z]);
+                }
+            }
             Goal::Breed(modifier) => self.court(seen, collider, modifier),
             Goal::FollowParent(modifier) => self.follow_parent(seen, collider, modifier),
             Goal::Tempt(modifier) => {
