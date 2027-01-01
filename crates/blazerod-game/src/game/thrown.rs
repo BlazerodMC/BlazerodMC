@@ -21,6 +21,7 @@ use crate::arrow::{along_look, spread};
 use crate::block::redstone::OTHER_ON_TARGET;
 use crate::entities::{Entity, Of};
 use crate::inventory::{Stack, item_tagged, wire_stack};
+use crate::mob::Mob;
 use crate::thrown::{Struck, Thrown, kind_of};
 
 /// `SoundSource.NEUTRAL`.

@@ -6,7 +6,7 @@
 use blazerod_data::{Block, BlockState, EntityType, Fluid};
 use blazerod_world::ChunkPos;
 use blazerod_world::heightmap::HeightmapType;
-use blazerod_world::save::GameType;
+use blazerod_world::save::{Difficulty, GameType};
 use blazerod_worldgen::random::RandomSource;
 
 use super::lists::{self, Listed};
