@@ -47,7 +47,7 @@
 | ENT-0043 | `end_crystal` entity | reports/registries.json (entity_type) | #122 | todo | | |
 | ENT-0044 | `ender_dragon` entity | reports/registries.json (entity_type) | #122 | todo | | |
 | ENT-0045 | `ender_pearl` entity | reports/registries.json (entity_type) | #122 | wip | | `game::thrown::tests::a_pearl_brings_its_thrower_where_it_fell_and_hurts_them` (missing: no endermite) |
-| ENT-0046 | `enderman` entity | reports/registries.json (entity_type) | #122 | todo | | |
+| ENT-0046 | `enderman` entity | reports/registries.json (entity_type) | #122 | wip | #1326 | `game::mobs::enderman_tests::one_who_looks_at_its_eyes_is_turned_on_after_a_moment` (lacks: the blocks it carries) |
 | ENT-0047 | `endermite` entity | reports/registries.json (entity_type) | #123 | todo | | |
 | ENT-0048 | `evoker` entity | reports/registries.json (entity_type) | #123 | todo | | |
 | ENT-0049 | `evoker_fangs` entity | reports/registries.json (entity_type) | #123 | todo | | |
@@ -427,7 +427,7 @@
 | ENT-0423 | Accelerating projectiles (fireballs): inertia, removal at height or in a missing chunk | world/entity/projectile/hurtingprojectile/AbstractHurtingProjectile.java tick | #178 | wip | #1283 | `game::fireballs::tests::a_fireball_gathers_speed_the_way_it_goes_and_loses_a_part_of_it` (lacks: the removal in a missing chunk and over the world has no test, nor that of one whose shooter is gone) |
 | ENT-0424 | Small fireball: 5 damage, setting on fire, fire placement | world/entity/projectile/hurtingprojectile/SmallFireball.java onHitBlock | #178 | done | #1283 | `game::fireballs::tests::a_small_fireball_hurts_and_sets_alight_who_it_flies_into`, `game::fireballs::tests::a_small_fireball_lights_what_it_lands_on_unless_creatures_may_not` |
 | ENT-0425 | Large fireball: incendiary explosion according to mob_griefing | world/entity/projectile/hurtingprojectile/LargeFireball.java onHit | #178 | done | #1283 | `game::fireballs::tests::a_large_fireball_explodes_where_it_stops`, `game::fireballs::tests::a_large_fireball_does_six_to_who_it_flies_into` |
-| ENT-0426 | Wither skull: damage, Wither healing, effect according to difficulty, dangerous variant | world/entity/projectile/hurtingprojectile/WitherSkull.java onHitEntity | #178 | todo | | |
+| ENT-0426 | Wither skull: damage, Wither healing, effect according to difficulty, dangerous variant | world/entity/projectile/hurtingprojectile/WitherSkull.java onHitEntity | #178 | done | #1349 | |
 | ENT-0427 | Dragon fireball: breath cloud | world/entity/projectile/hurtingprojectile/DragonFireball.java onHit | #178 | todo | | |
 | ENT-0428 | Wind charge: wind burst explosion without block damage, propulsion, anti-deflection 5 ticks | world/entity/projectile/hurtingprojectile/windcharge/AbstractWindCharge.java onHit | #178 | wip | #1200, #1214 | `game::wind::tests::a_charge_thrown_at_the_feet_lifts_the_thrower_without_harm_and_forgives_the_fall`, `game::wind::tests::a_burst_turns_what_a_hand_turns_and_no_iron`, `game::wind::tests::a_burst_puts_a_candle_out_and_rings_a_bell`, `game::wind::tests::a_burst_throws_a_boat` (lacks: the anti-deflection) |
 | ENT-0429 | Shulker bullet: guided axis-by-axis path, levitation, destructible | world/entity/projectile/ShulkerBullet.java selectNextMoveDirection | #177 | todo | | |

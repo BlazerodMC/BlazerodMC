@@ -227,3 +227,26 @@ fn what_it_kills_leaves_a_wither_rose() {
         assert_eq!(roses.count(), usize::from(!griefing));
     }
 }
+
+#[test]
+fn no_head_takes_a_ghast() {
+    let (mut game, _) = ready();
+    run(&mut game, "difficulty normal");
+    run(&mut game, "summon wither 4 -50 4");
+    run(&mut game, "summon ghast 12 -50 4 {NoAI:1b}");
+    assert!(!until(&mut game, 120, |game| !skulls(game).is_empty()));
+    assert_eq!(the_wither(&game).wither.heads, [0; 3]);
+}
+
+#[test]
+fn a_zoglin_which_takes_anything_leaves_a_ghast() {
+    let (mut game, _) = ready();
+    run(&mut game, "summon zoglin 4 -60 4");
+    run(&mut game, "summon ghast 8 -60 4 {NoAI:1b}");
+    let wanted = |game: &Game| {
+        let mut mobs = game.mobs().iter();
+        let zoglin = mobs.find(|mob| mob.species.kind == EntityType::ZOGLIN);
+        zoglin.unwrap().hunt.target.is_some()
+    };
+    assert!(!until(&mut game, 100, wanted));
+}

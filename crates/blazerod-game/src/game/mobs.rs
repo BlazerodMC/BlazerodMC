@@ -41,6 +41,7 @@ mod career;
 mod combat;
 mod cube;
 mod effects;
+mod enderman;
 mod fowl;
 pub(super) mod habits;
 mod harm;
@@ -78,6 +79,9 @@ const HEADS: [u8; 3] = [16, 17, 18];
 /// `Strider.DATA_SUFFOCATING`, after the ticks of a boost.
 const SUFFOCATING: u8 = 19;
 const AGE_LOCKED: u8 = 17;
+/// `Enderman.DATA_CREEPY` and `DATA_STARED_AT`, after the block it carries.
+const CREEPY: u8 = 17;
+const STARED_AT: u8 = 18;
 /// `Hoglin.DATA_IMMUNE_TO_ZOMBIFICATION`: a hoglin which is not shakes outside the Nether.
 const IMMUNE: u8 = 18;
 /// `AbstractPiglin.DATA_IMMUNE_TO_ZOMBIFICATION`.
@@ -196,6 +200,12 @@ fn fields(mob: &Mob) -> impl Iterator<Item = Field> {
             let charging = Boolean(mob.ghast.charging);
             (CHARGING, charging, Boolean(false))
         }),
+        mob.is_enderman().then(|| {
+            let creepy = Boolean(mob.hunt.target.is_some());
+            (CREEPY, creepy, Boolean(false))
+        }),
+        mob.is_enderman()
+            .then_some((STARED_AT, Boolean(mob.enderman.stared_at), Boolean(false))),
         mob.is_wither()
             .then_some((BIRTH, Int(mob.wither.birth), Int(0))),
         mob.species
@@ -475,6 +485,8 @@ mod blaze_tests;
 mod cube_tests;
 #[cfg(test)]
 mod drowned_tests;
+#[cfg(test)]
+mod enderman_tests;
 #[cfg(test)]
 mod equipment_tests;
 #[cfg(test)]

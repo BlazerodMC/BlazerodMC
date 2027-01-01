@@ -894,6 +894,7 @@ impl Game {
         self.burn_monsters();
         self.temper_mobs();
         self.piglins_seek_gold();
+        self.tend_endermen();
         self.mob_attacks();
         self.show_growth();
         self.bear_young();

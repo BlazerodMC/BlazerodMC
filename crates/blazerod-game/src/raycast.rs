@@ -30,6 +30,32 @@ pub(crate) fn clip_colliders<V: BlockView>(view: &V, from: [f64; 3], to: [f64; 3
     clip_collider(view, from, to).map(|hit| hit.1)
 }
 
+/// [`clip_colliders`] by what is seen (`ClipContext.Block.VISUAL`): glass and bars hide nothing.
+pub(crate) fn clip_visual<V: BlockView>(view: &V, from: [f64; 3], to: [f64; 3]) -> Option<f64> {
+    let meets = |cell @ [x, y, z]: [i32; 3]| {
+        let state = view.block_state(x, y, z)?;
+        let shape = match state.block().class() {
+            "TransparentBlock"
+            | "StainedGlassBlock"
+            | "TintedGlassBlock"
+            | "WaterloggedTransparentBlock"
+            | "WeatheringCopperGrateBlock"
+            | "IronBarsBlock"
+            | "StainedGlassPaneBlock"
+            | "WeatheringCopperBarsBlock"
+            | "PowderSnowBlock" => {
+                return None;
+            }
+            "MudBlock" | "SoulSandBlock" => &[[0.0, 0.0, 0.0, 1.0, 1.0, 1.0]][..],
+            "FenceBlock" | "SnowLayerBlock" => state.outline_shape(),
+            _ => state.collision_shape(),
+        };
+        let by = outline_offset(state, x, z);
+        clip_shape(shape.iter().map(|b| moved(*b, by)), cell, from, to)
+    };
+    walk(from, to, meets).map(|(_, (along, _))| along)
+}
+
 /// [`clip_colliders`] with the block met.
 pub(crate) fn clip_collider<V: BlockView>(
     view: &V,
