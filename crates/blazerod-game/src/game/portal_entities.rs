@@ -345,7 +345,8 @@ impl Game {
         };
         let entity = &store.entry(at).entity;
         let mut ids = vec![goer.id];
-        ids.extend(sitters::mob_riders(store, entity));
+        // All the way up a stack: each is written within the entry.
+        ids.extend(sitters::all_riders(store, entity));
         let mut data = sitters::save_with_riders(store, entity);
         let [yaw, pitch] = rotation(data.get("Rotation"));
         data.insert("Pos", doubles(position));
@@ -370,16 +371,6 @@ impl Game {
             .filter(|id| self.players.contains_key(id))
             .collect();
         let uuid = entity.uuid();
-        if let Some(Tag::List(riders)) = data.get("Passengers").cloned() {
-            let moved = riders.into_iter().map(|rider| match rider {
-                Tag::Compound(mut rider) => {
-                    rider.insert("Pos", doubles(position));
-                    Tag::Compound(rider)
-                }
-                other => other,
-            });
-            data.insert("Passengers", Tag::List(moved.collect()));
-        }
         // They leave with it and sit in it again at once, as one step (`teleportCrossDimension`):
         // it never ticks with their seats free.
         let mut leaving = Vec::new();

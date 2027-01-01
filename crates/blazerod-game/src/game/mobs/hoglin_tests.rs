@@ -1,5 +1,5 @@
 use blazerod_data::synced::DAMAGE_TYPE;
-use blazerod_data::{EntityType, Item, MobEffect, SoundEvent};
+use blazerod_data::{Block, EntityType, Item, MobEffect, SoundEvent};
 use blazerod_nbt::Tag;
 use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::entity::EntityValue;
@@ -9,6 +9,7 @@ use crate::game::Game;
 use crate::game::level::tests::load;
 use crate::game::movement::tests::{FLOOR, packets, world};
 use crate::mob::{BABY_AGE, HOGLIN, Mob};
+use crate::world_change::UPDATE_ALL;
 
 const Y: f64 = FLOOR;
 
@@ -130,6 +131,60 @@ fn one_which_vanilla_saved_young_grows_into_its_6_points() {
     assert_eq!(mob(&game, young).attack_damage(), 6.0);
 }
 
+/// A survival player beside a grown hoglin, `block` at five blocks east of them.
+fn beside(block: Option<Block>) -> (Game, i32, i32) {
+    let (mut game, id) = world(GameType::Survival, &[]);
+    game.game_rules.values.spawn_mobs = false;
+    game.run_console("difficulty hard", true);
+    let at = game.players[&id].player.position;
+    let tags = "{IsBaby:0b,Age:0,IsImmuneToZombification:1b}";
+    let hoglin = summon(
+        &mut game,
+        &format!("hoglin {} {Y} {} {tags}", at[0] + 2.0, at[2]),
+    );
+    if let Some(block) = block {
+        let cell = [(at[0] + 5.0).floor() as i32, Y as i32, at[2].floor() as i32];
+        game.chunks
+            .change_block(cell, block.default_state(), UPDATE_ALL);
+    }
+    packets(&mut game, id);
+    (game, id, hoglin)
+}
+
+#[test]
+fn it_goes_after_a_player_and_its_blow_tosses_and_is_heard() {
+    let (mut game, id, hoglin) = beside(None);
+    let mut told = Vec::new();
+    for _ in 0..100 {
+        game.tick();
+        told.extend(packets(&mut game, id));
+        if game.players[&id].player.health < 20.0 {
+            break;
+        }
+    }
+    assert!(game.players[&id].player.health <= 17.0);
+    let sound = i32::from(SoundEvent::ENTITY_HOGLIN_ATTACK.id());
+    assert!(told.iter().any(|packet| matches!(packet,
+        Clientbound::SoundEntity(heard) if heard.sound.registered() == Some(sound))));
+    assert!(told.iter().any(|packet| matches!(packet,
+        Clientbound::EntityEvent(event) if event.entity_id == hoglin && event.event == 4)));
+}
+
+#[test]
+fn warped_fungus_keeps_it_from_anybody_and_drives_it_off() {
+    let (mut game, id, hoglin) = beside(Some(Block::WARPED_FUNGUS));
+    for _ in 0..60 {
+        game.tick();
+    }
+    assert_eq!(game.players[&id].player.health, 20.0);
+    let mob = mob(&game, hoglin);
+    assert!(mob.hunt.target.is_none());
+    assert!(mob.pacified > 150, "{}", mob.pacified);
+    // Away from the fungus, which stands east of the player.
+    let at = game.players[&id].player.position;
+    assert!(mob.position[0] < at[0] + 2.0, "{:?}", mob.position);
+}
+
 /// The kinds of the creatures there are, and the ticks it took for the hoglin to go.
 fn turning(tags: &str) -> (Vec<EntityType>, usize) {
     let (mut game, _) = flat();
@@ -206,7 +261,7 @@ fn in_the_nether_they_stay_and_their_count_starts_over() {
 }
 
 #[test]
-fn a_piglin_and_a_brute_turn_and_drop_what_they_admired() {
+fn a_piglin_drops_what_it_admired_and_a_brute_keeps_its_own() {
     for (kind, sound) in [
         ("piglin", SoundEvent::ENTITY_PIGLIN_CONVERTED_TO_ZOMBIFIED),
         (
@@ -221,9 +276,11 @@ fn a_piglin_and_a_brute_turn_and_drop_what_they_admired() {
         game.tick();
         let zombie = game.mobs().iter().next().expect("a zombie");
         assert_eq!(zombie.species.kind, EntityType::ZOMBIFIED_PIGLIN);
-        assert!(zombie.offhand().is_none(), "{kind}");
+        let brute = kind == "piglin_brute";
+        assert_eq!(zombie.offhand().is_some(), brute, "{kind}");
         let fell: Vec<_> = game.items().iter().map(|i| i.stack.kind.item).collect();
-        assert_eq!(fell, [Item::GOLD_INGOT], "{kind}");
+        let dropped: &[Item] = if brute { &[] } else { &[Item::GOLD_INGOT] };
+        assert_eq!(fell, dropped, "{kind}");
         let sound = i32::from(sound.id());
         assert!(packets(&mut game, id).iter().any(|packet| matches!(packet,
             Clientbound::Sound(heard) if heard.sound.registered() == Some(sound))));
@@ -243,4 +300,24 @@ fn players_are_told_which_piglin_will_not_shake() {
             if data.values.contains(&(16, EntityValue::Boolean(true))))
     });
     assert!(immune);
+}
+
+#[test]
+fn a_blow_ends_its_calm_and_it_fights_back() {
+    let (mut game, id, hoglin) = beside(None);
+    game.entities.store.get_mut::<Mob>(hoglin).unwrap().pacified = 10_000;
+    for _ in 0..60 {
+        game.tick();
+    }
+    assert_eq!(game.players[&id].player.health, 20.0);
+    let name = format!("p{}", 1);
+    game.run_console(
+        &format!("damage @e[type=hoglin,limit=1] 1 minecraft:player_attack by {name}"),
+        true,
+    );
+    assert_eq!(mob(&game, hoglin).pacified, 0);
+    for _ in 0..100 {
+        game.tick();
+    }
+    assert!(game.players[&id].player.health < 20.0);
 }

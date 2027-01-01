@@ -436,10 +436,11 @@ fn a_marker_off_the_grid_and_the_dead_do_not_go() {
         true,
     );
     game.run_console(&format!("summon cow 3.0 {FLOOR} 0.5 {{Health:0.0f}}"), true);
-    serve_for(&mut game, 30);
+    // Before its death is over.
+    serve_for(&mut game, 5);
     let stands = held(&mut game, |e| matches!(e, Entity::ArmorStand(_)));
     assert_eq!(stands, [1, 0]);
-    assert_eq!(held(&mut game, |e| matches!(e, Entity::Mob(_)))[1], 0);
+    assert_eq!(held(&mut game, |e| matches!(e, Entity::Mob(_))), [1, 0]);
 }
 
 #[test]
@@ -535,4 +536,73 @@ fn a_player_keeps_the_one_seat_of_a_chest_boat_though_a_creature_waits_at_the_ot
         }
     });
     assert_eq!(there, Some(Some(true)));
+}
+
+#[test]
+fn what_flies_past_in_its_first_tick_is_held_where_it_was_then_and_crosses() {
+    let mut game = portal();
+    let summon = format!("summon arrow 2.5 {Y} -1.5 {{NoGravity:1b,Motion:[0.0d,0.0d,3.0d]}}");
+    game.run_console(&summon, true);
+    let body = |game: &mut Game| {
+        let live = game.entities.store.live_mut().next().unwrap();
+        (live.entity.body().position, live.entity.body().held)
+    };
+    // Nothing is answered: it waits, clear past the portal, and does not move.
+    game.tick();
+    let (position, held_by) = body(&mut game);
+    assert!(position[2] > 1.25 && held_by.is_some(), "{position:?}");
+    for _ in 0..5 {
+        game.tick();
+    }
+    assert_eq!(body(&mut game).0, position);
+    serve_for(&mut game, 5);
+    assert_eq!(held(&mut game, |e| matches!(e, Entity::Arrow(_))), [0, 1]);
+}
+
+#[test]
+fn a_stack_of_three_crosses_whole_and_once() {
+    let mut game = portal();
+    game.run_console(
+        &format!(
+            "summon cow 3.0 {FLOOR} 0.5 {{NoAI:1b,Passengers:[{{id:\"minecraft:chicken\",\
+             Passengers:[{{id:\"minecraft:pig\"}}]}}]}}"
+        ),
+        true,
+    );
+    let mobs = |e: &Entity| matches!(e, Entity::Mob(_));
+    assert_eq!(held(&mut game, mobs), [3, 0]);
+    serve_for(&mut game, 20);
+    assert_eq!(held(&mut game, mobs), [0, 3]);
+    // Each still on the one under it.
+    let seated = |e: &Entity| matches!(e, Entity::Mob(mob) if mob.vehicle.is_some());
+    assert_eq!(held(&mut game, seated), [0, 2]);
+}
+
+#[test]
+fn a_player_in_a_boat_with_a_creature_which_carries_one_crosses_with_the_whole_stack() {
+    let (mut game, id) = standing_by();
+    game.run_console(
+        &format!(
+            "summon oak_boat 2.5 {FLOOR} 2.0 {{Passengers:[{{id:\"minecraft:cow\",\
+             Passengers:[{{id:\"minecraft:chicken\"}}]}}]}}"
+        ),
+        true,
+    );
+    let boat = {
+        let store = &mut game.entities.store;
+        let mut live = store.live_mut();
+        let found = live.find(|entry| matches!(entry.entity, Entity::Boat(_)));
+        found.unwrap().entity.id()
+    };
+    game.players.get_mut(&id).unwrap().player.position = [2.5, FLOOR, 2.5];
+    game.board(id, boat);
+    assert_eq!(game.players[&id].riding(), Some(boat));
+    let store = &mut game.entities.store;
+    let moving = store.live_mut().find(|entry| entry.entity.id() == boat);
+    moving.unwrap().entity.body_mut().position = [2.5, FLOOR, 0.5];
+    serve_for(&mut game, 20);
+    let mobs = |e: &Entity| matches!(e, Entity::Mob(_));
+    assert_eq!(held(&mut game, mobs), [0, 2]);
+    let there = game.in_dimension(NETHER, |level| level.players.get(&id)?.riding());
+    assert!(there.flatten().is_some());
 }
