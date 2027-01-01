@@ -309,4 +309,4 @@ impl Game {
 #[cfg(test)]
 mod height_tests;
 #[cfg(test)]
-mod tests;
+pub(super) mod tests;

@@ -95,7 +95,11 @@ pub(super) fn spawn_armed(
 /// `handleAttributes`: also drawn for the zombie which a conversion makes. Whether it is a
 /// leader, whose health stays what it was.
 pub(crate) fn handle_attributes(mob: &mut Mob, random: &mut LegacyRandom, special: f32) -> bool {
-    let base = random.next_double() * f64::from(REINFORCEMENT);
+    // A zombified piglin draws none and calls none (`randomizeReinforcementsChance`).
+    let base = match mob.neutral() {
+        true => 0.0,
+        false => random.next_double() * f64::from(REINFORCEMENT),
+    };
     mob.set_base("minecraft:spawn_reinforcements", base);
     let resistance = random.next_double() * f64::from(RESISTANCE);
     mob.add_modifier(

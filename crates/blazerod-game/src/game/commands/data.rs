@@ -6,7 +6,7 @@ mod pretty;
 mod tests;
 mod write;
 
-pub(super) use write::Change;
+pub(super) use write::{Change, one};
 
 use blazerod_data::Block;
 use blazerod_nbt::{Compound, Tag};
@@ -51,7 +51,8 @@ pub(super) fn register(tree: &mut Tree<super::Action>, root: usize) {
 }
 
 /// Whose data is asked for (`DataAccessor`).
-enum Holder {
+#[derive(Debug, Clone)]
+pub(super) enum Holder {
     Entity(i32, Text),
     Block([i32; 3]),
     Storage(String),
@@ -142,6 +143,20 @@ impl Game {
         match answer {
             Ok((message, result)) => self.succeed(source, message, false, result, output),
             Err(error) => self.fail(source, error, output),
+        }
+    }
+
+    /// The data of the entity, block or storage which `value` names (`ArgProvider.access`).
+    pub(super) fn data_of(
+        &mut self,
+        source: &Source,
+        value: &Value,
+    ) -> Result<(Holder, Compound), Text> {
+        match value {
+            Value::Selector(target) => self.entity_data(source, target),
+            Value::BlockPos(pos) => self.block_entity_data(source, *pos),
+            Value::String(id) => Ok(self.storage_data(id)),
+            _ => Err(Text::translatable("commands.data.block.invalid")),
         }
     }
 

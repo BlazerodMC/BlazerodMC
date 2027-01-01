@@ -27,6 +27,7 @@ mod stray;
 mod villager;
 mod witch;
 mod zombie;
+mod zombified_piglin;
 
 pub use bogged::BOGGED;
 pub use breeze::BREEZE;
@@ -47,6 +48,7 @@ pub use villager::VILLAGER;
 pub use witch::WITCH;
 pub use zombie::ZOMBIE;
 pub(crate) use zombie::handle_attributes;
+pub use zombified_piglin::ZOMBIFIED_PIGLIN;
 
 /// `SoundSource`, as the sound packet numbers them.
 const HOSTILE: i32 = 5;
@@ -263,7 +265,7 @@ pub struct Species {
 }
 
 /// The species the server has.
-pub(crate) const SPECIES: [&Species; 18] = [
+pub(crate) const SPECIES: [&Species; 19] = [
     &BOGGED,
     &BREEZE,
     &CHICKEN,
@@ -282,9 +284,15 @@ pub(crate) const SPECIES: [&Species; 18] = [
     &VILLAGER,
     &WITCH,
     &ZOMBIE,
+    &ZOMBIFIED_PIGLIN,
 ];
 
 impl Species {
+    /// Whether its ways lead through water as over land (`AmphibiousPathNavigation`).
+    pub(crate) fn amphibious(&self) -> bool {
+        self.kind == EntityType::DROWNED
+    }
+
     /// Whether it climbs what it walks into (`Spider`), and so does a cave spider.
     pub(crate) fn climbs(&self) -> bool {
         matches!(self.kind, EntityType::SPIDER | EntityType::CAVE_SPIDER)
@@ -307,6 +315,11 @@ impl Species {
             (_, false) => 40,
             (_, true) => 20,
         }
+    }
+
+    /// `EntityType.fireImmune`: no fire nor lava does it any harm.
+    pub(crate) fn fire_immune(&self) -> bool {
+        self.kind == EntityType::ZOMBIFIED_PIGLIN
     }
 
     /// Whether it is a `Zombie`, which hunts villagers and calls for help.

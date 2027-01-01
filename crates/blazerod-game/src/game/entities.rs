@@ -709,6 +709,7 @@ impl Game {
         self.push_gliders();
         let targets = self.targets();
         let (game_time, darken) = (self.time, self.sky_darken());
+        let sea_level = self.sea_level();
         let peaceful = self.rules.difficulty == Difficulty::Peaceful;
         let edges = self.border.edges();
         self.tire_monsters();
@@ -729,6 +730,7 @@ impl Game {
                 game_time,
                 targets: &targets,
                 darken,
+                sea_level,
                 griefing: self.game_rules.values.mob_griefing,
                 peaceful,
                 difficulty: self.rules.difficulty as u8,
@@ -766,6 +768,7 @@ impl Game {
         self.harm_mobs();
         // After their tick and its harm: what the sun sets alight is first hurt in the next one.
         self.burn_monsters();
+        self.temper_mobs();
         self.mob_attacks();
         self.show_growth();
         self.bear_young();

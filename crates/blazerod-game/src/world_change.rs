@@ -852,6 +852,15 @@ impl LoadedChunks {
         if matches!(state.block(), Block::SPONGE | Block::WET_SPONGE) {
             return Some(self.sponge_placed([x, y, z], state));
         }
+        // `FireBlock.onPlace`: a fire asks for its first tick, whoever writes it. The fire rules
+        // ask with a delay of their own draw.
+        if state.block() == Block::FIRE && old.block() != Block::FIRE && !self.fire_asks {
+            let random = self
+                .shape_random
+                .get_or_insert_with(|| LegacyRandom::new(0));
+            let delay = 30 + random.next_int_bounded(10);
+            self.schedule_tick([x, y, z], Block::FIRE, delay, NORMAL_PRIORITY);
+        }
         // `BaseFireBlock.onPlace`: a new fire in a frame turns into its portal.
         if matches!(state.block(), Block::FIRE | Block::SOUL_FIRE) && old.block() != state.block() {
             self.light_portal([x, y, z]);
