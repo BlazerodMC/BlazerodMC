@@ -12,6 +12,7 @@ use blazerod_worldgen::random::RandomSource;
 use super::super::Game;
 use super::super::damage::{Placed, tagged};
 use crate::loot::{Context, Tool};
+use crate::mob::gossip::Kind;
 use crate::mob::{DEATH_TICKS, Mob};
 use crate::tool;
 
@@ -30,6 +31,9 @@ const SKELETONS: [EntityType; 6] = [
     EntityType::BOGGED,
     EntityType::PARCHED,
 ];
+
+/// `VILLAGER_HURT`: what a blow adds to the bad name of a player.
+const HURT_GOSSIP: i32 = 25;
 
 impl Game {
     /// The hit of the damage type `kind` on the creature `id`, from the player `attacker`;
@@ -71,7 +75,7 @@ impl Game {
         let by = attacker.and_then(|by| {
             let them = self.players.get(&by)?;
             let creative = them.player.abilities.instabuild;
-            Some((by, them.player.position, creative))
+            Some((by, them.player.position, creative, them.uuid))
         });
         let struck_by = direct.map(|direct| direct.0).or(attacker);
         let weapon = match self.kind_of(id) {
@@ -89,6 +93,13 @@ impl Game {
         if spared || (resisted && tagged(kind, "minecraft:is_fire")) {
             return false;
         }
+        // The silverfish listens before the cooldown is judged.
+        if by.is_some()
+            || placed.cause.is_some()
+            || tagged(kind, "minecraft:always_triggers_silverfish")
+        {
+            mob.alerted();
+        }
         let forced = tagged(kind, "minecraft:bypasses_cooldown");
         let pierces = tagged(kind, "minecraft:bypasses_armor");
         let share = mob.magic_share(tagged(kind, "minecraft:witch_resistant_to"));
@@ -101,9 +112,12 @@ impl Game {
             mob.ambient_time = -mob.species.category.ambient_interval();
         }
         mob.remember_hit(tagged(kind, "minecraft:panic_causes"));
-        if let Some((by, ..)) = by {
+        if let Some((by, _, _, uuid)) = by {
             mob.hurt_by_player();
             mob.hurt_by(by);
+            if mob.villager() {
+                mob.remember(uuid, Kind::MINOR_NEGATIVE, HURT_GOSSIP);
+            }
         }
         let (at, dead, baby) = (mob.position, mob.dead(), mob.baby());
         let (volume, voice) = (mob.volume(), mob.voice());
@@ -128,7 +142,7 @@ impl Game {
                     // `calculateHorizontalHurtKnockbackDirection` of a projectile.
                     Some((_, [x, _, z])) => [-x, -z],
                     None => by
-                        .map(|(_, from, _)| from)
+                        .map(|(_, from, ..)| from)
                         .or(placed.at)
                         .map_or([0.0; 2], |from| [from[0] - at[0], from[2] - at[2]]),
                 };
@@ -143,6 +157,14 @@ impl Game {
                 self.creature_sound(id, at, sound, source, (volume, pitch));
             }
         }
+        // One who strikes the villager they trade with sees its prices rise at once.
+        let struck = by.map(|by| by.0).filter(|&by| {
+            let them = self.players.get(&by);
+            them.is_some_and(|them| them.trading() == Some(id))
+        });
+        if let Some(by) = struck {
+            self.show_new_offers(by, id);
+        }
         if dead {
             let through_projectile = direct.is_some() && !placed.no_projectile;
             let skeleton = placed.cause.as_ref().is_some_and(|cause| {
@@ -151,6 +173,7 @@ impl Game {
             });
             self.die_mob(id, by.map(|by| by.0), through_projectile, skeleton);
         }
+        self.infested_mob(id);
         true
     }
 

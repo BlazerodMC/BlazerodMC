@@ -61,7 +61,8 @@ impl Open {
             | Self::Enchanting(_)
             | Self::Cartography(_)
             | Self::Lectern(_)
-            | Self::Beacon(_) => [None, None],
+            | Self::Beacon(_)
+            | Self::Vehicle(_) => [None, None],
             Self::Container { first, second, .. } => [Some(first), second],
         };
         at.into_iter().flatten().map(|pos| [pos.x, pos.y, pos.z])

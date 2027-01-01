@@ -103,6 +103,7 @@ mod frames;
 mod freezing;
 mod furnaces;
 mod hazards;
+mod hives;
 mod hoppers;
 mod hunger;
 mod ignite;
@@ -121,6 +122,8 @@ mod broken_tests;
 mod buttons;
 pub(crate) mod mobs;
 mod movement;
+#[cfg(test)]
+mod nether_frame_tests;
 mod night;
 mod orbs;
 #[cfg(test)]
@@ -1499,6 +1502,7 @@ impl Game {
             Input::RefusedCommand(reason) => self.refused_command(id, reason),
             Input::ChatSession(session) => self.set_chat_session(id, session),
             Input::Command(PlayerCommandAction::StopSleeping) => self.wake(id, false),
+            Input::Command(PlayerCommandAction::OpenInventory) => self.open_ridden_cargo(id),
             Input::Attack(target) => self.attack_packet(id, *target),
             Input::Interact {
                 target,

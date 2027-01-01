@@ -9,6 +9,7 @@ use super::{Action, ConsoleOutput, Source};
 use crate::command::{ArgumentType, Tree, Value, Vec3};
 use crate::entities::Entity;
 use crate::game::{Game, wrap_degrees};
+use crate::hanging::Frame;
 
 /// Where an entity goes (`performTeleport`): the pitch and the yaw as the command gives
 /// them, and which of them are relative.
@@ -278,7 +279,12 @@ impl Game {
             entity.turn(|[pitch, yaw]| [angle(0, pitch).clamp(-90.0, 90.0), angle(1, yaw)]);
             if let Entity::Frame(frame) = entity {
                 // What hangs goes by whole cells, and keeps its ways.
-                frame.move_to(place(frame.position));
+                let to = place(frame.position);
+                self.frame_shows(id, true);
+                if let Some(frame) = self.entities.store.get_mut::<Frame>(id) {
+                    frame.move_to(to);
+                }
+                self.frame_shows(id, false);
                 self.entity_moved(id);
                 return true;
             }

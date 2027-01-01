@@ -610,15 +610,6 @@ mod tests {
 
     const STRONGHOLD: &str = "minecraft:stronghold";
 
-    /// The overworld with its strongholds, which are held back until compared.
-    fn with_strongholds() -> NoiseGenerator {
-        overworld_with(|structures| {
-            for structure in &mut structures.structures {
-                structure.written |= structure.name == STRONGHOLD;
-            }
-        })
-    }
-
     /// The chunks of the rings, from the one set which has them.
     fn rings(generator: &NoiseGenerator) -> Vec<[i32; 2]> {
         let state = generator.structures.as_ref().unwrap();
@@ -639,12 +630,7 @@ mod tests {
     /// chunk saved without its stronghold, and against what a grid places.
     #[test]
     fn a_stronghold_is_located_by_its_rings() {
-        // Held back: no ring is computed and nothing is found.
-        let held_back = overworld();
-        assert!(rings(&held_back).is_empty());
-        assert_eq!(held_back.closest_structure([0, 64, 0], &[STRONGHOLD]), None);
-
-        let generator = with_strongholds();
+        let generator = overworld();
         let rings = rings(&generator);
         assert_eq!(rings.len(), 128);
         let nearest = |origin: [i32; 3], skipped: Option<[i32; 2]>| {
@@ -688,7 +674,7 @@ mod tests {
     /// saved without it, and the portal room is written when its chunk is decorated.
     #[test]
     fn a_stronghold_is_saved_referred_to_and_written() {
-        let generator = with_strongholds();
+        let generator = overworld();
         let ([x, _, z], _) = generator
             .closest_structure([0, 64, 0], &[STRONGHOLD])
             .unwrap();
@@ -745,17 +731,12 @@ mod tests {
         assert_eq!(frames, 12);
     }
 
-    /// Held back, no jungle temple starts; switched on, `/locate` gives the chunk of one.
+    /// `/locate` gives the chunk of a jungle temple, which keeps its one piece.
     #[test]
-    fn a_jungle_temple_is_located_once_switched_on() {
+    fn a_jungle_temple_is_located_and_saved() {
         const NAME: &str = "minecraft:jungle_pyramid";
         let origin = [0, 64, 0];
-        assert_eq!(overworld().closest_structure(origin, &[NAME]), None);
-        let generator = overworld_with(|structures| {
-            for structure in &mut structures.structures {
-                structure.written |= structure.name == NAME;
-            }
-        });
+        let generator = overworld();
         let ([x, _, z], _) = generator.closest_structure(origin, &[NAME]).unwrap();
         let chunk = [x >> 4, z >> 4];
         let at = ChunkPos {

@@ -4,7 +4,7 @@
 //!
 //! The other half of a door follows through [`super::update_shape`].
 
-use blazerod_data::{BlockState, properties};
+use blazerod_data::{BlockState, SoundEvent, properties};
 
 use super::Direction;
 use super::context::horizontal;
@@ -88,6 +88,47 @@ pub(crate) fn used(state: BlockState, yaw: f32) -> Option<Used> {
         echoed: false,
         press_ticks: None,
     })
+}
+
+/// What the burst of a wind charge makes of the block `state` (`onExplosionHit`): doors,
+/// trapdoors and gates which no signal holds turn, a button goes down, a lever is pulled, a lit
+/// candle goes out. A bell rings, which is not a change of state.
+pub(crate) fn burst(state: BlockState) -> Option<Used> {
+    let powered = state.get(properties::POWERED) == Some(true);
+    match state.block().interaction() {
+        "LeverBlock" | "ButtonBlock" => used(state, 0.0),
+        "DoorBlock" => {
+            let lower = state.get(properties::HALF) == Some(properties::Half::Lower);
+            used(state, 0.0).filter(|_| lower && !powered)
+        }
+        "TrapDoorBlock" => used(state, 0.0).filter(|_| !powered),
+        // A gate keeps the way it faces, and tells what is beside it, which a hand does not.
+        "FenceGateBlock" => used(state, 0.0).filter(|_| !powered).and_then(|used| {
+            let open = !state.get(properties::OPEN)?;
+            let state = state.set(properties::OPEN, open)?;
+            let flags = UPDATE_ALL;
+            Some(Used {
+                state,
+                flags,
+                ..used
+            })
+        }),
+        _ => {
+            let candle = matches!(state.block().class(), "CandleBlock" | "CandleCakeBlock");
+            if !candle || state.get(properties::LIT) != Some(true) {
+                return None;
+            }
+            Some(Used {
+                state: state.set(properties::LIT, false)?,
+                flags: UPDATE_ALL | UPDATE_IMMEDIATE,
+                sound: SoundEvent::BLOCK_CANDLE_EXTINGUISH.id().into(),
+                volume: 1.0,
+                pitch: Some(1.0),
+                echoed: false,
+                press_ticks: None,
+            })
+        }
+    }
 }
 
 /// A button which is down: it answers a click, and nothing happens (`CONSUME`).
