@@ -138,6 +138,32 @@ impl Mob {
         self.set_tag("VillagerDataFinalized", Tag::Byte(1));
     }
 
+    /// The path of its profession's name, as `none` or `farmer`.
+    pub(crate) fn profession(&self) -> &'static str {
+        let id = u16::try_from(self.villager_data()[1]).ok();
+        let name = id
+            .and_then(VillagerProfession::from_id)
+            .map(VillagerProfession::name);
+        name.and_then(|name| name.strip_prefix("minecraft:"))
+            .unwrap_or("none")
+    }
+
+    /// `setVillagerData`: at a change of profession the offers are forgotten.
+    pub(crate) fn set_profession(&mut self, name: &str) {
+        if VillagerProfession::from_name(name).is_none() {
+            return;
+        }
+        if name.strip_prefix("minecraft:") != Some(self.profession()) {
+            self.remove_tag("Offers");
+        }
+        let mut data = match self.tag("VillagerData") {
+            Some(Tag::Compound(data)) => data.clone(),
+            _ => Compound::new(),
+        };
+        data.insert("profession", Tag::String(name.into()));
+        self.set_tag("VillagerData", Tag::Compound(data));
+    }
+
     pub(crate) fn shake_head(&mut self) {
         self.unhappy = UNHAPPY;
     }

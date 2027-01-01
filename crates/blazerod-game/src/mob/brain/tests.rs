@@ -10,8 +10,8 @@ use crate::mob::VILLAGER;
 use crate::mob::family::Kin;
 
 /// The slots of the villager's idle choices and of its looking about.
-const IDLE: usize = 7;
-const LOOK: usize = 12;
+const IDLE: usize = 8;
+const LOOK: usize = 13;
 
 impl Mob {
     /// Keeps it from choosing anything to do while idle.
@@ -306,7 +306,7 @@ fn one_saved_asleep_stays_until_something_frightens_it() {
     assert!(mob.brain.beds.is_empty());
     around.zombies = vec![one(7, 4.0, 0.0)];
     around.think(&mut mob, SCAN);
-    assert_eq!(mob.brain.beds.first(), Some(&BedAsk::Rise([0, 0, 0])));
+    assert_eq!(mob.brain.beds.first(), Some(&Ask::Rise([0, 0, 0])));
     assert_eq!(mob.tag("VillagerXp"), Some(&Tag::Int(3)));
     assert_eq!(mob.brain.activity, Activity::Panic);
 }
@@ -710,7 +710,7 @@ fn one_saved_asleep_wakes_with_the_day() {
     assert!(mob.brain.beds.is_empty());
     mob.day_time = 1000;
     around.think(&mut mob, 21);
-    assert_eq!(mob.brain.beds.first(), Some(&BedAsk::Rise([0, 0, 0])));
+    assert_eq!(mob.brain.beds.first(), Some(&Ask::Rise([0, 0, 0])));
 }
 
 #[test]

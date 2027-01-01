@@ -49,6 +49,11 @@ impl Boat {
         };
         let name = name.to_string_lossy();
         let kind = EntityType::from_name(&name).filter(|_| is_boat(&name))?;
+        // Who sits in it is only in this entry, and would go with the boat when it is
+        // destroyed: not ours until creatures sit in vehicles.
+        if data.get("Passengers").is_some() {
+            return None;
+        }
         let position: [f64; 3] = numbers(data.get("Pos"))?;
         if !position.iter().all(|n| n.is_finite()) {
             return None;
