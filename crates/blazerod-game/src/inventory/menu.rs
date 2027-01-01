@@ -842,7 +842,7 @@ impl Inventory {
             } else {
                 count - moving.count
             };
-            let taken = Some((item, counted)).filter(|_| counted > 0);
+            let taken = (counted > 0).then_some((item, counted));
             self.use_ingredients(grid, taken, who);
             if moving.count > 0 {
                 self.thrown.push(moving);
