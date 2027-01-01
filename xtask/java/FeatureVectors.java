@@ -151,6 +151,8 @@ public class FeatureVectors {
                     if (args.length != 4) break;
                     written.put(((BlockPos) args[0]).immutable(), get((BlockPos) args[0]).getFluidState().createLegacyBlock());
                     return true;
+                // The exit of a gateway is held by the tests of the feature alone.
+                case "getBlockEntity": return null;
                 case "getLevel": return server;
                 case "getMinY": return 0;
                 case "getHeight":
