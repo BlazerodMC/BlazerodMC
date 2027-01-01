@@ -26,11 +26,11 @@ const FARMER: &str = "{NoAI:1b,VillagerData:{profession:\"minecraft:farmer\",lev
     {buy:{id:\"minecraft:stick\",count:2},sell:{id:\"minecraft:apple\"},uses:4,maxUses:4}]}}";
 
 /// Menu slots.
-const RESULT: i16 = 2;
+pub(super) const RESULT: i16 = 2;
 const STORAGE: i16 = 3;
 
 /// A player with these stacks, in front of a villager.
-fn shop(data: &str, stacks: &[(i8, &str, i32)]) -> (Game, i32, i32) {
+pub(super) fn shop(data: &str, stacks: &[(i8, &str, i32)]) -> (Game, i32, i32) {
     let (mut game, player) = ready();
     game.input(player, Input::Loaded).unwrap();
     for _ in 0..20 {
@@ -50,7 +50,7 @@ fn shop(data: &str, stacks: &[(i8, &str, i32)]) -> (Game, i32, i32) {
     (game, player, villager)
 }
 
-fn open(game: &mut Game, player: i32, villager: i32) {
+pub(super) fn open(game: &mut Game, player: i32, villager: i32) {
     let input = Input::Interact {
         target: villager,
         offhand: false,
@@ -74,7 +74,7 @@ fn left(game: &mut Game, player: i32, slot: i16) {
     click(game, player, slot, 0, ContainerInput::Pickup);
 }
 
-fn shift(game: &mut Game, player: i32, slot: i16) {
+pub(super) fn shift(game: &mut Game, player: i32, slot: i16) {
     click(game, player, slot, 0, ContainerInput::QuickMove);
 }
 
