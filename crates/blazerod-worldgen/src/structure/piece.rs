@@ -3,6 +3,7 @@
 
 mod buried_treasure;
 pub(super) mod desert_pyramid;
+pub mod fortress;
 pub(super) mod igloo;
 pub(super) mod jungle_temple;
 pub(super) mod mineshaft;
@@ -164,6 +165,8 @@ pub enum PieceKind {
     Jigsaw(Box<jigsaw::Part>),
     /// A part of a stronghold.
     Stronghold(stronghold::Room),
+    /// `Ne...`, one part of a nether fortress.
+    Fortress(fortress::Part),
 }
 
 /// One piece of a structure.
@@ -315,6 +318,12 @@ impl Piece {
             }
             PieceKind::Jigsaw(part) => {
                 jigsaw::place(part, placing);
+                None
+            }
+            PieceKind::Fortress(part) => {
+                let mut part = *part;
+                fortress::place(self, &mut part, placing);
+                self.kind = PieceKind::Fortress(part);
                 None
             }
             PieceKind::Stronghold(room) => {

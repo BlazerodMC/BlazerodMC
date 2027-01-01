@@ -17,7 +17,8 @@ use blazerod_protocol::play::entity::{
 };
 use blazerod_protocol::play::item::HashedStack;
 use blazerod_protocol::play::serverbound::{
-    ContainerInput, Direction, PlayerActionKind, PlayerCommandAction, RecipeBookType,
+    ContainerInput, Direction, Input as PlayerKeys, PlayerActionKind, PlayerCommandAction,
+    RecipeBookType,
 };
 use blazerod_protocol::play::{Clientbound, GlobalPos};
 use blazerod_protocol::profile::Properties;
@@ -61,6 +62,7 @@ mod breathing;
 mod brushing;
 mod buckets;
 mod campfires;
+mod carts;
 mod cauldrons;
 mod chat;
 mod clock;
@@ -96,6 +98,7 @@ mod fishing;
 mod gliding;
 mod lectern;
 mod level;
+mod sitters;
 pub use explosion::Interaction;
 mod experience;
 mod falling;
@@ -129,6 +132,7 @@ pub(crate) mod mobs;
 mod movement;
 #[cfg(test)]
 mod nether_frame_tests;
+mod nether_growth;
 #[cfg(test)]
 mod nether_rules_tests;
 mod night;
@@ -276,6 +280,8 @@ pub enum Input {
     Flying(bool),
     /// The sneak key of `player_input`.
     Sneak(bool),
+    /// `player_input`: every key held.
+    Keys(PlayerKeys),
     Command(PlayerCommandAction),
     /// Arm swing at empty air.
     Punch,
@@ -432,6 +438,8 @@ struct Playing {
     moved_this_tick: bool,
     /// What they sit in ([`Playing::riding`]).
     vehicle: Option<i32>,
+    /// The keys held (`lastClientInput`).
+    keys: PlayerKeys,
     /// `lastKnownClientMovement`: how far the latest accepted movement went, nothing after a tick
     /// without one.
     known_movement: [f64; 3],
@@ -687,6 +695,14 @@ impl Playing {
             Input::Flying(flying) => {
                 self.player.abilities.flying = flying && self.player.abilities.may_fly;
             }
+            Input::Keys(keys) => {
+                // Held whether or not the client is loaded (`setLastClientInput`).
+                self.keys = keys;
+                if self.client_loaded() {
+                    self.body.data.set_flag(SHIFT, keys.shift);
+                    self.acted();
+                }
+            }
             Input::Sneak(shift) => {
                 if self.client_loaded() {
                     self.body.data.set_flag(SHIFT, shift);
@@ -866,7 +882,7 @@ fn around_spawn(center: ChunkPos) -> impl Iterator<Item = ChunkPos> {
 }
 
 /// `Mth.wrapDegrees`.
-fn wrap_degrees(angle: f32) -> f32 {
+pub(crate) fn wrap_degrees(angle: f32) -> f32 {
     let angle = angle % 360.0;
     if angle >= 180.0 {
         angle - 360.0
@@ -1232,6 +1248,7 @@ impl Game {
             cooldowns: eating::Cooldowns::new(),
             moved_this_tick: false,
             vehicle: None,
+            keys: PlayerKeys::default(),
             known_movement: [0.0; 3],
             tosses: Vec::new(),
             equip_sounds: Vec::new(),
@@ -1804,6 +1821,7 @@ impl Game {
         self.tend_bobbers();
         // Before the entities are announced, with who sits in them.
         self.seat_riders();
+        self.seat_creatures();
         self.tick_entities();
         self.press_plates();
         self.press_buttons();

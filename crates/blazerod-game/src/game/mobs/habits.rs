@@ -90,7 +90,8 @@ impl Game {
             let lit = self
                 .mobs()
                 .get(id)
-                .is_some_and(|mob| self.light_of(mob).0 > 0.5);
+                // A magma cube counts as lit wherever it is.
+                .is_some_and(|mob| mob.magma() || self.light_of(mob).0 > 0.5);
             if lit && let Some(mob) = self.entities.store.get_mut::<Mob>(id) {
                 mob.tire(2);
             }
@@ -116,7 +117,7 @@ impl Game {
                 x: ex >> 4,
                 z: ez >> 4,
             });
-            let open = chunk.is_some_and(|chunk| sees_sky(chunk, eyes))
+            let open = chunk.is_some_and(|chunk| sees_sky(&self.chunks, chunk, eyes))
                 && !mob.drenched(&view)
                 && !self.is_raining_at([ex, feet, ez])
                 && !self.is_raining_at([ex, top, ez]);

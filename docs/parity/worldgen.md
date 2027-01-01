@@ -81,7 +81,7 @@
 | GEN-0077 | `no_op` feature | reports/registries.json (worldgen/feature_type) | #197 | done | #598 | `ores_match_vanilla` |
 | GEN-0078 | `ore` feature | reports/registries.json (worldgen/feature_type) | #197 | done | #598 | `ores_match_vanilla` |
 | GEN-0079 | `overlay` feature | reports/registries.json (worldgen/feature_type) | #197 | done | #629 | `plants_match_vanilla` |
-| GEN-0080 | `projected_random_patchy_square` feature | reports/registries.json (worldgen/feature_type) | #197 | todo | | |
+| GEN-0080 | `projected_random_patchy_square` feature | reports/registries.json (worldgen/feature_type) | #197 | done | | `the_features_of_the_nether_write_what_vanillas_do`, `every_feature_of_the_nether_is_written` |
 | GEN-0081 | `random_boolean_selector` feature | reports/registries.json (worldgen/feature_type) | #197 | done | #629 | `plants_match_vanilla` |
 | GEN-0082 | `random_neighbor_spread` feature | reports/registries.json (worldgen/feature_type) | #197 | done | | `the_features_of_the_nether_write_what_vanillas_do`, `hostile_features_of_the_nether_are_refused` |
 | GEN-0083 | `random_selector` feature | reports/registries.json (worldgen/feature_type) | #197 | done | #629 | `plants_match_vanilla` |
@@ -92,12 +92,12 @@
 | GEN-0088 | `sequence` feature | reports/registries.json (worldgen/feature_type) | #197 | done | #629 | `plants_match_vanilla` |
 | GEN-0089 | `simple_block` feature | reports/registries.json (worldgen/feature_type) | #197 | wip | #629 | `plants_match_vanilla` (lacks: no test that every vanilla simple block loads) |
 | GEN-0090 | `simple_random_selector` feature | reports/registries.json (worldgen/feature_type) | #197 | done | #629 | `plants_match_vanilla` |
-| GEN-0091 | `single_block_pillar` feature | reports/registries.json (worldgen/feature_type) | #197 | todo | | |
+| GEN-0091 | `single_block_pillar` feature | reports/registries.json (worldgen/feature_type) | #197 | done | | `the_features_of_the_nether_write_what_vanillas_do`, `every_feature_of_the_nether_is_written` |
 | GEN-0092 | `speleothem` feature | reports/registries.json (worldgen/feature_type) | #198 | done | | `speleothems_match_vanilla` |
 | GEN-0093 | `speleothem_cluster` feature | reports/registries.json (worldgen/feature_type) | #198 | done | | `speleothems_match_vanilla` |
 | GEN-0094 | `spike` feature | reports/registries.json (worldgen/feature_type) | #198 | done | | `blobs_and_spikes_match_vanilla` |
 | GEN-0095 | `spring_feature` feature | reports/registries.json (worldgen/feature_type) | #198 | done | | `bamboo_vines_and_springs_match_vanilla` |
-| GEN-0096 | `stepped_column_cluster` feature | reports/registries.json (worldgen/feature_type) | #198 | todo | | |
+| GEN-0096 | `stepped_column_cluster` feature | reports/registries.json (worldgen/feature_type) | #198 | done | | `the_features_of_the_nether_write_what_vanillas_do`, `every_feature_of_the_nether_is_written` |
 | GEN-0097 | `template` feature | reports/registries.json (worldgen/feature_type) | #198 | wip |  | `templates_match_vanilla` (of the processors only the loot rule of the desert well; no data pack templates) (lacks: of the processors only the loot rule of the desert well; no data pack templates) |
 | GEN-0098 | `tree` feature | reports/registries.json (worldgen/feature_type) | #198 | wip |  | `trees_match_vanilla` (lacks: no test that every vanilla tree loads) |
 | GEN-0099 | `underwater_magma` feature | reports/registries.json (worldgen/feature_type) | #198 | done | | `underwater_magma_matches_vanilla` |
@@ -109,7 +109,7 @@
 | GEN-0105 | `buried_treasure` structure type | reports/registries.json (worldgen/structure_type) | #203 | done | #711 | treasures_are_sunk_as_vanilla_sinks_them, a_new_world_has_its_buried_treasure |
 | GEN-0106 | `desert_pyramid` structure type | reports/registries.json (worldgen/structure_type) | #204 | done | #703 | a_new_world_has_its_structures |
 | GEN-0107 | `end_city` structure type | reports/registries.json (worldgen/structure_type) | #204 | todo | | |
-| GEN-0108 | `fortress` structure type | reports/registries.json (worldgen/structure_type) | #204 | todo | | |
+| GEN-0108 | `fortress` structure type | reports/registries.json (worldgen/structure_type) | #204 | wip | | `fortresses_are_laid_and_saved_as_vanilla_does`, `fortresses_are_written_as_vanilla_writes_them` (lacks: held back until compared with a vanilla world) |
 | GEN-0109 | `igloo` structure type | reports/registries.json (worldgen/structure_type) | #204 | done | | `igloos_are_built_as_vanilla_builds_them`, `a_new_world_has_its_igloos` |
 | GEN-0110 | `jigsaw` structure type | reports/registries.json (worldgen/structure_type) | #204 | wip | #940, #967 | `villages::of_the_jigsaw_structures_those_compared_with_vanilla_are_switched_on`, `villages::villages_start_and_are_saved_as_vanillas_are` (lacks: only villages, trail ruins and trial chambers are switched on) |
 | GEN-0111 | `jungle_temple` structure type | reports/registries.json (worldgen/structure_type) | #204 | done | #1204 | `jungle_temples_are_written_as_vanilla_writes_them`, `a_jungle_temple_starts_where_no_corner_is_under_the_sea`, `a_jungle_temple_is_located_and_saved` |
@@ -117,7 +117,7 @@
 | GEN-0113 | `nether_fossil` structure type | reports/registries.json (worldgen/structure_type) | #204 | done | #1112 | `nether_fossils_start_as_vanillas_do`, `a_new_nether_has_its_fossils_with_their_dried_ghasts` |
 | GEN-0114 | `ocean_monument` structure type | reports/registries.json (worldgen/structure_type) | #204 | todo | | |
 | GEN-0115 | `ocean_ruin` structure type | reports/registries.json (worldgen/structure_type) | #204 | wip |  | `ocean_ruins_are_built_as_vanilla_builds_them`: in the server; no drowned (lacks: no drowned) |
-| GEN-0116 | `ruined_portal` structure type | reports/registries.json (worldgen/structure_type) | #204 | wip | #885 | `ruined_portals_are_built_as_vanilla_builds_them`, `ruined_portals_start_where_vanilla_starts_them`: in the server; the nether one has no world (lacks: the Nether one has no world) |
+| GEN-0116 | `ruined_portal` structure type | reports/registries.json (worldgen/structure_type) | #204 | done | #885 | `ruined_portals_are_built_as_vanilla_builds_them`, `ruined_portals_start_where_vanilla_starts_them`, `the_ruined_portals_of_the_nether_start_where_vanilla_starts_them`, `a_new_nether_has_its_ruined_portals` |
 | GEN-0117 | `shipwreck` structure type | reports/registries.json (worldgen/structure_type) | #204 | done | | `shipwrecks_start_where_vanilla_starts_them` |
 | GEN-0118 | `stronghold` structure type | reports/registries.json (worldgen/structure_type) | #204 | done | #1190, #1195 | `strongholds_are_written_as_vanilla_writes_them`, `a_stronghold_is_saved_referred_to_and_written` |
 | GEN-0119 | `swamp_hut` structure type | reports/registries.json (worldgen/structure_type) | #204 | wip | #699 | `a_new_world_has_its_structures`: in the server; no witch or cat, `structure::piece::swamp_hut::tests::a_hut_gets_one_witch_which_stays` (lacks: no cat) |
@@ -563,7 +563,7 @@
 | GEN-0559 | Procedural pieces: height adjusted on the first decorated chunk (average or minimum of the ground) then frozen and saved | world/level/levelgen/structure/ScatteredFeaturePiece.java updateAverageGroundHeight | #209 | done | #736 | `structure::piece::tests::a_piece_settles_on_the_mean_of_the_columns_within_the_box`, `structure_pieces::pyramids_are_written_as_vanilla_writes_them`, `chunks::generate::tests::a_new_world_has_its_structures` |
 | GEN-0560 | Procedural pieces: "already placed" flags (chests, spawners, witch, cat) persisted to avoid duplicates | world/level/levelgen/structure/structures/SwampHutPiece.java postProcess | #210 | wip | #736 | `chunks::generate::tests::a_new_world_has_its_structures`, `structure::piece::swamp_hut::tests::a_hut_gets_one_witch_which_stays` (lacks: no cat) |
 | GEN-0561 | Stronghold: piece weights, imposed piece and regeneration (seed+attempt) until a portal room is obtained | world/level/levelgen/structure/structures/StrongholdStructure.java generatePieces | #210 | done | #1190 | `strongholds_are_laid_as_those_of_vanilla` |
-| GEN-0562 | Nether fortress: weights and limits of bridge/castle pieces | world/level/levelgen/structure/structures/NetherFortressPieces.java findAndCreateBridgePieceFactory | #210 | todo | | |
+| GEN-0562 | Nether fortress: weights and limits of bridge/castle pieces | world/level/levelgen/structure/structures/NetherFortressPieces.java findAndCreateBridgePieceFactory | #210 | done | | `fortresses_are_laid_and_saved_as_vanilla_does` |
 | GEN-0563 | Global vertical adjustment of pieces (below sea level, within a range) | world/level/levelgen/structure/pieces/StructurePiecesBuilder.java moveBelowSeaLevel | #209 | done | #777, #1190 | `structure::piece::mineshaft::tests::mineshafts_are_laid_out_as_vanilla_lays_them_out`, `stronghold::strongholds_are_laid_as_those_of_vanilla` |
 | GEN-0564 | Desert pyramid post-placement: suspicious sand chosen by random derived from position | world/level/levelgen/structure/structures/DesertPyramidStructure.java afterPlace | #210 | done | #736 | `structure_pieces::pyramids_are_written_as_vanilla_writes_them` |
 | GEN-0565 | Mansion: cobblestone foundations under the pieces after placement | world/level/levelgen/structure/structures/WoodlandMansionStructure.java afterPlace | #210 | todo | | |

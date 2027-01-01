@@ -44,6 +44,7 @@ mod fowl;
 pub(super) mod habits;
 mod harm;
 mod interact;
+mod piglin;
 mod silverfish;
 mod witch;
 mod wool;
@@ -176,7 +177,12 @@ fn fields(mob: &Mob) -> impl Iterator<Item = Field> {
         mob.species
             .wool
             .then(|| (WOOL, Byte(mob.wool_byte()), Byte(0))),
-        young.then_some((BABY, Boolean(mob.baby()), Boolean(false))),
+        // A piglin's comes after that of `AbstractPiglin`.
+        young.then_some((
+            BABY + u8::from(mob.piglin()),
+            Boolean(mob.baby()),
+            Boolean(false),
+        )),
         mob.species
             .climbs()
             .then_some((CLIMBING, Byte(i8::from(mob.climbing)), Byte(0))),
@@ -420,6 +426,8 @@ mod goals_tests;
 mod husk_tests;
 #[cfg(test)]
 mod kinds_tests;
+#[cfg(test)]
+mod magma_tests;
 #[cfg(test)]
 mod pig_tests;
 #[cfg(test)]

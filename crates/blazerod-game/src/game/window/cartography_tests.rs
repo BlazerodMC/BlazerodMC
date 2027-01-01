@@ -372,3 +372,12 @@ fn the_components_of_the_preview_are_in_order() {
     // `map_id`, `map_post_processing`, `suspicious_stew_effects`.
     assert_eq!(ids, [49, 51, 56]);
 }
+
+#[test]
+fn a_chart_taken_from_the_table_counts_no_craft() {
+    let (mut game, id) = loaded(&charted(0, false), 1, Item::PAPER, 1);
+    click(&mut game, id, 2, 0, Pickup);
+    assert!(cursor(&game, id).is_some());
+    let stat = crate::stats::Stat::of(blazerod_data::StatType::CRAFTED, Item::FILLED_MAP.id());
+    assert_eq!(game.players[&id].player.statistics.get(stat), 0);
+}

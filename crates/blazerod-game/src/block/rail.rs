@@ -41,7 +41,7 @@ const SHAPES: [(Shape, &str); 10] = [
 ];
 
 impl Shape {
-    fn of(state: BlockState) -> Option<Self> {
+    pub(crate) fn of(state: BlockState) -> Option<Self> {
         let (_, value) = state.properties().find(|property| property.0 == "shape")?;
         SHAPES.iter().find(|shape| shape.1 == value).map(|s| s.0)
     }

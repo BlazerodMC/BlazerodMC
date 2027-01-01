@@ -133,10 +133,17 @@ impl Mob {
             return;
         }
         let needed = if self.on_ground { self.shallow() } else { 0.0 };
-        if water > needed || lava > needed {
+        if self.magma() && lava > needed && water <= needed {
+            self.body.velocity[1] = self.magma_leap(JUMP_POWER, true);
+            self.needs_sync = true;
+        } else if water > needed || lava > needed {
             self.body.velocity[1] += SWIM_UP;
         } else if self.on_ground && self.control.jump_delay == 0 {
-            self.body.velocity[1] = JUMP_POWER.max(self.body.velocity[1]);
+            self.body.velocity[1] = if self.magma() {
+                self.magma_leap(JUMP_POWER, false)
+            } else {
+                JUMP_POWER.max(self.body.velocity[1])
+            };
             self.needs_sync = true;
             self.control.jump_delay = JUMP_DELAY;
         }

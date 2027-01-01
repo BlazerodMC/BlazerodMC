@@ -58,8 +58,9 @@ pub(crate) use path::opened_by_mobs;
 pub(crate) use species::VILLAGER;
 pub(crate) use species::Voice;
 pub use species::{
-    BOGGED, BREEZE, CAVE_SPIDER, CHICKEN, COW, Category, DROWNED, HUSK, PIG, SHEEP, SILVERFISH,
-    SKELETON, SLIME, SPIDER, STRAY, Species, Variants, WITCH, ZOMBIE, ZOMBIFIED_PIGLIN,
+    BOGGED, BREEZE, CAVE_SPIDER, CHICKEN, COW, Category, DROWNED, HUSK, MAGMA_CUBE, PIG, PIGLIN,
+    SHEEP, SILVERFISH, SKELETON, SLIME, SPIDER, STRAY, Species, Variants, WITCH, ZOMBIE,
+    ZOMBIFIED_PIGLIN,
 };
 pub(crate) use species::{Pack, SPECIES, SpawnRule, handle_attributes};
 pub(crate) use witch::{News, potion_components};
@@ -156,6 +157,10 @@ pub struct Mob {
     /// What it was heard to do in the last tick, for the game to send.
     pub(crate) noises: Vec<noise::Noise>,
     stride: noise::Stride,
+    /// The entity it sits in, who sits there with it, and whether that has changed.
+    pub(crate) vehicle: Option<i32>,
+    pub(crate) mates: Vec<i32>,
+    pub(crate) reseated: bool,
     /// The ticks until a bird lays.
     pub(crate) egg_time: i32,
     /// The colour and the shearing of a sheep, as the byte players are told.
@@ -363,6 +368,9 @@ impl Mob {
             harms: Vec::new(),
             noises: Vec::new(),
             stride: noise::Stride::default(),
+            vehicle: None,
+            mates: Vec::new(),
+            reseated: false,
             wool: 0,
             egg_time: 0,
             graze: None,
@@ -520,12 +528,47 @@ impl Mob {
         self.value("minecraft:attack_damage", base, [0.0, 2048.0]) as f32
     }
 
+    pub(crate) fn piglin(&self) -> bool {
+        self.species.kind == EntityType::PIGLIN
+    }
+
+    pub(crate) fn holds_in_offhand(&self) -> bool {
+        matches!(self.tag("equipment"), Some(Tag::Compound(worn)) if worn.get("offhand").is_some())
+    }
+
+    /// `isBarterCurrency` of its other hand: a gold ingot there is paid for.
+    pub(crate) fn holds_currency(&self) -> bool {
+        let Some(Tag::Compound(worn)) = self.tag("equipment") else {
+            return false;
+        };
+        let Some(Tag::Compound(held)) = worn.get("offhand") else {
+            return false;
+        };
+        matches!(held.get("id"), Some(Tag::String(id)) if id.to_string_lossy() == "minecraft:gold_ingot")
+    }
+
+    /// What is in its other hand, or nothing.
+    pub(crate) fn set_offhand(&mut self, stack: Option<Compound>) {
+        let mut worn = Compound::new();
+        if let Some(Tag::Compound(all)) = self.tag("equipment") {
+            for (slot, item) in all.iter() {
+                if slot.as_bytes() != b"offhand" {
+                    worn.insert(slot.clone(), item.clone());
+                }
+            }
+        }
+        if let Some(stack) = stack {
+            worn.insert("offhand", Tag::Compound(stack));
+        }
+        self.set_tag("equipment", Tag::Compound(worn));
+    }
+
     /// What a young monster gains, which is not saved (`Zombie.SPEED_MODIFIER_BABY`).
     pub(crate) fn young_boost(&self) -> Option<(Identifier, usize, f64)> {
         let young = self.species.young_flag && self.baby();
         young
             .then(|| Identifier::parse("baby").ok())?
-            .map(|id| (id, 1, 0.5))
+            .map(|id| (id, 1, if self.piglin() { 0.2 } else { 0.5 }))
     }
 
     /// The default and bounds of an attribute a creature has: those of every living entity, and of
@@ -760,18 +803,24 @@ impl Mob {
             if self.villager() {
                 self.tick_brain(&seen, collider);
             }
+            if self.piglin() {
+                self.tick_piglin(&seen, collider);
+            }
             if self.is_breeze() {
                 self.tick_breeze(&seen, collider);
             }
             self.watch_target(&seen);
             self.navigate(&seen);
-            if self.cube_size().is_some() {
-                self.hop();
-            } else {
-                self.steer(world, water > 0.0 || lava > 0.0);
+            // One who sits looks about and fights, and goes nowhere by itself.
+            if self.vehicle.is_none() {
+                if self.cube_size().is_some() {
+                    self.hop();
+                } else {
+                    self.steer(world, water > 0.0 || lava > 0.0);
+                }
+                self.jump(fluids);
             }
             self.turn_head();
-            self.jump(fluids);
             // Kept, so that the next gathering finds its room.
             self.kin = kin;
             self.others = others;
@@ -779,7 +828,10 @@ impl Mob {
         if self.dead() {
             self.walk.forward = 0.0;
         }
-        if !self.no_ai {
+        if self.vehicle.is_some() {
+            self.body.velocity = [0.0; 3];
+            self.body.fall_distance = 0.0;
+        } else if !self.no_ai {
             let held = |effect| self.effects.get(effect).is_some();
             // `aiStep`: neither lets a fall add up.
             if held(MobEffect::SLOW_FALLING) || held(MobEffect::LEVITATION) {
