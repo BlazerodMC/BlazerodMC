@@ -93,6 +93,10 @@ impl Game {
                 self.shoot_wind_charge(pos, facing);
                 return true;
             }
+            Some("minecraft:fire_charge") => {
+                self.shoot_fire_charge(pos, facing);
+                return true;
+            }
             Some("minecraft:armor_stand") => {
                 self.dispense_armor_stand(facing.from(pos), facing);
                 self.clicked(pos, facing);
@@ -141,6 +145,16 @@ impl Game {
         true
     }
 
+    /// A fire charge, a block on from the middle of the dispenser.
+    fn shoot_fire_charge(&mut self, pos: [i32; 3], facing: Direction) {
+        let step = facing.from([0; 3]).map(f64::from);
+        let at = [0, 1, 2].map(|a| f64::from(pos[a]) + 0.5 + step[a]);
+        self.let_go_fire_charge(at, step);
+        let heard = [0, 1, 2].map(|a| f64::from(pos[a]) + 0.5 + 0.5 * step[a]);
+        self.fire_charge_sound(heard, BLOCKS_SOURCE);
+        self.smoke(pos, facing);
+    }
+
     /// A wind charge, a block on from the middle of the dispenser.
     fn shoot_wind_charge(&mut self, pos: [i32; 3], facing: Direction) {
         let step = facing.from([0; 3]).map(f64::from);
@@ -156,6 +170,10 @@ impl Game {
         let shot = match stack.kind.item.defaults().dispense {
             Some("minecraft:thrown_potion") => POTION_SHOT,
             Some("minecraft:firework_rocket") => return self.rocket(at, step, stack),
+            Some("minecraft:fire_charge") => {
+                self.fire_charge_sound(at, NEUTRAL_SOURCE);
+                return self.let_go_fire_charge(at, step);
+            }
             Some("minecraft:wind_charge") => {
                 self.blown_off_sound(at, NEUTRAL_SOURCE);
                 return self.blow_off(at, step);

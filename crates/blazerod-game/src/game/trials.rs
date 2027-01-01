@@ -387,7 +387,7 @@ impl Game {
         let allowed = match spawner::rules_of(next) {
             Some(rules) => self.light_allows(&rules, block),
             None => match species.spawn_rule {
-                Some(SpawnRule::Animal) => self.rule_holds(species, block),
+                Some(SpawnRule::Animal | SpawnRule::Strider) => self.rule_holds(species, block),
                 _ => true,
             },
         };

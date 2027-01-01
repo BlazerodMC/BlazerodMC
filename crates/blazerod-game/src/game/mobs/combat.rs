@@ -36,6 +36,9 @@ const SKELETONS: [EntityType; 6] = [
 /// `VILLAGER_HURT`: what a blow adds to the bad name of a player.
 const HURT_GOSSIP: i32 = 25;
 
+/// What a piglin brute is worth.
+const BRUTE_EXPERIENCE: i32 = 20;
+
 impl Game {
     /// The hit of the damage type `kind` on the creature `id`, from the player `attacker`;
     /// whether it hurt.
@@ -128,7 +131,7 @@ impl Game {
         }
         // `wasHurtBy`: of a living attacker alone.
         if attacker.is_some() {
-            self.hurt_piglin(id, by.is_some());
+            self.hurt_piglin(id, by.map(|by| by.0));
         }
         let Some(mob) = self.entities.store.get_mut::<Mob>(id) else {
             return false;
@@ -240,11 +243,13 @@ impl Game {
         let hoglin = mob.species.kind == EntityType::HOGLIN;
         // A piglin's child is worth no more.
         let young = mob.species.young_flag && baby && !mob.piglin();
+        // `PiglinBrute.xpReward`, where the other monsters give their kind's.
+        let reward = mob.brute().then_some(BRUTE_EXPERIENCE);
         let on_fire = mob.fire > 0;
         let coat = mob.species.wool && !mob.shorn();
         let wool = coat.then(|| crate::sign::COLORS[usize::from(mob.color())]);
         let players_doing = mob.player_kill();
-        let breeze = mob.is_breeze();
+        let (breeze, blaze) = (mob.is_breeze(), mob.is_blaze());
         if let Some(killer) = killer {
             self.count_kill(killer, false);
             if let Some(kind) = self.kind_of(id) {
@@ -281,11 +286,11 @@ impl Game {
             }
             if players_doing && mobs_drop {
                 // A cube is worth its size.
-                let mut points = match size {
-                    Some(size) => i32::from(size),
+                let mut points = match size.map(i32::from).or(reward) {
+                    Some(points) => points,
                     None => category.experience(&mut self.entities.random),
                 };
-                if breeze {
+                if breeze || blaze {
                     points = 10;
                 }
                 if young {

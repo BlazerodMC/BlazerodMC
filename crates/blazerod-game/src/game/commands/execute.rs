@@ -226,7 +226,7 @@ impl Game {
 
     /// The one source which a step without targets makes of `source`.
     fn moved(
-        &self,
+        &mut self,
         mut source: Source,
         stance: &Stance,
         step: Step,
@@ -265,7 +265,10 @@ impl Game {
             (Step::In, Some(Value::Dimension(id))) => {
                 // `withLevel`: the position follows the scales of the two dimensions.
                 let from = source.dimension.unwrap_or_else(|| self.rank());
-                let Some(to) = self.open_rank(id) else {
+                let Some(to) = self.reach_rank(id) else {
+                    if id == "minecraft:the_nether" {
+                        return Err(Text::literal("The Nether is not open on this server yet"));
+                    }
                     return Err(Text::translatable("argument.dimension.invalid").arg(id.clone()));
                 };
                 let scale = coordinate_scale(from) / coordinate_scale(to);

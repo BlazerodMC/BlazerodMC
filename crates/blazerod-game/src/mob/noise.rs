@@ -95,7 +95,8 @@ impl Mob {
         };
         let pitch = self.voice_pitch();
         // A sleeper says nothing (`Villager.getAmbientSound`).
-        let mut ambient = voice.ambient.filter(|_| self.asleep.is_none());
+        let quiet = self.asleep.is_some() || self.is_busy();
+        let mut ambient = voice.ambient.filter(|_| !quiet);
         if self.is_breeze() {
             // Quiet on the ground while it fights (`playAmbientSound`).
             if self.on_ground && self.hunt.target.is_some() {
@@ -137,11 +138,23 @@ impl Mob {
         let heard = stands(effect);
         let stepped = heard || stands(under);
         if heard && let Some(sound) = self.voice().and_then(|voice| voice.step) {
-            self.noise(sound, STEP_VOLUME, 1.0);
+            // `Strider.playStepSound`: loud, and another on lava.
+            let (sound, volume) = match self.is_strider() {
+                true if fluid_heights(world, &self.body)[1] > 0.0 => {
+                    (SoundEvent::ENTITY_STRIDER_STEP_LAVA, 1.0)
+                }
+                true => (sound, 1.0),
+                false => (sound, STEP_VOLUME),
+            };
+            self.noise(sound, volume, 1.0);
         }
         let swims = !stepped && fluid_heights(world, &self.body)[0] > 0.0;
         if stepped || swims {
-            self.stride.next = (self.stride.moved as i32 + 1) as f32;
+            // `Strider.nextStep`.
+            self.stride.next = match self.is_strider() {
+                true => self.stride.moved + 0.6,
+                false => (self.stride.moved as i32 + 1) as f32,
+            };
         }
         if swims {
             // `waterSwimSound`: louder the faster it goes.
