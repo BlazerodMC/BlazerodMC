@@ -1,7 +1,7 @@
 //! What a shulker does of its own (`Shulker`): it sits in a cell on the face of a block, opens
 //! its shell now and then, and is somewhere else when it has to be.
 
-use blazerod_data::{Block, EntityType, SoundEvent};
+use blazerod_data::{EntityType, SoundEvent};
 use blazerod_nbt::Tag;
 use blazerod_worldgen::random::RandomSource;
 
@@ -101,7 +101,7 @@ fn opened([x, y, z]: [i32; 3], face: Direction) -> Bounds {
 
 /// `canStayAt`.
 fn holds(world: &impl BlockView, collider: &mut Collider, cell: [i32; 3], face: Direction) -> bool {
-    if state_at(world, cell).block() != Block::AIR {
+    if !state_at(world, cell).air() {
         return false;
     }
     let [x, y, z] = face.from(cell);
@@ -211,7 +211,7 @@ impl Mob {
             });
             let empty = world
                 .block_state(target[0], target[1], target[2])
-                .is_some_and(|state| state.block() == Block::AIR);
+                .is_some_and(|state| state.air());
             if target[1] <= min_y || !empty || !inside {
                 continue;
             }

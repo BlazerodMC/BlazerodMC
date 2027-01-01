@@ -24,7 +24,7 @@ const VOID_DEPTH: i32 = 64;
 
 impl Game {
     /// A shulker is elsewhere than in `from`: the level event 2016 says by how much.
-    fn jumped(&mut self, id: i32, from: [i32; 3]) {
+    pub(super) fn jumped(&mut self, id: i32, from: [i32; 3]) {
         let Some(mob) = self.mobs().get(id) else {
             return;
         };

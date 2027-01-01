@@ -149,3 +149,44 @@ fn the_face_the_peek_and_the_colour_are_saved_and_read() {
         (0, 0, 16)
     );
 }
+
+#[test]
+fn a_face_with_no_room_to_open_away_from_it_is_not_taken() {
+    let mut world = floor();
+    // On the floor it would open into the stone over its cell.
+    stone(&mut world, [0, 1, 0]);
+    let mut mob = shulker([0.5, 0.0, 0.5]);
+    ticks(&mut mob, &world, 1);
+    assert_ne!(mob.shell.face, 0);
+}
+
+#[test]
+fn a_shut_shell_says_nothing_and_is_hurt_with_a_sound_of_its_own() {
+    let mut mob = shulker([0.5, 0.0, 0.5]);
+    let hurt = |mob: &Mob| mob.voice().map(|voice| voice.hurt);
+    assert_eq!(hurt(&mob), Some(SoundEvent::ENTITY_SHULKER_HURT_CLOSED));
+    mob.play_ambient();
+    assert!(mob.noises.is_empty(), "{:?}", mob.noises);
+    mob.set_peek(30);
+    mob.noises.clear();
+    assert_eq!(hurt(&mob), Some(SoundEvent::ENTITY_SHULKER_HURT));
+    mob.play_ambient();
+    let ambient = SoundEvent::ENTITY_SHULKER_AMBIENT;
+    assert!(mob.noises.iter().any(|noise| noise.sound == ambient));
+}
+
+#[test]
+fn it_peeks_now_and_then_and_shuts_again() {
+    let world = floor();
+    let mut mob = shulker([0.5, 0.0, 0.5]);
+    let mut collider = Collider::default();
+    let mut seen = Vec::new();
+    for _ in 0..3000 {
+        mob.idle = 0;
+        mob.tick(&world, &mut collider, &[], -64);
+        if seen.last() != Some(&mob.shell.peek) {
+            seen.push(mob.shell.peek);
+        }
+    }
+    assert!(seen.windows(3).any(|three| three == [0, 30, 0]), "{seen:?}");
+}

@@ -18,6 +18,7 @@ use crate::game::movement::View;
 use crate::loot::{Context, Tool};
 use crate::mob::effects::is_in;
 use crate::mob::gossip::Kind;
+use crate::mob::harm::Harm;
 use crate::mob::{DEATH_TICKS, Mob};
 use crate::tool;
 use crate::wind_charge::WindCharge;
@@ -300,8 +301,15 @@ impl Game {
     fn teleport_shulker(&mut self, id: i32) {
         let min_y = self.min_y();
         let view = View::new(&self.chunks);
-        if let Some(mob) = self.entities.store.get_mut::<Mob>(id) {
-            mob.teleport_shell(&view, &mut self.collider, min_y);
+        let Some(mob) = self.entities.store.get_mut::<Mob>(id) else {
+            return;
+        };
+        if !mob.teleport_shell(&view, &mut self.collider, min_y) {
+            return;
+        }
+        // Told now: the harms of a tick which is being done are put back over what it adds.
+        if let Some(Harm::Jumped(from)) = mob.harms.pop() {
+            self.jumped(id, from);
         }
     }
 

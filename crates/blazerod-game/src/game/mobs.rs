@@ -543,6 +543,8 @@ mod pig_tests;
 #[cfg(test)]
 mod saddle_tests;
 #[cfg(test)]
+mod shulker_tests;
+#[cfg(test)]
 mod skeleton_kinds_tests;
 #[cfg(test)]
 mod spider_tests;
