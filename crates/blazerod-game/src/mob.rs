@@ -8,6 +8,7 @@
 //! on a fire, and the blocks other than fire and lava which act on what is inside them or on them.
 //! A player is looked at as far off when sneaking or invisible as otherwise.
 
+mod anger;
 mod bow;
 mod brain;
 mod breeze;
@@ -38,7 +39,9 @@ mod walk;
 mod witch;
 mod wool;
 
+use std::collections::HashMap;
 use std::ops::{Deref, DerefMut};
+use std::sync::LazyLock;
 
 use blazerod_data::synced::{SyncedRegistry, TAGS};
 use blazerod_data::{Block, BlockState, EntityType, Fluid, MobEffect};
@@ -47,6 +50,7 @@ use blazerod_protocol::Identifier;
 use blazerod_worldgen::mth;
 use blazerod_worldgen::random::{LegacyRandom, RandomSource};
 
+pub(crate) use anger::Anger;
 pub(crate) use cube::CubeNews;
 pub(crate) use fowl::laying_wait;
 pub(crate) use path::opened_by_mobs;
@@ -55,7 +59,7 @@ pub(crate) use species::VILLAGER;
 pub(crate) use species::Voice;
 pub use species::{
     BOGGED, BREEZE, CAVE_SPIDER, CHICKEN, COW, Category, DROWNED, HUSK, PIG, SHEEP, SILVERFISH,
-    SKELETON, SLIME, SPIDER, STRAY, Species, Variants, WITCH, ZOMBIE,
+    SKELETON, SLIME, SPIDER, STRAY, Species, Variants, WITCH, ZOMBIE, ZOMBIFIED_PIGLIN,
 };
 pub(crate) use species::{Pack, SPECIES, SpawnRule, handle_attributes};
 pub(crate) use witch::{News, potion_components};
@@ -165,6 +169,7 @@ pub struct Mob {
     pub(crate) bow: bow::Bow,
     pub(crate) witch: witch::Witch,
     pub(crate) cube: cube::Cube,
+    pub(crate) anger: anger::Anger,
     pub(crate) breeze: breeze::Breeze,
     pub(crate) silverfish: silverfish::Silverfish,
     /// Ticks a villager still shakes its head for.
@@ -282,10 +287,14 @@ pub(crate) fn met_water(world: &impl BlockView, body: &Body, from: [f64; 3]) -> 
 pub(crate) fn tagged(block: Block, tag: &str) -> bool {
     #[cfg(test)]
     tests::BY_NAME.with(|times| times.set(times.get() + 1));
-    TAGS.iter()
-        .filter(|registry| registry.registry == Block::REGISTRY.name)
-        .flat_map(|registry| registry.tags)
-        .any(|(name, ids)| *name == tag && ids.contains(&block.id()))
+    // Found by their names once: the paths ask for several of each of the block states.
+    static NAMED: LazyLock<HashMap<&str, &[u16]>> = LazyLock::new(|| {
+        TAGS.iter()
+            .filter(|registry| registry.registry == Block::REGISTRY.name)
+            .flat_map(|registry| registry.tags.iter().copied())
+            .collect()
+    });
+    NAMED.get(tag).is_some_and(|ids| ids.contains(&block.id()))
 }
 
 /// The tag `climbable`: every creature asks for it at every tick.
@@ -362,6 +371,7 @@ impl Mob {
             bow: bow::Bow::default(),
             witch: witch::Witch::default(),
             cube: cube::Cube::default(),
+            anger: anger::Anger::default(),
             breeze: breeze::Breeze::default(),
             silverfish: silverfish::Silverfish::default(),
             unhappy: 0,
@@ -555,7 +565,7 @@ impl Mob {
         let drinking = self.drinks().then(|| Identifier::parse("drinking").ok());
         let extra = match drinking.flatten() {
             Some(id) => Some((id, 0, -witch::SLOWED)),
-            None => self.young_boost(),
+            None => self.anger_boost().or_else(|| self.young_boost()),
         };
         attribute_with(self.attributes(), "minecraft:movement_speed", range, extra)
     }

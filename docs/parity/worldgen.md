@@ -57,7 +57,7 @@
 | GEN-0053 | `coral_claw` feature | reports/registries.json (worldgen/feature_type) | #196 | done | | `corals_match_vanilla` |
 | GEN-0054 | `coral_tree` feature | reports/registries.json (worldgen/feature_type) | #196 | done | | `corals_match_vanilla` |
 | GEN-0055 | `crevasse` feature | reports/registries.json (worldgen/feature_type) | #196 | done | | `tree::crevasses_match_vanilla`, `tree::hostile_crevasses_are_refused`, `tree::a_crevasse_counts_the_work_of_its_widest_cracks` |
-| GEN-0056 | `delta_feature` feature | reports/registries.json (worldgen/feature_type) | #196 | todo | | |
+| GEN-0056 | `delta_feature` feature | reports/registries.json (worldgen/feature_type) | #196 | done | | `the_features_of_the_nether_write_what_vanillas_do`, `hostile_features_of_the_nether_are_refused` |
 | GEN-0057 | `disk` feature | reports/registries.json (worldgen/feature_type) | #196 | done | | `disks_match_vanilla` |
 | GEN-0058 | `end_gateway` feature | reports/registries.json (worldgen/feature_type) | #196 | todo | | |
 | GEN-0059 | `end_island` feature | reports/registries.json (worldgen/feature_type) | #196 | todo | | |
@@ -70,20 +70,20 @@
 | GEN-0066 | `freeze_top_layer` feature | reports/registries.json (worldgen/feature_type) | #196 | done | | `freezing_matches_vanilla` |
 | GEN-0067 | `geode` feature | reports/registries.json (worldgen/feature_type) | #196 | done | | `geodes_match_vanilla` |
 | GEN-0068 | `huge_brown_mushroom` feature | reports/registries.json (worldgen/feature_type) | #196 | done | | `tree::huge_mushrooms_match_vanilla`, `tree::hostile_mushrooms_are_refused`, `tree::a_huge_mushroom_counts_the_work_of_its_widest_cap` |
-| GEN-0069 | `huge_fungus` feature | reports/registries.json (worldgen/feature_type) | #197 | todo | | |
+| GEN-0069 | `huge_fungus` feature | reports/registries.json (worldgen/feature_type) | #197 | done | | `the_features_of_the_nether_write_what_vanillas_do`, `hostile_features_of_the_nether_are_refused` |
 | GEN-0070 | `huge_red_mushroom` feature | reports/registries.json (worldgen/feature_type) | #197 | done | | `tree::huge_mushrooms_match_vanilla`, `tree::hostile_mushrooms_are_refused`, `tree::a_huge_mushroom_counts_the_work_of_its_widest_cap` |
 | GEN-0071 | `iceberg` feature | reports/registries.json (worldgen/feature_type) | #197 | done | | `icebergs_and_blue_ice_match_vanilla` |
 | GEN-0072 | `lake` feature | reports/registries.json (worldgen/feature_type) | #197 | done | | `lakes_match_vanilla` |
 | GEN-0073 | `large_speleothem` feature | reports/registries.json (worldgen/feature_type) | #197 | done | | `large_speleothems_match_vanilla` |
 | GEN-0074 | `monster_room` feature | reports/registries.json (worldgen/feature_type) | #197 | done | | `monster_rooms_match_vanilla` |
 | GEN-0075 | `multiface_growth` feature | reports/registries.json (worldgen/feature_type) | #197 | done | | `multiface_growths_match_vanilla` |
-| GEN-0076 | `netherrack_replace_blobs` feature | reports/registries.json (worldgen/feature_type) | #197 | todo | | |
+| GEN-0076 | `netherrack_replace_blobs` feature | reports/registries.json (worldgen/feature_type) | #197 | done | | `the_features_of_the_nether_write_what_vanillas_do`, `hostile_features_of_the_nether_are_refused` |
 | GEN-0077 | `no_op` feature | reports/registries.json (worldgen/feature_type) | #197 | done | #598 | `ores_match_vanilla` |
 | GEN-0078 | `ore` feature | reports/registries.json (worldgen/feature_type) | #197 | done | #598 | `ores_match_vanilla` |
 | GEN-0079 | `overlay` feature | reports/registries.json (worldgen/feature_type) | #197 | done | #629 | `plants_match_vanilla` |
 | GEN-0080 | `projected_random_patchy_square` feature | reports/registries.json (worldgen/feature_type) | #197 | todo | | |
 | GEN-0081 | `random_boolean_selector` feature | reports/registries.json (worldgen/feature_type) | #197 | done | #629 | `plants_match_vanilla` |
-| GEN-0082 | `random_neighbor_spread` feature | reports/registries.json (worldgen/feature_type) | #197 | todo | | |
+| GEN-0082 | `random_neighbor_spread` feature | reports/registries.json (worldgen/feature_type) | #197 | done | | `the_features_of_the_nether_write_what_vanillas_do`, `hostile_features_of_the_nether_are_refused` |
 | GEN-0083 | `random_selector` feature | reports/registries.json (worldgen/feature_type) | #197 | done | #629 | `plants_match_vanilla` |
 | GEN-0084 | `replace_single_block` feature | reports/registries.json (worldgen/feature_type) | #197 | todo | | |
 | GEN-0085 | `root_system` feature | reports/registries.json (worldgen/feature_type) | #197 | done | | `azaleas_match_vanilla` |
@@ -114,7 +114,7 @@
 | GEN-0110 | `jigsaw` structure type | reports/registries.json (worldgen/structure_type) | #204 | wip | #940, #967 | `villages::of_the_jigsaw_structures_those_compared_with_vanilla_are_switched_on`, `villages::villages_start_and_are_saved_as_vanillas_are` (lacks: only villages, trail ruins and trial chambers are switched on) |
 | GEN-0111 | `jungle_temple` structure type | reports/registries.json (worldgen/structure_type) | #204 | done | #1204 | `jungle_temples_are_written_as_vanilla_writes_them`, `a_jungle_temple_starts_where_no_corner_is_under_the_sea`, `a_jungle_temple_is_located_and_saved` |
 | GEN-0112 | `mineshaft` structure type | reports/registries.json (worldgen/structure_type) | #204 | wip | #777 | `mineshafts_are_laid_out_as_vanilla_lays_them_out`, `mineshafts_are_written_as_vanilla_writes_them`, `the_pieces_are_saved_as_vanilla_saves_them`, `mineshafts_start_where_vanilla_starts_them`, in the server `a_new_world_has_its_mineshafts`; spawners and minecarts are saved and do nothing (lacks: the chest minecarts are saved and do nothing) |
-| GEN-0113 | `nether_fossil` structure type | reports/registries.json (worldgen/structure_type) | #204 | todo | | |
+| GEN-0113 | `nether_fossil` structure type | reports/registries.json (worldgen/structure_type) | #204 | done | #1112 | `nether_fossils_start_as_vanillas_do`, `a_new_nether_has_its_fossils_with_their_dried_ghasts` |
 | GEN-0114 | `ocean_monument` structure type | reports/registries.json (worldgen/structure_type) | #204 | todo | | |
 | GEN-0115 | `ocean_ruin` structure type | reports/registries.json (worldgen/structure_type) | #204 | wip |  | `ocean_ruins_are_built_as_vanilla_builds_them`: in the server; no drowned (lacks: no drowned) |
 | GEN-0116 | `ruined_portal` structure type | reports/registries.json (worldgen/structure_type) | #204 | wip | #885 | `ruined_portals_are_built_as_vanilla_builds_them`, `ruined_portals_start_where_vanilla_starts_them`: in the server; the nether one has no world (lacks: the Nether one has no world) |
@@ -356,7 +356,7 @@
 | GEN-0352 | `jungle_temples` structure set placement: identical to vanilla | data/minecraft/worldgen/structure_set/jungle_temples.json | #203 | done | #689 | `the_sets_of_vanilla_start_in_the_chunks_of_vanilla` |
 | GEN-0353 | `mineshafts` structure set placement: identical to vanilla | data/minecraft/worldgen/structure_set/mineshafts.json | #203 | done | #689 | `the_sets_of_vanilla_start_in_the_chunks_of_vanilla` |
 | GEN-0354 | `nether_complexes` structure set placement: identical to vanilla | data/minecraft/worldgen/structure_set/nether_complexes.json | #203 | wip | #689 | `the_sets_of_vanilla_start_in_the_chunks_of_vanilla` (lacks: its structures start nowhere yet) |
-| GEN-0355 | `nether_fossils` structure set placement: identical to vanilla | data/minecraft/worldgen/structure_set/nether_fossils.json | #203 | wip | #689 | `the_sets_of_vanilla_start_in_the_chunks_of_vanilla` (lacks: its structures start nowhere yet) |
+| GEN-0355 | `nether_fossils` structure set placement: identical to vanilla | data/minecraft/worldgen/structure_set/nether_fossils.json | #203 | done | #689 | `the_sets_of_vanilla_start_in_the_chunks_of_vanilla`, `nether_fossils_start_as_vanillas_do` |
 | GEN-0356 | `ocean_monuments` structure set placement: identical to vanilla | data/minecraft/worldgen/structure_set/ocean_monuments.json | #203 | done | #689 | `the_sets_of_vanilla_start_in_the_chunks_of_vanilla` |
 | GEN-0357 | `ocean_ruins` structure set placement: identical to vanilla | data/minecraft/worldgen/structure_set/ocean_ruins.json | #203 | done | #689 | `the_sets_of_vanilla_start_in_the_chunks_of_vanilla` |
 | GEN-0358 | `pillager_outposts` structure set placement: identical to vanilla | data/minecraft/worldgen/structure_set/pillager_outposts.json | #203 | done | #689 | `the_sets_of_vanilla_start_in_the_chunks_of_vanilla` |
