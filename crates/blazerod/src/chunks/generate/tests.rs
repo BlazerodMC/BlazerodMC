@@ -8,6 +8,7 @@ use blazerod_world::save::WorldDir;
 
 use super::super::Saver;
 use super::*;
+use super::super::vanilla_lines::{bastions, block_line, creature_line};
 use crate::test_dir;
 use crate::world::{HEIGHT, MIN_Y};
 
@@ -1308,15 +1309,22 @@ impl Part {
     }
 }
 
-/// A fortress built in two runs of a server, half of its chunks in each: every spawner and
-/// every chest of its parts is there, once as a part has one place for it, and the file of
-/// the chunk of its start says so for the parts next to it (further ones are not written
-/// back).
+/// Two fortresses of vanilla's world of seed 899, each built in two runs of a server, half
+/// of its chunks in each: every spawner and every chest of their parts is there, once as a
+/// part has one place for it, and the file of the chunk of the start says so for the parts
+/// next to it (further ones are not written back). The first has chests, the second a
+/// spawner next to its start.
 #[test]
 fn a_fortress_of_two_runs_has_each_spawner_and_chest() {
+    let chests = fortress_of_two_runs(ChunkPos { x: 10, z: -5 });
+    let near = fortress_of_two_runs(ChunkPos { x: -42, z: -60 });
+    assert!(chests.0 > 0 && near.1 > 0, "{chests:?} {near:?}");
+}
+
+/// Builds the fortress which starts at `at`: how many chests its parts have, and how many
+/// of its chests and spawners lie next to its start.
+fn fortress_of_two_runs(at: ChunkPos) -> (usize, usize) {
     let noise = nether_noise_of(899);
-    // A fortress of vanilla's world of this seed, with two spawners and four chests.
-    let at = ChunkPos { x: 10, z: -5 };
     let (_, unfinished) = blazerod_game::generation::Generator::generate(&*noise, at);
     // The chunks of the spawners and of the chests, and the start's.
     let mut wanted = vec![at];
@@ -1339,11 +1347,15 @@ fn a_fortress_of_two_runs_has_each_spawner_and_chest() {
         }
     }
     assert!(places.iter().any(|place| place.0 == Block::SPAWNER));
-    assert!(places.iter().any(|place| place.0 == Block::CHEST));
+    let chests = places
+        .iter()
+        .filter(|place| place.0 == Block::CHEST)
+        .count();
 
-    let dir = test_dir("generate-fortress");
+    let dir = test_dir(&format!("generate-fortress-{}", at.x));
     let build = |chunks: &[ChunkPos]| {
-        let server = Server::with(noise.clone(), &dir, 4);
+        let cores = thread::available_parallelism().unwrap().get();
+        let server = Server::with(noise.clone(), &dir, cores);
         let mut loader = super::super::Loader::start(&server.source).unwrap();
         let changes = chunks.iter().map(|&pos| (pos, true)).collect();
         loader.request(changes, vec![at]);
@@ -1381,7 +1393,7 @@ fn a_fortress_of_two_runs_has_each_spawner_and_chest() {
         assert!(made, "{bounds:?}");
     }
     server.close();
-    assert!(near_ones > 0);
+    (chests, near_ones)
 }
 
 fn nether_noise_of(seed: i64) -> Arc<NoiseGenerator> {
@@ -1402,128 +1414,24 @@ fn nether_noise_of(seed: i64) -> Arc<NoiseGenerator> {
     Arc::new(NoiseGenerator::new(&stem, seed, 0, 256).unwrap())
 }
 
-/// A creature as the line of `bastions.txt` says it: kind, place, yaw, age, hand, armor and
-/// home.
-fn creature_line(entity: &Compound) -> String {
-    let word = |tag: Option<&Tag>| match tag {
-        Some(Tag::String(text)) => text.to_string_lossy().replace("minecraft:", ""),
-        _ => "-".into(),
-    };
-    let compound = |of: &Compound, key: &str| match of.get(key) {
-        Some(Tag::Compound(found)) => found.clone(),
-        _ => Compound::new(),
-    };
-    let numbers = |key: &str| match entity.get(key) {
-        Some(Tag::List(list)) => list.clone(),
-        _ => panic!("no {key} in {entity:?}"),
-    };
-    let pos: Vec<f64> = numbers("Pos")
-        .iter()
-        .map(|tag| match tag {
-            Tag::Double(value) => *value,
-            _ => panic!("{tag:?}"),
-        })
-        .collect();
-    let Some(&Tag::Float(yaw)) = numbers("Rotation").first() else {
-        panic!("no yaw");
-    };
-    let baby = matches!(entity.get("IsBaby"), Some(Tag::Byte(1)))
-        || matches!(entity.get("Age"), Some(Tag::Int(age)) if *age < 0);
-    let worn = compound(entity, "equipment");
-    let item = |slot: &str| word(compound(&worn, slot).get("id"));
-    let mut armor: Vec<String> = ["head", "chest", "legs", "feet"]
-        .map(item)
-        .into_iter()
-        .filter(|item| item != "-")
-        .collect();
-    armor.sort();
-    let home = compound(
-        &compound(&compound(entity, "Brain"), "memories"),
-        "minecraft:home",
-    );
-    let home = match compound(&home, "value").get("pos") {
-        Some(Tag::IntArray(at)) => format!("{},{},{}", at[0], at[1], at[2]),
-        _ => "-".into(),
-    };
-    assert!(
-        matches!(entity.get("PersistenceRequired"), Some(Tag::Byte(1))),
-        "{entity:?}"
-    );
-    format!(
-        "{} {:.2} {:.1} {:.2} {:.1} {} {} {} {home}",
-        word(entity.get("id")),
-        pos[0],
-        pos[1],
-        pos[2],
-        yaw,
-        if baby { "baby" } else { "adult" },
-        item("mainhand"),
-        if armor.is_empty() {
-            "-".into()
-        } else {
-            armor.join(",")
-        },
-    )
-}
-
-/// A chest or spawner as the line of `bastions.txt` says it.
-fn block_line(entity: &Compound) -> String {
-    let number = |key: &str| match entity.get(key) {
-        Some(&Tag::Int(value)) => value,
-        _ => panic!("no {key} in {entity:?}"),
-    };
-    let mut line = format!(
-        "{} {} {} {}",
-        named(entity, "id"),
-        number("x"),
-        number("y"),
-        number("z")
-    );
-    if let Some(Tag::String(table)) = entity.get("LootTable") {
-        line += &format!(" LootTable={}", table.to_string_lossy());
-    }
-    if let Some(Tag::Long(seed)) = entity.get("LootTableSeed") {
-        line += &format!(" LootTableSeed={seed}");
-    }
-    if let Some(Tag::Compound(data)) = entity.get("SpawnData")
-        && let Some(Tag::Compound(mob)) = data.get("entity")
-    {
-        line += &format!(" mob={}", named(mob, "id"));
-    }
-    line
-}
-
-/// `bastions.txt`: the four bastions of a world of seed 2 which vanilla 26.4.1 made and
-/// saved, with the chunks they lie in, their chests and spawners, and their 150 creatures.
-/// Ours, built through a server which is stopped half way and started again, hold the same,
-/// each once.
+/// The three larger bastions of `bastions.txt`, built through a server which is stopped
+/// half way and started again: their chests, spawner and creatures are vanilla's, each
+/// once. The smallest is held by the player's test
+/// (`a_player_sees_the_creatures_of_a_bastion_once_and_after_a_restart`). Slow, so asked
+/// for by name in CI.
 #[test]
-fn the_bastions_of_two_runs_hold_what_vanillas_world_holds() {
+#[ignore = "slow; CI runs it in `test worldgen`"]
+fn the_other_bastions_hold_what_vanillas_world_holds() {
     let noise = nether_noise_of(2);
-    let mut expected: Vec<(&str, Vec<ChunkPos>, Vec<String>)> = Vec::new();
-    for line in include_str!("bastions.txt").lines() {
-        let (first, rest) = line.split_once(' ').unwrap();
-        if first == "rect" {
-            let words: Vec<&str> = rest.split(' ').collect();
-            let number = |i: usize| words[i].parse::<i32>().unwrap();
-            let chunks = (number(1)..=number(3))
-                .flat_map(|x| (number(2)..=number(4)).map(move |z| ChunkPos { x, z }))
-                .collect();
-            expected.push((words[0], chunks, Vec::new()));
-        } else if first == "creature" {
-            let (kind, creature) = rest.split_once(' ').unwrap();
-            let of = expected.iter_mut().find(|bastion| bastion.0 == kind);
-            of.unwrap().2.push(creature.into());
-        } else {
-            expected.last_mut().unwrap().2.push(rest.into());
-        }
-    }
-    assert_eq!(expected.len(), 4);
+    let mut expected = bastions();
+    expected.retain(|bastion| bastion.kind != "units");
+    assert_eq!(expected.len(), 3);
 
+    let cores = thread::available_parallelism().unwrap().get();
     let dir = test_dir("generate-bastions");
-    let chunks: Vec<ChunkPos> = expected.iter().flat_map(|b| b.1.clone()).collect();
+    let chunks: Vec<ChunkPos> = expected.iter().flat_map(|b| b.chunks.clone()).collect();
     let build = |chunks: &[ChunkPos]| {
-        let server = Server::with(noise.clone(), &dir, 4);
+        let server = Server::with(noise.clone(), &dir, cores);
         let mut loader = super::super::Loader::start(&server.source).unwrap();
         let changes = chunks.iter().map(|&pos| (pos, true)).collect();
         loader.request(changes, vec![chunks[0]]);
@@ -1539,30 +1447,16 @@ fn the_bastions_of_two_runs_hold_what_vanillas_world_holds() {
 
     let server = Server::with(noise.clone(), &dir, 1);
     let dimension = super::super::dimension_of(blazerod_game::generation::Shape::NETHER);
-    for (kind, chunks, mut wanted) in expected {
+    for bastion in expected {
         let mut found = Vec::new();
-        for pos in chunks {
+        for &pos in &bastion.chunks {
             let nbt = server.source.regions().regions.read(pos).unwrap().unwrap();
             let saved = super::super::decode(&nbt, pos, &dimension).unwrap();
             found.extend(saved.block_entities().map(block_line));
-            found.extend(
-                compounds(&saved.kept, "entities")
-                    .into_iter()
-                    .map(creature_line),
-            );
+            let creatures = compounds(&saved.kept, "entities").into_iter();
+            found.extend(creatures.map(creature_line));
         }
-        found.sort();
-        wanted.sort();
-        let missing: Vec<_> = wanted.iter().filter(|line| !found.contains(line)).collect();
-        let more: Vec<_> = found.iter().filter(|line| !wanted.contains(line)).collect();
-        assert!(
-            found == wanted,
-            "{kind}: {} for {}, missing {:#?}, more {:#?}",
-            found.len(),
-            wanted.len(),
-            &missing[..missing.len().min(10)],
-            &more[..more.len().min(10)]
-        );
+        bastion.holds(found);
     }
     server.close();
 }

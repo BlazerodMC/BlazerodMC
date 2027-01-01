@@ -2111,18 +2111,20 @@ fn nothing_of_the_servers_nether_is_switched_off_without_saying_so() {
 }
 
 /// A player who goes by command to the Nether of a world of noise, which nothing keeps
-/// closed, sees the piglins and brutes of a bastion, each once; they are saved, and are
-/// there as many after a restart.
+/// closed, sees the piglins and brutes of a bastion, each once; they are there as many
+/// after a restart, and the files then hold what vanilla's do: chests and creatures.
 #[test]
 fn a_player_sees_the_creatures_of_a_bastion_once_and_after_a_restart() {
+    use crate::chunks::vanilla_lines::{block_line, creature_line};
+
     // The `units` bastion of seed 2, of vanilla's world: 22 piglins and 9 brutes.
     const GO: &str = "execute in minecraft:the_nether run tp p1 -384 100 344";
     let settings = "level-type=minecraft:normal\nexperimental-noise-terrain=true\n\
-                    level-seed=2\nview-distance=3\ngamemode=spectator";
+                    level-seed=2\nview-distance=2\ngamemode=spectator";
     let count = |players: &mut Players, kind: &str| {
         let ask = format!("execute in {NETHER} if entity @e[type={kind}]");
         let told = format!("{:?}", players.run_console(&ask, false).lines);
-        let after = told.split("count").nth(1).unwrap_or_default();
+        let after = told.split("Count").nth(1).unwrap_or_default();
         let digits: String = after
             .chars()
             .skip_while(|c| !c.is_ascii_digit())
@@ -2186,6 +2188,44 @@ fn a_player_sees_the_creatures_of_a_bastion_once_and_after_a_restart() {
     }
     assert_eq!(held(&mut players), [22, 9]);
     players.close();
+
+    // The smallest of the four, held to the same bastion of vanilla's world.
+    let units = crate::chunks::vanilla_lines::bastions().remove(0);
+    assert_eq!(units.kind, "units");
+    let folder = world.dir.dimension_dir(NETHER).unwrap();
+    let blocks = RegionStorage::read_only(folder.join("region"));
+    let entities = RegionStorage::read_only(folder.join("entities"));
+    let root = |files: &RegionStorage, pos| {
+        let read = files.read(pos).unwrap()?;
+        Some(read_named(&read, u64::MAX).unwrap().0)
+    };
+    let mut found = Vec::new();
+    for &pos in &units.chunks {
+        let shape = Dimension {
+            min_y: 0,
+            height: 256,
+            sky_light: false,
+            biomes: &WORLDGEN_BIOME.registry,
+        };
+        let saved = saved_chunk::read(&root(&blocks, pos).unwrap(), pos, &shape).unwrap();
+        found.extend(saved.block_entities().map(block_line));
+        let Some(file) = root(&entities, pos) else {
+            continue;
+        };
+        let Some(Tag::List(held)) = file.get("Entities") else {
+            continue;
+        };
+        for tag in held {
+            let Tag::Compound(entity) = tag else {
+                panic!("{tag:?}");
+            };
+            let id = format!("{:?}", entity.get("id"));
+            if id.contains("piglin") {
+                found.push(creature_line(entity));
+            }
+        }
+    }
+    units.holds(found);
     drop(world);
     std::fs::remove_dir_all(dir).unwrap();
 }

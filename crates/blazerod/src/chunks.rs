@@ -36,6 +36,8 @@ use crate::world::{HEIGHT, MIN_Y};
 
 mod generate;
 mod save;
+#[cfg(test)]
+pub(crate) mod vanilla_lines;
 pub use generate::Generation;
 pub use save::Saver;
 
