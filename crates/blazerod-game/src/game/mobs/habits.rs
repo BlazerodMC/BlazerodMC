@@ -117,7 +117,7 @@ impl Game {
                 x: ex >> 4,
                 z: ez >> 4,
             });
-            let open = chunk.is_some_and(|chunk| sees_sky(chunk, eyes))
+            let open = chunk.is_some_and(|chunk| sees_sky(&self.chunks, chunk, eyes))
                 && !mob.drenched(&view)
                 && !self.is_raining_at([ex, feet, ez])
                 && !self.is_raining_at([ex, top, ez]);
