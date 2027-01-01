@@ -74,6 +74,33 @@ pub(super) struct Level {
     pub(super) sleepers: [i32; 2],
 }
 
+/// What opening a dimension gave the game: what its `world_border.dat` holds, if it has one.
+#[derive(Debug)]
+pub struct Opened {
+    pub border: Option<Tag>,
+}
+
+/// Opens the files of a dimension. `None` if that cannot be done now: it is asked again the
+/// next time.
+pub type Opener = Box<dyn FnMut() -> Option<Opened> + Send>;
+
+pub(super) struct Openable {
+    rank: usize,
+    noise_sea_level: Option<i32>,
+    opener: Opener,
+}
+
+impl std::fmt::Debug for Openable {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let Openable {
+            rank,
+            noise_sea_level,
+            opener: _,
+        } = self;
+        write!(f, "{rank} {noise_sea_level:?}")
+    }
+}
+
 impl Game {
     /// Makes the dimension of this name, with no chunk in it: its chunks are asked for and
     /// given as those of the first one, within [`Self::in_dimension`]. Returns false if there
@@ -155,12 +182,21 @@ impl Game {
     }
 
     /// Says that the dimension of this name can be opened when a player needs it, with the
-    /// sea level of its terrain if that is noise. The server gives it its files and its chunks
-    /// once it is there ([`Self::open_dimensions`]).
-    pub fn set_openable(&mut self, name: &str, noise_sea_level: Option<i32>) {
+    /// sea level of its terrain if that is noise. `opener` is asked first for its files.
+    pub fn set_openable(&mut self, name: &str, noise_sea_level: Option<i32>, opener: Opener) {
         if let Some(rank) = LEVELS.iter().position(|&level| level == name) {
-            self.openable.push((rank, noise_sea_level));
+            self.openable.push(Openable {
+                rank,
+                noise_sea_level,
+                opener,
+            });
         }
+    }
+
+    /// Whether the server said that this dimension can be opened.
+    pub(super) fn can_open(&self, name: &str) -> bool {
+        let rank = LEVELS.iter().position(|&level| level == name);
+        self.openable.iter().any(|o| Some(o.rank) == rank)
     }
 
     /// Whether the dimension of this name is there, opened now if it can be.
@@ -172,8 +208,17 @@ impl Game {
     pub(super) fn reach_rank(&mut self, name: &str) -> Option<usize> {
         let rank = LEVELS.iter().position(|&level| level == name)?;
         let open = rank == self.dimension || self.others.iter().any(|l| l.dimension == rank);
-        let openable = self.openable.iter().any(|&(other, _)| other == rank);
-        (open || openable && self.open_dimension(name)).then_some(rank)
+        if open {
+            return Some(rank);
+        }
+        let openable = self.openable.iter_mut().find(|o| o.rank == rank)?;
+        let Opened { border } = (openable.opener)()?;
+        self.open_dimension(name);
+        // Before anybody arrives and is told of it.
+        if let Some(data) = border {
+            self.in_level(rank, |level| level.load_border(&data));
+        }
+        Some(rank)
     }
 
     /// The names of the open dimensions beside the one in the fields.
@@ -253,8 +298,8 @@ impl Game {
             noise_sea_level: self
                 .openable
                 .iter()
-                .find(|&&(rank, _)| rank == dimension)
-                .and_then(|&(_, sea_level)| sea_level),
+                .find(|openable| openable.rank == dimension)
+                .and_then(|openable| openable.noise_sea_level),
             hunts: treasure::Hunts::default(),
             beacons: HashMap::new(),
             random_position: (seed >> 32) as i32,

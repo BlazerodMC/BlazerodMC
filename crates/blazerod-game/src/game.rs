@@ -98,6 +98,8 @@ mod fishing;
 mod gliding;
 mod lectern;
 mod level;
+pub use border::border_is_read;
+pub use level::{Opened, Opener};
 mod sitters;
 pub use explosion::Interaction;
 mod experience;
@@ -533,9 +535,8 @@ pub struct Game {
     /// the others which are open (see [`level`]).
     dimension: usize,
     others: Vec<level::Level>,
-    /// The dimensions the server can open once one is needed, each by its rank with the sea
-    /// level of its noise terrain.
-    openable: Vec<(usize, Option<i32>)>,
+    /// The dimensions the server can open once one is needed.
+    openable: Vec<level::Openable>,
     /// The changes of dimension asked for and not made yet.
     travels: Vec<travel::Travel>,
     /// Those of the dimension.

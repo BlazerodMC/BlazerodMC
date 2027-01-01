@@ -157,6 +157,8 @@ pub struct Players {
     dimensions: Vec<dimensions::Files>,
     /// The dimensions the server can open, which the file thread reads.
     elsewhere: Arc<Mutex<Vec<&'static str>>>,
+    /// The files of the dimensions which the game opened and no turn has taken yet.
+    prepared: Arc<Mutex<Vec<dimensions::Files>>>,
     /// The generator of the nether, where there is one.
     nether: Option<Arc<blazerod_game::generation::NoiseGenerator>>,
     #[cfg(test)]
@@ -358,6 +360,7 @@ pub fn open(config: &Config, world: &World, lists: Lists) -> io::Result<(Gate, O
             source.disk.clone(),
         )?,
         dimensions: Vec::new(),
+        prepared: Arc::default(),
         elsewhere,
         nether: None,
         #[cfg(test)]
@@ -663,6 +666,17 @@ impl Players {
         }
         session.spawn = match std::mem::replace(&mut session.spawn, Spawn::Refused) {
             Spawn::Reading(mut read, reply) => match read.try_recv() {
+                // Their dimension cannot be opened: to the overworld's spawn for this time.
+                Ok(Ok(mut player)) if !self.game.reach_dimension(player.dimension.as_str()) => {
+                    log::warn!(
+                        "{} cannot be opened: a player saved there waits at the spawn",
+                        player.dimension.as_str()
+                    );
+                    player.dimension = Identifier::parse(OVERWORLD).expect("a valid name");
+                    let (searched, read) = oneshot::channel();
+                    self.storage.set_down(player, searched);
+                    Spawn::Reading(read, reply)
+                }
                 Ok(Ok(player)) => {
                     // A new connection tries again what failed for an earlier one.
                     let center = chunk_of(player.position);
@@ -768,6 +782,13 @@ impl Players {
             else {
                 return Err(Refusal::Unreadable);
             };
+            // The file names a dimension which could not be opened: it keeps their place.
+            if player.dimension != *dimension {
+                let place = (player.dimension.clone(), player.position);
+                player.kept_place = Some(Box::new(place));
+                player.sleeping = None;
+                (player.motion, player.fall_distance) = ([0.0; 3], 0.0);
+            }
             (player.position, player.yaw, player.pitch) = (position, yaw, pitch);
             player.dimension = dimension.clone();
             let center = chunk_of(player.position);

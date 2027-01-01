@@ -1930,7 +1930,6 @@ fn a_stop_writes_what_a_dimension_still_waits_for() {
 
 /// A server which can open the nether, made of netherrack.
 fn offering(players: &mut Players) {
-    players.offer_nether(None);
     players.flat_nether = Some(FlatSettings {
         layers: vec![Layer {
             height: 4,
@@ -1938,6 +1937,7 @@ fn offering(players: &mut Players) {
         }],
         biome: 0,
     });
+    players.offer_nether(None);
 }
 
 /// Ticks, taking what is sent, until `done` says so; returns the chunks received.
@@ -2109,6 +2109,141 @@ fn nothing_of_the_servers_nether_is_switched_off_without_saying_so() {
         nether.missing(),
         ["minecraft:bastion_remnant", "minecraft:fortress"]
     );
+    drop(world);
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+/// A Nether whose folder cannot be made is not opened: who asks stays, who was saved there
+/// waits at the spawn with their place kept in the file, and it opens once the disk is mended.
+#[test]
+fn a_dimension_whose_files_cannot_be_opened_is_not_opened() {
+    let (dir, world, mut players, requests) = flat("dimension-fault", "");
+    offering(&mut players);
+    let (_sender, mut queue) = connect(&mut players, &requests, 1);
+    settle(&mut players);
+    let folder = world.dir.dimension_dir(NETHER).unwrap();
+    let broken = || {
+        std::fs::remove_dir_all(&folder).ok();
+        std::fs::create_dir_all(folder.parent().unwrap()).unwrap();
+        std::fs::write(&folder, [0]).unwrap();
+    };
+    broken();
+    let before = players.game.save_players().next().unwrap().2.position;
+    let told = format!("{:?}", players.run_console(GO, true).lines);
+    assert!(told.contains("cannot be opened"), "{told}");
+    assert!(players.game.open_dimensions().is_empty());
+    let at = players.game.save_players().next().unwrap().2;
+    assert_eq!((at.dimension.as_str(), at.position), (OVERWORLD, before));
+    // Mended: the next try opens it.
+    std::fs::remove_file(&folder).unwrap();
+    players.run_console(GO, true);
+    run_until(&mut players, &mut queue, |players, chunks| {
+        players.dimensions.len() == 1 && chunks > 0
+    });
+    players.close();
+    let saved = |world: &World| world.dir.load_player(1).unwrap().value.unwrap();
+    let kept = saved(&world);
+    assert_eq!(kept.get("Dimension"), Some(&Tag::String(NETHER.into())));
+    drop(world);
+
+    broken();
+    for _ in 0..2 {
+        let (world, mut players, requests) = reopen(&dir, "");
+        offering(&mut players);
+        let (_sender, mut queue) = connect(&mut players, &requests, 1);
+        run_until(&mut players, &mut queue, |players, chunks| {
+            players.entering.is_empty() && chunks > 0
+        });
+        assert!(players.game.open_dimensions().is_empty());
+        let now = players.game.save_players().next().unwrap().2;
+        assert_eq!(now.dimension.as_str(), OVERWORLD);
+        players.close();
+        let file = saved(&world);
+        assert_eq!(file.get("Dimension"), kept.get("Dimension"));
+        assert_eq!(file.get("Pos"), kept.get("Pos"));
+        drop(world);
+    }
+
+    std::fs::remove_file(&folder).unwrap();
+    let (world, mut players, requests) = reopen(&dir, "");
+    offering(&mut players);
+    let (_sender, mut queue) = connect(&mut players, &requests, 1);
+    run_until(&mut players, &mut queue, |players, chunks| {
+        players.entering.is_empty() && players.dimensions.len() == 1 && chunks > 0
+    });
+    let now = players.game.in_dimension(NETHER, |game| {
+        game.save_players().next().map(|p| p.2.position)
+    });
+    let Some(Tag::List(pos)) = kept.get("Pos") else {
+        panic!("no position");
+    };
+    let now = now.flatten().expect("in the nether").map(Tag::Double);
+    assert_eq!(now.to_vec(), *pos);
+    players.close();
+    drop(world);
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+/// A command which takes a player across is answered with the border of where they arrive,
+/// as its file says, and not with the default one.
+#[test]
+fn who_arrives_is_told_the_border_of_the_dimension() {
+    let (dir, world, mut players, _requests) = flat("dimension-border", "");
+    players.close();
+    let numbers = [
+        ("center_x", 0.0),
+        ("center_z", 0.0),
+        ("damage_per_block", 0.2),
+        ("safe_zone", 5.0),
+        ("size", 1234.0),
+        ("lerp_target", 0.0),
+    ];
+    let mut border = blazerod_nbt::Compound::new();
+    for (key, value) in numbers {
+        border.insert(key.into(), Tag::Double(value));
+    }
+    border.insert("warning_blocks".into(), Tag::Int(5));
+    border.insert("warning_time".into(), Tag::Int(300));
+    border.insert("lerp_time".into(), Tag::Long(0));
+    let id = crate::storage::WORLD_BORDER;
+    world
+        .dir
+        .save_saved_data(Some(NETHER), id, Tag::Compound(border))
+        .unwrap();
+    drop(world);
+
+    let (world, mut players, requests) = reopen(&dir, "");
+    offering(&mut players);
+    let (_sender, mut queue) = connect(&mut players, &requests, 1);
+    settle(&mut players);
+    while queue.try_next().is_some() {}
+    players.run_console(GO, true);
+    players.flush();
+    let mut told = Vec::new();
+    while let Some(batch) = queue.try_next() {
+        for message in batch {
+            let ToClient::Game(Out::Packet(body)) = message else {
+                continue;
+            };
+            if let Ok(Clientbound::InitializeBorder(border)) = Clientbound::decode(&body) {
+                told.push(border.new_size);
+            }
+        }
+    }
+    players.tick();
+    players.flush();
+    while let Some(batch) = queue.try_next() {
+        for message in batch {
+            let ToClient::Game(Out::Packet(body)) = message else {
+                continue;
+            };
+            if let Ok(Clientbound::InitializeBorder(border)) = Clientbound::decode(&body) {
+                told.push(border.new_size);
+            }
+        }
+    }
+    assert_eq!(told, [1234.0]);
+    players.close();
     drop(world);
     std::fs::remove_dir_all(dir).unwrap();
 }
