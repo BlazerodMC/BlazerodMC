@@ -109,6 +109,12 @@ pub struct Source {
 const CHECKED: usize = 4096;
 
 /// The `structures` of a chunk, its starts by name alone.
+#[cfg(test)]
+thread_local! {
+    /// The chunks this thread has decoded and the bytes it has read for portals.
+    static READ: std::cell::Cell<(usize, usize)> = const { std::cell::Cell::new((0, 0)) };
+}
+
 fn starts_named(structures: Option<&Compound>) -> Compound {
     let mut starts = Compound::new();
     if let Some(Tag::Compound(held)) = structures.and_then(|held| held.get("starts")) {
@@ -296,18 +302,40 @@ impl Source {
         if let Some((chunk, ..)) = self.unsaved().get(&pos) {
             return of(chunk);
         }
+        // As `/locate`, by the records alone: a chunk is decoded only when its records are
+        // not to be believed.
+        let bytes = {
+            let written = self.read_lock();
+            self.reopen(reader, *written);
+            reader.poi.read(pos)
+        };
+        let root = match bytes {
+            Ok(None) => return Vec::new(),
+            Ok(Some(bytes)) => {
+                #[cfg(test)]
+                READ.with(|read| read.set((read.get().0, read.get().1 + bytes.len())));
+                read_named(&bytes, u64::MAX).ok().map(|(root, _)| root)
+            }
+            Err(_) => None,
+        };
+        if let Some(root) = root.filter(|root| poi::all_valid(root)) {
+            let lowest = self.dimension.min_y >> 4;
+            let heights = lowest..lowest + i32::from(self.dimension.height / 16);
+            let recorded = poi::stored(&root, pos, heights);
+            return recorded.filter(|found| portal(found)).collect();
+        }
         let (bytes, _) = self.bytes(reader, pos);
         if let Ok(Some(bytes)) = bytes
             && let Ok(saved) = decode(&bytes, pos, &self.dimension)
             && saved.holds_terrain()
         {
+            #[cfg(test)]
+            READ.with(|read| read.set((read.get().0 + 1, read.get().1 + bytes.len())));
             let mut chunk = self.stored(saved);
             self.restore_pois(reader, &mut chunk);
             return of(&chunk);
         }
-        // No chunk which can be read: what its file records all the same.
-        let recorded = self.saved_points(reader, pos);
-        recorded.into_iter().filter(|found| portal(found)).collect()
+        Vec::new()
     }
 
     /// The points of interest of a chunk which waits to be written, or those of its `poi`
