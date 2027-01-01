@@ -167,6 +167,10 @@ fn a_movement_counts_by_the_way_it_is_made() {
         moved(ladder, [0.0, 0.25, 0.0], CustomStat::CLIMB_ONE_CM),
         25
     );
+    assert_eq!(
+        moved(ladder, [0.0, -0.25, 0.0], CustomStat::CLIMB_ONE_CM),
+        0
+    );
     let aloft = |game: &mut Game, id: i32| {
         let playing = game.players.get_mut(&id).unwrap();
         playing.place([SPAWN[0], FLOOR + 20.0, SPAWN[2]]);
@@ -338,7 +342,9 @@ fn a_fall_of_two_blocks_or_more_is_counted() {
 #[test]
 fn who_joins_is_told_all_their_statistics_at_the_first_request() {
     let (mut game, id) = player();
-    run(&mut game, 3);
+    // A jump, which nothing counts again afterwards.
+    let [x, _, z] = SPAWN;
+    go(&mut game, id, [x, FLOOR + 0.42, z], false);
     ask(&mut game, id);
     let (_, gone) = game.leave(id).unwrap();
     let written = gone.statistics.write().unwrap();
@@ -351,8 +357,12 @@ fn who_joins_is_told_all_their_statistics_at_the_first_request() {
         advance(&mut game, &[]);
         game.players.get_mut(&id).unwrap().loading = 0;
         let told = ask(&mut game, id);
-        let left = VarInt(CustomStat::LEAVE_GAME.id().into());
-        assert!(told.iter().any(|one| one.value == left), "{told:?}");
+        let jumps = (
+            VarInt(StatType::CUSTOM.id().into()),
+            VarInt(CustomStat::JUMP.id().into()),
+        );
+        let told_jumps = told.iter().find(|one| (one.kind, one.value) == jumps);
+        assert_eq!(told_jumps.map(|one| one.count.0), Some(1), "{told:?}");
         game.leave(id);
     }
 }

@@ -323,7 +323,8 @@ fn it_hunts_villagers_which_flee_it() {
     assert_eq!(last(&game).species.kind, VILLAGER.kind);
     let start = game.mobs().get(villager).unwrap().position;
     let mut hunted = false;
-    for _ in 0..60 {
+    // One chance in a few at each look: long enough that no seed misses them all.
+    for _ in 0..300 {
         game.tick();
         let husk = game.mobs().get(husk).unwrap();
         hunted |= husk.hunt.target == Some(villager);

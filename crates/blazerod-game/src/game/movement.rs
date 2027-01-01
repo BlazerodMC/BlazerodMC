@@ -37,6 +37,7 @@ use crate::collision::{BlockView, Bounds, Collider, Mover, bounded};
 use crate::entity_data::{SHIFT, SPRINT, SWIMMING};
 use crate::inventory::BUILD_BUDGET;
 use crate::inventory::Creative;
+use crate::loaded_chunks::poi::{Around, Occupancy};
 use crate::loaded_chunks::{LoadedChunk, LoadedChunks};
 use crate::mob::tagged as block_tagged;
 use crate::player::FEET_SLOT;
@@ -102,6 +103,9 @@ impl Movement {
 /// What validation keeps about a player from one packet to the next.
 #[derive(Debug)]
 pub(super) struct Travel {
+    /// When a rider who does not steer was last told where their vehicle is
+    /// (`vehiclePositionLastResetAt`).
+    pub(super) vehicle_reset: i64,
     /// The water cells or fall-stopping cells already encountered since the last tick: vanilla
     /// judges each one only on the first pass (`visitedBlocks`).
     pub(super) seen: Vec<[i32; 3]>,
@@ -164,6 +168,7 @@ impl Travel {
                 sent_at: 0,
             },
             tick_start: position,
+            vehicle_reset: 0,
             packets: 0,
             stopped: false,
             supported: false,
@@ -368,6 +373,28 @@ impl BlockView for View<'_> {
         };
         self.chunk(chunk)
             .is_none_or(|loaded| super::weather::sees_sky(loaded, pos))
+    }
+
+    fn beds(&self, center: [i32; 3], radius: i32, free: bool) -> Vec<[i32; 3]> {
+        let occupancy = if free {
+            Occupancy::HasSpace
+        } else {
+            Occupancy::Any
+        };
+        let around = Around {
+            center,
+            radius,
+            occupancy,
+        };
+        let found = self
+            .chunks
+            .points_closest_first(around, |kind| kind.name == "minecraft:home");
+        found.into_iter().map(|(at, _)| at).collect()
+    }
+
+    fn bed_at(&self, at: [i32; 3]) -> bool {
+        let record = self.chunks.point_at(at);
+        record.is_some_and(|record| record.kind.name == "minecraft:home")
     }
 
     fn border(&self) -> Option<[f64; 4]> {

@@ -9,7 +9,10 @@ use super::goals::{Seen, squared};
 use crate::body::cell;
 use crate::collision::{BlockView, Collider};
 
+mod bed;
 mod doors;
+
+pub(crate) use bed::BedAsk;
 mod villager;
 
 /// The most a `RunOne` chooses from: vanilla's villagers have ten at most.
@@ -46,8 +49,7 @@ impl<T: Copy> Memory<T> {
         (self.value, self.left) = (Some(value), None);
     }
 
-    /// `setMemoryWithExpiry`. Villagers have none yet which idle or panic reads.
-    #[cfg_attr(not(test), expect(dead_code))]
+    /// `setMemoryWithExpiry`.
     pub(crate) fn set_for(&mut self, value: T, ticks: u32) {
         (self.value, self.left) = (Some(value), Some(ticks));
     }
@@ -120,10 +122,21 @@ pub(crate) struct Brain {
     led: Option<[f64; 3]>,
     /// The doors it has walked through and not yet shut (`DOORS_TO_CLOSE`).
     pub(crate) opened: Vec<[i32; 3]>,
-    /// The bed it has just got out of, for the game to free.
-    pub(crate) rise: Option<[i32; 3]>,
     /// The doors for the game to open or to shut.
     pub(crate) doors: Vec<([i32; 3], bool)>,
+    /// The head of the bed it has claimed (`HOME`).
+    pub(crate) home: Option<[i32; 3]>,
+    /// The rank in `LEVELS` of the dimension of that bed.
+    pub(crate) home_in: usize,
+    /// Since which tick it has had no way home (`CANT_REACH_WALK_TARGET_SINCE`).
+    cant_reach: Memory<u32>,
+    /// Got up not long ago (`LAST_WOKEN`).
+    woken: Memory<()>,
+    /// When a bed is looked for next, and those with no way to them.
+    claim_at: Option<u32>,
+    retries: Vec<bed::Retry>,
+    /// What the game is asked to do with beds.
+    pub(crate) beds: Vec<BedAsk>,
 }
 
 /// What a sense looks for (`Sensor`).
@@ -204,6 +217,7 @@ impl Mob {
         self.brain.hostile.forget();
         self.brain.hurt.forget();
         self.brain.hurt_by.forget();
+        self.brain.woken.forget();
         self.brain.sense_in.resize(kind.sensors.len(), None);
         for (i, &(sense, every)) in kind.sensors.iter().enumerate() {
             let left = match self.brain.sense_in[i] {
@@ -282,7 +296,7 @@ impl Mob {
                 Some(Started::Until(self.ticks_between(from, until)))
             }
             Behaviour::Villager(behaviour) => self
-                .villager_start(behaviour, seen)
+                .villager_start(behaviour, seen, collider)
                 .then_some(Started::Done),
         }
     }
@@ -378,7 +392,14 @@ impl Mob {
         let at = Self::place_of(target.aim, seen)
             .map(|(at, _)| at)
             .filter(|&at| !self.reached(at, target.close));
-        let Some(at) = at.filter(|&at| self.walk_to(seen, collider, at, target.speed)) else {
+        let walked = at.filter(|&at| self.walk_to(seen, collider, at, target.speed));
+        // `CANT_REACH_WALK_TARGET_SINCE`: from the first way which does not lead there.
+        if walked.is_some_and(|at| self.walk.ends_near(cell(at), target.close)) {
+            self.brain.cant_reach.erase();
+        } else if at.is_some() && !self.brain.cant_reach.is_set() {
+            self.brain.cant_reach.set(self.ticks);
+        }
+        let Some(at) = walked else {
             self.brain.walk_target.erase();
             return false;
         };

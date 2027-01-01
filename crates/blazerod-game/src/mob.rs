@@ -10,6 +10,7 @@
 
 mod bow;
 mod brain;
+pub(crate) use brain::BedAsk;
 mod control;
 pub(crate) mod convert;
 mod creeper;
@@ -19,6 +20,7 @@ mod effects;
 pub(crate) mod family;
 mod fowl;
 pub(crate) mod goals;
+pub(crate) mod gossip;
 pub(crate) mod harm;
 pub(crate) mod love;
 pub(crate) mod nbt;
@@ -111,6 +113,8 @@ pub struct Mob {
     pub(crate) brain: brain::Brain,
     /// The time of the day, as last ticked.
     pub(crate) day_time: i64,
+    /// The head of the bed it sleeps in (`sleeping_pos`).
+    pub(crate) asleep: Option<[i32; 3]>,
     pub(crate) love_cause: Option<u128>,
     /// `ForcedAge`, the age food has taken off a young one, and `forcedAgeTimer`.
     pub(crate) forced_age: i32,
@@ -313,6 +317,7 @@ impl Mob {
             others: Vec::new(),
             brain: brain::Brain::default(),
             day_time: 0,
+            asleep: None,
             love_cause: None,
             forced_age: 0,
             growth_shown: 0,
@@ -389,9 +394,24 @@ impl Mob {
     /// `getDimensions`: the width, the height and that of the eyes, as its age and its
     /// `scale` make them.
     pub(crate) fn dimensions(&self) -> [f32; 3] {
+        // `SLEEPING_DIMENSIONS`, whatever its size awake.
+        if self.asleep.is_some() {
+            return [0.2; 3];
+        }
         let size = self.species.size[usize::from(self.baby())];
         let cubes = self.cube_size().map_or(1.0, f32::from);
         size.map(|by| by * cubes * self.scale)
+    }
+
+    /// Gives up the way it was taking.
+    pub(crate) fn halt(&mut self) {
+        self.walk.stop();
+        self.brain.walk_target.erase();
+    }
+
+    /// It has been put where it has room: growing back does not move it.
+    pub(crate) fn stand_as_put(&mut self) {
+        self.grown = None;
     }
 
     /// `refreshDimensions`: after anything which changes them.

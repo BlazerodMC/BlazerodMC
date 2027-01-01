@@ -2,7 +2,6 @@
 
 use super::super::goals::{Seen, squared};
 use super::{Activity, Aim, Behaviour as Frame, Kind, Mob, Sense, clip, one_of};
-use blazerod_nbt::Tag;
 use blazerod_worldgen::random::RandomSource;
 
 use crate::block::Direction;
@@ -67,6 +66,11 @@ pub(in super::super) enum Behaviour {
     Schedule,
     /// `InsideBrownianWalk`.
     Shelter,
+    /// `AcquirePoi` of a home.
+    ClaimBed,
+    WalkHome,
+    CheckHome,
+    SleepInBed,
 }
 
 const fn of(behaviour: Behaviour) -> Frame {
@@ -116,12 +120,16 @@ pub(super) const KIND: Kind = Kind {
         (1, Activity::Core, Frame::MoveToTarget(150, 250)),
         (1, Activity::Panic, of(Behaviour::Flee)),
         (2, Activity::Idle, IDLE),
+        (2, Activity::Rest, of(Behaviour::WalkHome)),
+        (3, Activity::Rest, of(Behaviour::CheckHome)),
+        (3, Activity::Rest, of(Behaviour::SleepInBed)),
         (5, Activity::Idle, LOOK),
         (5, Activity::Panic, GLANCE),
         (5, Activity::Rest, REST),
         (5, Activity::Rest, GLANCE),
         (5, Activity::Play, LOOK),
         (5, Activity::Play, PLAY),
+        (10, Activity::Core, of(Behaviour::ClaimBed)),
         (99, Activity::Core, of(Behaviour::Schedule)),
     ],
 };
@@ -137,24 +145,12 @@ impl Mob {
         if self.brain.scheduled_at.is_none() {
             self.update_schedule();
         }
-        if self.tag("sleeping_pos").is_some() {
-            // Saved asleep, it stays so until the night is over or something frightens it
-            // (`WakeUp`).
+        if self.asleep.is_some() {
             self.update_schedule();
-            if self.brain.activity == Activity::Rest && !self.scared() {
-                return;
-            }
-            self.get_up();
+            let rested = self.brain.activity == Activity::Rest && !self.scared();
+            self.keep_asleep(seen, rested);
         }
         self.behave(&KIND, seen, collider);
-    }
-
-    /// `stopSleeping`, as far as it goes: the bed is left to the game.
-    pub(crate) fn get_up(&mut self) {
-        if let Some(Tag::IntArray(at)) = self.tag("sleeping_pos") {
-            self.brain.rise = <[i32; 3]>::try_from(at.as_slice()).ok();
-            self.remove_tag("sleeping_pos");
-        }
     }
 
     /// `updateActivityFromSchedule`: no sooner than a second after the last time. Work and
@@ -270,6 +266,7 @@ impl Mob {
         &mut self,
         behaviour: Behaviour,
         seen: &Seen<V>,
+        collider: &mut Collider,
     ) -> bool {
         let walking = self.brain.walk_target.is_set();
         match behaviour {
@@ -308,7 +305,14 @@ impl Mob {
                 self.update_schedule();
                 true
             }
-            Behaviour::Shelter => self.shelter(seen),
+            Behaviour::Shelter => self.brain.home.is_none() && self.shelter(seen),
+            Behaviour::ClaimBed => {
+                self.claim_bed(seen, collider);
+                true
+            }
+            Behaviour::WalkHome => self.walk_home(STROLL),
+            Behaviour::CheckHome => self.check_home(seen),
+            Behaviour::SleepInBed => self.lie_in_bed(seen),
             Behaviour::Flee => {
                 let spot = (!walking).then(|| self.flight(seen)).flatten();
                 spot.map(|at| self.walk_at(Aim::Spot(at), PANIC, 0))
