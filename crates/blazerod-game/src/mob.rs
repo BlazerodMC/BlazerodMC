@@ -55,7 +55,7 @@ pub(crate) use species::VILLAGER;
 pub(crate) use species::Voice;
 pub use species::{
     BOGGED, BREEZE, CAVE_SPIDER, CHICKEN, COW, Category, DROWNED, HUSK, PIG, SHEEP, SILVERFISH,
-    SKELETON, SLIME, SPIDER, STRAY, Species, Variants, WITCH, ZOMBIE,
+    SKELETON, SLIME, SPIDER, STRAY, Species, Variants, WITCH, ZOGLIN, ZOMBIE,
 };
 pub(crate) use species::{Pack, SPECIES, SpawnRule, handle_attributes};
 pub(crate) use witch::{News, potion_components};
@@ -504,15 +504,28 @@ impl Mob {
         value_of(self.attributes(), name, (base, least, most))
     }
 
+    /// `KNOCKBACK_RESISTANCE` of its attributes.
+    pub(crate) fn knockback_resistance(&self) -> f64 {
+        let base = match self.species.kind {
+            EntityType::ZOGLIN => f64::from(0.6_f32),
+            _ => 0.0,
+        };
+        self.value("minecraft:knockback_resistance", base, [0.0, 1.0])
+    }
+
     /// `ATTACK_DAMAGE` of its attributes.
     pub(crate) fn attack_damage(&self) -> f32 {
-        let base = self.species.attack_damage;
+        let mut base = self.species.attack_damage;
+        // `Zoglin.setBaby`.
+        if self.species.kind == EntityType::ZOGLIN && self.baby() {
+            base = 0.5;
+        }
         self.value("minecraft:attack_damage", base, [0.0, 2048.0]) as f32
     }
 
     /// What a young monster gains, which is not saved (`Zombie.SPEED_MODIFIER_BABY`).
     pub(crate) fn young_boost(&self) -> Option<(Identifier, usize, f64)> {
-        let young = self.species.young_flag && self.baby();
+        let young = self.species.young_flag && self.species.is_zombie() && self.baby();
         young
             .then(|| Identifier::parse("baby").ok())?
             .map(|id| (id, 1, 0.5))
@@ -653,7 +666,7 @@ impl Mob {
         [mut x, mut z]: [f64; 2],
         random: &mut LegacyRandom,
     ) {
-        let resistance = self.value("minecraft:knockback_resistance", 0.0, [0.0, 1.0]);
+        let resistance = self.knockback_resistance();
         let power = power * (1.0 - resistance);
         if power <= 0.0 {
             return;

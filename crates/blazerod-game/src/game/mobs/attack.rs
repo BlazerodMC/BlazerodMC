@@ -6,7 +6,8 @@ use blazerod_data::{EntityType, Item, MobEffect, SoundEvent, properties};
 use blazerod_nbt::{Compound, Tag};
 use blazerod_protocol::VarInt;
 use blazerod_protocol::play::Clientbound;
-use blazerod_protocol::play::entity::{Hand, SwingAnimation, SwingKind};
+use blazerod_protocol::play::clientbound::EntityEvent;
+use blazerod_protocol::play::entity::{Hand, SetEntityMotion, SwingAnimation, SwingKind};
 use blazerod_worldgen::mth::{cos, sin};
 use blazerod_worldgen::random::RandomSource;
 
@@ -22,10 +23,14 @@ use crate::game::commands::kill::mob_name;
 use crate::game::explosion::Source;
 use crate::game::{Difficulty, Interaction};
 use crate::inventory::{Slot, Stack, read_slot};
+use crate::mirror::lp;
 use crate::mob::{Mob, opened_by_mobs};
 
 /// `getCurrentSwingDuration` of an empty hand.
 const SWING: i32 = 6;
+/// `entity_event` of an attack which tosses, and `SoundSource.HOSTILE`.
+const ATTACKING: i8 = 4;
+const HOSTILE_SOURCE: i32 = 5;
 /// How far up and down the others are called (`ALERT_RANGE_Y`).
 const ALERT_HEIGHT: f64 = 10.0;
 
@@ -241,10 +246,12 @@ impl Game {
         let weapon = mainhand(mob);
         let empty_handed = weapon.is_none();
         let by = mob.species.kind;
+        let young = mob.baby();
         let name = mob_name(mob);
         let struck = self.mobs().get(target).map(|them| them.species.kind);
         let damage = enchanted(weapon.as_ref(), DAMAGE, struck, by, damage);
         self.swing_at(id);
+        let damage = self.tossers_damage(id, by, young, damage);
         let Some(kind) = DAMAGE_TYPE.registry.id("minecraft:mob_attack") else {
             return;
         };
@@ -258,6 +265,9 @@ impl Game {
         };
         if !self.hurt_mob_from(target, kind, damage, None, None, &placed) {
             return;
+        }
+        if by == EntityType::ZOGLIN && !young {
+            self.throw_target(id, target);
         }
         if let Some(them) = self.entities.store.get_mut::<Mob>(target) {
             them.hurt_by(id);
@@ -294,6 +304,74 @@ impl Game {
         self.play_sound(None, at, used.sound, BLOCKS_SOURCE, used.volume, pitch);
     }
 
+    /// `HoglinBase.hurtAndThrowTarget`: what a blow of a zoglin takes, drawn for a grown one
+    /// as it strikes, and the sound and the sign of the attack. Others deal `damage`.
+    fn tossers_damage(&mut self, id: i32, by: EntityType, young: bool, damage: f32) -> f32 {
+        if by != EntityType::ZOGLIN {
+            return damage;
+        }
+        let event = Clientbound::EntityEvent(EntityEvent {
+            entity_id: id,
+            event: ATTACKING,
+        });
+        self.send_to_viewers(id, &event);
+        if let Some(mob) = self.mobs().get(id) {
+            let (at, sound) = (mob.position, SoundEvent::ENTITY_ZOGLIN_ATTACK.id());
+            self.play_entity_sound(None, id, at, i32::from(sound), HOSTILE_SOURCE, 1.0, 1.0);
+        }
+        if young || damage < 1.0 {
+            return damage;
+        }
+        damage / 2.0 + self.entities.random.next_int_bounded(damage as i32) as f32
+    }
+
+    /// `HoglinBase.throwTarget`: `target` is flung up and away, whoever it is.
+    fn throw_target(&mut self, id: i32, target: i32) {
+        let Some(mob) = self.mobs().get(id) else {
+            return;
+        };
+        let from = mob.position;
+        let power = mob.value("minecraft:attack_knockback", 1.0, [0.0, 5.0]);
+        let (at, resistance) = if let Some(playing) = self.players.get(&target) {
+            (playing.player.position, 0.0)
+        } else if let Some(other) = self.mobs().get(target) {
+            (other.position, other.knockback_resistance())
+        } else {
+            return;
+        };
+        let power = power - resistance;
+        if power <= 0.0 {
+            return;
+        }
+        let random = &mut self.entities.random;
+        let angle = f64::from(random.next_int_bounded(21) - 10);
+        let scale = power * f64::from(random.next_float() * 0.5 + 0.2);
+        let up = power * f64::from(random.next_float()) * 0.5;
+        let [x, z] = [at[0] - from[0], at[2] - from[2]];
+        let length = x.hypot(z);
+        let [x, z] = match length < 1.0e-5 {
+            true => [0.0; 2],
+            false => [x / length * scale, z / length * scale],
+        };
+        // `Vec3.yRot`, which takes the drawn degrees for radians.
+        let (sin, cos) = (angle.sin(), angle.cos());
+        let push = [x * cos + z * sin, up, z * cos - x * sin];
+        let add = |v: &mut [f64; 3]| (0..3).for_each(|a| v[a] += push[a]);
+        if let Some(playing) = self.players.get_mut(&target) {
+            let before = playing.body.velocity;
+            add(&mut playing.body.velocity);
+            let motion = SetEntityMotion {
+                entity_id: VarInt(target),
+                movement: lp(playing.body.velocity),
+            };
+            playing.body.velocity = before;
+            playing.send(&Clientbound::SetEntityMotion(motion));
+        } else if let Some(other) = self.entities.store.get_mut::<Mob>(target) {
+            add(&mut other.velocity);
+            other.needs_sync = true;
+        }
+    }
+
     fn swing_at(&mut self, id: i32) {
         let swing = Clientbound::SwingAnimation(SwingAnimation {
             entity_id: VarInt(id),
@@ -322,6 +400,7 @@ impl Game {
         let name = mob_name(mob);
         let (cube, creeper) = (mob.cube_size().is_some(), mob.creeper());
         let zombie = mob.species.is_zombie();
+        let young = mob.baby();
         // A cube has no arm to swing.
         if !cube {
             self.swing_at(id);
@@ -330,6 +409,7 @@ impl Game {
         if creeper {
             return;
         }
+        let damage = self.tossers_damage(id, by, young, damage);
         let Some(kind) = DAMAGE_TYPE.registry.id("minecraft:mob_attack") else {
             return;
         };
@@ -350,8 +430,13 @@ impl Game {
         if cube {
             self.squelch(id);
         }
-        // `causeExtraKnockback`, then what the weapon does after a blow.
-        if knockback > 0.0 {
+        // `causeExtraKnockback`, then what the weapon does after a blow. A zoglin tosses
+        // instead.
+        if by == EntityType::ZOGLIN {
+            if !young {
+                self.throw_target(id, player);
+            }
+        } else if knockback > 0.0 {
             let toward = [f64::from(sin(yaw)), f64::from(-cos(yaw))];
             self.extra_knockback(id, player, knockback, toward, before);
         }

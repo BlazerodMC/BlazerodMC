@@ -306,7 +306,12 @@ impl Mob {
         }
         self.hunt.cooldown = (self.hunt.cooldown - 1).max(0);
         if self.hunt.cooldown == 0 && self.within_reach(&player) && sees {
-            self.hunt.cooldown = 20;
+            // `MeleeAttack.create`: a zoglin waits twice as long as a goal, a young one less.
+            self.hunt.cooldown = match self.species.kind {
+                EntityType::ZOGLIN if self.baby() => 15,
+                EntityType::ZOGLIN => 40,
+                _ => 20,
+            };
             self.hunt.blow = Some(player.id);
         }
         if relentless {

@@ -26,6 +26,7 @@ mod spider;
 mod stray;
 mod villager;
 mod witch;
+mod zoglin;
 mod zombie;
 
 pub use bogged::BOGGED;
@@ -45,6 +46,7 @@ pub use spider::{CAVE_SPIDER, SPIDER};
 pub use stray::STRAY;
 pub use villager::VILLAGER;
 pub use witch::WITCH;
+pub use zoglin::ZOGLIN;
 pub use zombie::ZOMBIE;
 pub(crate) use zombie::handle_attributes;
 
@@ -263,7 +265,7 @@ pub struct Species {
 }
 
 /// The species the server has.
-pub(crate) const SPECIES: [&Species; 18] = [
+pub(crate) const SPECIES: [&Species; 19] = [
     &BOGGED,
     &BREEZE,
     &CHICKEN,
@@ -281,6 +283,7 @@ pub(crate) const SPECIES: [&Species; 18] = [
     &STRAY,
     &VILLAGER,
     &WITCH,
+    &ZOGLIN,
     &ZOMBIE,
 ];
 

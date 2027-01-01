@@ -433,3 +433,5 @@ mod villager_tests;
 mod voice_tests;
 #[cfg(test)]
 mod witch_tests;
+#[cfg(test)]
+mod zoglin_tests;
