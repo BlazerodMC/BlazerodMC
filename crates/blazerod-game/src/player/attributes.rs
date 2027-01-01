@@ -416,6 +416,8 @@ impl Player {
         self.max_absorption = self.value(const { index_of("minecraft:max_absorption") }) as f32;
         self.safe_fall_distance = self.value(const { index_of("minecraft:safe_fall_distance") });
         self.scale = self.value(const { index_of("minecraft:scale") }) as f32;
+        self.movement_efficiency =
+            self.value(const { index_of("minecraft:movement_efficiency") }) as f32;
         self.fall_damage_multiplier =
             self.value(const { index_of("minecraft:fall_damage_multiplier") });
         self.oxygen_bonus = self.value(const { index_of("minecraft:oxygen_bonus") });

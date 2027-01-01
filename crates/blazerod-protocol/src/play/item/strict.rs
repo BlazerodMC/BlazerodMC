@@ -10,7 +10,7 @@
 //! named by its identifier alone.
 
 use blazerod_data::{BlockEntityType, DataComponentType as Kind, MobEffect, Potion, Registry};
-use blazerod_nbt::{Compound, Tag, snbt};
+use blazerod_nbt::{Compound, JavaString, Tag, snbt};
 
 use super::Component;
 use super::schema::{Range, Schema, schema};
@@ -140,6 +140,8 @@ fn refuse(kind: Kind, tag: &Tag) -> Result<(), Refusal> {
         Kind::WRITABLE_BOOK_CONTENT | Kind::WRITTEN_BOOK_CONTENT => {
             map(tag).map(drop).map_err(invalid)
         }
+        // Read whole by [`Component::from_nbt`]; a name alone is one.
+        Kind::PROFILE => profile(tag).map_err(invalid),
         Kind::LORE => {
             let lines = super::value::elements(tag).ok_or_else(|| "Not a list".to_owned());
             let lines: Vec<_> = lines.map_err(invalid)?.collect();
@@ -172,6 +174,42 @@ fn refuse(kind: Kind, tag: &Tag) -> Result<(), Refusal> {
             _ => Err(Refusal::Unsupported),
         },
     }
+}
+
+/// `ResolvableProfile.CODEC`, for the name which it refuses, in vanilla's words: the two
+/// forms of `withAlternative`, the record tried as a whole profile and as a part of one.
+fn profile(tag: &Tag) -> Result<(), String> {
+    match tag {
+        Tag::String(name) => bad_name(name).map_or(Ok(()), |error| {
+            let first = format!("Not a map: {}", snbt::to_string(tag));
+            Err(either(&first, &error))
+        }),
+        Tag::Compound(data) => {
+            let Some(Tag::String(name)) = data.get("name") else {
+                return Ok(());
+            };
+            bad_name(name).map_or(Ok(()), |error| {
+                let mut first = format!("{error}; {error}");
+                if data.get("id").is_none() {
+                    first = format!("{first}; No key id in MapLike[{}]", snbt::to_string(tag));
+                }
+                Err(either(&first, "Not a string"))
+            })
+        }
+        _ => Err("Not a profile".to_owned()),
+    }
+}
+
+/// `ExtraCodecs.PLAYER_NAME`.
+fn bad_name(name: &JavaString) -> Option<String> {
+    let text = name.to_string_lossy();
+    let length = name.units().count();
+    if length > 16 {
+        let message = format!("String \"{text}\" is too long: {length}, expected range [0-16]");
+        return Some(message);
+    }
+    let visible = name.units().all(|unit| (33..127).contains(&unit));
+    (!visible).then(|| format!("Player name contained disallowed characters: '{text}'"))
 }
 
 /// A string, a record or a list of them.

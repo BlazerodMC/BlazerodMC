@@ -13,11 +13,11 @@ use blazerod_game::game::{
     OVERWORLD, Rules, chunk_of,
 };
 use blazerod_game::loaded_chunks::LoadedChunk;
-use blazerod_game::loaded_chunks::poi::locate_stored;
+use blazerod_game::loaded_chunks::poi::{Found, locate_stored};
 use blazerod_game::loot::RandomSequences;
 use blazerod_game::map::COUNTER;
 use blazerod_game::player::Player;
-use blazerod_nbt::Tag;
+use blazerod_nbt::{Compound, Tag};
 use blazerod_protocol::Identifier;
 use blazerod_protocol::Uuid;
 use blazerod_protocol::status::PlayerSample;
@@ -136,6 +136,7 @@ pub struct Players {
     pub game: Game,
     /// Where `/locate` searches.
     locator: Locator,
+    nether_files: NetherFiles,
     portal_reads: portal_records::PortalReads,
     requests: mpsc::Receiver<Request>,
     /// Where the chunks come from.
@@ -158,8 +159,8 @@ pub struct Players {
     dimensions: Vec<dimensions::Files>,
     /// The dimensions the server can open, which the file thread reads.
     elsewhere: Arc<Mutex<Vec<&'static str>>>,
-    /// The generator of the nether, where there is one.
-    nether: Option<Arc<blazerod_game::generation::NoiseGenerator>>,
+    /// The files of the dimensions which the game opened and no turn has taken yet.
+    prepared: Arc<Mutex<Vec<dimensions::Files>>>,
     #[cfg(test)]
     flat_nether: Option<blazerod_world::flat::FlatSettings>,
     /// What the files of another dimension are opened with.
@@ -246,53 +247,82 @@ fn sequences(dir: &WorldDir) -> io::Result<RandomSequences> {
     Ok(RandomSequences::default())
 }
 
-/// The search of `/locate`: that of the noise terrain, or in a flat world, which has no
-/// structure here, its one biome at the first block vanilla looks at.
-fn locator(world: &World, source: &Arc<Source>) -> io::Result<Locator> {
+/// The files of the nether, once it has been opened: what `/locate` reads of its chunks.
+type NetherFiles = Arc<Mutex<Option<Arc<Source>>>>;
+
+/// The search of `/locate`: that of the noise terrain of the dimension asked, or in a flat
+/// world, which has no structure here, its one biome at the first block vanilla looks at.
+fn locator(world: &World, source: &Arc<Source>, nether: &NetherFiles) -> io::Result<Locator> {
     let stored = source.stored_structures();
     let points = source.stored_points();
     let noise = world.noise.clone();
+    let (nether_noise, nether) = (world.nether.clone(), Arc::clone(nether));
     let flat = match &world.terrain {
         Terrain::Flat(flat) => Some(flat.biome),
         Terrain::Unavailable(_) => None,
     };
-    Locator::start(move |job| match &job.wanted {
-        Wanted::Biomes(wanted) => Answer::Place(match flat {
-            None => noise
-                .as_ref()
-                .and_then(|noise| noise.closest_biome(job.origin, wanted)),
-            Some(biome) => {
-                let [x, y, z] = job.origin;
-                let y = y.clamp(world::MIN_Y + 1, world::MIN_Y + i32::from(world::HEIGHT));
-                let names = &blazerod_data::synced::WORLDGEN_BIOME.registry.entries;
-                let name = names.get(usize::from(biome));
-                name.filter(|_| wanted.contains(&biome))
-                    .map(|name| ([x, y, z], *name))
-            }
-        }),
-        Wanted::Structures(wanted) => Answer::Place(
-            noise
-                .as_ref()
+    Locator::start(move |job| {
+        let there = job.dimension == "minecraft:the_nether";
+        let files = nether
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone();
+        // Before its files are there nothing of the nether is saved to be read.
+        let files = files.filter(|_| there);
+        let noise = if there { &nether_noise } else { &noise };
+        let flat = flat.filter(|_| !there);
+        match &job.wanted {
+            Wanted::Biomes(wanted) => Answer::Place(match flat {
+                None => noise
+                    .as_ref()
+                    .and_then(|noise| noise.closest_biome(job.origin, wanted)),
+                Some(biome) => {
+                    let [x, y, z] = job.origin;
+                    let y = y.clamp(world::MIN_Y + 1, world::MIN_Y + i32::from(world::HEIGHT));
+                    let names = &blazerod_data::synced::WORLDGEN_BIOME.registry.entries;
+                    let name = names.get(usize::from(biome));
+                    name.filter(|_| wanted.contains(&biome))
+                        .map(|name| ([x, y, z], *name))
+                }
+            }),
+            Wanted::Structures(wanted) => {
+                let in_nether = files.as_ref().map(Source::stored_structures);
+                let none = |_| None;
+                let saved: &dyn Fn(ChunkPos) -> Option<Compound> = match (&in_nether, there) {
+                    (Some(saved), _) => saved,
+                    (None, true) => &none,
+                    (None, false) => &stored,
+                };
                 // As far as `/locate` looks: 100 squares of each grid.
-                .and_then(|noise| noise.closest_structure_within(job.origin, wanted, 100, &stored)),
-        ),
-        Wanted::Points {
-            kinds,
-            loaded_closest,
-            loaded,
-        } => {
-            let found = locate_stored(job.origin, kinds, *loaded_closest, loaded, &points);
-            Answer::Place(found.map(|(at, record)| (at, record.kind.name)))
+                Answer::Place(noise.as_ref().and_then(|noise| {
+                    noise.closest_structure_within(job.origin, wanted, 100, saved)
+                }))
+            }
+            Wanted::Points {
+                kinds,
+                loaded_closest,
+                loaded,
+            } => {
+                let in_nether = files.as_ref().map(Source::stored_points);
+                let none = |_| Vec::new();
+                let saved: &dyn Fn(ChunkPos) -> Vec<Found> = match (&in_nether, there) {
+                    (Some(saved), _) => saved,
+                    (None, true) => &none,
+                    (None, false) => &points,
+                };
+                let found = locate_stored(job.origin, kinds, *loaded_closest, loaded, saved);
+                Answer::Place(found.map(|(at, record)| (at, record.kind.name)))
+            }
+            Wanted::Chart(chart) => Answer::Chart(noise.as_ref().and_then(|noise| {
+                let (at, _) = noise.closest_structure_within(
+                    job.origin,
+                    chart.structures,
+                    chart.radius,
+                    &|pos| (!there).then(|| stored(pos)).flatten(),
+                )?;
+                Some((at, noise.preview_map([at[0], at[2]], chart.scale)))
+            })),
         }
-        Wanted::Chart(chart) => Answer::Chart(noise.as_ref().and_then(|noise| {
-            let (at, _) = noise.closest_structure_within(
-                job.origin,
-                chart.structures,
-                chart.radius,
-                &stored,
-            )?;
-            Some((at, noise.preview_map([at[0], at[2]], chart.scale)))
-        })),
     })
 }
 
@@ -344,10 +374,12 @@ pub fn open(config: &Config, world: &World, lists: Lists) -> io::Result<(Gate, O
     if let Some(noise) = &world.noise {
         source.start_generation(noise.clone(), Some(saver.handle()))?;
     }
-    let locator = locator(world, &source)?;
+    let nether_files = NetherFiles::default();
+    let locator = locator(world, &source, &nether_files)?;
     let players = Players {
         game: Game::new(rules, level.time),
         locator,
+        nether_files,
         portal_reads: Default::default(),
         light: Light::start(&source)?,
         saver,
@@ -360,8 +392,8 @@ pub fn open(config: &Config, world: &World, lists: Lists) -> io::Result<(Gate, O
             source.disk.clone(),
         )?,
         dimensions: Vec::new(),
+        prepared: Arc::default(),
         elsewhere,
-        nether: None,
         #[cfg(test)]
         flat_nether: None,
         dir: world.dir.clone(),
@@ -396,8 +428,7 @@ pub fn open(config: &Config, world: &World, lists: Lists) -> io::Result<(Gate, O
     }
     if let Some(noise) = &world.nether {
         if dimensions::nether_is_open(noise.missing()) {
-            players.offer_nether(Some(noise.sea_level()));
-            players.nether = Some(noise.clone());
+            players.offer_nether(Some(noise.clone()));
         } else {
             let lacks = noise.missing().join(", ");
             log::warn!("The Nether is not open: its land still lacks {lacks}");
@@ -665,6 +696,17 @@ impl Players {
         }
         session.spawn = match std::mem::replace(&mut session.spawn, Spawn::Refused) {
             Spawn::Reading(mut read, reply) => match read.try_recv() {
+                // Their dimension cannot be opened: to the overworld's spawn for this time.
+                Ok(Ok(mut player)) if !self.game.reach_dimension(player.dimension.as_str()) => {
+                    log::warn!(
+                        "{} cannot be opened: a player saved there waits at the spawn",
+                        player.dimension.as_str()
+                    );
+                    player.dimension = Identifier::parse(OVERWORLD).expect("a valid name");
+                    let (searched, read) = oneshot::channel();
+                    self.storage.set_down(player, searched);
+                    Spawn::Reading(read, reply)
+                }
                 Ok(Ok(player)) => {
                     // A new connection tries again what failed for an earlier one.
                     let center = chunk_of(player.position);
@@ -770,6 +812,13 @@ impl Players {
             else {
                 return Err(Refusal::Unreadable);
             };
+            // The file names a dimension which could not be opened: it keeps their place.
+            if player.dimension != *dimension {
+                let place = (player.dimension.clone(), player.position);
+                player.kept_place = Some(Box::new(place));
+                player.sleeping = None;
+                (player.motion, player.fall_distance) = ([0.0; 3], 0.0);
+            }
             (player.position, player.yaw, player.pitch) = (position, yaw, pitch);
             player.dimension = dimension.clone();
             let center = chunk_of(player.position);

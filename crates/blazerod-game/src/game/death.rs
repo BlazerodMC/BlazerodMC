@@ -328,7 +328,6 @@ impl Game {
                     to: 0,
                     place: None,
                     portal: None,
-                    mount: None,
                 });
             } else if requested {
                 // Vanilla loads them at once. A chunk of their point which cannot be loaded
@@ -413,6 +412,7 @@ impl Game {
         self.listed.push(id);
         let player = &mut playing.player;
         player.position = position;
+        player.kept_place = None;
         (player.yaw, player.pitch) = (yaw, pitch);
         player.motion = [0.0; 3];
         player.on_ground = false;

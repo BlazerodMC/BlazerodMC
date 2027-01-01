@@ -85,7 +85,7 @@ fn they_arrive_in_a_portal_keep_their_motion_and_hear_it_and_do_not_bounce() {
     let sent = packets(&mut game, id);
     let turned = sent
         .iter()
-        .any(|packet| matches!(packet, Clientbound::PlayerPosition(p) if p.relatives.0 == 0xF8));
+        .any(|packet| matches!(packet, Clientbound::PlayerPosition(p) if p.relatives.0 == 0x1F8));
     assert!(turned);
     assert!(
         sent.iter().any(|packet| {

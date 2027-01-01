@@ -96,7 +96,6 @@ impl Game {
             to: there,
             place: Some((to.position, rotation)),
             portal: None,
-            mount: None,
         });
         true
     }
@@ -135,6 +134,9 @@ impl Game {
             let Some((destination, _)) = self.single(source, destination) else {
                 return self.fail(source, missing(), output);
             };
+            if let Some(refused) = self.stays(&targets, self.level_of(destination)) {
+                return self.fail(source, refused, output);
+            }
             // Read for each: the destination may be among those which move.
             for &id in &targets {
                 let Some(to) = self.turned(destination) else {
@@ -214,6 +216,9 @@ impl Game {
         };
         // Where the command runs, which `execute in` changes.
         let there = source.dimension;
+        if let Some(refused) = self.stays(&targets, there) {
+            return self.fail(source, refused, output);
+        }
         for &id in &targets {
             if !self.teleport_in(id, there, to) {
                 let message = Text::translatable("commands.teleport.invalidPosition");
@@ -234,6 +239,16 @@ impl Game {
             message.arg(format!("{coordinate:.6}"))
         });
         self.succeed(source, message, true, count, output);
+    }
+
+    /// What refuses to bring `targets` to the dimension of rank `there`: vanilla takes
+    /// any entity along, here players alone change dimension yet. Nobody moves then.
+    fn stays(&self, targets: &[i32], there: usize) -> Option<Text> {
+        let stuck = |&id: &i32| self.player(id).is_none() && self.level_of(id) != there;
+        targets
+            .iter()
+            .any(stuck)
+            .then(|| Text::literal("Only players change dimension on this server yet"))
     }
 
     /// The rank of the dimension of `id`.

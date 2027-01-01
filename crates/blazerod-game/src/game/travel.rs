@@ -27,8 +27,6 @@ pub(super) struct Travel {
     pub(super) place: Option<([f64; 3], [f32; 2])>,
     /// Through a Nether portal, which turns them by so much.
     pub(super) portal: Option<f32>,
-    /// What they sat in and went through with, by UUID: they sit in it again.
-    pub(super) mount: Option<u128>,
 }
 
 /// Every player, those of the dimension in the fields first. A function of the two fields,
@@ -53,7 +51,9 @@ impl Game {
 
     /// The dimension of the player `id`, if it is not the one in the fields.
     pub(super) fn elsewhere(&self, id: i32) -> Option<usize> {
-        let level = self.others.iter().find(|l| l.players.contains_key(&id));
+        let level = self.others.iter().find(|level| {
+            level.players.contains_key(&id) || level.entities.store.index(id).is_some()
+        });
         level.map(|level| level.dimension)
     }
 
@@ -96,16 +96,13 @@ impl Game {
             // Who was asked to it is open: checked when asked, and nothing closes between.
             self.in_level(travel.to, |game| {
                 game.arrive(id, playing, travel.place, travel.portal);
-                if let Some(vehicle) = travel.mount {
-                    game.sit_again(id, vehicle);
-                }
             });
         }
     }
 
     /// Takes the player `id` out of the dimension in the fields, as they are to enter
     /// another: nobody there sees them any more.
-    fn depart(&mut self, id: i32) -> Option<Playing> {
+    pub(super) fn depart(&mut self, id: i32) -> Option<Playing> {
         if self.players.get(&id)?.player.health <= 0.0 {
             // A dead body is buried where it fell.
             if !self.players.get(&id)?.death.buried {
@@ -132,7 +129,7 @@ impl Game {
 
     /// Puts into the dimension in the fields a player who left another (`ServerPlayer.
     /// teleport`).
-    fn arrive(
+    pub(super) fn arrive(
         &mut self,
         id: i32,
         mut playing: Playing,
@@ -143,6 +140,7 @@ impl Game {
         if let Ok(name) = name {
             playing.player.dimension = name;
         }
+        playing.player.kept_place = None;
         let Some((position, [yaw, pitch])) = place else {
             // The dead have no chunk, no ticket and no body.
             self.players.insert(id, playing);
