@@ -154,10 +154,32 @@ impl Game {
         self.dimension
     }
 
-    /// The rank of the dimension of this name, if it is in the fields or beside them.
-    pub(super) fn open_rank(&self, name: &str) -> Option<usize> {
+    /// Says that the dimension of this name can be opened when a player needs it, with the
+    /// sea level of its terrain if that is noise. The server gives it its files and its chunks
+    /// once it is there ([`Self::open_dimensions`]).
+    pub fn set_openable(&mut self, name: &str, noise_sea_level: Option<i32>) {
+        if let Some(rank) = LEVELS.iter().position(|&level| level == name) {
+            self.openable.push((rank, noise_sea_level));
+        }
+    }
+
+    /// Whether the dimension of this name is there, opened now if it can be.
+    pub fn reach_dimension(&mut self, name: &str) -> bool {
+        self.reach_rank(name).is_some()
+    }
+
+    /// [`Self::reach_dimension`], with the rank.
+    pub(super) fn reach_rank(&mut self, name: &str) -> Option<usize> {
         let rank = LEVELS.iter().position(|&level| level == name)?;
-        (rank == self.dimension || self.others.iter().any(|l| l.dimension == rank)).then_some(rank)
+        let open = rank == self.dimension || self.others.iter().any(|l| l.dimension == rank);
+        let openable = self.openable.iter().any(|&(other, _)| other == rank);
+        (open || openable && self.open_dimension(name)).then_some(rank)
+    }
+
+    /// The names of the open dimensions beside the one in the fields.
+    #[must_use]
+    pub fn open_dimensions(&self) -> Vec<&'static str> {
+        self.others.iter().map(|l| LEVELS[l.dimension]).collect()
     }
 
     /// [`Self::in_dimension`] by rank.
@@ -189,7 +211,7 @@ impl Game {
     }
 
     /// Exchanges the dimension in the fields for that one.
-    fn bring(&mut self, dimension: usize) -> Option<()> {
+    pub(super) fn bring(&mut self, dimension: usize) -> Option<()> {
         let at = self.other(dimension)?;
         let mut level = self.others.remove(at);
         self.swap_level(&mut level);
@@ -228,7 +250,11 @@ impl Game {
             tracker: Tracker::default(),
             spawning: spawning::Spawning::default(),
             border: border::WorldBorder::new(self.rules.max_world_size),
-            noise_sea_level: None,
+            noise_sea_level: self
+                .openable
+                .iter()
+                .find(|&&(rank, _)| rank == dimension)
+                .and_then(|&(_, sea_level)| sea_level),
             hunts: treasure::Hunts::default(),
             beacons: HashMap::new(),
             random_position: (seed >> 32) as i32,
@@ -269,6 +295,7 @@ impl Game {
             night,
             // Global.
             maps: _,
+            portal_searches: _,
             trees: _,
             fire_spread_radius: _,
             natural_regeneration: _,
@@ -279,6 +306,7 @@ impl Game {
             stop_requested: _,
             rules: _,
             others: _,
+            openable: _,
             travels: _,
             natural_strikes: _,
             collider: _,

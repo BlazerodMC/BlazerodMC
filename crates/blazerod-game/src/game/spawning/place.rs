@@ -151,7 +151,8 @@ impl Game {
                 round.charged(at, charge);
                 others += 1;
                 made += 1;
-                if made >= CLUSTER {
+                // `getMaxSpawnClusterSize`: a ghast comes alone.
+                if made >= CLUSTER || species.kind == blazerod_data::EntityType::GHAST {
                     return;
                 }
             }
@@ -228,6 +229,11 @@ impl Game {
             let open = state(1).is_some_and(|above| !above.redstone_conductor());
             return wet && open && self.rule_holds(species, [x, y, z]);
         }
+        if species.spawn_rule == Some(SpawnRule::Strider) {
+            // `IN_LAVA`.
+            let molten = state(0).is_some_and(|state| state.fluid().name().ends_with("lava"));
+            return molten && self.rule_holds(species, [x, y, z]);
+        }
         // A magma block takes what fire leaves alone (`Blocks.MAGMA_BLOCK`'s `isValidSpawn`);
         // `valid_spawn` is what a zombie gets.
         let valid = state(-1).is_some_and(|ground| {
@@ -263,6 +269,11 @@ impl Game {
                         .is_some_and(|c| sees_sky(&self.chunks, c, [x, y, z]))
             }
             Some(SpawnRule::Slime) => self.slime_rule([x, y, z]),
+            Some(SpawnRule::AnyLight) => self.rules.difficulty != Difficulty::Peaceful,
+            Some(SpawnRule::Ghast) => {
+                self.rules.difficulty != Difficulty::Peaceful
+                    && self.entities.random.next_int_bounded(20) == 0
+            }
             // The ground is `ON_GROUND`'s to ask, which a spawner does not.
             Some(SpawnRule::Piglin) => {
                 below.is_none_or(|below| below.block() != Block::NETHER_WART_BLOCK)
@@ -279,7 +290,21 @@ impl Game {
                         || self.sky_above_snow([x, y, z]))
             }
             Some(SpawnRule::Drowned) => self.drowned_rule([x, y, z]),
+            Some(SpawnRule::Strider) => self.lava_under_air([x, y, z]),
             None => false,
+        }
+    }
+
+    /// `checkStriderSpawnRules`: what is on the lava above is air.
+    fn lava_under_air(&self, [x, mut y, z]: [i32; 3]) -> bool {
+        loop {
+            y += 1;
+            let Some(state) = self.chunks.block_state(x, y, z) else {
+                return false;
+            };
+            if !state.fluid().name().ends_with("lava") {
+                return state.air();
+            }
         }
     }
 
@@ -325,17 +350,11 @@ impl Game {
     /// in (`monster_spawn_block_light_limit`) and draws the most light allowed among 0 to 7
     /// (`monster_spawn_light_level`); the Nether's lets block light be 7.
     pub(in crate::game) fn dark_enough(&mut self, [x, y, z]: [i32; 3]) -> bool {
-        // The Nether has no light of the sky, whatever a chunk without such a layer reads.
-        // To go once the loaded chunks read none themselves.
-        let nether = LEVELS[self.dimension] == "minecraft:the_nether";
-        let sky = match nether {
-            true => 0,
-            false => i32::from(self.chunks.sky_light(x, y, z)),
-        };
+        let sky = i32::from(self.chunks.sky_light(x, y, z));
         if sky > self.entities.random.next_int_bounded(32) {
             return false;
         }
-        if nether {
+        if LEVELS[self.dimension] == "minecraft:the_nether" {
             return self.chunks.block_light(x, y, z) <= 7;
         }
         if self.chunks.block_light(x, y, z) > 0 {

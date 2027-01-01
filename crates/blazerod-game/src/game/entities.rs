@@ -774,7 +774,9 @@ impl Game {
         let peaceful = self.rules.difficulty == Difficulty::Peaceful;
         let edges = self.border.edges();
         self.tire_monsters();
+        self.rain_on_blazes();
         self.entities.store.day_time = self.day_time();
+        self.entities.store.dimension = self.dimension;
         let customers = self.players.iter();
         self.entities.store.customers = customers
             .filter_map(|(&id, playing)| Some((playing.trading()?, id)))

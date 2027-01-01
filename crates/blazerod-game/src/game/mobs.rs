@@ -68,6 +68,11 @@ const CLIMBING: u8 = 16;
 const USING_ITEM: u8 = 17;
 /// Whether a bogged has lost its mushrooms.
 const SHEARED: u8 = 16;
+const BLAZE_FLAGS: u8 = 16;
+/// `Ghast.DATA_IS_CHARGING`.
+const CHARGING: u8 = 16;
+/// `Strider.DATA_SUFFOCATING`, after the ticks of a boost.
+const SUFFOCATING: u8 = 19;
 const AGE_LOCKED: u8 = 17;
 /// `Hoglin.DATA_IMMUNE_TO_ZOMBIFICATION`: a hoglin which is not shakes outside the Nether.
 const IMMUNE: u8 = 18;
@@ -130,7 +135,8 @@ fn fields(mob: &Mob) -> impl Iterator<Item = Field> {
         mob.pose()
     };
     let has = |effect| mob.effects.get(effect).is_some();
-    let shared = i8::from(mob.burning)
+    // A charged blaze shows flames (`isOnFire`).
+    let shared = i8::from(mob.burning || mob.blaze.charged)
         | (i8::from(mob.swimming()) * SWIMMING as i8)
         | (i8::from(has(MobEffect::INVISIBILITY)) * INVISIBLE as i8)
         | (i8::from(has(MobEffect::GLOWING)) * GLOWING as i8);
@@ -177,6 +183,13 @@ fn fields(mob: &Mob) -> impl Iterator<Item = Field> {
         Some((MOB_FLAGS, Byte(flags), Byte(0))),
         mob.cube_size()
             .map(|size| (SIZE, Int(i32::from(size)), Int(1))),
+        // `Blaze.DATA_FLAGS_ID`, whose first bit says it is charged.
+        mob.is_blaze()
+            .then(|| (BLAZE_FLAGS, Byte(i8::from(mob.blaze.charged)), Byte(0))),
+        mob.is_ghast().then(|| {
+            let charging = Boolean(mob.ghast.charging);
+            (CHARGING, charging, Boolean(false))
+        }),
         mob.species
             .wool
             .then(|| (WOOL, Byte(mob.wool_byte()), Byte(0))),
@@ -195,6 +208,8 @@ fn fields(mob: &Mob) -> impl Iterator<Item = Field> {
             Boolean(false),
         )),
         ages.then_some((AGE_LOCKED, Boolean(mob.age_locked), Boolean(false))),
+        mob.is_strider()
+            .then_some((SUFFOCATING, Boolean(mob.strider.cold), Boolean(false))),
         (mob.species.kind == EntityType::HOGLIN).then(|| {
             let immune = mob.tag("IsImmuneToZombification").and_then(Tag::as_int);
             (IMMUNE, Boolean(immune.unwrap_or(0) != 0), Boolean(false))
@@ -292,7 +307,7 @@ pub(super) fn attributes(mob: &Mob, lived: bool) -> Vec<AttributeSnapshot> {
         }
         let mut modifiers = modifiers;
         if spec.name == "minecraft:movement_speed" {
-            modifiers.extend(mob.young_boost());
+            modifiers.extend(mob.young_boost().or_else(|| mob.cold_speed()));
         }
         let older = modifiers.len().saturating_sub(MOST_SENT);
         let modifiers = modifiers.into_iter().skip(older);
@@ -403,6 +418,7 @@ impl Game {
             pack.hard = self.rules.difficulty == Difficulty::Hard;
             spawn(&mut mob, &mut self.entities.random, special, pack);
         }
+        mob.brain.home_in = self.dimension;
         mob
     }
 
@@ -427,9 +443,15 @@ pub(crate) fn biome_tagged(id: u16, tag: &str) -> bool {
 #[cfg(test)]
 mod animal_tests;
 #[cfg(test)]
+mod blaze_tests;
+#[cfg(test)]
 mod cube_tests;
 #[cfg(test)]
 mod drowned_tests;
+#[cfg(test)]
+mod equipment_tests;
+#[cfg(test)]
+mod ghast_tests;
 #[cfg(test)]
 mod goals_tests;
 #[cfg(test)]
@@ -447,6 +469,8 @@ mod skeleton_kinds_tests;
 #[cfg(test)]
 mod spider_tests;
 #[cfg(test)]
+mod strider_tests;
+#[cfg(test)]
 pub(super) mod tests;
 #[cfg(test)]
 mod villager_tests;
@@ -454,3 +478,5 @@ mod villager_tests;
 mod voice_tests;
 #[cfg(test)]
 mod witch_tests;
+#[cfg(test)]
+mod zoglin_tests;

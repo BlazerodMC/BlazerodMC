@@ -283,7 +283,7 @@
 | IA-0279 | Vex: passes through blocks, charge, limited lifetime | world/entity/monster/Vex.java VexChargeAttackGoal | #165 | todo | | |
 | IA-0280 | Witch: drinks potions depending on the situation, throws potions depending on the target | world/entity/monster/Witch.java aiStep | #165 | done | #1137 | `game::mobs::witch_tests` |
 | IA-0281 | Ravager: charge, breaks leaves/crops, roar after being parried, stun | world/entity/monster/Ravager.java aiStep | #165 | todo | | |
-| IA-0282 | Strider: walks on lava, shivers out of lava, saddle, zombified piglin rider/baby strider on spawn | world/entity/monster/Strider.java floatStrider/finalizeSpawn | #165 | todo | | |
+| IA-0282 | Strider: walks on lava, shivers out of lava, saddle, zombified piglin rider/baby strider on spawn | world/entity/monster/Strider.java floatStrider/finalizeSpawn | #165 | wip | (lacks: saddle, jockeys on spawn) | `mob::strider::tests::a_strider_stands_on_lava_and_comes_up_out_of_it` |
 | IA-0283 | Zoglin: brain attacking everything except zoglins/creepers | world/entity/monster/Zoglin.java findNearestValidAttackTarget | #165 | todo | | |
 | IA-0284 | Breeze: activities, long jump, sliding, wind charge shots, shot if stuck | world/entity/monster/breeze/BreezeAi.java initFightActivity | #165 | todo | | |
 | IA-0285 | Creaking: motionless when observed, activation/deactivation, bound to a heart | world/entity/monster/creaking/Creaking.java checkCanMove | #165 | todo | | |
@@ -373,7 +373,7 @@
 | IA-0369 | Husk/stray/parched/bogged: arrows with their own effects (slowness, poison, weakness) | world/entity/monster/skeleton/Parched.java getArrow | #166 | wip |  | `game::mobs::skeleton_kinds_tests::the_arrows_of_a_stray_slow_and_those_of_a_bogged_poison` (lacks: parched) |
 | IA-0370 | Dolphin: plays and throws items, swims with the player (dolphin's grace) | world/entity/animal/dolphin/Dolphin.java DolphinSwimWithPlayerGoal | #163 | todo | | |
 | IA-0371 | Vex: copies its summoner's target | world/entity/monster/Vex.java VexCopyOwnerTargetGoal | #165 | todo | | |
-| IA-0372 | Strider: goes to lava and adjusts speed depending on cold | world/entity/monster/Strider.java StriderGoToLavaGoal | #165 | todo | | |
+| IA-0372 | Strider: goes to lava and adjusts speed depending on cold | world/entity/monster/Strider.java StriderGoToLavaGoal | #165 | done | | `mob::strider::tests::a_strider_goes_to_the_lava_it_finds` |
 | IA-0373 | Vindicator/pillager: illagers allied with each other and do not attack each other | world/entity/monster/illager/AbstractIllager.java considersEntityAsAlly | #165 | todo | | |
 | IA-0374 | Giant: no AI behavior | world/entity/monster/Giant.java | #165 | todo | | |
 | IA-0375 | Villager schedule by timeline: adult rest/work/gathering/idling, baby with play slots | world/timeline/Timelines.java VILLAGER_SCHEDULE | #167 | done |  | `mob::brain::tests::the_schedule_of_the_grown_and_of_children` |

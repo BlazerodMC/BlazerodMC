@@ -172,6 +172,9 @@ impl Mob {
             put("Size", Tag::Int(i32::from(size) - 1));
             put("wasOnGround", Tag::Byte(self.cube.was_on_ground.into()));
         }
+        if self.is_ghast() {
+            put("ExplosionPower", Tag::Byte(self.ghast.power));
+        }
         if self.species.young_flag {
             put("IsBaby", Tag::Byte(self.baby().into()));
         }
@@ -193,13 +196,14 @@ impl Mob {
                 data.insert(key, Tag::String(name.into()));
             }
         }
-        if self.piglin() {
+        if self.piglin_kind() {
             self.save_anger(&mut data);
         }
         if let Some(effects) = self.effects.write() {
             data.insert("active_effects", effects);
         }
-        if self.villager() {
+        // A villager's bed, job and home, and a brute's home.
+        if self.villager() || self.brute() {
             self.save_bed(&mut data);
         }
         data
@@ -245,7 +249,7 @@ impl Mob {
         data.insert("Brain", Tag::Compound(brain));
     }
 
-    /// The `angry_at` memory of a piglin, with the ticks it has left.
+    /// The `angry_at` memory of a piglin of either kind, with the ticks it has left.
     fn save_anger(&self, data: &mut Compound) {
         let mut brain = compound(data.get("Brain"));
         let mut memories = Compound::new();
@@ -322,6 +326,10 @@ impl Mob {
         mob.no_ai = flag("NoAI");
         mob.no_gravity = flag("NoGravity");
         mob.cube.was_on_ground = flag("wasOnGround");
+        if mob.is_ghast() {
+            let power = data.get("ExplosionPower").and_then(Tag::as_int);
+            mob.ghast.power = power.map_or(1, |power| power as i8);
+        }
         if species.ages() {
             mob.age_locked = flag("AgeLocked");
             (mob.forced_age, mob.love) = (short("ForcedAge", 0), short("InLove", 0));
@@ -357,7 +365,7 @@ impl Mob {
         if species.kind == EntityType::BOGGED {
             mob.set_shorn(flag("sheared"));
         }
-        if mob.villager() {
+        if mob.villager() || mob.brute() {
             mob.asleep = data.get("sleeping_pos").and_then(position_of);
             if let Some((bed, dimension)) = memory(data, HOME) {
                 (mob.brain.home, mob.brain.home_in) = (Some(bed), dimension);
@@ -369,7 +377,7 @@ impl Mob {
                 (mob.brain.potential, mob.brain.potential_in) = (Some(site), dimension);
             }
         }
-        if mob.piglin() {
+        if mob.piglin_kind() {
             let memories = compound(compound(data.get("Brain")).get("memories"));
             let angry = compound(memories.get(ANGRY));
             let left = angry.get("ttl").and_then(Tag::as_int);
