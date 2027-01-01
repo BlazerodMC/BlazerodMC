@@ -731,6 +731,7 @@ impl Game {
         self.push_gliders();
         let targets = self.targets();
         let (game_time, darken) = (self.time, self.sky_darken());
+        let sea_level = self.sea_level();
         let peaceful = self.rules.difficulty == Difficulty::Peaceful;
         let edges = self.border.edges();
         self.tire_monsters();
@@ -751,6 +752,7 @@ impl Game {
                 game_time,
                 targets: &targets,
                 darken,
+                sea_level,
                 griefing: self.game_rules.values.mob_griefing,
                 peaceful,
                 difficulty: self.rules.difficulty as u8,

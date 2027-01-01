@@ -285,6 +285,11 @@ pub(crate) const SPECIES: [&Species; 18] = [
 ];
 
 impl Species {
+    /// Whether its ways lead through water as over land (`AmphibiousPathNavigation`).
+    pub(crate) fn amphibious(&self) -> bool {
+        self.kind == EntityType::DROWNED
+    }
+
     /// Whether it climbs what it walks into (`Spider`), and so does a cave spider.
     pub(crate) fn climbs(&self) -> bool {
         matches!(self.kind, EntityType::SPIDER | EntityType::CAVE_SPIDER)
