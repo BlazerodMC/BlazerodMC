@@ -492,6 +492,15 @@ impl Game {
         }
     }
 
+    /// Takes out whatever is marked as removed and still listed, whoever marked it and
+    /// whenever (`Entity.discard`): at the end of the tick, and before a file is written.
+    pub(super) fn remove_marked(&mut self) {
+        let marked = self.entities.store.marked();
+        if !marked.is_empty() {
+            self.remove_entities(&marked);
+        }
+    }
+
     /// Destroys the entities `ids`: they leave the world and lose their scores.
     pub(super) fn remove_entities(&mut self, ids: &[i32]) {
         for &id in ids {

@@ -128,6 +128,11 @@ impl ItemEntity {
             i32::from(number.map_or(or, |number| number as i16))
         };
         [item.yaw, item.pitch] = rotation(data.get("Rotation"));
+        // One with no health left is a ghost of a file written before it was taken out.
+        item.removed = data
+            .get("Health")
+            .and_then(Tag::as_int)
+            .is_some_and(|left| left <= 0);
         item.age = short("Age", 0);
         item.fire = short("Fire", 0);
         item.pickup_delay = short("PickupDelay", 0);

@@ -168,6 +168,8 @@ impl Game {
     /// Writes the chunks that `leaves` accepts, whose entities leave the world. With `others`,
     /// also the other chunks which have been read.
     fn store_entities(&mut self, leaves: impl Fn(ChunkPos, Option<&Chunk>) -> bool, others: bool) {
+        // A packet since the last tick may have destroyed some: none of them is written.
+        self.remove_marked();
         let Entities { store, files, .. } = &mut self.entities;
         let chunks = &files.chunks;
         // The chunks with a file, and those never asked for which hold entities.

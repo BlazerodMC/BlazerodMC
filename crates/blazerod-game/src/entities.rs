@@ -91,7 +91,7 @@ pub(crate) enum PistonReaction {
 }
 
 /// The number of variants of [`Entity`].
-const KINDS: usize = 15;
+pub(crate) const KINDS: usize = 15;
 
 /// What shares a part of a section, for those that look for their likes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -280,7 +280,7 @@ impl Entity {
         }
     }
 
-    fn kind(&self) -> usize {
+    pub(crate) fn kind(&self) -> usize {
         each!(self, one => one.index())
     }
 }
@@ -872,11 +872,16 @@ impl Store {
         self.gone = 0;
     }
 
+    /// Those marked as removed which are still listed.
+    pub(crate) fn marked(&self) -> Vec<i32> {
+        let removed = self.live().filter(|e| e.entity.removed());
+        removed.map(|e| e.entity.id()).collect()
+    }
+
     /// [`Store::remove`] of those marked as removed.
     #[cfg(test)]
     pub(crate) fn sweep(&mut self, gone: impl FnMut(&mut Tracked)) {
-        let removed = self.live().filter(|e| e.entity.removed());
-        let ids: Vec<i32> = removed.map(|e| e.entity.id()).collect();
+        let ids = self.marked();
         self.remove(&ids, gone);
     }
 

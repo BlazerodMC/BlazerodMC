@@ -1786,6 +1786,8 @@ impl Game {
         self.send_vitals();
         self.count_vitals();
         self.tick_maps();
+        // After all that may destroy one.
+        self.remove_marked();
         // The queue of large movements is the server's.
         if self.dimension == 0 {
             self.next_turn();
@@ -1849,5 +1851,7 @@ mod container_tests;
 mod crafting_tests;
 #[cfg(test)]
 mod despawn_tests;
+#[cfg(test)]
+mod removal_tests;
 #[cfg(test)]
 mod tests;
