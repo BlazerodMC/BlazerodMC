@@ -28,7 +28,7 @@ use crate::entity_data::{
 use crate::inventory::{Slot, read_slot, wire_stack};
 use crate::mob::convert::{Conversion, Tracker};
 use crate::mob::harm::MAX_AIR;
-use crate::mob::{BABY_AGE, Mob, Pack, Species, drawn_color};
+use crate::mob::{BABY_AGE, Mob, Pack, Species, drawn_color, hoglin_young};
 use crate::player::{ATTRIBUTES, MOST_SENT, every_entry};
 
 mod anger;
@@ -68,6 +68,8 @@ const USING_ITEM: u8 = 17;
 /// Whether a bogged has lost its mushrooms.
 const SHEARED: u8 = 16;
 const AGE_LOCKED: u8 = 17;
+/// `Hoglin.DATA_IMMUNE_TO_ZOMBIFICATION`: a hoglin which is not shakes outside the Nether.
+const IMMUNE: u8 = 18;
 /// `AbstractCubeMob.ID_SIZE`, after those two.
 const SIZE: u8 = 18;
 /// `DATA_UNHAPPY_COUNTER`, `DATA_VILLAGER_DATA` and whether it has been settled.
@@ -133,7 +135,7 @@ fn fields(mob: &Mob) -> impl Iterator<Item = Field> {
         | (i8::from(has(MobEffect::GLOWING)) * GLOWING as i8);
     let (particles, ambient) = shown(&mob.effects);
     let ambient = ambient && !mob.effects.is_empty();
-    let ages = mob.species.category.ages();
+    let ages = mob.species.ages();
     let young = ages || mob.species.young_flag;
     let variant = mob.species.variants.as_ref().map(|variants| {
         let rank = |registry: &blazerod_data::synced::SyncedRegistry, name| {
@@ -192,6 +194,10 @@ fn fields(mob: &Mob) -> impl Iterator<Item = Field> {
             Boolean(false),
         )),
         ages.then_some((AGE_LOCKED, Boolean(mob.age_locked), Boolean(false))),
+        (mob.species.kind == EntityType::HOGLIN).then(|| {
+            let immune = mob.tag("IsImmuneToZombification").and_then(Tag::as_int);
+            (IMMUNE, Boolean(immune.unwrap_or(0) != 0), Boolean(false))
+        }),
         (mob.species.kind == EntityType::BOGGED).then_some((
             SHEARED,
             Boolean(mob.shorn()),
@@ -379,7 +385,10 @@ impl Game {
         if mob.villager() {
             mob.born_in(biome);
         }
-        if species.category.ages() && others > 0 && random.next_float() <= BABY_CHANCE {
+        if species.kind == EntityType::HOGLIN && hoglin_young(random) {
+            mob.set_age(BABY_AGE);
+        }
+        if species.ages() && others > 0 && random.next_float() <= BABY_CHANCE {
             mob.set_age(BABY_AGE);
         }
         // `CaveSpider.finalizeSpawn` does not reach that of every creature.
@@ -422,6 +431,8 @@ mod cube_tests;
 mod drowned_tests;
 #[cfg(test)]
 mod goals_tests;
+#[cfg(test)]
+mod hoglin_tests;
 #[cfg(test)]
 mod husk_tests;
 #[cfg(test)]

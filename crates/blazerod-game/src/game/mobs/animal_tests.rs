@@ -21,7 +21,7 @@ const ANIMALS: [Row; 4] = [
 
 #[test]
 fn every_species_with_a_food_has_its_row() {
-    for species in SPECIES {
+    for &species in SPECIES {
         let row = ANIMALS.iter().any(|row| row.0.kind == species.kind);
         assert_eq!(row, species.food.is_some(), "{}", species.name);
     }
