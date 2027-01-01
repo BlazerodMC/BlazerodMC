@@ -22,5 +22,9 @@ serde_json = { version = "1.0.157", features = ["float_roundtrip"] }
 # `BiomeManager.obfuscateSeed`.
 sha2 = "0.11.3"
 
+[features]
+# What the tests of other crates look at.
+test-support = []
+
 [dev-dependencies]
 blazerod-data = { path = "../blazerod-data" }

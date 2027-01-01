@@ -78,6 +78,7 @@ impl<T> Layouts<T> {
         made
     }
 
+    #[cfg(any(test, feature = "test-support"))]
     pub fn made(&self) -> u64 {
         self.lock().made
     }

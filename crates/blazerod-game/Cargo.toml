@@ -21,6 +21,7 @@ log = "0.4"
 serde_json = "1.0.157"
 
 [dev-dependencies]
+blazerod-worldgen = { path = "../blazerod-worldgen", features = ["test-support"] }
 # Its own, for the tests of `tests/` to count what a parse reads.
 blazerod-game = { path = ".", features = ["test-support"] }
 # Vanilla writes its chunk vectors in gzip.

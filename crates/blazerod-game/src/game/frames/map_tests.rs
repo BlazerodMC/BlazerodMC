@@ -134,7 +134,7 @@ fn shown(game: &mut Game, id: i32, count: usize) -> Vec<MapItemData<'static>> {
 /// A frame holding a new map around the origin, which nobody carries.
 fn framed() -> (Game, i32, i32, i32) {
     let (mut game, id, target) = read();
-    let map = game.maps.create([0.5, 0.5]);
+    let map = game.maps.create("minecraft:overworld", [0.5, 0.5]);
     let components = vec![("minecraft:map_id", Tag::Int(map))];
     give(&mut game, id, 0, "minecraft:filled_map", 1, components);
     packets(&mut game, id);
@@ -233,7 +233,7 @@ fn a_map_marks_one_frame_for_each_cell() {
 fn a_map_with_too_many_marks_goes_into_no_frame() {
     for (marks, taken) in [(256, true), (257, false)] {
         let (mut game, id, target) = read();
-        let map = game.maps.create([0.5, 0.5]);
+        let map = game.maps.create("minecraft:overworld", [0.5, 0.5]);
         for x in 0..marks {
             assert!(game.maps.mark(map, [x, 0, 0]));
         }
@@ -277,4 +277,23 @@ fn a_frame_shows_its_map_every_tenth_tick() {
         shows += u32::from(frame.map_due);
     }
     assert_eq!(shows, 3);
+}
+
+/// A map of the Nether in a frame, which nobody carries: its mark turns with the time, and
+/// who sees it is sent the new turn.
+#[test]
+fn the_mark_of_a_framed_map_of_the_nether_turns() {
+    let (mut game, id, target) = read();
+    let map = game.maps.create("minecraft:the_nether", [0.5, 0.5]);
+    let components = vec![("minecraft:map_id", Tag::Int(map))];
+    give(&mut game, id, 0, "minecraft:filled_map", 1, components);
+    packets(&mut game, id);
+    click(&mut game, id, target);
+    let sent = shown(&mut game, id, 200);
+    let turns: std::collections::BTreeSet<u8> = sent
+        .iter()
+        .filter(|data| data.icons.is_some())
+        .map(|data| icons(data)[0].3)
+        .collect();
+    assert!(turns.len() > 2, "{turns:?}");
 }

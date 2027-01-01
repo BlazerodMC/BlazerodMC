@@ -158,6 +158,12 @@ impl<G: Generator> Generator for Arc<G> {
     }
 }
 
+/// The threads which search all the rings at once: half of the processors, as the
+/// generation takes, so that the tick and the light keep theirs.
+fn ring_threads(processors: usize) -> NonZeroUsize {
+    NonZeroUsize::new(processors / 2).unwrap_or(NonZeroUsize::MIN)
+}
+
 /// The biomes drawn as water by the outlines of a map, by id.
 fn water_on_map_outlines() -> &'static [u16] {
     let biomes = TAGS
@@ -361,13 +367,14 @@ impl NoiseGenerator {
             made: made::Made::default(),
         };
         let origin = generator.spawn_origin();
-        // The rings of the strongholds take long: side by side, once, before any chunk.
+        // The rings of the strongholds take long: each is searched for when a chunk near it
+        // is made, and all at once by the first `/locate`, while the server runs.
         // No ring is computed for what is not written.
         let state = generator.terrain.structures(
             structures::state(structures),
             &generator.source,
             [origin.x, origin.z],
-            std::thread::available_parallelism().unwrap_or(NonZeroUsize::MIN),
+            ring_threads(std::thread::available_parallelism().map_or(1, NonZeroUsize::get)),
         );
         generator.structures = Some(state);
         Ok(generator)
@@ -894,6 +901,12 @@ fn square(radius: i32) -> impl Iterator<Item = [i32; 2]> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn the_rings_leave_half_of_the_processors_alone() {
+        let threads = [1, 2, 3, 4, 20].map(|processors| super::ring_threads(processors).get());
+        assert_eq!(threads, [1, 1, 1, 2, 10]);
+    }
+
     use blazerod_nbt::{Compound, Tag};
     use blazerod_world::ChunkPos;
 

@@ -670,3 +670,14 @@ fn the_scale_of_the_file_is_the_size_of_the_player_who_joins() {
     let list = Tag::List(vec![Tag::Compound(scale)]);
     assert_eq!(join(compound([("attributes", list)])).unwrap().scale, 0.5);
 }
+
+/// `enteredNetherPosition`: absent once it says nothing.
+#[test]
+fn where_the_overworld_was_left_is_read_from_the_file_and_written_back() {
+    let entry = Tag::List([1.5, -60.0, 2.5].map(Tag::Double).to_vec());
+    let mut player = one("entered_nether_pos", entry.clone());
+    assert_eq!(player.entered_nether, Some([1.5, -60.0, 2.5]));
+    assert_eq!(player.save(UUID).get("entered_nether_pos"), Some(&entry));
+    player.entered_nether = None;
+    assert_eq!(player.save(UUID).get("entered_nether_pos"), None);
+}
