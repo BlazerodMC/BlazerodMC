@@ -10,9 +10,17 @@ use super::*;
 fn a_nether_opened_by_who_asks_is_searched_in_its_files_and_holds_after_save_off() {
     use blazerod_game::game::{Answer, LocateJob, Wanted};
 
-    let settings = "level-type=minecraft:normal\nexperimental-noise-terrain=true\nlevel-seed=1";
-    let (dir, world, mut players, requests) = flat("locate-saved", settings);
+    // The overworld the player enters is flat: real terrain, slow to make in a debug build,
+    // is for the search of the nether alone.
+    let (dir, world, mut players, requests) = flat("locate-saved", "");
     offering(&mut players);
+    let settings = "level-type=minecraft:normal\nexperimental-noise-terrain=true\nlevel-seed=1";
+    let properties = format!("view-distance=2\n{settings}");
+    let config = Config::load(&mut Properties::parse(&properties).unwrap()).unwrap();
+    let noise_dir = test_dir("locate-saved-noise");
+    let noise = world::open(&config, &noise_dir).unwrap().unwrap();
+    players.locator =
+        super::super::locator(&noise, &players.source, &players.nether_files).unwrap();
     let (_sender, mut queue) = connect(&mut players, &requests, 1);
     settle(&mut players);
     let fortress = |players: &Players, request| {
@@ -61,6 +69,7 @@ fn a_nether_opened_by_who_asks_is_searched_in_its_files_and_holds_after_save_off
     assert!(players.dimensions[0].saver().is_held());
     assert_ne!(fortress(&players, 2), by_terrain);
     players.close();
+    std::fs::remove_dir_all(noise_dir).unwrap();
     std::fs::remove_dir_all(dir).unwrap();
 }
 
