@@ -52,7 +52,7 @@ use std::{
     sync::Arc,
 };
 
-use blazerod_data::{BlockState, WorldgenFeatureType};
+use blazerod_data::{Block, BlockState, WorldgenFeatureType};
 use serde_json::Value;
 
 use crate::{
@@ -111,6 +111,28 @@ impl Heightmap {
             Some("MOTION_BLOCKING_NO_LEAVES") => Self::MotionBlockingNoLeaves,
             _ => return invalid(format!("unknown heightmap {json}")),
         })
+    }
+}
+
+/// A world a feature writes to: the region being generated, or the one of a running game,
+/// where a fungus or a plant is grown. What is written is what is read back.
+pub trait Writer: Level {
+    /// `Level.setBlock` with vanilla's flags; false where nothing can be written.
+    fn set_block(&mut self, pos: [i32; 3], state: BlockState, flags: u32) -> bool;
+    /// `Level.destroyBlock`, before a block may be written over one: what is left is air,
+    /// or the water which was in it. Nothing is dropped while land is made; a world which
+    /// drops what it breaks does so here, and leaves the same.
+    fn destroy(&mut self, pos: [i32; 3]) {
+        let state = self.block(pos);
+        let block = state.block();
+        if block == Block::WATER || block == Block::LAVA {
+            return;
+        }
+        let wet = state
+            .properties()
+            .any(|property| property == ("waterlogged", "true"));
+        let left = if wet { Block::WATER } else { Block::AIR };
+        self.set_block(pos, left.default_state(), 3);
     }
 }
 
@@ -251,6 +273,21 @@ impl Kind {
             Self::NeighborSpread(spread) => spread.place(region, random, origin),
             Self::HugeFungus(fungus) => fungus.place(region, random, origin),
             Self::Unwritten(_) => false,
+        }
+    }
+
+    /// [`Self::place`] in any world, for the kinds which a running game grows and which
+    /// can: `huge_fungus` and `random_neighbor_spread`. `None` for the others.
+    pub fn grow(
+        &self,
+        world: &mut impl Writer,
+        random: &mut impl RandomSource,
+        origin: [i32; 3],
+    ) -> Option<bool> {
+        match self {
+            Self::NeighborSpread(spread) => Some(spread.place(world, random, origin)),
+            Self::HugeFungus(fungus) => Some(fungus.place(world, random, origin)),
+            _ => None,
         }
     }
 
@@ -431,10 +468,9 @@ impl Kind {
             "minecraft:random_neighbor_spread" => {
                 Self::NeighborSpread(Box::new(nether::NeighborSpread::from_json(json, loader)?))
             }
-            "minecraft:huge_fungus" => match nether::HugeFungus::from_json(json, loader)? {
-                Some(fungus) => Self::HugeFungus(Box::new(fungus)),
-                None => Self::Unwritten("minecraft:huge_fungus"),
-            },
+            "minecraft:huge_fungus" => {
+                Self::HugeFungus(Box::new(nether::HugeFungus::from_json(json, loader)?))
+            }
             name => Self::Unwritten(name),
         })
     }

@@ -74,6 +74,8 @@ fn the_features_of_the_nether_write_what_vanillas_do() {
         "glowstone_extra",
         "crimson_fungus",
         "warped_fungus",
+        "crimson_fungus_planted",
+        "warped_fungus_planted",
     ];
     let listed: Vec<Value> = names
         .iter()
@@ -125,8 +127,7 @@ fn the_features_of_the_nether_write_what_vanillas_do() {
     }
 }
 
-/// Values out of the ranges of vanilla's codecs are refused, and a planted fungus, which
-/// bone meal grows, is not written.
+/// Values out of the ranges of vanilla's codecs are refused.
 #[test]
 fn hostile_features_of_the_nether_are_refused() {
     let base = |name: &str| {
@@ -177,6 +178,7 @@ fn hostile_features_of_the_nether_are_refused() {
             "features": [{"feature": feature, "placement": []}]});
         features::refused(&[], placed, "too long");
     }
-    let planted = features::with(&[], base("crimson_fungus_planted")).unwrap();
-    assert_eq!(planted.unwritten(), ["minecraft:huge_fungus"]);
+    let mut unsure = base("crimson_fungus_planted");
+    unsure["planted"] = json!("yes");
+    features::refused(&[], unsure, "invalid planted");
 }

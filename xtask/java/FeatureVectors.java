@@ -105,6 +105,11 @@ public class FeatureVectors {
                     written.put(((BlockPos) args[0]).immutable(), (BlockState) args[1]);
                     return true;
                 }
+                // The one which writes over it follows.
+                case "destroyBlock":
+                    if (args.length != 4) break;
+                    written.put(((BlockPos) args[0]).immutable(), get((BlockPos) args[0]).getFluidState().createLegacyBlock());
+                    return true;
                 case "getMinY": return 0;
                 case "getHeight":
                     if (args == null || args.length == 0) return 256;

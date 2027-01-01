@@ -5,7 +5,7 @@ use blazerod_data::{Block, BlockState};
 use serde_json::Value;
 
 use super::{
-    Level, Loader, invalid,
+    Level, Loader, Writer, invalid,
     predicate::{self, Predicate},
     state::StateProvider,
     survival,
@@ -223,38 +223,38 @@ impl NeighborSpread {
 
     pub(super) fn place(
         &self,
-        region: &mut Region<'_>,
+        world: &mut impl Writer,
         random: &mut impl RandomSource,
         origin: [i32; 3],
     ) -> bool {
-        let first = self.block.state(region, random, origin);
-        region.set_block(origin, first, 2);
+        let first = self.block.state(world, random, origin);
+        world.set_block(origin, first, 2);
         for _ in 0..self.attempts.sample(random) {
             let x = self.xz.sample(random);
             let y = self.y.sample(random);
             let z = self.xz.sample(random);
             let pos = offset(origin, [x, y, z]);
-            if !self.can_replace.test(region, pos) {
+            if !self.can_replace.test(world, pos) {
                 continue;
             }
             let against = survival::STEPS
                 .iter()
                 .filter(|&&(_, step)| {
-                    let next = region.block(offset(pos, step)).block().id();
+                    let next = world.block(offset(pos, step)).block().id();
                     self.accepted.binary_search(&next).is_ok()
                 })
                 .take(2);
             if against.count() == 1 {
-                let state = self.block.state(region, random, pos);
-                region.set_block(pos, state, 2);
+                let state = self.block.state(world, random, pos);
+                world.set_block(pos, state, 2);
             }
         }
         true
     }
 }
 
-/// `huge_fungus` as the land is made: a stem and its cap. The planted ones are grown by
-/// bone meal, which is not here.
+/// `huge_fungus`: a stem and its cap. A planted one, which bone meal grows, is never wide,
+/// has no limit of height and breaks what stands on something where it writes.
 #[derive(Debug)]
 pub struct HugeFungus {
     base: Block,
@@ -264,24 +264,25 @@ pub struct HugeFungus {
     replaceable: Predicate,
     /// The height of the generated land.
     height: u32,
+    planted: bool,
 }
 
 impl HugeFungus {
-    /// `None` for a planted one.
-    pub(super) fn from_json(json: &Value, loader: &Loader) -> Result<Option<Self>, LoadError> {
-        match json.get("planted") {
-            None | Some(Value::Bool(false)) => {}
-            Some(Value::Bool(true)) => return Ok(None),
+    pub(super) fn from_json(json: &Value, loader: &Loader) -> Result<Self, LoadError> {
+        let planted = match json.get("planted") {
+            None => false,
+            Some(&Value::Bool(planted)) => planted,
             Some(_) => return invalid("huge_fungus: invalid planted"),
-        }
-        Ok(Some(Self {
+        };
+        Ok(Self {
+            planted,
             base: predicate::block_state(&json["valid_base_block"])?.block(),
             stem: predicate::block_state(&json["stem_state"])?,
             hat: predicate::block_state(&json["hat_state"])?,
             decor: predicate::block_state(&json["decor_state"])?,
             replaceable: Predicate::from_json(&json["replaceable_blocks"], loader)?,
             height: loader.anchors.height.unsigned_abs(),
-        }))
+        })
     }
 
     /// The nine columns of the stem at its tallest, then the cap: nine by nine, at most
@@ -293,30 +294,37 @@ impl HugeFungus {
 
     pub(super) fn place(
         &self,
-        region: &mut Region<'_>,
+        world: &mut impl Writer,
         random: &mut impl RandomSource,
         origin: [i32; 3],
     ) -> bool {
-        if region.block(offset(origin, [0, -1, 0])).block() != self.base {
+        if world.block(offset(origin, [0, -1, 0])).block() != self.base {
             return false;
         }
         let mut height = random.next_int_between(4, 13);
         if random.next_int_bounded(12) == 0 {
             height *= 2;
         }
-        if i64::from(origin[1]) + i64::from(height) + 1 >= i64::from(self.height) {
+        if !self.planted && i64::from(origin[1]) + i64::from(height) + 1 >= i64::from(self.height) {
             return false;
         }
-        let huge = random.next_float() < 0.06;
-        region.set_block(origin, Block::AIR.default_state(), 260);
-        self.stem(region, random, origin, height, huge);
-        self.hat(region, random, origin, height, huge);
+        let huge = !self.planted && random.next_float() < 0.06;
+        world.set_block(origin, Block::AIR.default_state(), 260);
+        self.stem(world, random, origin, height, huge);
+        self.hat(world, random, origin, height, huge);
         true
+    }
+
+    /// A planted one drops what stands on something where it is about to write.
+    fn clear_for(&self, world: &mut impl Writer, pos: [i32; 3]) {
+        if self.planted && !world.block(offset(pos, [0, -1, 0])).air() {
+            world.destroy(pos);
+        }
     }
 
     fn stem(
         &self,
-        region: &mut Region<'_>,
+        world: &mut impl Writer,
         random: &mut impl RandomSource,
         origin: [i32; 3],
         height: i32,
@@ -328,10 +336,11 @@ impl HugeFungus {
                 let corner = huge && dx.abs() == reach && dz.abs() == reach;
                 for dy in 0..height {
                     let pos = offset(origin, [dx, dy, dz]);
-                    if (region.block(pos).replaceable() || self.replaceable.test(region, pos))
+                    if (world.block(pos).replaceable() || self.replaceable.test(world, pos))
                         && (!corner || random.next_float() < 0.1)
                     {
-                        region.set_block(pos, self.stem, 3);
+                        self.clear_for(world, pos);
+                        world.set_block(pos, self.stem, 3);
                     }
                 }
             }
@@ -340,7 +349,7 @@ impl HugeFungus {
 
     fn hat(
         &self,
-        region: &mut Region<'_>,
+        world: &mut impl Writer,
         random: &mut impl RandomSource,
         origin: [i32; 3],
         height: i32,
@@ -362,14 +371,15 @@ impl HugeFungus {
             for dx in -radius..=radius {
                 for dz in -radius..=radius {
                     let pos = offset(origin, [dx, dy, dz]);
-                    if !region.block(pos).replaceable() {
+                    if !world.block(pos).replaceable() {
                         continue;
                     }
+                    self.clear_for(world, pos);
                     let edges = [dx.abs() == radius, dz.abs() == radius];
                     let inside = edges == [false, false] && dy != height;
                     if dy < start + 3 {
                         if !inside {
-                            self.drop_block(region, random, pos, vines);
+                            self.drop_block(world, random, pos, vines);
                         }
                         continue;
                     }
@@ -382,11 +392,11 @@ impl HugeFungus {
                         (5.0e-4, 0.98, 0.07)
                     };
                     if random.next_float() < decor {
-                        region.set_block(pos, self.decor, 3);
+                        world.set_block(pos, self.decor, 3);
                     } else if random.next_float() < hat {
-                        region.set_block(pos, self.hat, 3);
+                        world.set_block(pos, self.hat, 3);
                         if random.next_float() < if vines { vine } else { 0.0 } {
-                            vine_below(region, random, pos);
+                            vine_below(world, random, pos);
                         }
                     }
                 }
@@ -397,26 +407,26 @@ impl HugeFungus {
     /// The hanging rim of the cap: under the cap already, or by chance.
     fn drop_block(
         &self,
-        region: &mut Region<'_>,
+        world: &mut impl Writer,
         random: &mut impl RandomSource,
         pos: [i32; 3],
         vines: bool,
     ) {
-        if region.block(offset(pos, [0, -1, 0])).block() == self.hat.block() {
-            region.set_block(pos, self.hat, 3);
+        if world.block(offset(pos, [0, -1, 0])).block() == self.hat.block() {
+            world.set_block(pos, self.hat, 3);
         } else if f64::from(random.next_float()) < 0.15 {
-            region.set_block(pos, self.hat, 3);
+            world.set_block(pos, self.hat, 3);
             if vines && random.next_int_bounded(11) == 0 {
-                vine_below(region, random, pos);
+                vine_below(world, random, pos);
             }
         }
     }
 }
 
 /// A weeping vine hanging under `hat`, if there is room for its first block.
-fn vine_below(region: &mut Region<'_>, random: &mut impl RandomSource, hat: [i32; 3]) {
+fn vine_below(world: &mut impl Writer, random: &mut impl RandomSource, hat: [i32; 3]) {
     let [x, y, z] = offset(hat, [0, -1, 0]);
-    if !region.block([x, y, z]).air() {
+    if !world.block([x, y, z]).air() {
         return;
     }
     let mut length = random.next_int_between(1, 5);
@@ -425,17 +435,17 @@ fn vine_below(region: &mut Region<'_>, random: &mut impl RandomSource, hat: [i32
     }
     for down in 0..=length {
         let pos = [x, y.wrapping_sub(down), z];
-        if !region.block(pos).air() {
+        if !world.block(pos).air() {
             continue;
         }
-        if down == length || !region.block(offset(pos, [0, -1, 0])).air() {
+        if down == length || !world.block(offset(pos, [0, -1, 0])).air() {
             let age = random.next_int_between(23, 25).to_string();
             let end = Block::WEEPING_VINES.default_state();
             let end = end.with_property("age", &age).unwrap_or(end);
-            region.set_block(pos, end, 2);
+            world.set_block(pos, end, 2);
             break;
         }
-        region.set_block(pos, Block::WEEPING_VINES_PLANT.default_state(), 2);
+        world.set_block(pos, Block::WEEPING_VINES_PLANT.default_state(), 2);
     }
 }
 
