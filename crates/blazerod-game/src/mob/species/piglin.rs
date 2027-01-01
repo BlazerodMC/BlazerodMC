@@ -55,7 +55,7 @@ fn stack(item: &str) -> Tag {
 
 /// One in five is a child; a grown one holds a crossbow or a golden weapon; each piece of
 /// golden armor one time in ten.
-fn spawn(mob: &mut Mob, random: &mut LegacyRandom, _special: f32, _pack: &mut Pack) {
+fn spawn(mob: &mut Mob, random: &mut LegacyRandom, special: f32, _pack: &mut Pack) {
     let mut held = Compound::new();
     if random.next_float() < 0.2 {
         mob.set_age(-1);
@@ -84,4 +84,5 @@ fn spawn(mob: &mut Mob, random: &mut LegacyRandom, _special: f32, _pack: &mut Pa
     if !held.is_empty() {
         mob.set_tag("equipment", Tag::Compound(held));
     }
+    mob.enchant_equipment(random, special);
 }
