@@ -550,6 +550,7 @@ impl Players {
             players.write_entities();
             // Before the light thread hears of them: a chunk asked again is found there.
             players.save_chunks();
+            players.saver.holds(&changes);
             let centers = players.game.chunk_centers();
             players.light.request(changes, centers);
         });
@@ -740,12 +741,17 @@ impl Players {
                     Spawn::Refused
                 }
             },
-            Spawn::Loading(player, reply) => {
+            Spawn::Loading(mut player, reply) => {
                 let center = chunk_of(player.position);
                 let ready = self.there(&player.dimension, |game| game.spawn_ready(center));
                 match ready.flatten() {
                     None => Spawn::Loading(player, reply),
                     Some(Ok(())) => {
+                        if std::mem::take(&mut player.unplaced) {
+                            let found =
+                                self.there(&player.dimension, |game| game.world_spawn_place());
+                            player.position = found.unwrap_or(player.position);
+                        }
                         let at = Spawn::At {
                             dimension: player.dimension.clone(),
                             position: player.position,

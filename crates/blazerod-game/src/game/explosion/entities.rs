@@ -331,6 +331,7 @@ fn knockback(source: &Source) -> f64 {
 /// The damage type of the explosion, and what stands behind it.
 fn blame(center: [f64; 3], source: &Source) -> (Option<u16>, Option<Through>, Placed) {
     let meant = source.direct.is_some() && (source.owner.is_some() || source.creature);
+    let meant = meant || source.by.is_some();
     let kind = if let Some(kind) = source.kind {
         kind
     } else if meant {
@@ -350,6 +351,7 @@ fn blame(center: [f64; 3], source: &Source) -> (Option<u16>, Option<Through>, Pl
             pierces: false,
         });
     let placed = Placed {
+        cause: source.by.clone(),
         creature: source.creature,
         no_projectile: true,
         uncaused: !source.creature,

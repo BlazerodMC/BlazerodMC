@@ -98,6 +98,8 @@ mod expel;
 mod explosion;
 mod fishing;
 mod gliding;
+#[cfg(test)]
+mod item_float_tests;
 mod lectern;
 mod level;
 pub use border::border_is_read;
@@ -1620,6 +1622,11 @@ impl Game {
                 action: PlayerActionKind::Stab,
                 ..
             } => self.stab_packet(id),
+            &Input::UseItem { offhand, .. } => {
+                let heard = self.player_input(id, input);
+                self.urge_on(id, offhand);
+                return heard;
+            }
             _ => return self.player_input(id, input),
         }
         Ok(())

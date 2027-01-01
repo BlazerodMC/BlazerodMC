@@ -6,6 +6,7 @@ use blazerod_data::EntityType;
 use blazerod_data::Item;
 
 use super::Mob;
+use super::effects::is_in;
 use super::goals::{Seen, squared};
 use super::species::Species;
 use crate::collision::BlockView;
@@ -27,6 +28,7 @@ impl Mob {
                 self.species.kind,
                 EntityType::WITHER_SKELETON | EntityType::ENDERMAN
             )
+            || self.is_wither()
     }
 
     /// The creature as something to go after or to run from.
@@ -96,13 +98,16 @@ impl Store {
         };
         let all = mob.species.kind == EntityType::ZOGLIN;
         let hunter = all || mob.hunts_others();
+        // A wither minds all but its friends, and its heads each their own.
+        let wither = mob.is_wither();
         if !(hunter || mob.villager()) || mob.no_ai || mob.dead() {
             return;
         }
         let id = mob.id;
         // One who has a target only follows that one.
-        let target = mob.hunt.target.filter(|_| hunter);
-        if target.is_none() && !mob.ticks.wrapping_add(mob.id as u32).is_multiple_of(SCAN) {
+        let target = mob.hunt.target.filter(|_| hunter && !wither);
+        let due = mob.ticks.wrapping_add(mob.id as u32).is_multiple_of(SCAN);
+        if target.is_none() && !wither && !due {
             return;
         }
         let species = mob.species;
@@ -110,6 +115,10 @@ impl Store {
             let kind = if all {
                 !matches!(other.species.kind, EntityType::ZOGLIN | EntityType::CREEPER)
                     && other.id != id
+            } else if wither {
+                other.id != id
+                    && !is_in(other.species.kind, "minecraft:wither_friends")
+                    && !other.is_wither()
             } else if hunter {
                 preys(species, other)
             } else {
@@ -121,7 +130,9 @@ impl Store {
                     .tag("Invulnerable")
                     .and_then(blazerod_nbt::Tag::as_int)
                     == Some(1);
-            kind && !spared && !other.dead()
+            // `Mob.canAttack`: no creature takes a ghast for its enemy.
+            let ghast = (hunter || wither) && other.is_ghast();
+            kind && !ghast && !spared && !other.dead()
         };
         let range = if hunter { mob.follow_range() } else { NOTICED };
         let bounds = mob.body.bounds();

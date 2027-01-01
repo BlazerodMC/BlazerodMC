@@ -150,6 +150,35 @@ fn clockwise(direction: Direction) -> Direction {
     }
 }
 
+/// Where one who comes back by the anchor at `pos` stands
+/// (`RespawnAnchorBlock.findStandUpPosition`): beside it, a block down, a block up, on it; with
+/// nothing dangerous around if that can be.
+pub(crate) fn stand_up_by_anchor(
+    view: &impl BlockView,
+    pos: [i32; 3],
+    border: &WorldBorder,
+) -> Option<[f64; 3]> {
+    const AROUND: [[i32; 2]; 8] = [
+        [0, -1],
+        [-1, 0],
+        [0, 1],
+        [1, 0],
+        [-1, -1],
+        [1, -1],
+        [-1, 1],
+        [1, 1],
+    ];
+    let [x, y, z] = pos;
+    let beside = |dy: i32| AROUND.map(|[dx, dz]| [x + dx, y + dy, z + dz]);
+    let all = [beside(0), beside(-1), beside(1)].concat();
+    let all = all.into_iter().chain([[x, y + 1, z]]);
+    let find = |check| {
+        let mut all = all.clone();
+        all.find_map(|at| safe_at(view, at, check, border))
+    };
+    find(true).or_else(|| find(false))
+}
+
 /// Where the player of a bed at `pos` stands up, the bed facing `forward` and they `yaw`.
 pub(crate) fn stand_up(
     view: &impl BlockView,

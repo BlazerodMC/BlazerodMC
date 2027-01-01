@@ -61,6 +61,10 @@ impl Game {
             return;
         }
         let target = mob.hunt.target;
+        // An enderman's endermite is no matter of anger.
+        if mob.is_enderman() && target.is_some_and(|id| !self.players.contains_key(&id)) {
+            return;
+        }
         let hunted = target.and_then(|by| Some((by, self.players.get(&by)?.uuid)));
         if let Some((by, uuid)) = hunted {
             // Restarted for as long as it has a target.

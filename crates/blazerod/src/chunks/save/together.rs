@@ -262,7 +262,9 @@ impl Writer {
             self.write_pois(chunk, true);
         }
         let mut unsaved = self.source.unsaved();
+        let mut written = Vec::with_capacity(entries.len());
         for (pos, (chunk, ..)) in entries {
+            written.push(pos);
             chunk.mark_saved();
             self.failed.remove(&pos);
             if self.told.remove(&pos) {
@@ -275,6 +277,10 @@ impl Writer {
             {
                 unsaved.remove(&pos);
             }
+        }
+        drop(unsaved);
+        for pos in written {
+            self.write_made(pos);
         }
     }
 

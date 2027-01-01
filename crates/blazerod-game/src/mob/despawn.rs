@@ -19,6 +19,13 @@ impl Mob {
         self.persistent
     }
 
+    /// Whether something keeps it for good, which also leaves it out of the spawn caps:
+    /// `PersistenceRequired`, or `requiresCustomPersistence` of one who sits somewhere or
+    /// carries a block.
+    pub(crate) fn kept(&self) -> bool {
+        self.persistent() || self.vehicle.is_some() || self.enderman.carried.is_some()
+    }
+
     /// Before the tick of the creature: whether it is gone. `players` are those in the world
     /// who are not spectators; without one, it stays. The draw is the creature's own.
     pub(crate) fn check_despawn(&mut self, players: &[Follower]) -> bool {
@@ -34,10 +41,7 @@ impl Mob {
             return false;
         };
         let beyond = |distance: f64| nearest > distance * distance;
-        // `requiresCustomPersistence`: nor does one who sits somewhere.
-        // `requiresCustomPersistence`: also one which carries a block.
-        let persistent =
-            self.persistent() || self.vehicle.is_some() || self.enderman.carried.is_some();
+        let persistent = self.kept();
         let goes = !persistent && self.species.despawns_far;
         if goes && beyond(self.species.category.despawn_distance()) {
             self.removed = true;

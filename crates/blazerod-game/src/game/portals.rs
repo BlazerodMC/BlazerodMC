@@ -75,7 +75,7 @@ impl Game {
             return;
         };
         let alive = playing.player.health > 0.0;
-        // Who rides goes with what they ride, which does not travel yet.
+        // Who rides goes with what they ride.
         let found = (alive && playing.riding().is_none())
             .then(|| portal_within(&self.chunks, playing.bounds()))
             .flatten();
@@ -116,7 +116,7 @@ impl Game {
     }
 
     /// Puts off the next crossing until the player leaves this portal.
-    fn stay(&mut self, id: i32) {
+    pub(super) fn stay(&mut self, id: i32) {
         if let Some(playing) = self.players.get_mut(&id) {
             playing.player.portal_cooldown = COOLDOWN;
             playing.portal = InPortal::default();
