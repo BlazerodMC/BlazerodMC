@@ -617,6 +617,14 @@ impl Files {
                     Err(Refusal::Unreadable)
                 });
                 match loaded {
+                    Ok((mut player, Some(around)))
+                        if search && player.dimension.as_str() == NETHER =>
+                    {
+                        // Its chunks are the server's to load: it searches there.
+                        player.unplaced = true;
+                        player.position = around.map(f64::from);
+                        drop(reply.send(Ok(player)));
+                    }
                     Ok((player, Some(around))) if search => self.search(Search {
                         player,
                         around,

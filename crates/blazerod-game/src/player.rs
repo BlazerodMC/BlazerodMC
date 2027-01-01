@@ -137,6 +137,9 @@ pub struct Player {
     /// The dimension and the place which stay in their file while they play elsewhere: their
     /// dimension could not be opened. Gone once they respawn or travel.
     pub kept_place: Option<Box<(Identifier, [f64; 3])>>,
+    /// A new player of a dimension whose chunks the file thread does not read: their place
+    /// is still to be searched around the world's spawn, where they are until then.
+    pub unplaced: bool,
     pub dimension: Identifier,
     pub position: [f64; 3],
     pub yaw: f32,
@@ -342,6 +345,7 @@ impl Player {
         Ok(Self {
             set_down_from: None,
             kept_place: None,
+            unplaced: false,
             dimension,
             position,
             yaw: yaw.unwrap_or(rules.random_yaw % 360.0),
