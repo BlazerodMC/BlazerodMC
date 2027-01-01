@@ -1,8 +1,7 @@
 use blazerod_data::{Block, EntityType, Item};
-use blazerod_nbt::{Compound, Tag};
+use blazerod_nbt::Tag;
 use blazerod_protocol::BlockPos;
 use blazerod_protocol::play::serverbound::Direction;
-use blazerod_world::ChunkPos;
 
 use crate::boat::Boat;
 use crate::collision::BlockView;
