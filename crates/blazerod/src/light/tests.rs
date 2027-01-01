@@ -159,7 +159,7 @@ impl Driven {
             tick: LoadedChunks::default(),
             light,
             commands,
-            worker: Worker::new(loader, answers, applied),
+            worker: Worker::new(loader, answers, applied, true),
             asked,
             loaded,
             disk: HashMap::new(),

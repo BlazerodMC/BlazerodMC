@@ -97,7 +97,7 @@ impl Server {
     fn saved(&self, pos: ChunkPos) -> Option<SavedChunk> {
         let mut regions = self.source.regions();
         let nbt = regions.regions.read(pos).unwrap()?;
-        Some(super::super::decode(&nbt, pos).unwrap())
+        Some(super::super::decode(&nbt, pos, &super::super::DIMENSION).unwrap())
     }
 
     fn status(&self, pos: ChunkPos) -> Option<ChunkStatus> {
