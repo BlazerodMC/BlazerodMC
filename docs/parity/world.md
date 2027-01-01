@@ -28,7 +28,7 @@
 | WLD-0024 | `gameplay/surface_slime_spawn_chance` environment attribute | reports/registries.json (environment_attribute) | #28 | todo | | |
 | WLD-0025 | `gameplay/turtle_egg_hatch_chance` environment attribute | reports/registries.json (environment_attribute) | #29 | todo | | |
 | WLD-0026 | `gameplay/villager_activity` environment attribute | reports/registries.json (environment_attribute) | #29 | wip |  | `mob::brain::tests::the_schedule_of_the_grown_and_of_children` (lacks: hours written in the code; work and meeting do nothing without a job or bell) |
-| WLD-0027 | `gameplay/water_evaporates` environment attribute | reports/registries.json (environment_attribute) | #29 | wip |  | `game::buckets::tests::water_evaporates_where_the_dimension_says` (lacks: only tests set the flag, no dimension reads the attribute) |
+| WLD-0027 | `gameplay/water_evaporates` environment attribute | reports/registries.json (environment_attribute) | #29 | done | #PRNUM | `game::nether_rules_tests::water_evaporates_and_lava_is_fast_in_the_nether_alone` |
 | WLD-0028 | `visual/ambient_light_color` environment attribute | reports/registries.json (environment_attribute) | #29 | todo | | |
 | WLD-0029 | `visual/ambient_particles` environment attribute | reports/registries.json (environment_attribute) | #29 | todo | | |
 | WLD-0030 | `visual/block_light_tint` environment attribute | reports/registries.json (environment_attribute) | #29 | todo | | |
@@ -265,7 +265,7 @@
 | WLD-0261 | Raycast: cell traversal and priority interaction shape | world/level/BlockGetter.java traverseBlocks | #36 | done |  | `raycast::tests::lines_meet_what_vanillas_meet` |
 | WLD-0262 | Traversal of blocks between two positions (effects of blocks passed through) | world/level/BlockGetter.java forEachBlockIntersectedBetween | #36 | done |  | `game::hazards::tests::what_is_passed_through_between_two_ticks_acts`, `game::traversal::tests::a_tie_goes_to_the_later_axis_and_each_step_covers_its_cells` |
 | WLD-0263 | Floor height of a block (dismount, spawning) | world/level/BlockGetter.java getBlockFloorHeight | #36 | done |  | `respawn::tests::every_state_is_stood_on_or_in_as_vanilla_says` |
-| WLD-0264 | Water bucket: evaporation in hot dimensions | world/item/BucketItem.java emptyContents | #36 | wip |  | `game::buckets::tests::water_evaporates_where_the_dimension_says` (lacks: no dimension sets the flag outside tests) |
+| WLD-0264 | Water bucket: evaporation in hot dimensions | world/item/BucketItem.java emptyContents | #36 | done | #PRNUM | `game::nether_rules_tests::water_evaporates_and_lava_is_fast_in_the_nether_alone`, `game::buckets::tests::water_evaporates_where_the_dimension_says` |
 | WLD-0265 | Goat horn: ranged sound, cooldown, vibration | world/item/InstrumentItem.java use | #36 | todo | | |
 | WLD-0266 | Empty map: creates a map (global identifier) | world/item/EmptyMapItem.java use | #36 | done | #873 | `game::maps::tests::an_empty_map_becomes_a_filled_one`, `players::tests::maps_and_their_ids_survive_a_stop_of_the_server` |
 | WLD-0267 | Map: enlargement, locking, banners, biome preview | world/item/MapItem.java onCraftedPostProcess | #36 | wip | #932, #905 | enlargement and locking (#905), biome preview (#932); no banners (lacks: banners cannot be marked on a map (only kept from the file)) |
