@@ -128,6 +128,8 @@ pub(crate) mod mobs;
 mod movement;
 #[cfg(test)]
 mod nether_frame_tests;
+#[cfg(test)]
+mod nether_rules_tests;
 mod night;
 mod orbs;
 #[cfg(test)]

@@ -1,19 +1,20 @@
 //! A bed clicked (`AbstractBedBlock.useWithoutItem`, `ServerPlayer.startSleepInBed`), the respawn
 //! point it sets and what refuses the sleep.
 
-use blazerod_data::{BlockState, properties};
+use blazerod_data::{Block, BlockState, SoundEvent, properties};
 use blazerod_protocol::BlockPos;
 use blazerod_text::Text;
 use blazerod_world::ChunkPos;
 use blazerod_world::save::GameType;
 
-use super::place::Click;
+use super::place::{BLOCKS_SOURCE, Click};
 use super::sleeping::look_at;
-use super::{Game, MAX_CHUNK, Playing, SHIFT, chunk_of, system_chat, system_overlay};
+use super::{Game, LEVELS, MAX_CHUNK, Playing, SHIFT, chunk_of, system_chat, system_overlay};
 use crate::block::Direction;
 use crate::collision::BlockView;
 use crate::inventory::{OFFHAND, Slot};
 use crate::respawn::{RespawnPoint, stand_up};
+use crate::world_change::UPDATE_ALL;
 
 /// The other half of the bed `state` at `pos`, if it is there.
 pub(super) fn other_half(
@@ -61,6 +62,12 @@ impl Game {
         if state.get(properties::PART) != Some(properties::Part::Head) {
             (pos, state) = (other, other_state);
         }
+        // `bed_rule` and `straw_bed_rule` of the Nether and of the End: `destroy_on_use`.
+        if LEVELS[self.dimension] != super::OVERWORLD {
+            self.swing_arm_of_all(id, false);
+            self.destroy_bed(pos, state);
+            return true;
+        }
         let dark = self.is_dark();
         // `SUCCESS_SERVER`: the client does not swing by itself.
         self.swing_arm_of_all(id, false);
@@ -86,6 +93,30 @@ impl Game {
             Err(None) => {}
         }
         true
+    }
+
+    /// `destroyOnUse` of the bed with its head at `pos`: a straw bed falls apart, any other
+    /// blows up.
+    fn destroy_bed(&mut self, pos: [i32; 3], state: BlockState) {
+        let air = Block::AIR.default_state();
+        if state.block() == Block::STRAW_BED {
+            let at = pos.map(|c| f64::from(c) + 0.5);
+            let sound = i32::from(SoundEvent::BLOCK_STRAW_BED_BREAK_LEAVE.id());
+            self.play_sound(None, at, sound, BLOCKS_SOURCE, 1.0, 1.0);
+            self.chunks.change_block(pos, air, UPDATE_ALL);
+            return;
+        }
+        let foot = other_half(&self.chunks, pos, state);
+        self.chunks.change_block(pos, air, UPDATE_ALL);
+        // The update of the head's place has taken the foot in most cases.
+        if let Some((foot, _)) = foot {
+            let [x, y, z] = foot;
+            let there = self.chunks.block_state(x, y, z);
+            if there.is_some_and(|there| there.block() == state.block()) {
+                self.chunks.change_block(foot, air, UPDATE_ALL);
+            }
+        }
+        self.bad_respawn_blast(pos, false);
     }
 
     /// The chunks a respawn of `id` looks at: those of its point, if it has one here.
