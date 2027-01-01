@@ -5,6 +5,7 @@ use blazerod_world::save::GameType;
 use crate::arrow::Arrow;
 use crate::effect::Instance;
 use crate::game::entity_files::EntityJob;
+use crate::game::explosion::Interaction;
 use crate::game::mobs::tests::{only, run};
 use crate::game::movement::tests::{advance, arrive, game_seeing};
 use crate::game::{Game, Input};
@@ -87,6 +88,13 @@ fn a_way_goes_from_node_to_node() {
     let found = way(&nodes, 12, 16, 12).unwrap();
     assert_eq!((found[0], *found.last().unwrap()), (12, 16));
     assert!(found.len() > 2 && found.iter().all(|&node| node >= 12));
+    // The outer ring is kept off even where it is the shorter way.
+    let mut near = [[0; 3]; NODES];
+    near[13..16].fill([0, 1000, 0]);
+    near[17..24].fill([0, 1000, 0]);
+    let inner = way(&near, 12, 16, 12).unwrap();
+    assert!(inner.iter().all(|&node| node >= 12), "{inner:?}");
+    assert!(way(&near, 12, 16, 0).unwrap().iter().any(|&node| node < 12));
     assert_eq!(node_place(0).0, [60, 0]);
     assert_eq!(node_place(12).1, 15);
 }
@@ -130,7 +138,7 @@ fn a_player_in_reach_of_a_part_strikes_it() {
 
 #[test]
 fn an_arrow_strikes_a_part() {
-    let (mut game, _, id) = summoned("");
+    let (mut game, player, id) = summoned("");
     ticks(&mut game, 40);
     let wing = only(&game).part_bounds(6);
     let from = [
@@ -140,14 +148,33 @@ fn an_arrow_strikes_a_part() {
     ];
     let mut arrow = Arrow::new(9000, 9000, from, Stack::plain(Item::ARROW, 1));
     arrow.velocity = [0.0, -2.0, 0.0];
+    arrow.owner = Some(game.players[&player].uuid);
     game.add_entity(arrow);
     ticks(&mut game, 3);
-    assert!(
-        game.arrows()
-            .get(9000)
-            .is_none_or(|arrow| arrow.velocity[1] > -1.0)
-    );
-    assert!(game.mobs().get(id).unwrap().health <= 200.0);
+    assert!(game.arrows().get(9000).is_none());
+    // Four of the arrow: a quarter and one on a wing.
+    assert!(game.mobs().get(id).unwrap().health < 200.0);
+}
+
+#[test]
+fn a_blast_at_the_head_counts_whole() {
+    let (mut game, _, id) = summoned("");
+    ticks(&mut game, 40);
+    let head = only(&game).part_bounds(0);
+    let centre = [0, 1, 2].map(|a| (head.min[a] + head.max[a]) / 2.0);
+    game.explode(centre, 5.0, Interaction::None);
+    // A quarter of the most it could be is under twenty.
+    let health = game.mobs().get(id).unwrap().health;
+    assert!(health < 160.0, "{health}");
+}
+
+#[test]
+fn one_which_hovers_is_not_thrown() {
+    let (mut game, _, id) = summoned("");
+    ticks(&mut game, 5);
+    let before = only(&game).velocity;
+    game.throw_mob(id, 1.0, [1.0, 0.0]);
+    assert_eq!(only(&game).velocity, before);
 }
 
 #[test]
@@ -162,7 +189,9 @@ fn no_effect_takes_hold_of_it_and_kill_takes_it_out_at_once() {
 
 #[test]
 fn its_phase_is_saved() {
-    let (mut game, _, _) = summoned("{DragonPhase:0}");
+    let (mut game, _, id) = summoned("");
+    // A phase it came to since it was summoned.
+    game.entities.store.get_mut::<Mob>(id).unwrap().dragon.phase = 0;
     ticks(&mut game, 3);
     let saved = only(&game).save();
     let number = |key| saved.get(key).and_then(blazerod_nbt::Tag::as_int);
