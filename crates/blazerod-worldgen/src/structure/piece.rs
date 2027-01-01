@@ -6,6 +6,7 @@ pub(super) mod desert_pyramid;
 pub(super) mod igloo;
 pub(super) mod jungle_temple;
 pub(super) mod mineshaft;
+pub(super) mod nether_fossil;
 pub(super) mod ocean_ruin;
 pub(super) mod ruined_portal;
 pub(super) mod shipwreck;
@@ -147,6 +148,8 @@ pub enum PieceKind {
     JungleTemple(jungle_temple::Made),
     /// A part of a mineshaft, `mesa` for the dark wood one of badlands.
     Mineshaft { mesa: bool, part: Shaft },
+    /// `nefos`.
+    NetherFossil(nether_fossil::Fossil),
     /// `shipwreck`.
     Shipwreck(shipwreck::Wreck),
     /// `orp`.
@@ -289,6 +292,11 @@ impl Piece {
             PieceKind::RuinedPortal(portal) => {
                 let portal = *portal;
                 ruined_portal::place(self, &portal, placing);
+                None
+            }
+            PieceKind::NetherFossil(fossil) => {
+                let fossil = *fossil;
+                nether_fossil::place(self, &fossil, placing);
                 None
             }
             PieceKind::Shipwreck(wreck) => {
