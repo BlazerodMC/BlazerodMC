@@ -1,14 +1,17 @@
 //! What trades do for a villager: experience, orbs, levels and the offers they bring.
 
 use blazerod_data::MobEffect;
+use blazerod_data::synced::DAMAGE_TYPE;
 use blazerod_nbt::Tag;
 use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::clientbound::MerchantOffers;
 
 use super::trading_tests::{RESULT, open, shift, shop};
+use crate::effect::Instance;
 use crate::game::movement::tests::packets;
 use crate::game::{Game, Input};
 use crate::mob::Mob;
+use crate::mob::gossip::Kind;
 
 /// A farmer whose one trade takes a wheat and gives `xp` to the villager.
 fn farmer(level: i32, xp: i32, gives: i32, more: &str) -> String {
@@ -65,7 +68,10 @@ fn buy(data: &str, wheat: i32) -> (Game, i32, i32, Vec<MerchantOffers>) {
 fn a_trade_gives_experience_and_an_orb() {
     let (game, _, villager, sent) = buy(&farmer(1, 4, 5, ""), 1);
     assert_eq!(career(&game, villager), (1, 9, 1));
-    assert!(sent.is_empty());
+    let [told] = &sent[..] else {
+        panic!("told once: {sent:?}");
+    };
+    assert_eq!((told.level.0, told.xp.0, told.offers.0.len()), (1, 9, 1));
     assert_eq!(regenerates(&game, villager), None);
     let [orb] = orbs(&game)[..] else {
         panic!("one orb: {:?}", orbs(&game));
@@ -137,4 +143,71 @@ fn forty_trades_drop_orbs_of_three_to_six() {
     orbs.sort_unstable();
     orbs.dedup();
     assert_eq!(orbs, [3, 4, 5, 6]);
+}
+
+const ONE: &str = "{NoAI:1b,VillagerData:{profession:\"minecraft:farmer\"},Offers:{Recipes:[\
+    {buy:{id:\"minecraft:wheat\",count:20},sell:{id:\"minecraft:emerald\"},maxUses:100,\
+    priceMultiplier:0.2f,specialPrice:9}]}}";
+
+/// The special price which the window is told on opening.
+fn special(game: &mut Game, player: i32, villager: i32) -> i32 {
+    packets(game, player);
+    open(game, player, villager);
+    let sent = packets(game, player).into_iter().find_map(|p| match p {
+        Clientbound::MerchantOffers(sent) => Some(sent.offers.0[0].special_price),
+        _ => None,
+    });
+    game.input(player, Input::CloseContainer).unwrap();
+    sent.expect("offers")
+}
+
+/// `-floor(reputation × multiplier)`, and for a hero at least one less, 30 % and 6.25 % more a
+/// level of the price.
+#[test]
+fn a_name_and_a_hero_change_the_price() {
+    let (mut game, player, villager) = shop(ONE, &[]);
+    assert_eq!(special(&mut game, player, villager), 0);
+    let uuid = game.players[&player].uuid;
+    let mob = game.entities.store.get_mut::<Mob>(villager).unwrap();
+    mob.remember(uuid, Kind::TRADING, 14);
+    assert_eq!(special(&mut game, player, villager), -2);
+    let mob = game.entities.store.get_mut::<Mob>(villager).unwrap();
+    mob.remember(uuid, Kind::MINOR_NEGATIVE, 25);
+    // -11 × 0.2 is -2.2, whose floor is -3.
+    assert_eq!(special(&mut game, player, villager), 3);
+
+    let (mut game, player, villager) = shop(ONE, &[]);
+    for (amplifier, less) in [(0, -6), (4, -11)] {
+        let playing = game.players.get_mut(&player).unwrap();
+        let effects = &mut playing.player.effects;
+        effects.add(
+            MobEffect::HERO_OF_THE_VILLAGE,
+            Instance::new(200, amplifier),
+        );
+        assert_eq!(special(&mut game, player, villager), less, "{amplifier}");
+    }
+}
+
+/// A trade is worth two to the name, once a click; a blow costs 25 and an open window shows
+/// the new price.
+#[test]
+fn trading_and_striking_make_a_name() {
+    let (mut game, player, villager) = shop(ONE, &[(9, "minecraft:wheat", 40)]);
+    open(&mut game, player, villager);
+    game.input(player, Input::SelectTrade(0)).unwrap();
+    shift(&mut game, player, RESULT);
+    let uuid = game.players[&player].uuid;
+    assert_eq!(game.mobs().get(villager).unwrap().reputation(uuid), 2);
+
+    packets(&mut game, player);
+    let kind = DAMAGE_TYPE.registry.id("minecraft:player_attack").unwrap();
+    assert!(game.hurt_mob(villager, kind, 1.0, Some(player)));
+    assert_eq!(game.mobs().get(villager).unwrap().reputation(uuid), -23);
+    let sent = packets(&mut game, player)
+        .into_iter()
+        .find_map(|p| match p {
+            Clientbound::MerchantOffers(sent) => Some(sent.offers.0[0].special_price),
+            _ => None,
+        });
+    assert_eq!(sent, Some(5));
 }
