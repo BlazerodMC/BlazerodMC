@@ -1,7 +1,8 @@
 //! Fire in a frame of obsidian makes a Nether portal, which goes with its frame.
 
 use blazerod_data::{Block, Item};
-use blazerod_world::save::GameType;
+use blazerod_world::save::{Difficulty, GameType};
+use blazerod_worldgen::random::LegacyRandom;
 
 use crate::block::portal::portal;
 use crate::collision::BlockView;
@@ -248,4 +249,20 @@ fn a_change_at_the_side_of_the_other_axis_is_passed_over() {
     run(&mut game, &format!("setblock 3 {y} {z} stone"));
     game.tick();
     assert_eq!(at(&game, [x, y, z]), Block::AIR);
+}
+
+/// The fires around a strike are lit where they hold, no portal is made of them.
+#[test]
+fn the_fires_around_a_strike_light_no_portal() {
+    let (mut game, _) = world(GameType::Creative, &[]);
+    game.rules.difficulty = Difficulty::Hard;
+    // The middle of a tall frame: nothing around holds a fire.
+    frame(&mut game, true, 2, 5);
+    let [x, y, z] = cell(true, 0, 2);
+    let at = [f64::from(x) + 0.5, f64::from(y), f64::from(z) + 0.5];
+    for seed in 0..40 {
+        game.entities.random = LegacyRandom::new(seed);
+        game.light_around(at, 4);
+        assert_eq!(filled(&game, true, 2, 5), 0, "{seed}");
+    }
 }
