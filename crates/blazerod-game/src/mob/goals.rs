@@ -64,6 +64,8 @@ pub enum Goal {
     SwimUp(f64),
     /// `Blaze.BlazeAttackGoal`.
     Blaze,
+    /// `StriderGoToLavaGoal`, with its speed.
+    ToLava(f64),
     /// `SilverfishWakeUpFriendsGoal`.
     CallFriends,
     /// `SilverfishMergeWithStoneGoal`, a `RandomStrollGoal`, with its speed.
@@ -80,7 +82,7 @@ impl Goal {
         match self {
             Self::Float => JUMP,
             Self::Swell | Self::Hide(_) | Self::ToWater(_) => MOVE,
-            Self::ToBeach(_) => MOVE | JUMP,
+            Self::ToBeach(_) | Self::ToLava(_) => MOVE | JUMP,
             // `DrownedSwimUpGoal` holds no control.
             Self::SwimUp(_) => 0,
             Self::CallFriends => 0,
@@ -300,7 +302,9 @@ impl Mob {
                 if self.is_breeze() && self.hunt.target.is_some() {
                     return false;
                 }
-                if self.idle >= 100 || self.ai.random.next_int_bounded(60) != 0 {
+                // A strider strolls twice as often (`RandomStrollGoal` with 60).
+                let one_in = if self.is_strider() { 30 } else { 60 };
+                if self.idle >= 100 || self.ai.random.next_int_bounded(one_in) != 0 {
                     return false;
                 }
                 let spot = self.wander(seen);
@@ -321,6 +325,7 @@ impl Mob {
             Goal::ToBeach(_) => self.looks_for_bank(seen),
             Goal::SwimUp(_) => self.may_swim_up(),
             Goal::Blaze => self.target_of(seen).is_some(),
+            Goal::ToLava(_) => self.looks_for_lava(seen),
             Goal::Hide(_) => self.may_hide(seen),
             Goal::CubeFloat => seen.fluids.0 > 0.0 || seen.fluids.1 > 0.0,
             Goal::CubeAttack => self.target_of(seen).is_some(),
@@ -380,6 +385,7 @@ impl Mob {
             Goal::Panic(_) | Goal::Stroll(_) | Goal::ToWater(_) => !self.walk.done(),
             Goal::ToBeach(_) => self.goes_on_to_bank(seen),
             Goal::SwimUp(_) => self.goes_on_up(),
+            Goal::ToLava(_) => self.goes_on_to_lava(seen),
             // Until its way is walked: it does not follow what it no longer sees.
             Goal::Attack(_) => {
                 let target = self.target_of(seen);
@@ -416,6 +422,10 @@ impl Mob {
     fn start<V: BlockView>(&mut self, goal: Goal, seen: &Seen<V>, collider: &mut Collider) {
         if let Goal::ToBeach(modifier) = goal {
             self.start_to_bank(seen, collider, modifier);
+            return;
+        }
+        if let Goal::ToLava(modifier) = goal {
+            self.start_to_lava(seen, collider, modifier);
             return;
         }
         if let Goal::SwimUp(_) = goal {
@@ -483,6 +493,7 @@ impl Mob {
             | Goal::ToWater(_)
             | Goal::ToBeach(_)
             | Goal::SwimUp(_)
+            | Goal::ToLava(_)
             | Goal::CallFriends
             | Goal::Blaze
             | Goal::Hide(_)
@@ -512,6 +523,7 @@ impl Mob {
                 | Goal::Hide(_)
                 | Goal::ToWater(_)
                 | Goal::ToBeach(_)
+                | Goal::ToLava(_)
         ) {
             self.walk.stop();
         }
@@ -575,6 +587,7 @@ impl Mob {
             }
             Goal::ToBeach(modifier) => self.go_on_to_bank(seen, collider, modifier),
             Goal::SwimUp(modifier) => self.go_on_up(seen, collider, modifier),
+            Goal::ToLava(modifier) => self.go_on_to_lava(seen, collider, modifier),
             Goal::CallFriends => self.go_on_looking(),
             Goal::Blaze => self.fight(seen),
             Goal::EatGrass => self.go_on_grazing(),

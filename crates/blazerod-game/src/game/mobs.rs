@@ -69,6 +69,8 @@ const USING_ITEM: u8 = 17;
 /// Whether a bogged has lost its mushrooms.
 const SHEARED: u8 = 16;
 const BLAZE_FLAGS: u8 = 16;
+/// `Strider.DATA_SUFFOCATING`, after the ticks of a boost.
+const SUFFOCATING: u8 = 19;
 const AGE_LOCKED: u8 = 17;
 /// `Hoglin.DATA_IMMUNE_TO_ZOMBIFICATION`: a hoglin which is not shakes outside the Nether.
 const IMMUNE: u8 = 18;
@@ -200,6 +202,8 @@ fn fields(mob: &Mob) -> impl Iterator<Item = Field> {
             Boolean(false),
         )),
         ages.then_some((AGE_LOCKED, Boolean(mob.age_locked), Boolean(false))),
+        mob.is_strider()
+            .then_some((SUFFOCATING, Boolean(mob.strider.cold), Boolean(false))),
         (mob.species.kind == EntityType::HOGLIN).then(|| {
             let immune = mob.tag("IsImmuneToZombification").and_then(Tag::as_int);
             (IMMUNE, Boolean(immune.unwrap_or(0) != 0), Boolean(false))
@@ -297,7 +301,7 @@ pub(super) fn attributes(mob: &Mob, lived: bool) -> Vec<AttributeSnapshot> {
         }
         let mut modifiers = modifiers;
         if spec.name == "minecraft:movement_speed" {
-            modifiers.extend(mob.young_boost());
+            modifiers.extend(mob.young_boost().or_else(|| mob.cold_speed()));
         }
         let older = modifiers.len().saturating_sub(MOST_SENT);
         let modifiers = modifiers.into_iter().skip(older);
@@ -408,6 +412,7 @@ impl Game {
             pack.hard = self.rules.difficulty == Difficulty::Hard;
             spawn(&mut mob, &mut self.entities.random, special, pack);
         }
+        mob.brain.home_in = self.dimension;
         mob
     }
 
