@@ -1010,7 +1010,7 @@ mod value_tests {
     /// Vanilla's numbers and names (`xtask/java/EntitySerializers.java`).
     const SERIALIZERS: &str = include_str!("entity/serializers.txt");
     /// How many of them this enum holds.
-    const HELD: usize = 24;
+    const HELD: usize = 25;
 
     /// Vanilla's name of the serializer of `value`. A new variant gets its line here.
     fn name(value: &EntityValue) -> &'static str {

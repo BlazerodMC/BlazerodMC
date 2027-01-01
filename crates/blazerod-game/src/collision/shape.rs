@@ -29,6 +29,11 @@ pub trait BlockView {
     /// `None`: the chunk is not there; as in vanilla, nothing in it obstructs.
     fn block_state(&self, x: i32, y: i32, z: i32) -> Option<BlockState>;
 
+    /// Whether a fluid may be in the cells from `low` to `high`: false spares reading them.
+    fn may_hold_fluid(&self, _low: [i32; 3], _high: [i32; 3]) -> bool {
+        true
+    }
+
     /// The west, north, east and south edges of the world border, for what it stops.
     fn border(&self) -> Option<[f64; 4]> {
         None

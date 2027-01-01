@@ -154,3 +154,42 @@ fn one_which_carries_a_block_stays_and_drops_it_when_it_dies() {
         .filter(|item| item.stack.kind.item == Item::GRASS_BLOCK);
     assert_eq!(grass.count(), 1);
 }
+
+#[test]
+fn a_mushroom_beside_it_is_taken_though_the_ray_passes_over_it() {
+    let (mut game, _, at) = ready();
+    let one = summon(&mut game, at, 8.0);
+    let [x, y, z] = mob(&game, one).position.map(|c| c.floor() as i32);
+    for [dx, dz] in [[0, -1], [0, 1], [-1, 0], [1, 0]] {
+        let cell = [x + dx, y, z + dz];
+        run(
+            &mut game,
+            &format!("setblock {} {y} {} brown_mushroom", cell[0], cell[2]),
+        );
+        assert!(game.take_block(one, cell), "{cell:?}");
+        let held = game.entities.store.get_mut::<Mob>(one).unwrap();
+        held.enderman.carried = None;
+    }
+}
+
+#[test]
+fn over_time_it_sets_its_block_down_and_counts_for_the_cap_again() {
+    let (mut game, _, at) = ready();
+    let one = summon(&mut game, at, 8.0);
+    let place = mob(&game, one).position;
+    let monsters = |game: &Game| game.entities.store.census().total;
+    let empty_handed = format!("{:?}", monsters(&game));
+    let held = game.entities.store.get_mut::<Mob>(one).unwrap();
+    held.enderman.carried = Some(Block::TNT.default_state());
+    game.tick();
+    assert!(game.entities.store.census_is_exact());
+    assert_ne!(format!("{:?}", monsters(&game)), empty_handed);
+    // One chance in a thousand at each check, and a place to be drawn.
+    let set_down = (0..60_000).any(|_| {
+        let held = game.entities.store.get_mut::<Mob>(one).unwrap();
+        (held.position, held.health) = (place, 40.0);
+        game.tick();
+        mob(&game, one).enderman.carried.is_none()
+    });
+    assert!(set_down);
+}

@@ -588,6 +588,11 @@ impl<C> Scheduler<C> {
         Some((slot.chunk.as_ref()?, slot.decorated))
     }
 
+    /// A chunk held here, to write in it what decorations have made for it.
+    pub fn chunk_mut(&mut self, pos: ChunkPos) -> Option<&mut C> {
+        self.chunks.get_mut(&pos)?.chunk.as_mut()
+    }
+
     /// Takes out the wanted chunks which are final, in the order they were asked.
     pub fn take_final(&mut self) -> Vec<(ChunkPos, C)> {
         let mut taken = Vec::new();

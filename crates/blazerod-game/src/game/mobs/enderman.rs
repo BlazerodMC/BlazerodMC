@@ -271,11 +271,9 @@ impl Game {
         let from = [x + 0.5, middle[1], z + 0.5];
         let view = View::new(&self.chunks);
         let state = view.state(at);
-        // Straight from over its feet; a line of no length meets nothing.
-        let reached = match clip(&view, from, middle, false) {
-            Some(hit) => hit.pos == at,
-            None => from == middle,
-        };
+        // Straight from over its feet. A line which meets nothing ends in the cell aimed at,
+        // which then counts too: a mushroom's outline lies under it.
+        let reached = clip(&view, from, middle, false).is_none_or(|hit| hit.pos == at);
         if !reached || !tagged(state.block(), "minecraft:enderman_holdable") {
             return false;
         }
@@ -284,6 +282,8 @@ impl Game {
         if let Some(mob) = self.entities.store.get_mut::<Mob>(id) {
             mob.enderman.carried = Some(state.block().default_state());
         }
+        // It counts for no cap from now on.
+        self.entity_moved(id);
         true
     }
 
@@ -321,6 +321,7 @@ impl Game {
         if let Some(mob) = self.entities.store.get_mut::<Mob>(id) {
             mob.enderman.carried = None;
         }
+        self.entity_moved(id);
         true
     }
 

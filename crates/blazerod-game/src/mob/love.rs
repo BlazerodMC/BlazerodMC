@@ -1,6 +1,7 @@
 //! Food given to a creature: the love of an adult and the growth of a young one (`Animal`,
 //! `AgeableMob`).
 
+use blazerod_data::EntityType;
 use blazerod_worldgen::random::RandomSource;
 
 use super::Mob;
@@ -23,13 +24,18 @@ pub(crate) enum Fed {
 impl Mob {
     /// `Animal.mobInteract` with its food, from the player of `by`. `None` if it has no use for it.
     pub(crate) fn feed(&mut self, by: u128) -> Option<Fed> {
-        if self.age == 0 && self.love <= 0 {
+        // `Hoglin.mobInteract`: one which was fed stays.
+        let hoglin = self.species.kind == EntityType::HOGLIN;
+        // `canFallInLove`: not one which something repels.
+        if self.age == 0 && self.love <= 0 && self.pacified == 0 {
+            self.persistent |= hoglin;
             (self.love, self.love_cause) = (LOVE, Some(by));
             return Some(Fed::InLove);
         }
         if self.age >= 0 || self.age_locked {
             return None;
         }
+        self.persistent |= hoglin;
         // A tenth of the seconds left, in the single precision and the rounding of the game.
         let left = self.age.saturating_neg();
         let seconds = ((left / 20) as f32 * 0.1) as i32;

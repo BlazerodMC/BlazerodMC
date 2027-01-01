@@ -22,7 +22,7 @@ pub(crate) struct Census {
 /// Where `entry` counts now: a creature still in the world which nothing keeps for good.
 fn place(entry: &Entry) -> Counted {
     match &entry.entity {
-        Entity::Mob(mob) if !entry.gone && !mob.persistent() => {
+        Entity::Mob(mob) if !entry.gone && !mob.kept() => {
             let [x, _, z] = entry.section;
             Some(([x, z], mob.species.category))
         }
