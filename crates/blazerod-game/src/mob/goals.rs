@@ -576,7 +576,7 @@ impl Mob {
             Goal::ToBeach(modifier) => self.go_on_to_bank(seen, collider, modifier),
             Goal::SwimUp(modifier) => self.go_on_up(seen, collider, modifier),
             Goal::CallFriends => self.go_on_looking(),
-            Goal::Blaze => self.fight(seen, collider),
+            Goal::Blaze => self.fight(seen),
             Goal::EatGrass => self.go_on_grazing(),
             Goal::CubeFloat => {
                 if self.ai.random.next_float() < 0.8 {
