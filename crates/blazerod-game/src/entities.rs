@@ -792,7 +792,7 @@ impl Store {
                 }
                 Entity::ArmorStand(_) => {
                     if let Some(stand) = self.at_mut::<ArmorStand>(at) {
-                        stand.tick(world, collider);
+                        stand.tick(world, collider, around.min_y);
                     }
                 }
                 Entity::Frame(_) => {

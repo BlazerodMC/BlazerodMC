@@ -125,8 +125,14 @@ impl ArmorStand {
         self.body = body;
     }
 
+    pub(crate) fn invulnerable(&self) -> bool {
+        self.tag("Invulnerable").and_then(Tag::as_int).unwrap_or(0) != 0
+    }
+
     /// It falls, unless it is a marker or has no gravity.
-    pub(crate) fn tick(&mut self, world: &impl BlockView, collider: &mut Collider) {
+    pub(crate) fn tick(&mut self, world: &impl BlockView, collider: &mut Collider, min_y: i32) {
+        // `checkBelowWorld`: far under the world it is gone, with all it wore.
+        self.removed |= self.position[1] < f64::from(min_y - 64);
         if self.marker || self.no_gravity {
             return;
         }

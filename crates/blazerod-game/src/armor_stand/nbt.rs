@@ -70,6 +70,16 @@ impl ArmorStand {
         }
         put("Pose", Tag::Compound(parts));
         let mut worn = Compound::new();
+        // What could not be read is written back as it was.
+        if let Some(Tag::Compound(read)) = self.saved.as_ref().and_then(|s| s.get("equipment")) {
+            for name in PLACES {
+                if let Some(entry) = read.get(name)
+                    && matches!(read_slot(entry), Slot::Unreadable(_))
+                {
+                    worn.insert(name, entry.clone());
+                }
+            }
+        }
         for (stack, name) in self.equipment.iter().zip(PLACES) {
             if let Some(stack) = stack {
                 worn.insert(name, Tag::Compound(stack.entry()));

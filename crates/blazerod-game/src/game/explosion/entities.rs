@@ -154,10 +154,9 @@ impl Game {
         let Some(reach) = self.reach_of(center, power, body.position, eyes, &body.bounds()) else {
             return;
         };
-        // A blast breaks it outright; what it wore falls, its own item does not.
         if matches!(entity, Entity::ArmorStand(_)) {
             if !spares {
-                self.break_armor_stand(id, false, true);
+                self.armor_stand_in_blast(id, source.owner);
             }
             return;
         }

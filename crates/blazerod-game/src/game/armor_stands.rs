@@ -271,7 +271,13 @@ impl Game {
                 at
             }
             Some(stack) => {
-                let at = place_of(stack);
+                let made = place_of(stack);
+                // `getEquipmentSlotForItem`: a place the stand cannot use sends it to the hand.
+                let at = if disabled(stand, made) {
+                    MAIN_HAND
+                } else {
+                    made
+                };
                 if disabled(stand, at) {
                     return;
                 }
@@ -323,6 +329,19 @@ impl Game {
         stand.changed |= 1 << place;
     }
 
+    /// A blast breaks it outright: what it wore falls, its own item does not. An
+    /// `Invulnerable` one yields to that of `owner` if a creative player.
+    pub(super) fn armor_stand_in_blast(&mut self, target: i32, owner: Option<i32>) {
+        let Some(stand) = self.entities.store.get::<ArmorStand>(target) else {
+            return;
+        };
+        let owner = owner.and_then(|id| self.players.get(&id));
+        let creative = owner.is_some_and(|playing| playing.player.abilities.instabuild);
+        if creative || !stand.invulnerable() {
+            self.break_armor_stand(target, false, true);
+        }
+    }
+
     /// `ArmorStand.hurtServer` for the blow of a player.
     pub(super) fn punch_armor_stand(&mut self, id: i32, target: i32) {
         let Some(stand) = self.entities.store.get::<ArmorStand>(target) else {
@@ -331,11 +350,7 @@ impl Game {
         let cell = stand.position.map(|c| c.floor() as i32);
         let bounds = stand.body.bounds();
         let (marker, invisible, last) = (stand.marker, stand.invisible, stand.last_hit);
-        let invulnerable = stand
-            .tag("Invulnerable")
-            .and_then(blazerod_nbt::Tag::as_int)
-            .unwrap_or(0)
-            != 0;
+        let invulnerable = stand.invulnerable();
         let Some(playing) = self.players.get(&id) else {
             return;
         };
@@ -387,13 +402,18 @@ impl Game {
         let sound = SoundEvent::ENTITY_ARMOR_STAND_BREAK.id();
         self.play_sound(None, position, i32::from(sound), NEUTRAL_SOURCE, 1.0, 1.0);
         self.splinters(position, height, width);
+        // `Block.popResource`: nothing under `block_drops` off.
+        if !self.block_drops() {
+            return self.remove_entities(&[target]);
+        }
         let [x, y, z] = position.map(|c| c.floor() as i32);
         if own {
             let item = Stack::plain(Item::ARMOR_STAND, 1);
             self.pop_resource(blazerod_protocol::BlockPos { x, y, z }, item);
         }
         if worn {
-            for stack in wore {
+            // `prevent_equipment_drop`: the Curse of Vanishing goes with the stand.
+            for stack in wore.into_iter().filter(|stack| !stack.kind.vanishes) {
                 let above = blazerod_protocol::BlockPos { x, y: y + 1, z };
                 self.pop_resource(above, stack);
             }

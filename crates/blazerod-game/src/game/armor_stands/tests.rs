@@ -1,12 +1,13 @@
 use blazerod_data::{Block, EntityType, Item, SoundEvent};
-use blazerod_nbt::Tag;
+use blazerod_nbt::{Compound, Tag};
 use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::entity::{EntityValue, EquipmentSlot};
 use blazerod_protocol::play::serverbound::Direction as Face;
 use blazerod_world::save::GameType;
 
 use crate::armor_stand::{ArmorStand, CHEST, FEET, HEAD, LEGS, MAIN_HAND, OFF_HAND, STANDING};
-use crate::game::explosion::Interaction;
+use crate::collision::BlockView;
+use crate::game::explosion::{Interaction, Source};
 use crate::game::movement::tests::{FLOOR, packets};
 use crate::game::place::tests::{builder, click_face, give};
 use crate::game::{Game, Input};
@@ -457,4 +458,188 @@ fn a_blast_which_leaves_blocks_alone_leaves_it_without_mob_griefing() {
     game.game_rules.values.mob_griefing = false;
     game.explode([4.5, f64::from(Y) + 1.0, 0.5], 3.0, Interaction::Mob);
     assert_eq!(game.armor_stands().len(), 1);
+}
+
+#[test]
+fn a_creative_player_keeps_the_item_and_none_hangs_under_a_block() {
+    let (mut game, id) = floor(GameType::Creative, "minecraft:armor_stand");
+    let stone = Block::STONE.default_state();
+    game.chunks.change_block([2, Y + 3, 0], stone, UPDATE_ALL);
+    click_face(&mut game, id, [2, Y + 3, 0], Face::Down);
+    assert!(game.armor_stands().is_empty());
+    place(&mut game, id);
+    assert_eq!(game.armor_stands().len(), 1);
+    assert_eq!(held(&game, id), Some((Item::ARMOR_STAND, 3)));
+}
+
+#[test]
+fn a_bare_hand_below_the_head_does_not_take_the_helmet() {
+    let (mut game, id, target) = placed(GameType::Survival, "minecraft:stick");
+    empty_hand(&mut game, id);
+    dress(&mut game, target, HEAD, Item::IRON_HELMET);
+    click(&mut game, id, target, 1.55);
+    assert_eq!(worn(&game, HEAD), Some(Item::IRON_HELMET));
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum Way {
+    OneBlow,
+    TwoBlows,
+    CreativeBlow,
+    Blast,
+    CreativeBlast,
+    Killed,
+    Void,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum Case {
+    Plain,
+    NoBlockDrops,
+    Cursed,
+    Invulnerable,
+}
+
+/// Whether the stand is gone, and whether its item and its helmet fell.
+fn fate(way: Way, case: Case) -> (bool, bool, bool) {
+    let mode = match way {
+        Way::CreativeBlow | Way::CreativeBlast => GameType::Creative,
+        _ => GameType::Survival,
+    };
+    let (mut game, id, target) = placed(mode, "minecraft:stick");
+    let mut helmet = Stack::plain(Item::IRON_HELMET, 1);
+    if case == Case::Cursed {
+        let mut levels = Compound::new();
+        levels.insert("minecraft:vanishing_curse", Tag::Int(1));
+        helmet = helmet.with_component("enchantments", Some(Tag::Compound(levels)));
+    }
+    let stand = game.entities.store.get_mut::<ArmorStand>(target).unwrap();
+    stand.equipment[HEAD] = Some(helmet);
+    if case == Case::Invulnerable {
+        let mut saved = stand.save();
+        saved.insert("Invulnerable", Tag::Byte(1));
+        let mut read = ArmorStand::load(target, &saved, 1).unwrap();
+        read.uuid = stand.uuid;
+        *stand = read;
+    }
+    if case == Case::NoBlockDrops {
+        game.run_console("gamerule block_drops false", true);
+    }
+    match way {
+        Way::OneBlow | Way::CreativeBlow => punch(&mut game, id, target),
+        Way::TwoBlows => {
+            punch(&mut game, id, target);
+            punch(&mut game, id, target);
+        }
+        Way::Blast | Way::CreativeBlast => {
+            let source = Source {
+                owner: (way == Way::CreativeBlast).then_some(id),
+                ..Source::default()
+            };
+            let at = [4.5, f64::from(Y) + 1.0, 0.5];
+            game.explode_from(at, 3.0, Interaction::Tnt, &source);
+        }
+        Way::Killed => {
+            game.run_console("kill @e[type=armor_stand]", true);
+        }
+        Way::Void => {
+            let stand = game.entities.store.get_mut::<ArmorStand>(target).unwrap();
+            stand.position[1] = -129.0;
+            game.tick();
+        }
+    }
+    let fell = lying(&game);
+    let has = |item: Item| fell.iter().any(|stack| stack.0 == item);
+    (
+        game.armor_stands().is_empty(),
+        has(Item::ARMOR_STAND),
+        has(Item::IRON_HELMET),
+    )
+}
+
+#[test]
+fn each_way_a_stand_goes_drops_what_vanilla_drops() {
+    const STAYS: (bool, bool, bool) = (false, false, false);
+    const NOTHING: (bool, bool, bool) = (true, false, false);
+    const ALL: (bool, bool, bool) = (true, true, true);
+    const ITEM: (bool, bool, bool) = (true, true, false);
+    const HELMET: (bool, bool, bool) = (true, false, true);
+    // Plain, under `block_drops` off, with the curse, invulnerable.
+    for (way, fates) in [
+        (Way::OneBlow, [STAYS; 4]),
+        (Way::TwoBlows, [ALL, NOTHING, ITEM, STAYS]),
+        (Way::CreativeBlow, [NOTHING; 4]),
+        (Way::Blast, [HELMET, NOTHING, NOTHING, STAYS]),
+        (Way::CreativeBlast, [HELMET, NOTHING, NOTHING, HELMET]),
+        (Way::Killed, [NOTHING; 4]),
+        (Way::Void, [NOTHING; 4]),
+    ] {
+        let cases = [
+            Case::Plain,
+            Case::NoBlockDrops,
+            Case::Cursed,
+            Case::Invulnerable,
+        ];
+        for (case, expected) in cases.into_iter().zip(fates) {
+            assert_eq!(fate(way, case), expected, "{way:?} {case:?}");
+        }
+    }
+}
+
+/// The power of the plate under a stand summoned with `tags`.
+fn pressed(plate: Block, summoned: &str) -> bool {
+    let (mut game, _) = floor(GameType::Survival, "minecraft:stick");
+    game.chunks
+        .change_block([2, Y, 0], plate.default_state(), UPDATE_ALL);
+    game.run_console(&format!("summon {summoned}"), true);
+    for _ in 0..3 {
+        game.tick();
+    }
+    let state = game.chunks.block_state(2, Y, 0).expect("loaded");
+    crate::block::redstone::plate_signal(state).is_some_and(|signal| signal > 0)
+}
+
+#[test]
+fn a_stand_presses_every_plate_and_what_ignores_triggers_presses_none() {
+    for plate in [
+        Block::STONE_PRESSURE_PLATE,
+        Block::POLISHED_BLACKSTONE_PRESSURE_PLATE,
+        Block::OAK_PRESSURE_PLATE,
+        Block::LIGHT_WEIGHTED_PRESSURE_PLATE,
+    ] {
+        let at = format!("2.5 {Y} 0.5");
+        assert!(pressed(plate, &format!("armor_stand {at}")), "{plate:?}");
+        let marker = format!("armor_stand {at} {{Marker:1b}}");
+        assert!(!pressed(plate, &marker), "{plate:?}");
+        let bat = format!("bat {at} {{NoAI:1b,NoGravity:1b}}");
+        assert!(!pressed(plate, &bat), "{plate:?}");
+    }
+}
+
+#[test]
+fn a_helmet_for_a_disabled_head_goes_to_the_arm() {
+    let (mut game, id, target) = placed(GameType::Survival, "minecraft:iron_helmet");
+    let stand = game.entities.store.get_mut::<ArmorStand>(target).unwrap();
+    (stand.show_arms, stand.disabled) = (true, 1 << 4);
+    click(&mut game, id, target, 1.0);
+    assert_eq!(worn(&game, HEAD), None);
+    assert_eq!(worn(&game, MAIN_HAND), Some(Item::IRON_HELMET));
+}
+
+#[test]
+fn equipment_which_cannot_be_read_is_written_back() {
+    let stand = ArmorStand::new(1, 1, [0.5, 0.0, 0.5]);
+    let mut saved = stand.save();
+    let mut worn = Compound::new();
+    let mut entry = Compound::new();
+    entry.insert("id", Tag::String("example:helmet".into()));
+    entry.insert("count", Tag::Int(1));
+    worn.insert("head", Tag::Compound(entry.clone()));
+    saved.insert("equipment", Tag::Compound(worn));
+    let read = ArmorStand::load(2, &saved, 1).unwrap();
+    assert!(read.equipment[HEAD].is_none());
+    let Some(Tag::Compound(written)) = read.save().get("equipment").cloned() else {
+        panic!("no equipment");
+    };
+    assert_eq!(written.get("head"), Some(&Tag::Compound(entry)));
 }
