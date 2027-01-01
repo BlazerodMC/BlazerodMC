@@ -149,7 +149,7 @@ impl Game {
             at,
             no_projectile: true,
             untold: false,
-            creature: other.is_some_and(|id| self.mobs().get(id).is_some()),
+            creature: other.is_some_and(|id| matches!(self.stored(id), Some(Stored::Mob(_)))),
             cause: other.and_then(|id| Some((id, self.entity_name(id)?))),
             uncaused: false,
         };
