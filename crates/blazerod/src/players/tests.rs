@@ -37,12 +37,14 @@ use crate::test_dir;
 use crate::tick::TickLoop;
 
 mod admin;
+mod respawn;
 mod save;
 
 /// Enough that their files are not all written by the time `close` could return.
 const ENTERED: u128 = 50;
 
 /// A connection of `uuid` which has finished its configuration, and its queue.
+#[track_caller]
 fn connect(
     players: &mut Players,
     requests: &mpsc::Sender<Request>,
@@ -55,6 +57,7 @@ fn connect(
 }
 
 /// The same, with the acknowledgement it has not sent yet.
+#[track_caller]
 fn configured(
     players: &mut Players,
     requests: &mpsc::Sender<Request>,
@@ -98,12 +101,14 @@ fn patient() -> std::time::Instant {
     std::time::Instant::now() + Duration::from_secs(60)
 }
 
+#[track_caller]
 fn waited(deadline: std::time::Instant) {
     assert!(std::time::Instant::now() < deadline, "waited too long");
     std::thread::yield_now();
 }
 
 /// Ticks until the preparation is answered: the file read and the chunks there.
+#[track_caller]
 fn answered(players: &mut Players, mut prepared: oneshot::Receiver<Prepared>) -> Prepared {
     let deadline = patient();
     loop {
@@ -116,6 +121,7 @@ fn answered(players: &mut Players, mut prepared: oneshot::Receiver<Prepared>) ->
 }
 
 /// Ticks until those about to enter have.
+#[track_caller]
 fn settle(players: &mut Players) {
     let deadline = patient();
     while !players.entering.is_empty() {
@@ -1941,6 +1947,7 @@ fn offering(players: &mut Players) {
 }
 
 /// Ticks, taking what is sent, until `done` says so; returns the chunks received.
+#[track_caller]
 fn run_until(
     players: &mut Players,
     queue: &mut Queue,
