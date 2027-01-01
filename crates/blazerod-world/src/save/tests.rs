@@ -829,3 +829,18 @@ fn what_of_a_player_would_not_be_read_back_is_left_out_alone() {
     assert_eq!(read.get("equipment"), Some(&equipment));
     assert_eq!(read.get("Health"), Some(&Tag::Float(7.5)));
 }
+
+#[test]
+fn the_namespaces_with_a_saved_data_are_found_by_its_name() {
+    let dir = Dir::new("namespaces");
+    let world = WorldDir::open(&dir.0).unwrap();
+    assert!(world.saved_data_namespaces("kept").unwrap().is_empty());
+    for id in ["zed:kept", "minecraft:kept", "other:not_it"] {
+        world.save_saved_data(None, id, Tag::Int(1)).unwrap();
+    }
+    std::fs::write(dir.0.join("data/file"), b"").unwrap();
+    assert_eq!(
+        world.saved_data_namespaces("kept").unwrap(),
+        ["minecraft", "zed"]
+    );
+}

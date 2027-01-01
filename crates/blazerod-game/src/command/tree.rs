@@ -185,6 +185,7 @@ impl<C> Tree<C> {
                             | ArgumentType::Recipe
                             | ArgumentType::Modifier
                             | ArgumentType::TagName
+                            | ArgumentType::Storage
                             | ArgumentType::ScoreHolder { .. }
                             | ArgumentType::TriggerObjective(_) => Some(Suggestions::AskServer),
                             _ => None,

@@ -190,6 +190,7 @@ impl Game {
             time: _,
             clocks: _,
             scoreboard: _,
+            command_storage: _,
             game_rules: _,
             tick_count: _,
             latency_ticks: _,

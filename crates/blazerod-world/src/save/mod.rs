@@ -235,6 +235,32 @@ impl WorldDir {
         }
     }
 
+    /// The namespaces under `data` of the world which have saved data of the path `name`.
+    pub fn saved_data_namespaces(&self, name: &str) -> Result<Vec<String>, Error> {
+        let entries = match fs::read_dir(self.root.join("data")) {
+            Ok(entries) => entries,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
+            Err(error) => return Err(error.into()),
+        };
+        let mut found = Vec::new();
+        for entry in entries {
+            let entry = entry?;
+            let Ok(namespace) = entry.file_name().into_string() else {
+                continue;
+            };
+            let id = format!("{namespace}:{name}");
+            // A name which is no namespace has nothing of ours in it.
+            if self
+                .saved_data_path(None, &id)
+                .is_ok_and(|path| path.is_file())
+            {
+                found.push(namespace);
+            }
+        }
+        found.sort_unstable();
+        Ok(found)
+    }
+
     /// Copies corrupted saved data as `<file>_corrupted_<date>` before it is replaced,
     /// overwriting nothing, and returns the path of the copy.
     pub fn set_aside_saved_data(
