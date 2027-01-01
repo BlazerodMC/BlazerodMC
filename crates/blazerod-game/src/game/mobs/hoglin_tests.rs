@@ -1,11 +1,12 @@
-use blazerod_data::EntityType;
 use blazerod_data::synced::DAMAGE_TYPE;
+use blazerod_data::{EntityType, Item, MobEffect, SoundEvent};
 use blazerod_nbt::Tag;
 use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::entity::EntityValue;
 use blazerod_world::save::GameType;
 
 use crate::game::Game;
+use crate::game::level::tests::load;
 use crate::game::movement::tests::{FLOOR, packets, world};
 use crate::mob::{BABY_AGE, HOGLIN, Mob};
 
@@ -127,4 +128,119 @@ fn one_which_vanilla_saved_young_grows_into_its_6_points() {
         game.tick();
     }
     assert_eq!(mob(&game, young).attack_damage(), 6.0);
+}
+
+/// The kinds of the creatures there are, and the ticks it took for the hoglin to go.
+fn turning(tags: &str) -> (Vec<EntityType>, usize) {
+    let (mut game, _) = flat();
+    let hoglin = summon(&mut game, &format!("hoglin 5.5 {Y} 0.5 {tags}"));
+    let mut ticks = 0;
+    while ticks < 400 && game.mobs().get(hoglin).is_some() {
+        game.tick();
+        ticks += 1;
+    }
+    let kinds = game.mobs().iter().map(|mob| mob.species.kind).collect();
+    (kinds, ticks)
+}
+
+#[test]
+fn outside_the_nether_it_turns_into_a_zoglin_after_300_ticks() {
+    let (kinds, ticks) = turning("{Age:0}");
+    assert_eq!(kinds, [EntityType::ZOGLIN]);
+    assert_eq!(ticks, 301);
+    let (kinds, ticks) = turning("{Age:0,TimeInOverworld:290}");
+    assert_eq!((kinds, ticks), (vec![EntityType::ZOGLIN], 11));
+    for tags in [
+        "{Age:0,IsImmuneToZombification:1b}",
+        "{Age:0,NoAI:1b,TimeInOverworld:300}",
+    ] {
+        let (kinds, _) = turning(tags);
+        assert_eq!(kinds, [EntityType::HOGLIN], "{tags}");
+    }
+}
+
+#[test]
+fn the_zoglin_is_sick_keeps_its_youth_and_name_and_a_sound_is_heard() {
+    let (mut game, id) = flat();
+    let tags = r#"{Age:-24000,TimeInOverworld:300,CustomName:"Bo"}"#;
+    summon(&mut game, &format!("hoglin 5.5 {Y} 0.5 {tags}"));
+    packets(&mut game, id);
+    game.tick();
+    let zoglin = game.mobs().iter().next().expect("a zoglin");
+    assert_eq!(zoglin.species.kind, EntityType::ZOGLIN);
+    assert!(zoglin.baby());
+    assert!(zoglin.tag("CustomName").is_some());
+    let nausea = zoglin.effects.get(MobEffect::NAUSEA).expect("sick");
+    assert!(
+        (199..=200).contains(&nausea.duration),
+        "{}",
+        nausea.duration
+    );
+    let sound = i32::from(SoundEvent::ENTITY_HOGLIN_CONVERTED_TO_ZOMBIFIED.id());
+    assert!(packets(&mut game, id).iter().any(|packet| matches!(packet,
+        Clientbound::Sound(heard) if heard.sound.registered() == Some(sound))));
+}
+
+#[test]
+fn in_the_nether_they_stay_and_their_count_starts_over() {
+    let (mut game, _) = flat();
+    assert!(game.open_dimension("minecraft:the_nether"));
+    let tags = "{Age:0,TimeInOverworld:299}";
+    let summoned = game.in_dimension("minecraft:the_nether", |game| {
+        load(game);
+        ["hoglin", "piglin", "piglin_brute"].map(|kind| {
+            let line = format!("{kind} 5.5 {Y} 0.5 {tags}");
+            summon(game, &line)
+        })
+    });
+    let summoned = summoned.expect("the Nether");
+    for _ in 0..400 {
+        game.tick();
+    }
+    game.in_dimension("minecraft:the_nether", |game| {
+        for id in summoned {
+            let mob = mob(game, id);
+            assert_eq!(mob.tag("TimeInOverworld"), Some(&Tag::Int(0)));
+        }
+    });
+}
+
+#[test]
+fn a_piglin_and_a_brute_turn_and_drop_what_they_admired() {
+    for (kind, sound) in [
+        ("piglin", SoundEvent::ENTITY_PIGLIN_CONVERTED_TO_ZOMBIFIED),
+        (
+            "piglin_brute",
+            SoundEvent::ENTITY_PIGLIN_BRUTE_CONVERTED_TO_ZOMBIFIED,
+        ),
+    ] {
+        let (mut game, id) = flat();
+        let tags = r#"{TimeInOverworld:300,equipment:{offhand:{id:"minecraft:gold_ingot"}}}"#;
+        summon(&mut game, &format!("{kind} 5.5 {Y} 0.5 {tags}"));
+        packets(&mut game, id);
+        game.tick();
+        let zombie = game.mobs().iter().next().expect("a zombie");
+        assert_eq!(zombie.species.kind, EntityType::ZOMBIFIED_PIGLIN);
+        assert!(zombie.offhand().is_none(), "{kind}");
+        let fell: Vec<_> = game.items().iter().map(|i| i.stack.kind.item).collect();
+        assert_eq!(fell, [Item::GOLD_INGOT], "{kind}");
+        let sound = i32::from(sound.id());
+        assert!(packets(&mut game, id).iter().any(|packet| matches!(packet,
+            Clientbound::Sound(heard) if heard.sound.registered() == Some(sound))));
+    }
+}
+
+#[test]
+fn players_are_told_which_piglin_will_not_shake() {
+    let (mut game, id) = flat();
+    let line = format!("piglin 5.5 {Y} 0.5 {{IsImmuneToZombification:1b}}");
+    summon(&mut game, &line);
+    game.tick();
+    let told = packets(&mut game, id);
+    let immune = told.iter().any(|packet| {
+        matches!(packet,
+        Clientbound::SetEntityData(data)
+            if data.values.contains(&(16, EntityValue::Boolean(true))))
+    });
+    assert!(immune);
 }

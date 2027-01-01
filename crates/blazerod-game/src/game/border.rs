@@ -256,5 +256,11 @@ impl Game {
     }
 }
 
+/// Whether `data` is a border as vanilla writes one.
+#[must_use]
+pub fn border_is_read(data: &Tag) -> bool {
+    WorldBorder::read(data, WorldBorder::default().absolute_max).is_some()
+}
+
 #[cfg(test)]
 mod tests;
