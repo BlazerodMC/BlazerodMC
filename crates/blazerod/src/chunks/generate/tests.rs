@@ -7,8 +7,8 @@ use blazerod_world::region::Compression;
 use blazerod_world::save::WorldDir;
 
 use super::super::Saver;
-use super::*;
 use super::super::vanilla_lines::{bastions, block_line, creature_line};
+use super::*;
 use crate::test_dir;
 use crate::world::{HEIGHT, MIN_Y};
 

@@ -2193,9 +2193,9 @@ fn a_player_sees_the_creatures_of_a_bastion_once_and_after_a_restart() {
     let units = crate::chunks::vanilla_lines::bastions().remove(0);
     assert_eq!(units.kind, "units");
     let folder = world.dir.dimension_dir(NETHER).unwrap();
-    let blocks = RegionStorage::read_only(folder.join("region"));
-    let entities = RegionStorage::read_only(folder.join("entities"));
-    let root = |files: &RegionStorage, pos| {
+    let mut blocks = RegionStorage::read_only(folder.join("region"));
+    let mut entities = RegionStorage::read_only(folder.join("entities"));
+    let root = |files: &mut RegionStorage, pos| {
         let read = files.read(pos).unwrap()?;
         Some(read_named(&read, u64::MAX).unwrap().0)
     };
@@ -2207,9 +2207,9 @@ fn a_player_sees_the_creatures_of_a_bastion_once_and_after_a_restart() {
             sky_light: false,
             biomes: &WORLDGEN_BIOME.registry,
         };
-        let saved = saved_chunk::read(&root(&blocks, pos).unwrap(), pos, &shape).unwrap();
+        let saved = saved_chunk::read(&root(&mut blocks, pos).unwrap(), pos, &shape).unwrap();
         found.extend(saved.block_entities().map(block_line));
-        let Some(file) = root(&entities, pos) else {
+        let Some(file) = root(&mut entities, pos) else {
             continue;
         };
         let Some(Tag::List(held)) = file.get("Entities") else {
@@ -2219,8 +2219,10 @@ fn a_player_sees_the_creatures_of_a_bastion_once_and_after_a_restart() {
             let Tag::Compound(entity) = tag else {
                 panic!("{tag:?}");
             };
-            let id = format!("{:?}", entity.get("id"));
-            if id.contains("piglin") {
+            let Some(Tag::String(id)) = entity.get("id") else {
+                panic!("{entity:?}");
+            };
+            if id.to_string_lossy().contains("piglin") {
                 found.push(creature_line(entity));
             }
         }
