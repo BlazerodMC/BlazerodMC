@@ -378,3 +378,23 @@ fn a_young_one_which_is_fed_grows_and_stays_and_a_fed_pig_may_still_go() {
     assert!(pig.feed(3).is_some());
     assert!(!pig.persistent);
 }
+
+#[test]
+fn a_blow_ends_its_calm_and_it_fights_back() {
+    let (mut game, id, hoglin) = beside(None);
+    game.entities.store.get_mut::<Mob>(hoglin).unwrap().pacified = 10_000;
+    for _ in 0..60 {
+        game.tick();
+    }
+    assert_eq!(game.players[&id].player.health, 20.0);
+    let name = format!("p{}", 1);
+    game.run_console(
+        &format!("damage @e[type=hoglin,limit=1] 1 minecraft:player_attack by {name}"),
+        true,
+    );
+    assert_eq!(mob(&game, hoglin).pacified, 0);
+    for _ in 0..100 {
+        game.tick();
+    }
+    assert!(game.players[&id].player.health < 20.0);
+}
