@@ -824,6 +824,10 @@ impl Game {
                 .store
                 .settled(&mut pass, at, |chunk| listed(chunks, tickets, chunk));
         }
+        // `Projectile.onHit`: whatever flies sends back what it meets, before its own hit.
+        for (owner, target) in std::mem::take(&mut pass.met) {
+            self.redirect_fireball(target, owner);
+        }
         let gone = pass.gone;
         self.sound_mobs();
         self.graze_mobs();
