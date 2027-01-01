@@ -975,3 +975,114 @@ fn a_change_which_changes_nothing_or_goes_too_deep_is_refused() {
     failed(&mut game, &line, "arguments.nbtpath.too_deep", &[]);
     assert_eq!(stored(&mut game, "a"), "{o: {k: 1}}");
 }
+
+const PIG: &str = "@e[type=minecraft:pig,limit=1]";
+
+/// The answer to `data get entity <pig> <path>`, without what is before the data.
+fn of_pig(game: &mut Game, path: &str) -> String {
+    let (told, _) = run(game, &format!("data get entity {PIG} {path}"));
+    let start = said("commands.data.entity.query", &["Bob", ""]);
+    told.strip_prefix(&start).unwrap_or(&told).to_owned()
+}
+
+fn pig_change(game: &mut Game, command: &str, result: i32) {
+    let (told, got) = run(game, command);
+    let wanted = said("commands.data.entity.modified", &["Bob"]);
+    assert_eq!((told, got), (wanted, Some(result)), "{command}");
+}
+
+/// A world with the pig Bob, which does not move by itself, and a player who sees it.
+fn with_pig() -> (Game, i32) {
+    let (mut game, id) = world(GameType::Creative, &[]);
+    run(
+        &mut game,
+        "summon minecraft:pig 2 -60 3 {NoAI:1b,CustomName:\"Bob\"}",
+    );
+    ticks(&mut game, 2);
+    packets(&mut game, id);
+    (game, id)
+}
+
+fn entity_id(game: &Game) -> i32 {
+    let mut found = game.entities.store.entities();
+    found.next().expect("the pig").id()
+}
+
+#[test]
+fn data_changes_an_entity_which_is_then_seen_anew() {
+    let (mut game, viewer) = with_pig();
+    let pig = entity_id(&game);
+    let uuid = of_pig(&mut game, "UUID");
+    let merge = format!("data merge entity {PIG} {{Health:3.5f,Age:-100,NoGravity:1b}}");
+    pig_change(&mut game, &merge, 1);
+    assert_eq!(of_pig(&mut game, "Health"), "3.5f");
+    assert_eq!(of_pig(&mut game, "NoGravity"), "1b");
+    assert_eq!(of_pig(&mut game, "UUID"), uuid);
+    assert_eq!(entity_id(&game), pig);
+    failed(&mut game, &merge, "commands.data.merge.failed", &[]);
+    // Those who saw it are told it is gone, then of it again.
+    let seen: Vec<&str> = packets(&mut game, viewer)
+        .iter()
+        .filter_map(|packet| match packet {
+            Clientbound::RemoveEntities(_) => Some("gone"),
+            Clientbound::AddEntity(added) if added.entity_id.0 == pig => Some("added"),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(seen, ["gone", "added"]);
+    let remove = format!("data remove entity {PIG} NoGravity");
+    pig_change(&mut game, &remove, 1);
+    // Vanilla writes it only when set.
+    let gone = said("arguments.nbtpath.nothing_found", &["NoGravity"]);
+    assert_eq!(of_pig(&mut game, "NoGravity"), gone);
+}
+
+#[test]
+fn neither_the_kind_nor_the_uuid_of_an_entity_can_be_written() {
+    let (mut game, _) = with_pig();
+    let uuid = of_pig(&mut game, "UUID");
+    let merge = format!("data merge entity {PIG} {{id:\"minecraft:cow\",UUID:[I;1,2,3,4]}}");
+    // The command has something to change, and vanilla says it did.
+    pig_change(&mut game, &merge, 1);
+    assert_eq!(of_pig(&mut game, "UUID"), uuid);
+}
+
+#[test]
+fn an_entity_moved_by_its_data_is_where_the_data_says() {
+    let (mut game, _) = with_pig();
+    let there = format!("data modify entity {PIG} Pos set value [40.5d,-60.0d,3.5d]");
+    pig_change(&mut game, &there, 1);
+    assert_eq!(of_pig(&mut game, "Pos[0]"), "40.5d");
+    // The index has it in its new section.
+    let moved = "data get entity @e[x=38,y=-62,z=1,dx=5,dy=5,dz=5,type=pig,limit=1] Pos[0]";
+    let (told, result) = run(&mut game, moved);
+    assert_eq!(result, Some(40), "{told}");
+    let left = "data get entity @e[x=0,y=-62,z=1,dx=5,dy=5,dz=5,type=pig,limit=1] Pos[0]";
+    failed(&mut game, left, "argument.entity.notfound.entity", &[]);
+    ticks(&mut game, 3);
+    assert_eq!(of_pig(&mut game, "Pos[0]"), "40.5d");
+}
+
+#[test]
+fn the_data_of_a_player_is_read_only() {
+    let mut game = flat();
+    let id = join(&mut game, 7);
+    let name = game.players[&id].name.clone();
+    let health = format!("data merge entity {name} {{Health:1.0f}}");
+    failed(&mut game, &health, "commands.data.entity.invalid", &[]);
+    let (told, _) = run(&mut game, &format!("data get entity {name} Health"));
+    assert!(told.ends_with("20.0f"), "{told}");
+    // What changes nothing is said to before that.
+    let same = format!("data merge entity {name} {{Health:20.0f}}");
+    failed(&mut game, &same, "commands.data.merge.failed", &[]);
+}
+
+#[test]
+fn data_takes_from_an_entity_into_another() {
+    let (mut game, _) = with_pig();
+    run(&mut game, "data merge storage a {n:\"Max\"}");
+    let line = format!("data modify entity {PIG} CustomName set from storage a n");
+    let (told, result) = run(&mut game, &line);
+    let wanted = said("commands.data.entity.modified", &["Max"]);
+    assert_eq!((told, result), (wanted, Some(1)));
+}

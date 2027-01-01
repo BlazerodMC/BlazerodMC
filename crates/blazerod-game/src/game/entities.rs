@@ -14,6 +14,7 @@ use std::collections::BTreeMap;
 use std::hash::{BuildHasher, RandomState};
 
 use blazerod_data::EntityType;
+use blazerod_nbt::Compound;
 use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::entity::{BundleDelimiter, EntityValue, SetEntityData};
 use blazerod_world::ChunkPos;
@@ -30,6 +31,7 @@ use super::{
     thrown,
 };
 use super::{falling, tnt};
+use crate::block_data::without;
 use crate::chunk_levels::ENTITY_TICKING_LEVEL;
 use crate::chunk_tickets::ChunkTickets;
 use crate::entities::flying::{Flying, by_flight};
@@ -488,6 +490,40 @@ impl Game {
         );
         let id = entry.entity.id();
         self.frame_shows(id, false);
+    }
+
+    /// `data` in place of what the entity `id` holds (`EntityDataAccessor.setData`): its kind
+    /// and its UUID stay. False, changing nothing, for one which this server cannot read so.
+    /// Those who see it see it anew.
+    pub(super) fn reload_entity(&mut self, id: i32, data: &Compound) -> bool {
+        let Some(old) = self.stored(id) else {
+            return false;
+        };
+        let saved = old.save();
+        let mut full = without(data, &["id", "UUID"]);
+        for key in ["id", "UUID"] {
+            if let Some(value) = saved.get(key) {
+                full.insert(key, value.clone());
+            }
+        }
+        let Some(mut entity) = Entity::load(id, &full, old.uuid()) else {
+            return false;
+        };
+        // Who sits in a boat stays in it.
+        if let (Entity::Boat(old), Entity::Boat(new)) = (old, &mut entity) {
+            new.riders.clone_from(&old.riders);
+        }
+        let reach = self.entity_reach();
+        let (chunks, tickets) = (&self.chunks, &self.tickets);
+        let players = &mut self.players;
+        let listed = |chunk| listed(chunks, tickets, chunk);
+        let store = &mut self.entities.store;
+        store.replace(entity, &listed, |tracked| tracked.leave(players));
+        if let Some(at) = store.index(id) {
+            let entry = store.entry_mut(at);
+            show_to_all(players, reach, (&entry.entity, &mut entry.tracked));
+        }
+        true
     }
 
     /// Sends `packet` to those who see the entity `id`.
