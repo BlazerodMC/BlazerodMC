@@ -40,6 +40,7 @@ use crate::player_chunks::PlayerChunks;
 use crate::tracker::Tracker;
 
 pub mod access;
+mod command_storage;
 mod scoreboard;
 pub(crate) use scoreboard::{CRITERIA, SLOTS};
 mod arrows;
@@ -102,6 +103,7 @@ mod frames;
 mod freezing;
 mod furnaces;
 mod hazards;
+mod hives;
 mod hoppers;
 mod hunger;
 mod ignite;
@@ -120,6 +122,8 @@ mod broken_tests;
 mod buttons;
 pub(crate) mod mobs;
 mod movement;
+#[cfg(test)]
+mod nether_frame_tests;
 mod night;
 mod orbs;
 #[cfg(test)]
@@ -533,6 +537,7 @@ pub struct Game {
     clocks: clock::Clocks,
     border: border::WorldBorder,
     scoreboard: scoreboard::Scoreboard,
+    command_storage: command_storage::CommandStorage,
     night: night::Night,
     weather: weather::Weather,
     game_rules: rules::Rules,
@@ -927,6 +932,7 @@ impl Game {
             clocks: clock::Clocks::new(time),
             border: border::WorldBorder::new(max_world_size),
             scoreboard: scoreboard::Scoreboard::default(),
+            command_storage: command_storage::CommandStorage::default(),
             night: night::Night::default(),
             weather: weather::Weather::default(),
             game_rules: rules::Rules::default(),
@@ -1496,6 +1502,7 @@ impl Game {
             Input::RefusedCommand(reason) => self.refused_command(id, reason),
             Input::ChatSession(session) => self.set_chat_session(id, session),
             Input::Command(PlayerCommandAction::StopSleeping) => self.wake(id, false),
+            Input::Command(PlayerCommandAction::OpenInventory) => self.open_ridden_cargo(id),
             Input::Attack(target) => self.attack_packet(id, *target),
             Input::Interact { target, offhand } => self.interact_packet(id, *target, *offhand),
             Input::Paddle(paddles) => self.paddle(id, *paddles),

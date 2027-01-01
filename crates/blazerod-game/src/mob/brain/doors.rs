@@ -35,6 +35,16 @@ impl Mob {
                 self.brain.opened.push(at);
             }
         }
+        self.shut_doors_but(seen, &step);
+    }
+
+    /// `closeDoorsThatIHaveOpenedOrPassedThrough`: the doors it remembers, those of the step
+    /// it is taking aside, are shut and forgotten.
+    pub(super) fn shut_doors_but<V: BlockView>(&mut self, seen: &Seen<V>, step: &[[i32; 3]]) {
+        let closed = |at: [i32; 3]| {
+            let state = state_at(seen.world, at);
+            opened_by_mobs(state).then(|| state.get(properties::OPEN) != Some(true))
+        };
         let (from, wanted) = (self.position, &mut self.brain.doors);
         self.brain.opened.retain(|&door| {
             if step.contains(&door) {
@@ -46,7 +56,7 @@ impl Mob {
                 squared(one.position, [x, y, z]) <= DOOR_HELD * DOOR_HELD
                     && one.going.is_some_and(|going| going.contains(&door))
             });
-            if near && !another && shut(door) == Some(false) {
+            if near && !another && closed(door) == Some(false) {
                 wanted.push((door, false));
             }
             false

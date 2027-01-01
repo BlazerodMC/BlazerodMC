@@ -305,6 +305,10 @@ fn spawner() -> Game {
 
 const E: &str = "SpawnData.entity";
 
+fn modify(rest: &str) -> String {
+    format!("data modify block 2 -60 3 {E}.{rest}")
+}
+
 #[test]
 fn data_merge_puts_compounds_together() {
     let mut game = flat();
@@ -353,6 +357,201 @@ fn data_remove_takes_out_what_the_path_names() {
     for gone in ["s", "l[0]", "no.where", "m{k:9}", "made{a:1}"] {
         failed(&mut game, &remove(gone), "commands.data.merge.failed", &[]);
     }
+}
+
+#[test]
+fn data_modify_sets_and_merges_and_makes_what_is_missing() {
+    let mut game = spawner();
+    let shown = |game: &mut Game, path: &str| read(game, &format!("{E}.{path}"));
+    modified(&mut game, &modify("new.deep set value 5"), 1);
+    assert_eq!(shown(&mut game, "new"), "{deep: 5}");
+    failed(
+        &mut game,
+        &modify("new.deep set value 5"),
+        "commands.data.merge.failed",
+        &[],
+    );
+    // Each element which differs counts.
+    modified(&mut game, &modify("l[] set value 2"), 2);
+    assert_eq!(shown(&mut game, "l"), "[2, 2, 2]");
+    modified(&mut game, &modify("l[-1] set value 9"), 1);
+    assert_eq!(shown(&mut game, "l[2]"), "9");
+    modified(&mut game, &modify("m[].v set value 7"), 2);
+    modified(&mut game, &modify("m[{k:2}].v set value 8"), 1);
+    assert_eq!(shown(&mut game, "m[1].v"), "8");
+    modified(&mut game, &modify("m[{k:3}].v set value 8"), 1);
+    assert_eq!(shown(&mut game, "m[2]"), "{k: 3, v: 8}");
+    // An array takes a number as its own kind, and nothing else.
+    modified(&mut game, &modify("a[0] set value 300"), 1);
+    assert_eq!(shown(&mut game, "a"), "[B; 44b, 2b]");
+    failed(
+        &mut game,
+        &modify("a[0] set value \"x\""),
+        "commands.data.merge.failed",
+        &[],
+    );
+    failed(
+        &mut game,
+        &modify("a[] set value \"x\""),
+        "commands.data.merge.failed",
+        &[],
+    );
+    modified(&mut game, &modify("new merge value {other:1}"), 1);
+    assert_eq!(shown(&mut game, "new"), "{deep: 5, other: 1}");
+    let merge = modify("m[] merge value {w:1}");
+    modified(&mut game, &merge, 3);
+    let wrong = &["2b"];
+    failed(
+        &mut game,
+        &modify("new merge value 2b"),
+        "commands.data.modify.expected_object",
+        wrong,
+    );
+    failed(
+        &mut game,
+        &modify("s merge value {}"),
+        "commands.data.modify.expected_object",
+        &["\"abcdef\""],
+    );
+}
+
+#[test]
+fn data_modify_inserts_at_an_index() {
+    let mut game = spawner();
+    let list = |game: &mut Game| read(game, &format!("{E}.l"));
+    modified(&mut game, &modify("l append value 4"), 1);
+    modified(&mut game, &modify("l prepend value 0"), 1);
+    assert_eq!(list(&mut game), "[0, 1, 2, 3, 4]");
+    modified(&mut game, &modify("l insert 1 value 9"), 1);
+    modified(&mut game, &modify("l insert -2 value 8"), 1);
+    assert_eq!(list(&mut game), "[0, 9, 1, 2, 3, 8, 4]");
+    modified(&mut game, &modify("l insert 7 value 5"), 1);
+    modified(&mut game, &modify("l insert -9 value 6"), 1);
+    assert_eq!(list(&mut game), "[6, 0, 9, 1, 2, 3, 8, 4, 5]");
+    for (index, shown) in [("10", "10"), ("-11", "-1")] {
+        let line = modify(&format!("l insert {index} value 1"));
+        failed(
+            &mut game,
+            &line,
+            "commands.data.modify.invalid_index",
+            &[shown],
+        );
+    }
+    failed(
+        &mut game,
+        &modify("s append value 1"),
+        "commands.data.modify.expected_list",
+        &["\"abcdef\""],
+    );
+    modified(&mut game, &modify("made append value 1"), 1);
+    assert_eq!(read(&mut game, &format!("{E}.made")), "[1]");
+    failed(
+        &mut game,
+        &modify("a append value \"x\""),
+        "commands.data.merge.failed",
+        &[],
+    );
+}
+
+#[test]
+fn data_modify_takes_from_blocks_and_entities() {
+    let mut game = spawner();
+    let shown = |game: &mut Game, path: &str| read(game, &format!("{E}.{path}"));
+    run(
+        &mut game,
+        "summon minecraft:pig 2 -60 3 {CustomName:\"Bob\"}",
+    );
+    let pig = "@e[type=minecraft:pig,limit=1]";
+    modified(
+        &mut game,
+        &modify(&format!("name set from entity {pig} CustomName")),
+        1,
+    );
+    assert_eq!(shown(&mut game, "name"), "\"Bob\"");
+    let from = format!("copy set from block 2 -60 3 {E}.l");
+    modified(&mut game, &modify(&from), 1);
+    assert_eq!(shown(&mut game, "copy"), "[1, 2, 3]");
+    // All that the path leads to, each in its turn; `set` keeps the last.
+    let all = format!("copy append from block 2 -60 3 {E}.l[]");
+    modified(&mut game, &modify(&all), 1);
+    assert_eq!(shown(&mut game, "copy"), "[1, 2, 3, 1, 2, 3]");
+    let last = format!("one set from block 2 -60 3 {E}.l[]");
+    modified(&mut game, &modify(&last), 1);
+    assert_eq!(shown(&mut game, "one"), "3");
+    modified(&mut game, &modify("whole set from block 2 -60 3"), 1);
+    assert_eq!(shown(&mut game, "whole.id"), "\"minecraft:mob_spawner\"");
+    let nothing = &["no"];
+    failed(
+        &mut game,
+        &modify("x set from block 2 -60 3 no"),
+        "arguments.nbtpath.nothing_found",
+        nothing,
+    );
+    failed(
+        &mut game,
+        &modify("x set from block 2 -60 4"),
+        "commands.data.block.invalid",
+        &[],
+    );
+}
+
+#[test]
+fn data_modify_takes_text_and_cuts_it() {
+    let mut game = spawner();
+    let source = format!("from string block 2 -60 3 {E}");
+    for (cut, wanted) in [
+        ("s", "\"abcdef\""),
+        ("s 2", "\"cdef\""),
+        ("s -2", "\"ef\""),
+        ("s 1 3", "\"bc\""),
+        ("s -3 -1", "\"de\""),
+        ("s 6", "\"\""),
+        ("s 0 6", "\"abcdef\""),
+        ("l[0]", "\"1\""),
+        ("a[1]", "\"2b\""),
+    ] {
+        run(&mut game, &format!("data remove block 2 -60 3 {E}.t"));
+        let line = modify(&format!("t set string block 2 -60 3 {E}.{cut}"));
+        modified(&mut game, &line, 1);
+        assert_eq!(read(&mut game, &format!("{E}.t")), wanted, "{cut} {source}");
+    }
+    for (cut, start, end) in [
+        ("7", "7", "6"),
+        ("-7", "-1", "6"),
+        ("3 2", "3", "2"),
+        ("0 7", "0", "7"),
+    ] {
+        let line = modify(&format!("t set string block 2 -60 3 {E}.s {cut}"));
+        failed(
+            &mut game,
+            &line,
+            "commands.data.modify.invalid_substring",
+            &[start, end],
+        );
+    }
+    let line = modify(&format!("t set string block 2 -60 3 {E}.l"));
+    failed(
+        &mut game,
+        &line,
+        "commands.data.modify.expected_value",
+        &["[1,2,3]"],
+    );
+}
+
+#[test]
+fn data_modify_keeps_what_the_file_can_read() {
+    let mut game = spawner();
+    let deep = "q.".repeat(300) + "b";
+    let line = modify(&format!("{deep} set value 1"));
+    failed(&mut game, &line, "arguments.nbtpath.too_deep", &[]);
+    // `SpawnData`, `entity` and 254 compounds with a number under them.
+    let deep = |names: usize| modify(&("q.".repeat(names - 1) + "b set value 1"));
+    failed(&mut game, &deep(255), "arguments.nbtpath.too_deep", &[]);
+    modified(&mut game, &deep(254), 1);
+    // A block whose data this server cannot keep is left as it is.
+    run(&mut game, "setblock 2 -60 3 minecraft:chest");
+    let item = "data merge block 2 -60 3 {Items:[{Slot:0b,id:\"minecraft:stone\",components:{\"minecraft:no_such\":1}}]}";
+    failed(&mut game, item, "commands.setblock.failed", &[]);
 }
 
 /// What a block entity without an entry in its chunk answers with.
@@ -456,6 +655,14 @@ fn what_data_changes_is_told_to_comparators_and_clients() {
             true,
         ),
         ("beacon", "{primary_effect:\"minecraft:haste\"}", 0, 0, true),
+        // No client is sent anything of a hive.
+        (
+            "beehive",
+            "{bees:[{entity_data:{id:\"minecraft:bee\"},ticks_in_hive:1,min_ticks_in_hive:600}]}",
+            0,
+            0,
+            false,
+        ),
         (
             "spawner",
             "{SpawnData:{entity:{id:\"minecraft:pig\"}}}",
@@ -590,4 +797,181 @@ fn operators_are_told_of_a_change() {
             _ => false,
         });
     assert!(told);
+}
+
+/// What `data get storage <id>` shows.
+fn stored(game: &mut Game, id: &str) -> String {
+    let (told, _) = run(game, &format!("data get storage {id}"));
+    let full = if id.contains(':') {
+        id.to_owned()
+    } else {
+        format!("minecraft:{id}")
+    };
+    let start = said("commands.data.storage.query", &[&full, ""]);
+    told.strip_prefix(&start).unwrap_or(&told).to_owned()
+}
+
+fn stored_change(game: &mut Game, command: &str, id: &str, result: i32) {
+    let (told, got) = run(game, command);
+    let wanted = said("commands.data.storage.modified", &[id]);
+    assert_eq!((told, got), (wanted, Some(result)), "{command}");
+}
+
+fn offered(game: &Game) -> Vec<String> {
+    game.offered(crate::command::Offer::Storage)
+}
+
+#[test]
+fn the_storage_keeps_what_is_put_under_an_id() {
+    let mut game = flat();
+    // Every id has data, empty from the start.
+    assert_eq!(stored(&mut game, "a"), "{}");
+    assert_eq!(offered(&game), Vec::<String>::new());
+    let merge = "data merge storage a {n:1,l:[]}";
+    stored_change(&mut game, merge, "minecraft:a", 1);
+    failed(&mut game, merge, "commands.data.merge.failed", &[]);
+    assert_eq!(stored(&mut game, "a"), stored(&mut game, "minecraft:a"));
+    let append = "data modify storage a l append value 4";
+    stored_change(&mut game, append, "minecraft:a", 1);
+    let copy = "data modify storage my:b/c copy set from storage a l";
+    stored_change(&mut game, copy, "my:b/c", 1);
+    assert_eq!(stored(&mut game, "my:b/c"), "{copy: [4]}");
+    let text = "data modify storage my:b/c text set string storage a n";
+    stored_change(&mut game, text, "my:b/c", 1);
+    assert_eq!(stored(&mut game, "my:b/c"), "{copy: [4], text: \"1\"}");
+    let (told, result) = run(&mut game, "data get storage a n 2.5");
+    let wanted = said(
+        "commands.data.storage.get",
+        &["n", "minecraft:a", "2.50", "2"],
+    );
+    assert_eq!((told, result), (wanted, Some(2)));
+    assert_eq!(offered(&game), ["minecraft:a", "my:b/c"]);
+    // A block takes from it and gives to it.
+    run(
+        &mut game,
+        "setblock 2 -60 3 minecraft:chest{CustomName:\"C\"}",
+    );
+    let from = "data modify storage a name set from block 2 -60 3 CustomName";
+    stored_change(&mut game, from, "minecraft:a", 1);
+    let other = "data modify storage a name set value \"D\"";
+    stored_change(&mut game, other, "minecraft:a", 1);
+    let to = "data modify block 2 -60 3 CustomName set from storage a name";
+    modified(&mut game, to, 1);
+    // Emptied, an id is offered no more.
+    for path in ["copy", "text"] {
+        let remove = format!("data remove storage my:b/c {path}");
+        stored_change(&mut game, &remove, "my:b/c", 1);
+    }
+    assert_eq!(offered(&game), ["minecraft:a"]);
+    // A change refused for its depth leaves the id as it was.
+    let before = stored(&mut game, "a");
+    let deep = "q.".repeat(256) + "b";
+    let line = format!("data modify storage a {deep} set value 1");
+    failed(&mut game, &line, "arguments.nbtpath.too_deep", &[]);
+    assert_eq!(stored(&mut game, "a"), before);
+}
+
+#[test]
+fn the_storage_is_saved_by_namespace_and_only_once_changed() {
+    let mut game = flat();
+    assert!(game.take_command_storage().is_empty());
+    run(&mut game, "data merge storage my:a {x:1}");
+    run(&mut game, "data merge storage b {y:2}");
+    let taken = game.take_command_storage();
+    let names: Vec<&str> = taken.iter().map(|(name, _)| name.as_str()).collect();
+    assert_eq!(names, ["minecraft", "my"]);
+    assert!(game.take_command_storage().is_empty());
+    let mut other = flat();
+    for (namespace, data) in &taken {
+        assert!(other.load_command_storage(namespace, data), "{namespace}");
+    }
+    // What is read is no change.
+    assert!(other.take_command_storage().is_empty());
+    assert_eq!(stored(&mut other, "my:a"), "{x: 1}");
+    assert_eq!(stored(&mut other, "b"), "{y: 2}");
+    for wrong in [
+        Tag::Int(1),
+        tag("{}"),
+        tag("{contents:1}"),
+        tag("{contents:{a:1}}"),
+    ] {
+        assert!(!other.load_command_storage("my", &wrong), "{wrong:?}");
+    }
+    assert_eq!(stored(&mut other, "my:a"), "{x: 1}");
+}
+
+/// A float out of the range of an array stops at its end, a whole number wraps; and what ends
+/// inside an array is named for what it is.
+#[test]
+fn an_array_takes_numbers_as_vanilla_casts_them() {
+    let mut game = flat();
+    run(
+        &mut game,
+        "data merge storage a {b:[B;0b],i:[I;0],l:[L;0L]}",
+    );
+    for (line, shown) in [
+        ("b[0] set value 200.0f", "[B; 127b]"),
+        ("b[0] set value -1e30d", "[B; -128b]"),
+        ("b[0] set value 300", "[B; 44b]"),
+        ("b[0] set value -0.5d", "[B; -1b]"),
+        ("i[0] set value 1e30d", "[I; 2147483647]"),
+        ("i[0] set value 4294967297L", "[I; 1]"),
+        ("l[0] set value -1e30f", "[L; -9223372036854775808L]"),
+    ] {
+        run(&mut game, &format!("data modify storage a {line}"));
+        let path = &line[..1];
+        let (told, _) = run(&mut game, &format!("data get storage a {path}"));
+        assert!(told.ends_with(shown), "{line}: {told}");
+    }
+    let line = "data modify storage a b[0] append value 1";
+    failed(
+        &mut game,
+        line,
+        "commands.data.modify.expected_list",
+        &["-1b"],
+    );
+    let line = "data modify storage a b[0] merge value {}";
+    failed(
+        &mut game,
+        line,
+        "commands.data.modify.expected_object",
+        &["-1b"],
+    );
+}
+
+#[test]
+fn the_bees_and_the_flower_of_a_hive_are_merged_and_removed() {
+    let mut game = flat();
+    run(&mut game, "setblock 2 -60 3 minecraft:bee_nest");
+    let bee = "{entity_data:{id:\"minecraft:bee\"},ticks_in_hive:1,min_ticks_in_hive:600}";
+    let merge = format!("data merge block 2 -60 3 {{bees:[{bee}],flower_pos:[I;1,2,3]}}");
+    modified(&mut game, &merge, 1);
+    assert_eq!(read(&mut game, "bees[0].ticks_in_hive"), "1");
+    assert_eq!(read(&mut game, "flower_pos"), "[I; 1, 2, 3]");
+    modified(&mut game, "data remove block 2 -60 3 bees[0]", 1);
+    assert_eq!(read(&mut game, "bees"), "[]");
+    modified(&mut game, "data remove block 2 -60 3 flower_pos", 1);
+    assert!(
+        !run(&mut game, "data get block 2 -60 3")
+            .0
+            .contains("flower_pos")
+    );
+}
+
+#[test]
+fn a_change_which_changes_nothing_or_goes_too_deep_is_refused() {
+    let mut game = flat();
+    let set = "data modify storage a o merge value {k:1}";
+    stored_change(&mut game, set, "minecraft:a", 1);
+    failed(&mut game, set, "commands.data.merge.failed", &[]);
+    // A value of 200 levels at the end of a path of 100: neither is too deep alone.
+    let value = "{a:".repeat(199) + "{}" + &"}".repeat(199);
+    let path = "q.".repeat(99) + "b";
+    let line = format!("data modify storage a {path} set value {value}");
+    failed(&mut game, &line, "arguments.nbtpath.too_deep", &[]);
+    // A path of thousands of names makes nothing, which would take a call for each to drop.
+    let path = "q.".repeat(12_000) + "b";
+    let line = format!("data modify storage a {path} set value 1");
+    failed(&mut game, &line, "arguments.nbtpath.too_deep", &[]);
+    assert_eq!(stored(&mut game, "a"), "{o: {k: 1}}");
 }

@@ -10,6 +10,7 @@
 
 mod bow;
 mod brain;
+pub(crate) use brain::BedAsk;
 mod control;
 pub(crate) mod convert;
 mod creeper;
@@ -19,6 +20,7 @@ mod effects;
 pub(crate) mod family;
 mod fowl;
 pub(crate) mod goals;
+pub(crate) mod gossip;
 pub(crate) mod harm;
 pub(crate) mod love;
 pub(crate) mod nbt;
@@ -26,6 +28,7 @@ mod noise;
 mod others;
 mod panic;
 mod path;
+pub(crate) mod silverfish;
 mod species;
 mod target;
 mod villager;
@@ -49,8 +52,8 @@ pub(crate) use path::opened_by_mobs;
 pub(crate) use species::VILLAGER;
 pub(crate) use species::Voice;
 pub use species::{
-    BOGGED, CAVE_SPIDER, CHICKEN, COW, Category, HUSK, PIG, SHEEP, SKELETON, SLIME, SPIDER, STRAY,
-    Species, Variants, WITCH, ZOMBIE,
+    BOGGED, CAVE_SPIDER, CHICKEN, COW, Category, HUSK, PIG, SHEEP, SILVERFISH, SKELETON, SLIME,
+    SPIDER, STRAY, Species, Variants, WITCH, ZOMBIE,
 };
 pub(crate) use species::{Pack, SPECIES, SpawnRule, handle_attributes};
 pub(crate) use witch::{News, potion_components};
@@ -110,6 +113,8 @@ pub struct Mob {
     pub(crate) brain: brain::Brain,
     /// The time of the day, as last ticked.
     pub(crate) day_time: i64,
+    /// The head of the bed it sleeps in (`sleeping_pos`).
+    pub(crate) asleep: Option<[i32; 3]>,
     pub(crate) love_cause: Option<u128>,
     /// `ForcedAge`, the age food has taken off a young one, and `forcedAgeTimer`.
     pub(crate) forced_age: i32,
@@ -156,6 +161,7 @@ pub struct Mob {
     pub(crate) bow: bow::Bow,
     pub(crate) witch: witch::Witch,
     pub(crate) cube: cube::Cube,
+    pub(crate) silverfish: silverfish::Silverfish,
     /// Ticks a villager still shakes its head for.
     pub(crate) unhappy: u8,
     pub(crate) fuse: creeper::Fuse,
@@ -171,6 +177,8 @@ pub struct Mob {
     pub(crate) difficulty: u8,
     /// The ticks during which the last hit is still remembered as one to run from.
     fear: u8,
+    /// The game rule `mob_griefing`, as of this tick.
+    pub(crate) griefs: bool,
     /// `getSkyDarken`, as of this tick.
     pub(crate) darken: u8,
     /// `ambientSoundTime`: the longer it is quiet, the likelier it speaks.
@@ -309,6 +317,7 @@ impl Mob {
             others: Vec::new(),
             brain: brain::Brain::default(),
             day_time: 0,
+            asleep: None,
             love_cause: None,
             forced_age: 0,
             growth_shown: 0,
@@ -340,6 +349,7 @@ impl Mob {
             bow: bow::Bow::default(),
             witch: witch::Witch::default(),
             cube: cube::Cube::default(),
+            silverfish: silverfish::Silverfish::default(),
             unhappy: 0,
             fuse: creeper::Fuse::default(),
             control: control::Control::default(),
@@ -349,6 +359,7 @@ impl Mob {
             peaceful: false,
             difficulty: 2,
             fear: 0,
+            griefs: false,
             darken: 0,
             player_memory: 0,
             ambient_time: 0,
@@ -383,9 +394,24 @@ impl Mob {
     /// `getDimensions`: the width, the height and that of the eyes, as its age and its
     /// `scale` make them.
     pub(crate) fn dimensions(&self) -> [f32; 3] {
+        // `SLEEPING_DIMENSIONS`, whatever its size awake.
+        if self.asleep.is_some() {
+            return [0.2; 3];
+        }
         let size = self.species.size[usize::from(self.baby())];
         let cubes = self.cube_size().map_or(1.0, f32::from);
         size.map(|by| by * cubes * self.scale)
+    }
+
+    /// Gives up the way it was taking.
+    pub(crate) fn halt(&mut self) {
+        self.walk.stop();
+        self.brain.walk_target.erase();
+    }
+
+    /// It has been put where it has room: growing back does not move it.
+    pub(crate) fn stand_as_put(&mut self) {
+        self.grown = None;
     }
 
     /// `refreshDimensions`: after anything which changes them.

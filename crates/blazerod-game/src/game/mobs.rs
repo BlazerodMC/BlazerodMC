@@ -1,6 +1,8 @@
 //! The creatures of the world: how one is made, and what players are told of it. What all
 //! entities share is in `game::entities`, what one does in [`crate::mob`].
 
+use crate::entity_data::SLEEPING_POS;
+use blazerod_protocol::BlockPos;
 use std::sync::Arc;
 
 use blazerod_data::synced::{TAGS, WORLDGEN_BIOME};
@@ -40,6 +42,7 @@ mod fowl;
 pub(super) mod habits;
 mod harm;
 mod interact;
+mod silverfish;
 mod witch;
 mod wool;
 
@@ -115,6 +118,8 @@ fn fields(mob: &Mob) -> impl Iterator<Item = Field> {
         + i8::from(mob.hunt.aggressive) * AGGRESSIVE;
     let pose = if mob.dead() {
         Pose::Dying
+    } else if mob.asleep.is_some() {
+        Pose::Sleeping
     } else {
         Pose::Standing
     };
@@ -206,6 +211,11 @@ fn fields(mob: &Mob) -> impl Iterator<Item = Field> {
                 },
             ),
             (VILLAGER_SETTLED, Boolean(settled), Boolean(false)),
+            (
+                SLEEPING_POS,
+                EntityValue::OptionalBlockPos(mob.asleep.map(|[x, y, z]| BlockPos { x, y, z })),
+                EntityValue::OptionalBlockPos(None),
+            ),
         ]
     });
     let fuse = mob.creeper().then(|| {

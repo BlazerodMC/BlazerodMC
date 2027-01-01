@@ -43,8 +43,9 @@ impl Game {
                     || fuse
                     || !mob.witch.news.is_empty()
                     || !mob.cube.news.is_empty()
+                    || mob.silverfish.news.is_some()
                     || !mob.brain.doors.is_empty()
-                    || mob.brain.rise.is_some()
+                    || !mob.brain.beds.is_empty()
             })
             .map(|mob| mob.id)
             .collect();
@@ -54,10 +55,11 @@ impl Game {
             };
             let (blow, alarm) = (mob.hunt.blow.take(), mob.hunt.alarm.take());
             let doors = std::mem::take(&mut mob.brain.doors);
-            let rise = mob.brain.rise.take();
+            let beds = std::mem::take(&mut mob.brain.beds);
             let shot = mob.bow.shot.take();
             let news = std::mem::take(&mut mob.witch.news);
             let hops = std::mem::take(&mut mob.cube.news);
+            let burrows = mob.silverfish.news.take();
             let primed = std::mem::take(&mut mob.fuse.primed);
             // One which another's blast has just killed does not blow up.
             if std::mem::take(&mut mob.fuse.blown) && !mob.dead() {
@@ -68,8 +70,8 @@ impl Game {
             for (door, open) in doors {
                 self.mob_door(door, open);
             }
-            if let Some(bed) = rise {
-                self.raise_mob(id, bed);
+            for ask in beds {
+                self.mob_bed(id, ask);
             }
             if primed {
                 self.hiss(id);
@@ -79,6 +81,9 @@ impl Game {
             }
             for hop in hops {
                 self.cube_news(id, hop);
+            }
+            if let Some(news) = burrows {
+                self.silverfish_news(id, news);
             }
             if let Some(player) = shot {
                 self.shoot_arrow(id, player);

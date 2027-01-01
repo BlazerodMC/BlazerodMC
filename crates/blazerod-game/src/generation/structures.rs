@@ -670,6 +670,32 @@ mod tests {
         assert_eq!(at_ring, Some((ring, STRONGHOLD)));
     }
 
+    /// Nothing is searched for when the world is opened, nor for chunks far from where a
+    /// ring was drawn; around a stronghold, its place alone, and it is laid once.
+    #[test]
+    fn rings_are_searched_where_asked_and_a_stronghold_is_laid_once() {
+        let generator = overworld();
+        let state = generator.structures.as_ref().unwrap();
+        assert_eq!(state.work_done(), [0, 0]);
+        generator.new_structures(ChunkPos { x: 0, z: 0 }, &|_| None);
+        assert_eq!(state.work_done(), [0, 0]);
+        // Another generator says where one is: asking this one would search them all.
+        let ([x, _, z], _) = overworld()
+            .closest_structure([0, 64, 0], &[STRONGHOLD])
+            .unwrap();
+        for dx in -8..=8 {
+            let at = ChunkPos {
+                x: (x >> 4) + dx,
+                z: z >> 4,
+            };
+            generator.new_structures(at, &|_| None);
+            generator.ground(at, &|_| None);
+        }
+        assert_eq!(state.work_done(), [1, 1]);
+        assert_eq!(rings(&generator).len(), 128);
+        assert_eq!(state.work_done(), [128, 1]);
+    }
+
     /// The chunk of the rings keeps the pieces, chunks around refer to it, unless it is
     /// saved without it, and the portal room is written when its chunk is decorated.
     #[test]
@@ -731,17 +757,12 @@ mod tests {
         assert_eq!(frames, 12);
     }
 
-    /// Held back, no jungle temple starts; switched on, `/locate` gives the chunk of one.
+    /// `/locate` gives the chunk of a jungle temple, which keeps its one piece.
     #[test]
-    fn a_jungle_temple_is_located_once_switched_on() {
+    fn a_jungle_temple_is_located_and_saved() {
         const NAME: &str = "minecraft:jungle_pyramid";
         let origin = [0, 64, 0];
-        assert_eq!(overworld().closest_structure(origin, &[NAME]), None);
-        let generator = overworld_with(|structures| {
-            for structure in &mut structures.structures {
-                structure.written |= structure.name == NAME;
-            }
-        });
+        let generator = overworld();
         let ([x, _, z], _) = generator.closest_structure(origin, &[NAME]).unwrap();
         let chunk = [x >> 4, z >> 4];
         let at = ChunkPos {

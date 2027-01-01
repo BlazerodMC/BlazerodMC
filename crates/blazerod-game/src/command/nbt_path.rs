@@ -2,6 +2,7 @@
 
 mod edit;
 
+pub use edit::Refused;
 pub(crate) use edit::merge;
 
 use std::borrow::Cow;
