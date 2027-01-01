@@ -17,7 +17,7 @@ impl Game {
     /// The entry of the container `block` at `pos` with the loot of its table in its `Items`
     /// and the table gone, drawn with the luck of `player`. `None` if there is nothing to
     /// draw, or the table is not handled: the entry is then to be left as it is.
-    pub(super) fn unpacked(
+    pub(in crate::game) fn unpacked(
         &mut self,
         pos: BlockPos,
         block: Block,

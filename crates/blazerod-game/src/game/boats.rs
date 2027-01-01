@@ -1,7 +1,7 @@
 //! Boats in the world: put down by hand (`BoatItem.use`), shaken by blows and broken
 //! (`VehicleEntity.hurtServer`).
 
-use blazerod_data::Item;
+use blazerod_data::{EntityType, Fluid, Item};
 use blazerod_nbt::Tag;
 use blazerod_protocol::play::entity::EntityValue;
 use blazerod_world::save::GameType;
@@ -9,7 +9,9 @@ use blazerod_world::save::GameType;
 use super::buckets::{CREATIVE_RANGE, RANGE, view};
 use super::movement::View;
 use super::{Game, Playing};
-use crate::boat::{Boat, is_boat};
+use crate::block::Direction;
+use crate::boat::{Boat, WIDTH, is_boat};
+use crate::collision::BlockView;
 use crate::collision::{Bounds, Mover};
 use crate::entities::Of;
 use crate::inventory::{OFFHAND, Slot, Stack};
@@ -20,6 +22,8 @@ const SHAKE: u8 = 8;
 const SIDE: u8 = 9;
 const DAMAGE: u8 = 10;
 const PADDLES: [u8; 2] = [11, 12];
+
+pub(super) mod cargo;
 
 pub(super) fn data(boat: &Boat) -> Vec<(u8, EntityValue<'static>)> {
     vec![
@@ -65,7 +69,7 @@ impl Game {
             return;
         };
         let name = stack.kind.item.name();
-        let Some(kind) = blazerod_data::EntityType::from_name(name) else {
+        let Some(kind) = EntityType::from_name(name) else {
             return;
         };
         let named = stack.component("custom_name").cloned();
@@ -111,6 +115,50 @@ impl Game {
         self.use_up(id, slot);
     }
 
+    /// `PlaceBoatDispenseBehavior`: a boat in front of the dispenser at `pos`, on water or in
+    /// it. Whether one is there now.
+    pub(super) fn launch_boat(&mut self, pos: [i32; 3], facing: Direction, stack: &Stack) -> bool {
+        let name = stack.kind.item.name();
+        let Some(kind) = EntityType::from_name(name).filter(|_| is_boat(name)) else {
+            return false;
+        };
+        let front = facing.from(pos);
+        let [x, y, z] = front;
+        let Some(state) = self.chunks.block_state(x, y, z) else {
+            return false;
+        };
+        let under = self.chunks.block_state(x, y - 1, z);
+        let lift = if state.fluid() == Fluid::WATER {
+            1.0
+        } else if state.air() && under.is_some_and(|under| under.fluid() == Fluid::WATER) {
+            0.0
+        } else {
+            return false;
+        };
+        let step = facing.from([0; 3]).map(f64::from);
+        let out = 0.5625 + WIDTH / 2.0;
+        let [x, y, z] = pos.map(|c| f64::from(c) + 0.5);
+        let at = [
+            x + step[0] * out,
+            y + step[1] * f64::from(1.125_f32) + lift,
+            z + step[2] * out,
+        ];
+        let uuid = self.random_uuid();
+        self.last_entity_id += 1;
+        let mut boat = Boat::new(self.last_entity_id, uuid, kind, at);
+        boat.yaw = match facing {
+            Direction::South => 0.0,
+            Direction::West => 90.0,
+            Direction::North => 180.0,
+            _ => 270.0,
+        };
+        if let Some(named) = stack.component("custom_name") {
+            boat.set_name(named.clone());
+        }
+        self.add_entity(boat);
+        true
+    }
+
     /// Whether the point is inside a creature, a boat or another player.
     fn within_something(&self, id: i32, at: [f64; 3]) -> bool {
         let holds = |b: Bounds| (0..3).all(|a| at[a] >= b.min[a] && at[a] < b.max[a]);
@@ -127,11 +175,17 @@ impl Game {
     /// Breaking a boat: it goes, and leaves its item unless `drops` says not.
     pub(super) fn break_boat(&mut self, target: i32, drops: bool) {
         // One which is broken stays in the list until the next tick.
-        let boat = self.entities.store.get_mut::<Boat>(target);
-        let Some(boat) = boat.filter(|boat| !boat.removed) else {
+        let there = self.boats().get(target).is_some_and(|boat| !boat.removed);
+        if !there {
+            return;
+        }
+        // Whoever breaks it, in creative too.
+        self.spill_cargo(target);
+        let Some(boat) = self.entities.store.get_mut::<Boat>(target) else {
             return;
         };
         boat.removed = true;
+        let riders = boat.riders.clone();
         let (at, name) = (boat.position, boat.kind.name());
         let named = boat.tag("CustomName").cloned();
         if drops
@@ -144,6 +198,12 @@ impl Game {
             }
             self.spawn_item(at, stack);
         }
+        // Gone at once (`Entity.discard`), its riders set down first: the tick passes over
+        // what is removed already.
+        for rider in riders {
+            self.dismount(rider, target);
+        }
+        self.remove_entities(&[target]);
     }
 
     /// A blow of a player on a boat, as hard as their attack: gone at once in creative.

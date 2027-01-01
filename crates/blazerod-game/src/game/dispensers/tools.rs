@@ -309,7 +309,7 @@ impl Game {
 
     /// Takes the honey of the hive at `target` if it is full. Its bees, which are not made yet,
     /// stay in its entry.
-    fn empty_hive(&mut self, target: [i32; 3], state: BlockState) -> bool {
+    pub(in crate::game) fn empty_hive(&mut self, target: [i32; 3], state: BlockState) -> bool {
         let hive = matches!(state.block(), Block::BEEHIVE | Block::BEE_NEST);
         if !hive || state.get(properties::HONEY_LEVEL) < Some(5) {
             return false;
@@ -320,7 +320,12 @@ impl Game {
         true
     }
 
-    fn drop_honeycombs(&mut self, pos: BlockPos, state: BlockState, tool: &Stack) {
+    pub(in crate::game) fn drop_honeycombs(
+        &mut self,
+        pos: BlockPos,
+        state: BlockState,
+        tool: &Stack,
+    ) {
         let context = Context {
             block_state: Some(state),
             tool: Some(Tool {

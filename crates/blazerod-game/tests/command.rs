@@ -99,6 +99,7 @@ fn value(value: &Value) -> String {
         Value::EntityType(v) => format!("n{}", v.name()),
         Value::Compound(v) => format!("o{v:?}"),
         Value::NbtPath(v) => format!("p{}", v.written()),
+        Value::Nbt(v) => format!("o{v:?}"),
         Value::Style(v) => format!("h{v:?}"),
         Value::BlockPos(v) => format!("p{v:?}"),
         Value::Block(v) => format!("k{v:?}"),
