@@ -426,7 +426,7 @@ impl Game {
         }));
     }
 
-    /// `RESPAWN_ANCHOR_DEPLETE`, for the one who came back by an anchor alone.
+    /// `RESPAWN_ANCHOR_DEPLETE`, told to the one who respawns if an anchor is at their point.
     fn hear_anchor(&mut self, playing: &mut Playing) {
         let here = LEVELS[self.dimension];
         let point = playing.player.respawn.as_ref();
