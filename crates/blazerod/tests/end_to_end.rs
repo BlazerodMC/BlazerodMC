@@ -15,6 +15,7 @@ mod items;
 mod limits;
 mod log;
 mod login;
+mod nether;
 mod no_outside_request;
 mod online;
 mod place;

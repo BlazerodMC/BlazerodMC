@@ -31,7 +31,7 @@
 | ADM-0027 | Game rule `max_entity_cramming` | reports/registries.json (game_rule) | #218 | todo | | |
 | ADM-0028 | Game rule `max_minecart_speed` | reports/registries.json (game_rule) | #218 | todo | | |
 | ADM-0029 | Game rule `max_snow_accumulation_height` | reports/registries.json (game_rule) | #218 | done |  | `game::precipitation::tests::snow_falls_and_piles_up_to_the_height_of_the_game_rule` |
-| ADM-0030 | Game rule `mob_drops` | reports/registries.json (game_rule) | #218 | todo | | |
+| ADM-0030 | Game rule `mob_drops` | reports/registries.json (game_rule) | #218 | done | #1288 | `game::mobs::equipment_tests` |
 | ADM-0031 | Game rule `mob_explosion_drop_decay` | reports/registries.json (game_rule) | #218 | done | | each_kind_of_explosion_decays_by_its_own_rule |
 | ADM-0032 | Game rule `mob_griefing` | reports/registries.json (game_rule) | #218 | wip | | the_game_rules_say_what_each_kind_takes |
 | ADM-0033 | Game rule `natural_health_regeneration` | reports/registries.json (game_rule) | #218 | done |  | `game::hunger::tests::a_hurt_player_heals_and_the_others_see_it`, `game::rules::tests::each_rule_is_read_under_its_name` |

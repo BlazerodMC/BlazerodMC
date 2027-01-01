@@ -597,8 +597,13 @@ fn it_is_heard_to_turn_angry_and_raises_its_arms_and_children_keep_out_of_it() {
 }
 
 #[test]
-fn a_brute_keeps_its_anger_when_saved_and_is_worth_twenty() {
+fn a_brute_keeps_its_anger_when_saved_and_is_worth_twenty_and_its_axe() {
     let (mut game, player, brute) = guarded(3.0);
+    // What it drops, it no longer holds when its experience is counted.
+    run(
+        &mut game,
+        "data merge entity @e[type=piglin_brute,limit=1] {drop_chances:{mainhand:0.0f}}",
+    );
     run(
         &mut game,
         "damage @e[type=piglin_brute,limit=1] 1 minecraft:player_attack by @p",
@@ -610,8 +615,10 @@ fn a_brute_keeps_its_anger_when_saved_and_is_worth_twenty() {
         &mut game,
         "damage @e[type=piglin_brute,limit=1] 100 minecraft:player_attack by @p",
     );
-    let worth: i32 = game.orbs().iter().map(|orb| orb.value).sum();
-    assert_eq!(worth, 20);
+    // Two orbs of a value may have joined.
+    let worth: i32 = game.orbs().iter().map(|orb| orb.value * orb.count).sum();
+    // One to three for what it holds (`Mob.getBaseExperienceReward`), unlike a piglin.
+    assert!((21..=23).contains(&worth), "{worth}");
 }
 
 /// A piglin 2 blocks south of a player in gold, and `count` of `item` thrown down `south`
@@ -712,10 +719,9 @@ fn one_which_cannot_reach_the_gold_gives_it_up() {
 
 #[test]
 fn the_ingot_it_holds_is_left_when_it_dies() {
-    let grown = GROWN.to_owned();
-    let young = "{PersistenceRequired:1b,IsBaby:1b}".to_owned();
-    for (data, left) in [(grown, 1), (young, 0)] {
-        let (mut game, _, piglin) = met(0, &data);
+    for (rule, left) in [("true", 1), ("false", 0)] {
+        let (mut game, _, piglin) = met(0, GROWN);
+        run(&mut game, &format!("gamerule mob_drops {rule}"));
         let held = game.entities.store.get_mut::<Mob>(piglin).unwrap();
         held.hold_gold(Stack::plain(Item::GOLD_INGOT, 1).entry());
         game.kill_mob(piglin);
@@ -723,6 +729,6 @@ fn the_ingot_it_holds_is_left_when_it_dies() {
         let ingots = all
             .iter()
             .filter(|item| item.stack.kind.item == Item::GOLD_INGOT);
-        assert_eq!(ingots.count(), left, "{data}");
+        assert_eq!(ingots.count(), left, "mob_drops {rule}");
     }
 }

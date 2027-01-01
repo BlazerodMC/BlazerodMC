@@ -432,6 +432,12 @@ impl Mob {
         }
     }
 
+    /// `MoveControl.setWantedPosition`: straight at `at` for this tick, with no way looked for.
+    pub(super) fn head_for(&mut self, at: [f64; 3], modifier: f64) {
+        self.walk.stop();
+        (self.walk.wanted, self.walk.modifier) = (Some(at), modifier);
+    }
+
     /// `MoveControl.tick`.
     pub(super) fn steer(&mut self, world: &impl BlockView, afloat: bool) {
         if self.paddle() {

@@ -272,22 +272,6 @@ impl Mob {
         self.set_tag("drop_chances", Tag::Compound(chances));
     }
 
-    /// What of its other hand it leaves for certain, taken from it.
-    pub(crate) fn drop_offhand(&mut self) -> Option<Tag> {
-        let Some(Tag::Compound(chances)) = self.tag("drop_chances") else {
-            return None;
-        };
-        if !matches!(chances.get("offhand"), Some(&Tag::Float(chance)) if chance > 1.0) {
-            return None;
-        }
-        let Some(Tag::Compound(worn)) = self.tag("equipment") else {
-            return None;
-        };
-        let held = worn.get("offhand")?.clone();
-        self.set_offhand(None);
-        Some(held)
-    }
-
     /// Sends it to what it has in sight on the ground.
     pub(crate) fn seek(&mut self, at: [f64; 3]) {
         self.walk_at(Aim::Spot(at), 1.0, 0);

@@ -9,9 +9,11 @@
 //! A player is looked at as far off when sneaking or invisible as otherwise.
 
 mod anger;
+mod blaze;
 mod bow;
 mod brain;
 mod breeze;
+mod ghast;
 pub(crate) use brain::Ask;
 mod control;
 pub(crate) mod convert;
@@ -19,6 +21,7 @@ mod creeper;
 mod cube;
 mod despawn;
 mod effects;
+pub(crate) mod equipment;
 pub(crate) mod family;
 mod fowl;
 pub(crate) mod goals;
@@ -171,6 +174,8 @@ pub struct Mob {
     pub(crate) bow: bow::Bow,
     pub(crate) witch: witch::Witch,
     pub(crate) cube: cube::Cube,
+    pub(crate) blaze: blaze::Blaze,
+    pub(crate) ghast: ghast::Ghast,
     pub(crate) anger: anger::Anger,
     pub(crate) breeze: breeze::Breeze,
     pub(crate) silverfish: silverfish::Silverfish,
@@ -378,6 +383,8 @@ impl Mob {
             bow: bow::Bow::default(),
             witch: witch::Witch::default(),
             cube: cube::Cube::default(),
+            blaze: blaze::Blaze::default(),
+            ghast: ghast::Ghast::default(),
             anger: anger::Anger::default(),
             breeze: breeze::Breeze::default(),
             silverfish: silverfish::Silverfish::default(),
@@ -529,7 +536,7 @@ impl Mob {
     /// `KNOCKBACK_RESISTANCE` of its attributes.
     pub(crate) fn knockback_resistance(&self) -> f64 {
         let base = match self.species.kind {
-            EntityType::HOGLIN => f64::from(0.6_f32),
+            EntityType::HOGLIN | EntityType::ZOGLIN => f64::from(0.6_f32),
             _ => 0.0,
         };
         self.value("minecraft:knockback_resistance", base, [0.0, 1.0])
@@ -538,8 +545,8 @@ impl Mob {
     /// `ATTACK_DAMAGE` of its attributes.
     pub(crate) fn attack_damage(&self) -> f32 {
         let mut base = self.species.attack_damage;
-        // `Hoglin.ageBoundaryReached`.
-        if self.species.kind == EntityType::HOGLIN && self.baby() {
+        // `Hoglin.ageBoundaryReached`, `Zoglin.setBaby`.
+        if matches!(self.species.kind, EntityType::HOGLIN | EntityType::ZOGLIN) && self.baby() {
             base = 0.5;
         }
         self.value("minecraft:attack_damage", base, [0.0, 2048.0]) as f32
@@ -591,7 +598,9 @@ impl Mob {
 
     /// What a young monster gains, which is not saved (`Zombie.SPEED_MODIFIER_BABY`).
     pub(crate) fn young_boost(&self) -> Option<(Identifier, usize, f64)> {
-        let young = self.species.young_flag && self.baby();
+        // Every young monster with the flag but the zoglin is a `Zombie` or a piglin.
+        let zoglin = self.species.kind == EntityType::ZOGLIN;
+        let young = self.species.young_flag && !zoglin && self.baby();
         young
             .then(|| Identifier::parse("baby").ok())?
             .map(|id| (id, 1, if self.piglin() { 0.2 } else { 0.5 }))
@@ -834,6 +843,9 @@ impl Mob {
                 min_y,
             };
             self.idle = self.idle.saturating_add(1);
+            if self.is_blaze() {
+                self.hover(&seen);
+            }
             self.tick_goals(&seen, collider);
             if self.villager() {
                 self.tick_brain(&seen, collider);
@@ -843,6 +855,9 @@ impl Mob {
             }
             if self.is_breeze() {
                 self.tick_breeze(&seen, collider);
+            }
+            if self.is_ghast() {
+                self.push_on(&seen, collider);
             }
             self.watch_target(&seen);
             self.navigate(&seen);
@@ -876,7 +891,9 @@ impl Mob {
             }
             let whole = if self.no_gravity { 0.0 } else { GRAVITY };
             let strides = self.is_strider();
-            let covered = if water > 0.0 || lava > 0.0 && !strides {
+            let covered = if self.is_ghast() {
+                self.glide(world, collider, (water, lava))
+            } else if water > 0.0 || lava > 0.0 && !strides {
                 self.swim(
                     world,
                     collider,

@@ -189,9 +189,10 @@ impl Game {
                     SpawnRule::Animal
                     | SpawnRule::Strider
                     | SpawnRule::ZombifiedPiglin
-                    | SpawnRule::Piglin,
+                    | SpawnRule::Piglin
+                    | SpawnRule::Ghast,
                 ) => self.rule_holds(species, block),
-                Some(SpawnRule::Slime | SpawnRule::MagmaCube) | None => true,
+                Some(SpawnRule::Slime | SpawnRule::MagmaCube | SpawnRule::AnyLight) | None => true,
             },
         };
         if !allowed {
