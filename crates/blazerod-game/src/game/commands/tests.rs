@@ -20,6 +20,8 @@ use crate::mob::Mob;
 
 mod trees;
 
+use crate::advancements::tree::VANILLA;
+
 fn run(game: &mut Game, line: &str) -> ConsoleOutput {
     game.run_console(line, true)
 }
@@ -2302,6 +2304,8 @@ fn the_list_commands_complete_their_names() {
 /// How many arguments of each command at the root ask the server for their suggestions, in
 /// alphabetical order, as vanilla's tree has them.
 const ASKED: &[(&str, usize)] = &[
+    // The criteria of `grant` and `revoke`.
+    ("advancement", 2),
     ("attribute", 2),
     ("data", 34),
     ("deop", 1),
@@ -2456,4 +2460,23 @@ fn a_structure_tag_of_tags_holds_their_structures() {
     for name in ["minecraft:shipwreck", "minecraft:ocean_ruin_cold"] {
         assert!(held.contains(&name), "{held:?}");
     }
+}
+
+/// `suggestAdvancementCriteria`: those of the advancement named before.
+#[test]
+fn the_criteria_of_the_named_advancement_are_suggested() {
+    let complete = |line: &str| {
+        let parsed = TREE.parse(line, 0, 2);
+        parsed.suggestions(line.len()).values
+    };
+    let node = VANILLA
+        .iter()
+        .find(|node| node.requirements.len() > 1)
+        .expect("several criteria");
+    let line = format!("advancement grant p1 only {} ", node.id);
+    let mut all: Vec<String> = node.requirements.iter().flatten().cloned().collect();
+    all.sort_by_key(|name| name.to_ascii_lowercase());
+    assert_eq!(complete(&line), all);
+    assert_eq!(complete(&format!("{line}{}", &all[0][..3]))[0], all[0]);
+    assert!(complete("advancement grant p1 only minecraft:no/such ").is_empty());
 }

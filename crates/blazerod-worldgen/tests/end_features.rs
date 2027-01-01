@@ -39,14 +39,14 @@ fn ground(x: i32, y: i32, z: i32) -> BlockState {
 #[test]
 fn the_features_of_the_end_write_what_vanillas_do() {
     let dimension = json!({"settings": "minecraft:end", "min_y": 0, "height": 256});
-    let names = ["end_island", "end_platform"];
+    let names = ["end_island", "end_platform", "chorus_plant"];
     let listed: Vec<Value> = names
         .iter()
         .map(|name| json!({"feature": format!("minecraft:{name}"), "placement": []}))
         .collect();
     let features = features::load(&dimension, json!([listed])).unwrap();
     assert_eq!(features.unwritten(), [""; 0]);
-    assert_eq!(CASES.lines().count(), 40);
+    assert_eq!(CASES.lines().count(), 100);
     let biomes = features::biomes(&features::entries()).len() as u16;
     let air = Block::AIR.default_state();
     for line in CASES.lines() {

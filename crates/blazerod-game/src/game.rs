@@ -102,6 +102,7 @@ mod gliding;
 mod item_float_tests;
 mod lectern;
 mod level;
+mod lodestone;
 pub use border::border_is_read;
 pub use commands::forceload::chunk_tickets_are_read;
 pub use level::{Opened, Opener};
@@ -436,8 +437,10 @@ pub struct InvalidMovement;
 struct Playing {
     /// Their way through a portal.
     portal: portals::InPortal,
-    /// The client has its advancements screen.
-    advancements_sent: bool,
+    /// The advancements which the client's screen has (`PlayerAdvancements.visible`).
+    advancements_shown: Vec<bool>,
+    /// Those whose progress has changed since the screen was last told (`progressChanged`).
+    advancements_changed: Vec<usize>,
     uuid: u128,
     name: String,
     properties: Properties<'static>,
@@ -528,6 +531,8 @@ struct Playing {
 #[derive(Debug)]
 pub struct Game {
     loot: drops::Loot,
+    /// The advancements which this game has, with their places on the screen.
+    advancement_tree: Arc<Vec<crate::advancements::tree::Node>>,
     maps: maps::Maps,
     hunts: treasure::Hunts,
     random_ticks: random_ticks::RandomTicks,
@@ -957,6 +962,7 @@ impl Game {
         let max_world_size = rules.max_world_size;
         Self {
             loot: drops::Loot::default(),
+            advancement_tree: crate::advancements::tree::VANILLA.clone(),
             maps: maps::Maps::default(),
             hunts: treasure::Hunts::default(),
             random_ticks: random_ticks::RandomTicks::new(0),
@@ -1260,7 +1266,8 @@ impl Game {
         let damage = damage::Damage::kept(&arrival.player);
         let mut playing = Playing {
             portal: Default::default(),
-            advancements_sent: false,
+            advancements_shown: Vec::new(),
+            advancements_changed: Vec::new(),
             uuid: arrival.uuid,
             name: arrival.name,
             properties: arrival.properties,
@@ -1915,6 +1922,7 @@ impl Game {
         self.send_vitals();
         self.count_vitals();
         self.tick_maps();
+        self.tick_compasses();
         // After all that may destroy one.
         self.remove_marked();
         self.tick_deaths();

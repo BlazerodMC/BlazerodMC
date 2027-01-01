@@ -7,6 +7,7 @@ use crate::collision::BlockView;
 use crate::game::Game;
 use crate::game::mobs::tests::{only, run};
 use crate::game::movement::tests::packets;
+use crate::game::tests::unread_component;
 use crate::inventory::{Slot, Stack};
 
 const EAST: [i32; 3] = [AT[0] + 1, AT[1], AT[2]];
@@ -444,8 +445,12 @@ fn a_shulker_box_stays_where_it_may_not_be_placed() {
     assert_eq!(events(&game.take_out(id)), failed("east"));
     assert!(state(&game, EAST).air());
     // What cannot all be kept is not placed.
-    let unread = r#"{id:"minecraft:shulker_box",count:1,components:{"minecraft:block_entity_data":{id:"minecraft:shulker_box",Items:[{id:"minecraft:stick",components:{"minecraft:lodestone_tracker":{}}}]}}}"#;
-    let (mut game, _) = dispenser("east", stack(unread));
+    let component = unread_component();
+    let items = format!(r#"[{{id:"minecraft:stick",components:{{"{component}":{{}}}}}}]"#);
+    let unread = format!(
+        r#"{{id:"minecraft:shulker_box",count:1,components:{{"minecraft:block_entity_data":{{id:"minecraft:shulker_box",Items:{items}}}}}}}"#
+    );
+    let (mut game, _) = dispenser("east", stack(&unread));
     game.tick_dropper(AT);
     assert!(state(&game, EAST).air());
     assert_eq!(slots(&mut game), [(4, Item::SHULKER_BOX, 1)]);
