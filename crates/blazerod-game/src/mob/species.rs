@@ -29,6 +29,7 @@ mod spider;
 mod stray;
 mod villager;
 mod witch;
+mod wither_skeleton;
 mod zombie;
 mod zombified_piglin;
 
@@ -52,6 +53,7 @@ pub use spider::{CAVE_SPIDER, SPIDER};
 pub use stray::STRAY;
 pub use villager::VILLAGER;
 pub use witch::WITCH;
+pub use wither_skeleton::WITHER_SKELETON;
 pub use zombie::ZOMBIE;
 pub(crate) use zombie::handle_attributes;
 pub use zombified_piglin::ZOMBIFIED_PIGLIN;
@@ -298,6 +300,7 @@ pub(crate) const SPECIES: &[&Species] = &[
     &STRAY,
     &VILLAGER,
     &WITCH,
+    &WITHER_SKELETON,
     &ZOMBIE,
     &ZOMBIFIED_PIGLIN,
 ];
@@ -341,7 +344,7 @@ impl Species {
     pub(crate) fn fire_immune(&self) -> bool {
         matches!(
             self.kind,
-            EntityType::MAGMA_CUBE | EntityType::ZOMBIFIED_PIGLIN
+            EntityType::MAGMA_CUBE | EntityType::WITHER_SKELETON | EntityType::ZOMBIFIED_PIGLIN
         )
     }
 

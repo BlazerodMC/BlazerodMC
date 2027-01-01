@@ -55,13 +55,18 @@ pub(crate) use anger::Anger;
 pub(crate) use cube::CubeNews;
 pub(crate) use fowl::laying_wait;
 pub(crate) use path::opened_by_mobs;
+/// The cost of the cells a body of half width and height `size` takes at `at`.
+#[cfg(test)]
+pub(crate) fn path_kind_for_body(world: &impl BlockView, at: [i32; 3], size: [f64; 2]) -> f32 {
+    path::kind_for_body(world, at, size, false).malus()
+}
 #[cfg(test)]
 pub(crate) use species::VILLAGER;
 pub(crate) use species::Voice;
 pub use species::{
     BOGGED, BREEZE, CAVE_SPIDER, CHICKEN, COW, Category, DROWNED, HOGLIN, HUSK, MAGMA_CUBE, PIG,
-    PIGLIN, SHEEP, SILVERFISH, SKELETON, SLIME, SPIDER, STRAY, Species, Variants, WITCH, ZOMBIE,
-    ZOMBIFIED_PIGLIN,
+    PIGLIN, SHEEP, SILVERFISH, SKELETON, SLIME, SPIDER, STRAY, Species, Variants, WITCH,
+    WITHER_SKELETON, ZOMBIE, ZOMBIFIED_PIGLIN,
 };
 pub(crate) use species::{Pack, SPECIES, SpawnRule, handle_attributes};
 pub(crate) use witch::{News, potion_components};

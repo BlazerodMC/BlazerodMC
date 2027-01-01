@@ -27,6 +27,8 @@ use crate::mob::{Mob, opened_by_mobs};
 
 /// `getCurrentSwingDuration` of an empty hand.
 const SWING: i32 = 6;
+/// The ticks a wither skeleton's blow withers.
+const WITHERING: i32 = 200;
 /// How far up and down the others are called (`ALERT_RANGE_Y`).
 const ALERT_HEIGHT: f64 = 10.0;
 
@@ -267,6 +269,9 @@ impl Game {
             them.hurt_by(id);
         }
         self.ignite_for(target, fire_seconds(weapon.as_ref()));
+        if by == EntityType::WITHER_SKELETON {
+            self.add_mob_effect(target, MobEffect::WITHER, Instance::new(WITHERING, 0));
+        }
         if empty_handed && let Some(hunger) = self.hunger_of(by, at) {
             self.add_mob_effect(target, MobEffect::HUNGER, hunger);
         }
@@ -364,6 +369,10 @@ impl Game {
         self.ignite_for(player, fire_seconds(weapon.as_ref()));
         if venomous {
             self.poison(player);
+        }
+        // `WitherSkeleton.doHurtTarget`.
+        if by == EntityType::WITHER_SKELETON {
+            self.add_effect(player, MobEffect::WITHER, Instance::new(WITHERING, 0));
         }
         if empty_handed && let Some(hunger) = self.hunger_of(by, at) {
             self.add_effect(player, MobEffect::HUNGER, hunger);

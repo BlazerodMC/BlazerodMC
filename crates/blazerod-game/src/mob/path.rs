@@ -158,6 +158,11 @@ pub(crate) fn kind_at(world: &impl BlockView, at: [i32; 3]) -> Kind {
     }
 }
 
+/// `NodeEvaluator.entityHeight`: the cells a body of this height takes.
+fn cells_high(height: f64) -> i32 {
+    (height + 1.0) as i32
+}
+
 /// `NodeEvaluator.entityWidth`: the cells a body of this half width takes each way. A node
 /// is the lowest corner of that square.
 pub(super) fn cells_wide(half: f64) -> i32 {
@@ -183,24 +188,29 @@ pub(super) fn kind_for_body(
         kind => kind,
     };
     let feet = kind_at(at);
-    // A body under one block high fills one cell.
-    let head = if height < 1.0 {
-        feet
-    } else {
-        kind_at([at[0], at[1] + 1, at[2]])
-    };
-    if feet == head {
+    let above = (1..cells_high(height)).map(|dy| kind_at([at[0], at[1] + dy, at[2]]));
+    if above.clone().all(|kind| kind == feet) {
         return feet;
     }
-    if feet == Kind::Fence || head == Kind::Fence {
+    if feet == Kind::Fence || above.clone().any(|kind| kind == Kind::Fence) {
         return Kind::Fence;
     }
     // One cell with no way through closes the whole.
-    if let Some(closed) = [feet, head].into_iter().find(|kind| kind.malus() < 0.0) {
+    if let Some(closed) = [feet]
+        .into_iter()
+        .chain(above.clone())
+        .find(|kind| kind.malus() < 0.0)
+    {
         return closed;
     }
     let rank = |kind: Kind| (kind.malus(), kind);
-    let worst = if rank(head) > rank(feet) { head } else { feet };
+    let worst = above.fold(feet, |worst, kind| {
+        if rank(kind) > rank(worst) {
+            kind
+        } else {
+            worst
+        }
+    });
     if feet == Kind::Open && worst.malus() == 0.0 {
         Kind::Open
     } else {
@@ -211,7 +221,7 @@ pub(super) fn kind_for_body(
 /// [`kind_for_body`] of a body over one cell wide (`isLargeMob`).
 fn kind_for_wide_body(world: &impl BlockView, at: [i32; 3], wide: i32, height: f64) -> Kind {
     let [x, y, z] = at;
-    let high = if height < 1.0 { 1 } else { 2 };
+    let high = cells_high(height);
     // Without an allocation: a search asks this of every cell it looks at.
     let cells = (0..wide)
         .flat_map(|dx| (0..high).flat_map(move |dy| (0..wide).map(move |dz| [dx, dy, dz])));
