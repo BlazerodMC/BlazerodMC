@@ -201,7 +201,7 @@ fn fields(mob: &Mob) -> impl Iterator<Item = Field> {
             (CREEPY, creepy, Boolean(false))
         }),
         mob.is_enderman()
-            .then(|| (STARED_AT, Boolean(mob.enderman.stared_at), Boolean(false))),
+            .then_some((STARED_AT, Boolean(mob.enderman.stared_at), Boolean(false))),
         mob.species
             .wool
             .then(|| (WOOL, Byte(mob.wool_byte()), Byte(0))),
