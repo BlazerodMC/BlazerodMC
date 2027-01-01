@@ -633,45 +633,12 @@ mod tests {
         }
     }
 
-    /// The Nether of `seed`, with its fortresses, which are held back until compared.
-    fn nether_with_fortresses(seed: i64) -> NoiseGenerator {
-        let compound = |entries: &[(&str, Tag)]| {
-            let mut compound = Compound::new();
-            for (key, value) in entries {
-                compound.insert(*key, value.clone());
-            }
-            Tag::Compound(compound)
-        };
-        let text = |text: &str| Tag::String(text.into());
-        let source = compound(&[
-            ("type", text("minecraft:multi_noise")),
-            ("preset", text("minecraft:nether")),
-        ]);
-        let generator = compound(&[
-            ("type", text("minecraft:noise")),
-            ("settings", text("minecraft:nether")),
-            ("biome_source", source),
-        ]);
-        let Tag::Compound(stem) = compound(&[
-            ("type", text("minecraft:the_nether")),
-            ("generator", generator),
-        ]) else {
-            unreachable!()
-        };
-        NoiseGenerator::adjusted(&stem, seed, 0, 256, |structures| {
-            for structure in &mut structures.structures {
-                structure.written |= structure.name == "minecraft:fortress";
-            }
-        })
-        .unwrap()
-    }
-
     /// Every chunk a part of a fortress lies in refers to its start, out to the farthest,
     /// and the farthest is written there.
     #[test]
     fn a_fortress_is_built_in_every_chunk_of_its_parts() {
         const NAME: &str = "minecraft:fortress";
-        let generator = nether_with_fortresses(899);
+        let generator = nether(899);
         let ([x, _, z], _) = generator.closest_structure([0, 64, 0], &[NAME]).unwrap();
         let source = [x >> 4, z >> 4];
         let at = ChunkPos {
