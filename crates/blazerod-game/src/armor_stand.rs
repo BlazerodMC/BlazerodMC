@@ -144,19 +144,17 @@ impl ArmorStand {
         self.tag("Invulnerable").and_then(Tag::as_int).unwrap_or(0) != 0
     }
 
-    fn around(&self, world: &impl BlockView) -> Vec<Option<BlockState>> {
+    fn around<'a, W: BlockView>(
+        &self,
+        world: &'a W,
+    ) -> impl Iterator<Item = Option<BlockState>> + use<'a, W> {
         let bounds = self.body.bounds();
         let from = bounds.min.map(|c| c.floor() as i32);
         let to = bounds.max.map(|c| (c - 1.0e-7).floor() as i32);
-        let mut states = Vec::new();
-        for x in from[0]..=to[0] {
-            for y in from[1] - 1..=to[1] {
-                for z in from[2]..=to[2] {
-                    states.push(world.block_state(x, y, z));
-                }
-            }
-        }
-        states
+        (from[0]..=to[0]).flat_map(move |x| {
+            (from[1] - 1..=to[1])
+                .flat_map(move |y| (from[2]..=to[2]).map(move |z| world.block_state(x, y, z)))
+        })
     }
 
     /// Whether it is where it came to rest, with the same around it.
@@ -164,7 +162,7 @@ impl ArmorStand {
         self.rest.as_ref().is_some_and(|rest| {
             rest.position == self.position
                 && rest.velocity == self.velocity
-                && rest.around == self.around(world)
+                && rest.around.iter().copied().eq(self.around(world))
         })
     }
 
@@ -210,7 +208,7 @@ impl ArmorStand {
             Box::new(Rest {
                 position: self.position,
                 velocity: self.velocity,
-                around: self.around(world),
+                around: self.around(world).collect(),
             })
         });
         true
