@@ -12,6 +12,7 @@ use blazerod_worldgen::random::RandomSource;
 use super::super::Game;
 use super::super::damage::{Placed, tagged};
 use super::super::drops::DEFAULT_PICKUP_DELAY;
+use crate::fireball::Fireball;
 use crate::loot::{Context, Tool};
 use crate::mob::gossip::Kind;
 use crate::mob::{DEATH_TICKS, Mob};
@@ -88,6 +89,10 @@ impl Game {
         };
         let cause = placed.cause.as_ref();
         let from_breeze = cause.is_some_and(|c| self.mobs().get(c.0).is_some_and(Mob::is_breeze));
+        // `Ghast.isReflectedFireball`: a large one which a player sent back.
+        let ball = direct.and_then(|direct| self.entities.store.get::<Fireball>(direct.0));
+        let large = ball.is_some_and(|ball| ball.kind == EntityType::FIREBALL);
+        let sent_back = large && by.is_some();
         let Some(mob) = self.entities.store.get_mut::<Mob>(id) else {
             return false;
         };
@@ -98,7 +103,9 @@ impl Game {
         // A breeze is not hurt by what a breeze sends.
         let kin = mob.is_breeze() && from_breeze;
         let resisted = mob.effects.get(MobEffect::FIRE_RESISTANCE).is_some();
-        let resisted = resisted || mob.species.fire_immune();
+        // Its own kind of fireball, sent back, gets through to a ghast.
+        let reflected = sent_back && mob.is_ghast();
+        let resisted = resisted || mob.species.fire_immune() && !reflected;
         if spared || kin || (resisted && tagged(kind, "minecraft:is_fire")) {
             return false;
         }
@@ -195,7 +202,8 @@ impl Game {
                 let by = self.mobs().get(cause.0);
                 by.is_some_and(|by| SKELETONS.contains(&by.species.kind))
             });
-            self.die_mob(id, by.map(|by| by.0), through_projectile, skeleton);
+            let how = [through_projectile, skeleton, large];
+            self.die_mob(id, by.map(|by| by.0), how);
         }
         self.infested_mob(id);
         true
@@ -230,8 +238,7 @@ impl Game {
         &mut self,
         id: i32,
         killer: Option<i32>,
-        through_projectile: bool,
-        by_skeleton: bool,
+        [through_projectile, by_skeleton, by_fireball]: [bool; 3],
     ) {
         self.leave_home(id);
         let Some(mob) = self.entities.store.get_mut::<Mob>(id) else {
@@ -273,6 +280,7 @@ impl Game {
                 on_fire,
                 killed_by_player: players_doing,
                 by_skeleton,
+                by_fireball,
                 baby,
                 wool,
                 size,
