@@ -46,6 +46,11 @@ fn tagged(id: u16, tag: &str) -> bool {
     feature::tag("minecraft:worldgen/biome", tag).is_ok_and(|ids| ids.contains(&id))
 }
 
+/// `Hoglin.finalizeSpawn`, before that of every animal and creature: one in five is young.
+pub fn hoglin_young(random: &mut impl RandomSource) -> bool {
+    random.next_float() < 0.2
+}
+
 /// `SheepColorSpawnRules`: the colour of a sheep made in the biome `biome`. The warm ones
 /// are mostly brown, the cold ones black, the others white, one in five hundred of which is
 /// pink.
@@ -72,11 +77,6 @@ pub fn sheep_color(biome: Option<u16>, random: &mut impl RandomSource) -> u8 {
     } else {
         6
     }
-}
-
-/// `Hoglin.finalizeSpawn`, before that of every animal and creature: one in five is young.
-pub fn hoglin_young(random: &mut impl RandomSource) -> bool {
-    random.next_float() < 0.2
 }
 
 /// One of `names`, which is not empty, under its namespace.
