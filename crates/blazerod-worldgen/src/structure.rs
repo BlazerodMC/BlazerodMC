@@ -166,20 +166,21 @@ pub enum Anchor {
 
 impl Anchor {
     fn from_json(json: &Value) -> Result<Self, LoadError> {
-        let kinds: [(&str, fn(i32) -> Self); 3] = [
-            ("absolute", Self::Absolute),
-            ("above_bottom", Self::AboveBottom),
-            ("below_top", Self::BelowTop),
-        ];
-        for (key, anchor) in kinds {
-            if let Some(value) = json[key].as_i64() {
-                let value = i32::try_from(value).ok();
-                let value = value.filter(|value| value.unsigned_abs() <= 4096);
-                return value
-                    .map_or_else(|| invalid("a height out of the world"), |v| Ok(anchor(v)));
-            }
-        }
-        invalid(format!("unknown height {json}"))
+        let held = ["absolute", "above_bottom", "below_top"]
+            .into_iter()
+            .find_map(|key| Some((key, json[key].as_i64()?)));
+        let Some((key, value)) = held else {
+            return invalid(format!("unknown height {json}"));
+        };
+        let value = i32::try_from(value).ok();
+        let Some(value) = value.filter(|value| value.unsigned_abs() <= 4096) else {
+            return invalid("a height out of the world");
+        };
+        Ok(match key {
+            "absolute" => Self::Absolute(value),
+            "above_bottom" => Self::AboveBottom(value),
+            _ => Self::BelowTop(value),
+        })
     }
 
     /// In a dimension which generates `height` blocks from `min_y`.
