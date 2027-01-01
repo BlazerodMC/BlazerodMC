@@ -58,7 +58,11 @@ fn every_animal_follows_its_food_eats_it_and_has_young() {
         let kind = species.kind.name();
         let (mut game, player) = with(food, 4);
         let [x, y, z] = game.players[&player].player.position;
-        run(&mut game, &format!("summon {kind} {x} {y} {}", z + 8.0));
+        // With data, so that nobody is drawn to ride it.
+        run(
+            &mut game,
+            &format!("summon {kind} {x} {y} {} {{}}", z + 8.0),
+        );
         for _ in 0..300 {
             game.tick();
             game.take_out(player);
@@ -67,7 +71,10 @@ fn every_animal_follows_its_food_eats_it_and_has_young() {
         let away = (at[0] - x).hypot(at[2] - z);
         assert!(away < 3.5, "{name}: {away}");
         let [ex, ey, ez] = at;
-        run(&mut game, &format!("summon {kind} {ex} {ey} {}", ez + 1.0));
+        run(
+            &mut game,
+            &format!("summon {kind} {ex} {ey} {} {{}}", ez + 1.0),
+        );
         let ids: Vec<i32> = game.mobs().iter().map(|mob| mob.id).collect();
         for target in ids {
             let offhand = false;

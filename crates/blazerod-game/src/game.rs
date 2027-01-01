@@ -60,6 +60,8 @@ pub(crate) mod border;
 mod breaking;
 mod breathing;
 mod brushing;
+#[cfg(test)]
+mod bubble_tests;
 mod buckets;
 mod campfires;
 mod carts;
@@ -98,6 +100,8 @@ mod fishing;
 mod gliding;
 mod lectern;
 mod level;
+pub use border::border_is_read;
+pub use level::{Opened, Opener};
 mod sitters;
 pub use explosion::Interaction;
 mod experience;
@@ -160,6 +164,7 @@ mod shelves;
 mod signs;
 mod sleeping;
 mod snacks;
+mod soul_speed;
 mod sound_blocks;
 mod spawn_eggs;
 mod spawners;
@@ -451,6 +456,7 @@ struct Playing {
     /// `lastKnownClientMovement`: how far the latest accepted movement went, nothing after a tick
     /// without one.
     known_movement: [f64; 3],
+    soul: soul_speed::Soul,
     using: Option<eating::Using>,
     /// The hand of a use which takes no time, for [`Game::eat_at_once`].
     eats_at_once: Option<bool>,
@@ -540,9 +546,8 @@ pub struct Game {
     /// the others which are open (see [`level`]).
     dimension: usize,
     others: Vec<level::Level>,
-    /// The dimensions the server can open once one is needed, each by its rank with the sea
-    /// level of its noise terrain.
-    openable: Vec<(usize, Option<i32>)>,
+    /// The dimensions the server can open once one is needed.
+    openable: Vec<level::Openable>,
     /// The changes of dimension asked for and not made yet.
     travels: Vec<travel::Travel>,
     /// Those of the dimension.
@@ -1276,6 +1281,7 @@ impl Game {
             vehicle: None,
             keys: PlayerKeys::default(),
             known_movement: [0.0; 3],
+            soul: soul_speed::Soul::default(),
             tosses: Vec::new(),
             equip_sounds: Vec::new(),
             vitals: None,
@@ -1894,6 +1900,7 @@ impl Game {
         self.crash_gliders();
         self.tick_sleepers();
         self.tick_hazards();
+        self.tick_soul_speed();
         self.tick_effects();
         self.tick_eating();
         self.tick_hunger();

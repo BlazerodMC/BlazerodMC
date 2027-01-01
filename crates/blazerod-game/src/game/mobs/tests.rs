@@ -120,7 +120,7 @@ fn summon_takes_data_and_refuses_what_it_cannot_make() {
         ),
         ("summon cow 0 30000000 0", "Invalid position for summon"),
         (
-            "summon cow 1 -60 1 {Passengers:[]}",
+            "summon tnt 1 -60 1 {Passengers:[]}",
             "Unable to summon entity",
         ),
     ] {

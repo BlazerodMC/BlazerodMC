@@ -34,6 +34,7 @@ mod strider;
 mod villager;
 mod witch;
 mod wither;
+mod wither_skeleton;
 mod zoglin;
 mod zombie;
 mod zombified_piglin;
@@ -63,6 +64,7 @@ pub use strider::STRIDER;
 pub use villager::VILLAGER;
 pub use witch::WITCH;
 pub use wither::WITHER;
+pub use wither_skeleton::WITHER_SKELETON;
 pub use zoglin::ZOGLIN;
 pub use zombie::ZOMBIE;
 pub(crate) use zombie::handle_attributes;
@@ -321,6 +323,7 @@ pub(crate) const SPECIES: &[&Species] = &[
     &STRIDER,
     &VILLAGER,
     &WITCH,
+    &WITHER_SKELETON,
     &ZOGLIN,
     &ZOMBIE,
     &ZOMBIFIED_PIGLIN,
@@ -370,6 +373,7 @@ impl Species {
                 | EntityType::MAGMA_CUBE
                 | EntityType::STRIDER
                 | EntityType::WITHER
+                | EntityType::WITHER_SKELETON
                 | EntityType::ZOGLIN
                 | EntityType::ZOMBIFIED_PIGLIN
         )
