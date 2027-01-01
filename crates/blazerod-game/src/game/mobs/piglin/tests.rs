@@ -909,10 +909,16 @@ fn a_chest_boat_opened_or_broken_angers_them_and_a_boat_none() {
         game.tick();
         let boat = game.boats().iter().next().unwrap().id;
         if broken {
+            // Hard enough for one blow, which is not yet worn by the last.
+            run(
+                &mut game,
+                "attribute @a minecraft:attack_damage base set 100",
+            );
             for _ in 0..20 {
-                game.hit_boat(player, boat, None);
                 game.tick();
             }
+            game.hit_boat(player, boat, None);
+            game.tick();
             assert!(game.boats().iter().next().is_none(), "{kind}");
         } else {
             game.open_cargo(player, boat);
