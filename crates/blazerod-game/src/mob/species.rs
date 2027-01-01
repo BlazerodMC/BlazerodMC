@@ -26,6 +26,7 @@ mod skeleton;
 mod slime;
 mod spider;
 mod stray;
+mod strider;
 mod villager;
 mod witch;
 mod zombie;
@@ -48,6 +49,7 @@ pub use skeleton::SKELETON;
 pub use slime::SLIME;
 pub use spider::{CAVE_SPIDER, SPIDER};
 pub use stray::STRAY;
+pub use strider::STRIDER;
 pub use villager::VILLAGER;
 pub use witch::WITCH;
 pub use zombie::ZOMBIE;
@@ -201,6 +203,8 @@ pub(crate) enum SpawnRule {
     Slime,
     /// `Drowned.checkDrownedSpawnRules`, in water over water.
     Drowned,
+    /// `Strider.checkStriderSpawnRules`, in lava with air over it.
+    Strider,
     /// `MagmaCube.checkMagmaCubeSpawnRules`, on the ground: anywhere a monster may be.
     MagmaCube,
 }
@@ -271,7 +275,7 @@ pub struct Species {
 }
 
 /// The species the server has.
-pub(crate) const SPECIES: [&Species; 21] = [
+pub(crate) const SPECIES: [&Species; 22] = [
     &BOGGED,
     &BREEZE,
     &CHICKEN,
@@ -289,6 +293,7 @@ pub(crate) const SPECIES: [&Species; 21] = [
     &SPIDER,
     &CAVE_SPIDER,
     &STRAY,
+    &STRIDER,
     &VILLAGER,
     &WITCH,
     &ZOMBIE,
@@ -329,7 +334,7 @@ impl Species {
     pub(crate) fn fire_immune(&self) -> bool {
         matches!(
             self.kind,
-            EntityType::MAGMA_CUBE | EntityType::ZOMBIFIED_PIGLIN
+            EntityType::MAGMA_CUBE | EntityType::STRIDER | EntityType::ZOMBIFIED_PIGLIN
         )
     }
 

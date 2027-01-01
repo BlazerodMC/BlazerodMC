@@ -19,8 +19,35 @@ const DROWN_EVENT: i8 = 67;
 const VOID_DEPTH: i32 = 64;
 
 impl Game {
+    /// `isSensitiveToWater`, in the rain.
+    fn rain_on_striders(&mut self) {
+        if !self.is_raining() {
+            return;
+        }
+        let soaked: Vec<i32> = self
+            .mobs()
+            .iter()
+            .filter(|mob| mob.is_strider() && !mob.dead())
+            .filter(|mob| {
+                let [x, y, z] = mob.position;
+                let top = mob.body.bounds().max[1];
+                [y, top]
+                    .into_iter()
+                    .any(|y| self.is_raining_at([x, y, z].map(|c| c.floor() as i32)))
+            })
+            .map(|mob| mob.id)
+            .collect();
+        for id in soaked {
+            if let Some(mob) = self.entities.store.get_mut::<Mob>(id) {
+                mob.harms
+                    .push(crate::mob::harm::Harm::Block("minecraft:drown", 1.0));
+            }
+        }
+    }
+
     /// Hurts the creatures as their tick noted, in ID order.
     pub(in crate::game) fn harm_mobs(&mut self) {
+        self.rain_on_striders();
         let floor = f64::from(self.min_y() - VOID_DEPTH);
         let found: Vec<i32> = self
             .mobs()

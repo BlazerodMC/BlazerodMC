@@ -67,6 +67,8 @@ const CLIMBING: u8 = 16;
 const USING_ITEM: u8 = 17;
 /// Whether a bogged has lost its mushrooms.
 const SHEARED: u8 = 16;
+/// `Strider.DATA_SUFFOCATING`, after the ticks of a boost.
+const SUFFOCATING: u8 = 19;
 const AGE_LOCKED: u8 = 17;
 /// `AbstractCubeMob.ID_SIZE`, after those two.
 const SIZE: u8 = 18;
@@ -192,6 +194,8 @@ fn fields(mob: &Mob) -> impl Iterator<Item = Field> {
             Boolean(false),
         )),
         ages.then_some((AGE_LOCKED, Boolean(mob.age_locked), Boolean(false))),
+        mob.is_strider()
+            .then_some((SUFFOCATING, Boolean(mob.strider.cold), Boolean(false))),
         (mob.species.kind == EntityType::BOGGED).then_some((
             SHEARED,
             Boolean(mob.shorn()),
@@ -285,7 +289,7 @@ pub(super) fn attributes(mob: &Mob, lived: bool) -> Vec<AttributeSnapshot> {
         }
         let mut modifiers = modifiers;
         if spec.name == "minecraft:movement_speed" {
-            modifiers.extend(mob.young_boost());
+            modifiers.extend(mob.young_boost().or_else(|| mob.cold_speed()));
         }
         let older = modifiers.len().saturating_sub(MOST_SENT);
         let modifiers = modifiers.into_iter().skip(older);

@@ -222,6 +222,11 @@ impl Game {
             let open = state(1).is_some_and(|above| !above.redstone_conductor());
             return wet && open && self.rule_holds(species, [x, y, z]);
         }
+        if species.spawn_rule == Some(SpawnRule::Strider) {
+            // `IN_LAVA`.
+            let molten = state(0).is_some_and(|state| state.fluid().name().ends_with("lava"));
+            return molten && self.rule_holds(species, [x, y, z]);
+        }
         // A magma block takes what fire leaves alone (`Blocks.MAGMA_BLOCK`'s `isValidSpawn`);
         // `valid_spawn` is what a zombie gets.
         let valid = state(-1).is_some_and(|ground| {
@@ -265,7 +270,21 @@ impl Game {
                         || self.sky_above_snow([x, y, z]))
             }
             Some(SpawnRule::Drowned) => self.drowned_rule([x, y, z]),
+            Some(SpawnRule::Strider) => self.lava_under_air([x, y, z]),
             None => false,
+        }
+    }
+
+    /// `checkStriderSpawnRules`: what is on the lava above is air.
+    fn lava_under_air(&self, [x, mut y, z]: [i32; 3]) -> bool {
+        loop {
+            y += 1;
+            let Some(state) = self.chunks.block_state(x, y, z) else {
+                return false;
+            };
+            if !state.fluid().name().ends_with("lava") {
+                return state.air();
+            }
         }
     }
 

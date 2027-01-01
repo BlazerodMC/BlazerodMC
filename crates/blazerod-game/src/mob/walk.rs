@@ -164,7 +164,7 @@ impl Mob {
             // A rail costs nothing here: only a way refuses one.
             let kind = path::kind_at(seen.world, at);
             let swum = self.amphibious() && kind == path::Kind::Water;
-            if kind != path::Kind::Rail && kind.malus() != 0.0 && !swum {
+            if kind != path::Kind::Rail && self.gait().malus(kind) != 0.0 && !swum {
                 continue;
             }
             // `getWalkTargetValue`: an animal likes grass, then light; a monster the dark.
@@ -261,6 +261,7 @@ impl Mob {
             floats: self.swims_up(),
             amphibious: self.amphibious(),
             doors: self.villager(),
+            lava: self.is_strider(),
         }
     }
 
