@@ -9,7 +9,7 @@ use crate::collision::BlockView;
 use crate::game::explosion::{Interaction, Source};
 use crate::game::mobs::tests::{ready, received, run};
 use crate::game::tests::join;
-use crate::game::{EntityJob, Game, Input};
+use crate::game::{Game, Input};
 use crate::inventory::{OFFHAND, Slot, Stack};
 use crate::world_change::UPDATE_ALL;
 
@@ -352,34 +352,4 @@ fn no_block_is_set_where_a_boat_is() {
     game.break_boat(id, false);
     game.tick();
     assert_eq!(click(&mut game, 2), Block::STONE);
-}
-
-#[test]
-fn a_boat_with_somebody_in_its_entry_is_kept_in_the_file_as_it_is() {
-    let (mut game, _) = ready();
-    let mut sitter = Compound::new();
-    sitter.insert("id", Tag::String("minecraft:villager".into()));
-    let mut entry = Boat::new(1, 9, EntityType::OAK_BOAT, [2.5, -60.0, 2.5]).save();
-    entry.insert("Passengers", Tag::List(vec![Tag::Compound(sitter)]));
-    let here = ChunkPos { x: 0, z: 0 };
-    game.follow_entities(&[(here, false)]);
-    game.take_entity_jobs();
-    game.follow_entities(&[(here, true)]);
-    let jobs = game.take_entity_jobs();
-    let [EntityJob::Read { request, .. }] = jobs[..] else {
-        panic!("{jobs:?}");
-    };
-    game.entities_read(here, request, vec![entry.clone()]);
-    assert!(game.boats().is_empty());
-    run(&mut game, "kill @e[type=!player]");
-    game.tick();
-    game.release_entities();
-    let written = game
-        .take_entity_jobs()
-        .into_iter()
-        .find_map(|job| match job {
-            EntityJob::Write { entities, .. } => Some(entities),
-            EntityJob::Read { .. } => None,
-        });
-    assert_eq!(written, Some(vec![entry]));
 }

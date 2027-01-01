@@ -55,7 +55,7 @@ fn riders(entry: &Compound) -> Vec<String> {
         .iter()
         .map(|rider| match rider {
             Tag::Compound(rider) => match rider.get("id") {
-                Some(Tag::String(id)) => id.to_string_lossy().into_owned(),
+                Some(Tag::String(id)) => id.to_string_lossy(),
                 _ => panic!("{rider:?}"),
             },
             _ => panic!("{rider:?}"),
@@ -131,7 +131,7 @@ fn a_boat_which_goes_sets_its_riders_down_and_keeps_those_we_cannot_hold() {
         let mut ids: Vec<String> = entries
             .iter()
             .map(|one| match one.get("id") {
-                Some(Tag::String(id)) => id.to_string_lossy().into_owned(),
+                Some(Tag::String(id)) => id.to_string_lossy(),
                 _ => panic!("{one:?}"),
             })
             .collect();
