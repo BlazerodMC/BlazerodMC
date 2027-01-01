@@ -132,8 +132,13 @@ pub trait Writer: Level {
             .properties()
             .any(|property| property == ("waterlogged", "true"));
         let left = if wet { Block::WATER } else { Block::AIR };
+        if !state.air() {
+            self.broke(pos, state);
+        }
         self.set_block(pos, left.default_state(), 3);
     }
+    /// Told of the block `state` which [`Writer::destroy`] takes away at `pos`.
+    fn broke(&mut self, _pos: [i32; 3], _state: BlockState) {}
 }
 
 /// What features read of the world (`WorldGenLevel`). A position is `[x, y, z]`.
