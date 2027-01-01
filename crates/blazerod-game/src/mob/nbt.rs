@@ -161,6 +161,9 @@ impl Mob {
             put("Color", Tag::Byte(self.color() as i8));
             put("Sheared", Tag::Byte(self.shorn().into()));
         }
+        if let Some(state) = self.enderman.carried {
+            put("carriedBlockState", crate::arrow::nbt::state_tag(state));
+        }
         if self.neutral() {
             let end = if self.anger.end > 0 {
                 self.anger.end
@@ -369,6 +372,11 @@ impl Mob {
             // Vanilla takes white for a number no colour has.
             mob.set_color(u8::try_from(color).ok().filter(|&c| c < 16).unwrap_or(0));
             mob.set_shorn(flag("Sheared"));
+        }
+        if mob.is_enderman() {
+            let carried = data.get("carriedBlockState");
+            let carried = carried.and_then(crate::arrow::nbt::state_of);
+            mob.enderman.carried = carried.filter(|state| !state.air());
         }
         if mob.neutral() {
             mob.anger.end = match data.get("anger_end_time") {

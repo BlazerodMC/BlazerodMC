@@ -104,7 +104,7 @@ impl Game {
         let mobs = self.mobs();
         let counted = mobs
             .iter()
-            .filter(|mob: &&Mob| !mob.persistent() && mob.species.category != Category::Misc);
+            .filter(|mob: &&Mob| !mob.kept() && mob.species.category != Category::Misc);
         counted
             .filter_map(|mob| {
                 let at = mob.position.map(|c| c.floor() as i32);
