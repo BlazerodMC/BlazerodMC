@@ -194,6 +194,7 @@ impl Players {
 
     /// [`Self::open_dimension`] for a dimension of noise, whose chunks are decorated as
     /// the overworld's are.
+    #[cfg(test)]
     pub(super) fn open_noise_dimension(
         &mut self,
         name: &'static str,
@@ -202,6 +203,7 @@ impl Players {
         self.open(name, noise.clone(), Some(noise))
     }
 
+    #[cfg(test)]
     fn open(
         &mut self,
         name: &'static str,
