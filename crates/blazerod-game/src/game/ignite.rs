@@ -41,6 +41,38 @@ fn can_light(state: BlockState) -> bool {
 type FireFor = fn(&LoadedChunks, RangeInclusive<i32>, [i32; 3]) -> Option<BlockState>;
 
 impl Game {
+    /// `Projectile.mayInteract`, for the projectile of `owner` at `pos`: a player where they
+    /// may, a creature where creatures may change blocks, nobody anywhere.
+    fn projectile_may_interact(&self, owner: Option<u128>, pos @ [x, _, z]: [i32; 3]) -> bool {
+        let Some(owner) = owner else {
+            return true;
+        };
+        let mut players = self.players.values();
+        if let Some(playing) = players.find(|playing| playing.uuid == owner) {
+            let y = pos[1];
+            return !self.protected(playing, BlockPos { x, y, z }) && self.border.holds_block(x, z);
+        }
+        // The creatures are only looked through where the rule makes a difference.
+        self.game_rules.values.mob_griefing || !self.mobs().iter().any(|mob| mob.uuid == owner)
+    }
+
+    /// What the burning projectile of `owner` lights where it strikes (`onProjectileHit` of
+    /// TNT, campfires and candles): candles ask no leave.
+    pub(super) fn light_by_projectile(&mut self, cell @ [x, y, z]: [i32; 3], owner: Option<u128>) {
+        let Some(state) = self.chunks.block_state(x, y, z) else {
+            return;
+        };
+        let asks = matches!(
+            state.block(),
+            Block::TNT | Block::CAMPFIRE | Block::SOUL_CAMPFIRE
+        );
+        if asks && !self.projectile_may_interact(owner, cell) {
+            return;
+        }
+        self.light_tnt_at(cell, owner);
+        self.light_up(cell, state);
+    }
+
     /// Lights the campfire or candle `state` at `pos`, if it is one which is out.
     pub(super) fn light_up(&mut self, pos: [i32; 3], state: BlockState) -> bool {
         let lit = can_light(state).then(|| state.set(properties::LIT, true));

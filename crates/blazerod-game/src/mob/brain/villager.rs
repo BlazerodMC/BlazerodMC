@@ -212,6 +212,8 @@ impl Mob {
 
     pub(super) fn read<V: BlockView>(&mut self, sense: Sense, seen: &Seen<V>) {
         match sense {
+            // No villager looks for gold.
+            Sense::Bare => {}
             Sense::Hostiles => {
                 let close = seen.others.iter().any(|one| {
                     squared(self.position, one.position) <= NEAR * NEAR && self.sees(one, seen)
