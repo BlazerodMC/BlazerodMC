@@ -20,6 +20,7 @@ use crate::cloud::Cloud;
 use crate::collision::{BlockView, Collider};
 use crate::experience_orb::{ExperienceOrb, GROUPS, Surroundings};
 use crate::falling::FallingBlock;
+use crate::end_crystal::EndCrystal;
 use crate::fireball::Fireball;
 use crate::game::Tracked;
 use crate::hanging::Frame;
@@ -53,6 +54,7 @@ macro_rules! each {
             Entity::Frame($one) => $what,
             Entity::WindCharge($one) => $what,
             Entity::Fireball($one) => $what,
+            Entity::EndCrystal($one) => $what,
             Entity::ArmorStand($one) => $what,
         }
     };
@@ -88,6 +90,7 @@ pub enum Entity {
     Frame(Box<Frame>),
     WindCharge(Box<WindCharge>),
     Fireball(Box<Fireball>),
+    EndCrystal(Box<EndCrystal>),
     ArmorStand(Box<ArmorStand>),
 }
 
@@ -100,7 +103,7 @@ pub(crate) enum PistonReaction {
 }
 
 /// The number of variants of [`Entity`].
-pub(crate) const KINDS: usize = 18;
+pub(crate) const KINDS: usize = 19;
 
 /// What shares a part of a section, for those that look for their likes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -122,6 +125,7 @@ pub(crate) enum Key {
     Frame,
     WindCharge,
     Fireball,
+    EndCrystal,
     ArmorStand,
     Minecart,
 }
@@ -184,6 +188,7 @@ kind!(Frame, Frame, 13);
 kind!(WindCharge, WindCharge, 14);
 kind!(ArmorStand, ArmorStand, 15);
 kind!(Fireball, Fireball, 17);
+kind!(EndCrystal, EndCrystal, 18);
 
 impl Entity {
     /// None for what is not of a kind we can hold: the caller keeps it as it is.
@@ -205,6 +210,7 @@ impl Entity {
             .or_else(|| Frame::load(id, data, new_uuid).map(Self::from))
             .or_else(|| WindCharge::load(id, data, new_uuid).map(Self::from))
             .or_else(|| Fireball::load(id, data, new_uuid).map(Self::from))
+            .or_else(|| EndCrystal::load(id, data, new_uuid).map(Self::from))
             .or_else(|| ArmorStand::load(id, data, new_uuid).map(Self::from));
         let mut loaded = loaded?;
         let cooldown = data.get("PortalCooldown").and_then(Tag::as_int);
@@ -258,6 +264,7 @@ impl Entity {
             | Self::Bobber(_)
             | Self::WindCharge(_)
             | Self::Fireball(_)
+            | Self::EndCrystal(_)
             | Self::Boat(_)
             | Self::Minecart(_)
             // Which does not move: a piston takes it down.
@@ -290,6 +297,7 @@ impl Entity {
             Self::Frame(_) => Key::Frame,
             Self::WindCharge(_) => Key::WindCharge,
             Self::Fireball(_) => Key::Fireball,
+            Self::EndCrystal(_) => Key::EndCrystal,
             Self::ArmorStand(_) => Key::ArmorStand,
         }
     }
@@ -310,6 +318,7 @@ impl Entity {
             | Self::Bobber(_)
             | Self::Boat(_)
             | Self::Fireball(_)
+            | Self::EndCrystal(_)
             | Self::Minecart(_)
             | Self::WindCharge(_)
             | Self::OminousItem(_)

@@ -135,6 +135,7 @@ fn state(entity: &Entity) -> State {
             Entity::Minecart(cart) => (cart.yaw, 0.0, 0.0, cart.needs_sync),
             Entity::ArmorStand(stand) => (stand.yaw, 0.0, stand.yaw, stand.needs_sync),
             Entity::Bolt(_) | Entity::OminousItem(_) => (0.0, 0.0, 0.0, false),
+            Entity::EndCrystal(one) => (one.yaw, one.pitch, 0.0, one.needs_sync),
             Entity::Frame(frame) => {
                 let (yaw, pitch) = frame_angles(frame);
                 (yaw, pitch, 0.0, false)
@@ -178,6 +179,7 @@ impl Tracked {
             Entity::Bolt(_) => EntityType::LIGHTNING_BOLT,
             Entity::OminousItem(_) => EntityType::OMINOUS_ITEM_SPAWNER,
             Entity::Frame(frame) => frame.kind(),
+            Entity::EndCrystal(_) => EntityType::END_CRYSTAL,
         });
         let interval = kind.update_interval();
         let (mirror, data) = match entity {
@@ -224,6 +226,10 @@ impl Tracked {
             Entity::ArmorStand(stand) => (
                 Mirror::living(id, interval, &now),
                 armor_stands::data(stand),
+            ),
+            Entity::EndCrystal(crystal) => (
+                Mirror::new(id, interval, &now),
+                end_crystals::data(crystal),
             ),
             Entity::Frame(frame) => (
                 Mirror::falling(id, interval, &now, frame.facing as i32),
@@ -331,6 +337,7 @@ impl Tracked {
             Entity::Frame(frame) => frame.dirty.then(|| frames::data(frame)),
             // Its shape and pose are set when it is made; fire comes and goes.
             Entity::ArmorStand(stand) => stand.dirty.then(|| armor_stands::data(stand)),
+            Entity::EndCrystal(crystal) => crystal.dirty.then(|| end_crystals::data(crystal)),
         };
         // What it wears changed: those who see it are told, and a newcomer gets it as it is.
         if let Entity::ArmorStand(stand) = entity
@@ -416,6 +423,7 @@ impl Tracked {
             Entity::ArmorStand(stand) => (stand.needs_sync, stand.dirty) = (false, false),
             Entity::Bolt(_) | Entity::OminousItem(_) => {},
             Entity::Frame(frame) => frame.dirty = false,
+            Entity::EndCrystal(one) => (one.needs_sync, one.dirty) = (false, false),
         })
     }
 
