@@ -680,7 +680,10 @@ fn what_is_not_wanted_is_left_lying() {
         if !rule {
             run(&mut game, "gamerule mob_griefing false");
         }
+        // It would stroll nearer: held where it is.
+        let from = mob(&game, piglin).position;
         for _ in 0..100 {
+            game.entities.store.get_mut::<Mob>(piglin).unwrap().position = from;
             game.tick();
         }
         assert!(
