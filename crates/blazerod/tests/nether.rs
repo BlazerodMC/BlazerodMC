@@ -223,46 +223,51 @@ fn what_a_player_builds_and_carries_in_the_nether_is_kept_and_they_come_back() {
 }
 
 /// The position told to the player by the next `player_position`.
-fn position(client: &mut Client) -> [f64; 3] {
-    until(client, |packet| match packet {
-        Clientbound::PlayerPosition(moved) => {
-            Some([moved.position.x, moved.position.y, moved.position.z])
-        }
-        _ => None,
-    })
+fn position(server: &Server, client: &mut Client) -> [f64; 3] {
+    until(
+        client,
+        ("a position", &server.tail),
+        |packet| match packet {
+            Clientbound::PlayerPosition(moved) => {
+                Some([moved.position.x, moved.position.y, moved.position.z])
+            }
+            _ => None,
+        },
+    )
 }
 
 /// Reads for `seconds`, for the server to get on.
-fn pass(client: &mut Client, seconds: u64) {
+fn pass(server: &Server, client: &mut Client, seconds: u64) {
     let started = Instant::now();
-    until(client, |_| {
+    until(client, ("the next packet", &server.tail), |_| {
         (started.elapsed() >= Duration::from_secs(seconds)).then_some(())
     });
 }
 
-fn tp(client: &mut Client, [x, y, z]: [f64; 3]) -> [f64; 3] {
+fn tp(server: &Server, client: &mut Client, [x, y, z]: [f64; 3]) -> [f64; 3] {
     command(client, &format!("tp @s {x} {y} {z}"));
-    position(client)
+    position(server, client)
 }
 
 /// Where the player is put once the portal they stand in has taken them to `dimension`.
-fn through(client: &mut Client, dimension: &str) -> [f64; 3] {
-    until(client, |packet| match packet {
+fn through(server: &Server, client: &mut Client, dimension: &str) -> [f64; 3] {
+    let what = format!("the portal to {dimension}");
+    until(client, (&what, &server.tail), |packet| match packet {
         Clientbound::Respawn(respawn) => {
             (respawn.spawn.dimension.as_str() == dimension).then_some(())
         }
         _ => None,
     });
-    position(client)
+    position(server, client)
 }
 
 /// Steps into the portal at `at` from beside it, and goes where it leads.
-fn step_in(client: &mut Client, at: [f64; 3], dimension: &str) -> [f64; 3] {
-    tp(client, [at[0], at[1], at[2] + 3.0]);
+fn step_in(server: &Server, client: &mut Client, at: [f64; 3], dimension: &str) -> [f64; 3] {
+    tp(server, client, [at[0], at[1], at[2] + 3.0]);
     // Longer than the cooldown.
-    pass(client, 2);
+    pass(server, client, 2);
     command(client, &format!("tp @s {} {} {}", at[0], at[1], at[2]));
-    through(client, dimension)
+    through(server, client, dimension)
 }
 
 fn near(found: [f64; 3], wanted: [f64; 3]) -> bool {
@@ -284,8 +289,8 @@ fn through_a_portal_and_back_a_player_arrives_where_they_left() {
     let mut first = start(dir);
     let (mut client, _) = enter(&first);
     // In the air, far from the spawn: a second portal would be elsewhere, on the ground.
-    tp(&mut client, [1000.5, 150.0, 1004.5]);
-    pass(&mut client, 20);
+    tp(&first, &mut client, [1000.5, 150.0, 1004.5]);
+    pass(&first, &mut client, 20);
     command(&mut client, "fill 999 149 1000 1002 153 1000 obsidian");
     command(&mut client, "fill 1000 150 1000 1001 152 1000 air");
     command(&mut client, "setblock 1000 150 1000 fire");
@@ -293,15 +298,19 @@ fn through_a_portal_and_back_a_player_arrives_where_they_left() {
     first.read_until(|line| line.contains(&placed));
     let overworld = [1001.0, 150.0, 1000.5];
     command(&mut client, "tp @s 1001 150 1000.5");
-    let nether = through(&mut client, "minecraft:the_nether");
+    let nether = through(&first, &mut client, "minecraft:the_nether");
 
     // Far from it, until the ticket of the crossing has run out.
-    tp(&mut client, [nether[0] + 200.0, nether[1], nether[2]]);
-    pass(&mut client, 25);
-    let back = step_in(&mut client, nether, "minecraft:overworld");
+    tp(
+        &first,
+        &mut client,
+        [nether[0] + 200.0, nether[1], nether[2]],
+    );
+    pass(&first, &mut client, 25);
+    let back = step_in(&first, &mut client, nether, "minecraft:overworld");
     assert!(near(back, overworld), "{back:?}");
 
-    let again = step_in(&mut client, overworld, "minecraft:the_nether");
+    let again = step_in(&first, &mut client, overworld, "minecraft:the_nether");
     assert!(near(again, nether), "{again:?}, not {nether:?}");
     first.stop();
     // As in a world made elsewhere: the Overworld's chunks with no record of their points.
@@ -311,9 +320,9 @@ fn through_a_portal_and_back_a_player_arrives_where_they_left() {
     let mut second = start(first.dir.clone());
     let (mut client, at) = enter(&second);
     assert_eq!(at, "minecraft:the_nether");
-    position(&mut client);
-    pass(&mut client, 10);
-    let back = step_in(&mut client, nether, "minecraft:overworld");
+    position(&second, &mut client);
+    pass(&second, &mut client, 10);
+    let back = step_in(&second, &mut client, nether, "minecraft:overworld");
     assert!(near(back, overworld), "{back:?}");
     second.stop();
 }
