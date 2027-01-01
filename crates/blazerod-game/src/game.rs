@@ -144,6 +144,7 @@ mod place;
 mod plates;
 mod portal_exit;
 mod portal_records;
+mod portals;
 mod posture;
 pub(crate) mod potions;
 mod pots;
@@ -421,6 +422,8 @@ pub struct InvalidMovement;
 
 #[derive(Debug)]
 struct Playing {
+    /// Their way through a portal.
+    portal: portals::InPortal,
     /// The client has its advancements screen.
     advancements_sent: bool,
     uuid: u128,
@@ -1242,6 +1245,7 @@ impl Game {
         let travel = Travel::new(arrival.player.position);
         let damage = damage::Damage::kept(&arrival.player);
         let mut playing = Playing {
+            portal: Default::default(),
             advancements_sent: false,
             uuid: arrival.uuid,
             name: arrival.name,
@@ -1844,6 +1848,7 @@ impl Game {
         self.seat_riders();
         self.seat_creatures();
         self.tick_entities();
+        self.tick_portals();
         self.press_plates();
         self.press_buttons();
         self.tilt_leaves();

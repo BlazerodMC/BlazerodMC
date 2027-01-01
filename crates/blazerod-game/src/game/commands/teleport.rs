@@ -95,6 +95,7 @@ impl Game {
             id,
             to: there,
             place: Some((to.position, rotation)),
+            portal: None,
         });
         true
     }
