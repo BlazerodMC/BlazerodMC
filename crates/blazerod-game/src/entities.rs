@@ -333,6 +333,8 @@ pub(crate) struct Pass {
     order: Vec<usize>,
     next: usize,
     pub(crate) gone: Vec<i32>,
+    /// Whom what flies met, after whose it is.
+    pub(crate) met: Vec<(Option<u128>, i32)>,
 }
 
 #[derive(Debug)]
@@ -755,6 +757,7 @@ impl Store {
             order: self.tick_order(),
             next: 0,
             gone: Vec::new(),
+            met: Vec::new(),
         }
     }
 
@@ -785,7 +788,7 @@ impl Store {
     ) -> Option<usize> {
         while let Some(&at) = pass.order.get(pass.next) {
             pass.next += 1;
-            let gone = &mut pass.gone;
+            let (gone, met) = (&mut pass.gone, &mut pass.met);
             let entity = &self.entries[at].entity;
             if entity.removed() {
                 continue;
@@ -843,7 +846,12 @@ impl Store {
                     let min_y = around.min_y;
                     let stops = by_flight!(
                         entity,
-                        one => one.fly(world, collider, random, min_y, targets),
+                        one => {
+                            let stops = one.fly(world, collider, random, min_y, targets);
+                            let (owner, whom) = one.met(stops);
+                            met.extend(whom.into_iter().map(|whom| (owner, whom)));
+                            stops
+                        },
                         { _ => false, }
                     );
                     if stops {

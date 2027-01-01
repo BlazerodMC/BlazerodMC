@@ -111,6 +111,10 @@ impl Game {
                 *to = value;
             }
         };
+        if self.elsewhere(id).is_some() {
+            self.at_player(id, |game| game.set_rotation(id, [pitch, yaw]));
+            return;
+        }
         if let Some(playing) = self.player_mut(id) {
             set(&mut playing.player.pitch, pitch);
             set(&mut playing.player.yaw, yaw);

@@ -65,8 +65,10 @@ impl Mob {
     /// `setSuffocating`, before it moves.
     pub(super) fn feel_cold(&mut self, world: &impl BlockView, lava_height: f64) {
         let warm = |at| tagged(state_at(world, at).block(), WARM);
-        let cold =
-            lava_height <= 0.0 && !warm(cell(self.position)) && !warm(self.body.on_pos(world, 0.2));
+        let cold = !self.warmed
+            && lava_height <= 0.0
+            && !warm(cell(self.position))
+            && !warm(self.body.on_pos(world, 0.2));
         if cold != self.strider.cold {
             self.strider.cold = cold;
             self.harms.push(Harm::Attributes);
