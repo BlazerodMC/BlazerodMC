@@ -186,6 +186,8 @@ pub(crate) enum SpawnRule {
     /// `Monster.checkColdVariantSpawnRules`: a monster's, under the open sky or the powder
     /// snow below it, or anywhere in the biomes which have them underground.
     ColdMonster,
+    /// `Slime.checkSlimeSpawnRules`, on the ground.
+    Slime,
 }
 
 /// What those of a pack have alike, drawn by the first of them (`SpawnGroupData`).

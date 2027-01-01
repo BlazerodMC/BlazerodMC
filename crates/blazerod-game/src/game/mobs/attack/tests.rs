@@ -239,6 +239,26 @@ fn a_burning_zombie_passes_its_fire_on() {
     assert_eq!(lit("hard", armed, 100, (0.675, true)), 0);
 }
 
+#[test]
+fn a_burning_husk_passes_its_fire_on_as_a_zombie_does() {
+    let (mut game, player) = ready();
+    let [x, y, z] = game.players[&player].player.position;
+    let south = z + 3.0;
+    run(
+        &mut game,
+        &format!("summon husk {x} {y} {south} {{NoAI:1b}}"),
+    );
+    let id = game.mobs().iter().last().unwrap().id;
+    run(&mut game, "difficulty hard");
+    change(&mut game, id, |mob| {
+        mob.fire = 100;
+        mob.hunt.blow = Some(player);
+    });
+    game.entities.random = drawing(0.675, true);
+    game.mob_attacks();
+    assert_eq!(game.players[&player].player.fire_ticks, 80);
+}
+
 /// The fire of a blow is a rule of zombies, not of whatever burns with an empty hand.
 #[test]
 fn a_burning_spider_or_slime_passes_no_fire_on() {
