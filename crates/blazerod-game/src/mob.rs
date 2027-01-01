@@ -31,6 +31,7 @@ mod panic;
 mod path;
 pub(crate) mod silverfish;
 mod species;
+mod swim;
 mod target;
 mod villager;
 mod walk;
@@ -197,6 +198,11 @@ pub struct Mob {
     scale: f32,
     /// Whether some of it was in water when its tick began.
     pub(crate) in_water: bool,
+    /// Whether its eyes were too.
+    under_water: bool,
+    /// The level of the sea where it is, as of this tick.
+    pub(crate) sea_level: i32,
+    swim: swim::Swim,
     /// The width and the height it had before it grew, until it has been given room.
     grown: Option<[f32; 2]>,
 }
@@ -376,6 +382,9 @@ impl Mob {
             data: Box::new(nbt::fresh(species)),
             scale: 1.0,
             in_water: false,
+            under_water: false,
+            sea_level: 0,
+            swim: swim::Swim::default(),
             grown: None,
         };
         // Drawn by the constructor, before anything else of its own.
@@ -693,6 +702,7 @@ impl Mob {
         }
         let [water, lava] = fluid_heights(world, &self.body);
         self.in_water = water > 0.0;
+        self.under_water = self.in_water && self.eyes_in_water(world);
         if !self.dead() {
             self.breathe(world, collider, (water, lava));
             if !self.no_ai {
@@ -743,6 +753,7 @@ impl Mob {
             if self.is_breeze() {
                 self.tick_breeze(&seen, collider);
             }
+            self.watch_target(&seen);
             self.navigate(&seen);
             if self.cube_size().is_some() {
                 self.hop();
@@ -952,6 +963,13 @@ impl Mob {
     ) -> f64 {
         let falling = self.velocity[1] <= 0.0;
         let from = self.position[1];
+        // `Drowned.travelInWater`: one which swims is hardly held back, and does not sink.
+        if self.under_water && self.wants_to_swim() {
+            self.step_forward(0.01);
+            let covered = self.body.travel(world, collider, false, gravity);
+            self.velocity = self.velocity.map(|v| v * 0.9);
+            return covered;
+        }
         self.step_forward(0.02);
         let covered = self.body.travel(world, collider, false, gravity);
         let [x, y, z] = self.velocity;

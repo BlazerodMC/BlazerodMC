@@ -58,6 +58,10 @@ pub enum Goal {
     LookAround,
     /// `EatBlockGoal`.
     EatGrass,
+    /// A drowned's: to the water by day, then ashore or up by night, with its speed.
+    ToWater(f64),
+    ToBeach(f64),
+    SwimUp(f64),
     /// `SilverfishWakeUpFriendsGoal`.
     CallFriends,
     /// `SilverfishMergeWithStoneGoal`, a `RandomStrollGoal`, with its speed.
@@ -73,7 +77,10 @@ impl Goal {
     fn controls(self) -> u8 {
         match self {
             Self::Float => JUMP,
-            Self::Swell | Self::Hide(_) => MOVE,
+            Self::Swell | Self::Hide(_) | Self::ToWater(_) => MOVE,
+            Self::ToBeach(_) => MOVE | JUMP,
+            // `DrownedSwimUpGoal` holds no control.
+            Self::SwimUp(_) => 0,
             Self::CallFriends => 0,
             Self::Leap(_) => JUMP | MOVE,
             Self::Panic(_) | Self::Stroll(_) => MOVE,
@@ -103,6 +110,8 @@ impl Goal {
                 | Self::Tempt(_)
                 | Self::FollowParent(_)
                 | Self::Stroll(_)
+                | Self::ToWater(_)
+                | Self::SwimUp(_)
                 | Self::CallFriends
                 | Self::Hide(_)
                 | Self::EatGrass
@@ -305,6 +314,9 @@ impl Mob {
             Goal::LookAround => self.ai.random.next_float() < 0.02,
             Goal::EatGrass => self.may_graze(seen),
             Goal::CallFriends => self.looks_for_friends(),
+            Goal::ToWater(_) => self.looks_for_water(seen),
+            Goal::ToBeach(_) => self.looks_for_bank(seen),
+            Goal::SwimUp(_) => self.may_swim_up(),
             Goal::Hide(_) => self.may_hide(seen),
             Goal::CubeFloat => seen.fluids.0 > 0.0 || seen.fluids.1 > 0.0,
             Goal::CubeAttack => self.target_of(seen).is_some(),
@@ -361,7 +373,9 @@ impl Mob {
                 squared(self.position, player.position) <= distance * distance
                     && self.ai.look_time > 0
             }),
-            Goal::Panic(_) | Goal::Stroll(_) => !self.walk.done(),
+            Goal::Panic(_) | Goal::Stroll(_) | Goal::ToWater(_) => !self.walk.done(),
+            Goal::ToBeach(_) => self.goes_on_to_bank(seen),
+            Goal::SwimUp(_) => self.goes_on_up(),
             // Until its way is walked: it does not follow what it no longer sees.
             Goal::Attack(_) => {
                 let target = self.target_of(seen);
@@ -395,7 +409,15 @@ impl Mob {
     }
 
     fn start<V: BlockView>(&mut self, goal: Goal, seen: &Seen<V>, collider: &mut Collider) {
-        if let Goal::Panic(modifier) | Goal::Stroll(modifier) = goal {
+        if let Goal::ToBeach(modifier) = goal {
+            self.start_to_bank(seen, collider, modifier);
+            return;
+        }
+        if let Goal::SwimUp(_) = goal {
+            self.set_searching(true);
+            return;
+        }
+        if let Goal::Panic(modifier) | Goal::Stroll(modifier) | Goal::ToWater(modifier) = goal {
             self.walk_to(seen, collider, self.ai.spot, modifier);
             return;
         }
@@ -449,6 +471,9 @@ impl Mob {
             | Goal::Breed(_)
             | Goal::Tempt(_)
             | Goal::Stroll(_)
+            | Goal::ToWater(_)
+            | Goal::ToBeach(_)
+            | Goal::SwimUp(_)
             | Goal::CallFriends
             | Goal::Hide(_)
             | Goal::EatGrass => {}
@@ -475,8 +500,13 @@ impl Mob {
                 | Goal::Tempt(_)
                 | Goal::Stroll(_)
                 | Goal::Hide(_)
+                | Goal::ToWater(_)
+                | Goal::ToBeach(_)
         ) {
             self.walk.stop();
+        }
+        if matches!(goal, Goal::SwimUp(_)) {
+            self.set_searching(false);
         }
         if matches!(goal, Goal::EatGrass) {
             self.ai.bite = 0;
@@ -528,7 +558,10 @@ impl Mob {
 
     fn act<V: BlockView>(&mut self, goal: Goal, seen: &Seen<V>, collider: &mut Collider) {
         match goal {
-            Goal::Panic(_) | Goal::Stroll(_) | Goal::Hide(_) | Goal::Leap(_) => {}
+            Goal::Panic(_) | Goal::Stroll(_) | Goal::Hide(_) | Goal::Leap(_) | Goal::ToWater(_) => {
+            }
+            Goal::ToBeach(modifier) => self.go_on_to_bank(seen, collider, modifier),
+            Goal::SwimUp(modifier) => self.go_on_up(seen, collider, modifier),
             Goal::CallFriends => self.go_on_looking(),
             Goal::EatGrass => self.go_on_grazing(),
             Goal::CubeFloat => {

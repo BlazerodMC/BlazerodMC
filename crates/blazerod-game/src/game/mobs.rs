@@ -23,7 +23,7 @@ use super::effects::shown;
 use super::equipment::for_others;
 use crate::entities::Of;
 use crate::entity_data::{
-    AIR, EFFECT_AMBIENT, EFFECT_PARTICLES, FLAGS, GLOWING, HEALTH, INVISIBLE,
+    AIR, EFFECT_AMBIENT, EFFECT_PARTICLES, FLAGS, GLOWING, HEALTH, INVISIBLE, SWIMMING,
 };
 use crate::inventory::{Slot, read_slot, wire_stack};
 use crate::mob::convert::{Conversion, Tracker};
@@ -126,6 +126,7 @@ fn fields(mob: &Mob) -> impl Iterator<Item = Field> {
     };
     let has = |effect| mob.effects.get(effect).is_some();
     let shared = i8::from(mob.burning)
+        | (i8::from(mob.swimming()) * SWIMMING as i8)
         | (i8::from(has(MobEffect::INVISIBILITY)) * INVISIBLE as i8)
         | (i8::from(has(MobEffect::GLOWING)) * GLOWING as i8);
     let (particles, ambient) = shown(&mob.effects);
