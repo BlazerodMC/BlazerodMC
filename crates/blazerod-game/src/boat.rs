@@ -46,6 +46,11 @@ pub struct Boat {
     /// Who sits in it, the first of them first, and whether that has changed. Not saved.
     pub(crate) riders: Vec<i32>,
     pub(crate) riders_changed: bool,
+    /// Whether a player sits first, whose client then moves it.
+    pub(crate) manned: bool,
+    /// Riders of its file which are of a kind we cannot hold: written back with it, and set
+    /// down when it goes.
+    pub(crate) stowed: Vec<Compound>,
     /// The oars in the water, left and right.
     pub(crate) paddles: [bool; 2],
     /// Where it was as the tick began: what a steerer may go is measured from here.
@@ -97,6 +102,8 @@ impl Boat {
             removed: false,
             riders: Vec::new(),
             riders_changed: false,
+            manned: false,
+            stowed: Vec::new(),
             paddles: [false; 2],
             tick_start: [0.0; 3],
             rests: false,

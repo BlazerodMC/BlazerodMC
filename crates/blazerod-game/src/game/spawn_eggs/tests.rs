@@ -694,3 +694,16 @@ fn a_spawner_which_does_not_work_takes_no_egg() {
     assert!(entity.is_none_or(|e| e.get("SpawnData").is_none()));
     assert_eq!((mobs(&game).len(), count(&game, id, 0)), (0, 3));
 }
+
+#[test]
+fn the_young_of_a_hoglin_from_an_egg_stays() {
+    let (game, _, parent) = used_on(
+        "hoglin",
+        "{NoAI:1b,Age:0}",
+        "minecraft:hoglin_spawn_egg",
+        "{}",
+    );
+    let young = mobs(&game).into_iter().find(|mob| mob.id != parent);
+    let young = young.expect("a young one");
+    assert!(young.baby() && young.persistent);
+}
