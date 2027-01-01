@@ -334,39 +334,3 @@ fn a_point_set_by_command_in_the_nether_brings_back_there() {
     die_and_return(&mut game, id);
     assert_eq!(whereabouts(&mut game, id), (1, [3.5, 4.1, 3.5]));
 }
-/// `/setworldspawn` in the nether: who has no point comes back there, on the ground under the
-/// spawn height and not on whatever is the highest of the column.
-#[test]
-fn a_world_spawn_of_the_nether_is_where_one_without_a_point_comes_back() {
-    let (mut game, id) = pointed(1, &[]);
-    game.players.get_mut(&id).unwrap().player.respawn = None;
-    // A roof over the spawn height.
-    game.in_level(1, |nether| {
-        for x in -15..16 {
-            for z in -15..16 {
-                let roof = Block::NETHERRACK.default_state();
-                nether.chunks.change_block([x, 100, z], roof, UPDATE_ALL);
-            }
-        }
-    });
-    game.run_console(
-        "execute in minecraft:the_nether run setworldspawn 0 4 0",
-        true,
-    );
-    die_and_return(&mut game, id);
-    let (dimension, [x, y, z]) = whereabouts(&mut game, id);
-    assert_eq!((dimension, y), (1, 4.0), "{x} {z}");
-}
-
-/// `/spawnpoint` in the nether: the point holds without an anchor.
-#[test]
-fn a_point_set_by_command_in_the_nether_brings_back_there() {
-    let (mut game, id) = pointed(1, &[]);
-    game.players.get_mut(&id).unwrap().player.respawn = None;
-    game.run_console(
-        "execute in minecraft:the_nether run spawnpoint p1 3 4 3",
-        true,
-    );
-    die_and_return(&mut game, id);
-    assert_eq!(whereabouts(&mut game, id), (1, [3.5, 4.1, 3.5]));
-}
