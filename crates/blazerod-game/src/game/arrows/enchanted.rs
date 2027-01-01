@@ -12,7 +12,7 @@ const SETS_ALIGHT: i32 = 100;
 
 impl Game {
     /// Sets `target` alight and tells the fire it had.
-    pub(super) fn set_ablaze(&mut self, target: i32) -> Option<i32> {
+    pub(in crate::game) fn set_ablaze(&mut self, target: i32) -> Option<i32> {
         if let Some(playing) = self.players.get_mut(&target) {
             let before = playing.player.fire_ticks;
             playing.ignite(SETS_ALIGHT);
@@ -24,7 +24,7 @@ impl Game {
         Some(before)
     }
 
-    pub(super) fn restore_fire(&mut self, target: i32, ticks: i32) {
+    pub(in crate::game) fn restore_fire(&mut self, target: i32, ticks: i32) {
         if let Some(playing) = self.players.get_mut(&target) {
             playing.set_fire(ticks);
         } else if let Some(mob) = self.entities.store.get_mut::<Mob>(target) {

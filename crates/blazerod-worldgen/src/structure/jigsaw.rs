@@ -295,7 +295,7 @@ fn place_template(part: &Part, named: &Named, pools: &Pools, placing: &mut Placi
     let bounds = placing.chunk_box;
     let region = &*placing.region;
     let (at, turn) = (part.position, part.rotation);
-    let blocks = piece.written_blocks(at, turn, region, bounds, placing.seed);
+    let blocks = piece.written_blocks(at, turn, region, bounds, placing.seed, placing.pivot);
     let region = &mut *placing.region;
     let water = part.waterlogging;
     PLACER.place_processed(

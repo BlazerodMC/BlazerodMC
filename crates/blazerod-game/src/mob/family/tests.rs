@@ -266,6 +266,8 @@ fn holding_wheat() -> Follower {
         visibility: 1.0,
         hands: [Item::WHEAT, Item::AIR],
         crouching: false,
+        gilded: false,
+        uuid: 0,
     }
 }
 

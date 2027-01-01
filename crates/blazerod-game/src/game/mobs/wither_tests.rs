@@ -30,7 +30,7 @@ fn its_blow_withers_the_player_it_comes_for() {
     let withered = (0..400).any(|_| {
         game.tick();
         let playing = &game.players[&player].player;
-        playing.effect(MobEffect::WITHER).is_some()
+        playing.effects.get(MobEffect::WITHER).is_some()
     });
     assert!(withered);
 }

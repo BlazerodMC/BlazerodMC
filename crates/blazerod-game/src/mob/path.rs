@@ -424,6 +424,19 @@ pub(crate) struct Gait {
     pub(crate) doors: bool,
     /// Whether its ways lead through water, up and down in it (`AmphibiousNodeEvaluator`).
     pub(crate) amphibious: bool,
+    /// Whether it walks on lava, and fears water instead (the maluses of `Strider`).
+    pub(crate) lava: bool,
+}
+
+impl Gait {
+    /// `getPathfindingMalus` of the walker.
+    pub(crate) fn malus(self, kind: Kind) -> f32 {
+        match kind {
+            Kind::Lava | Kind::Fire | Kind::FireNear if self.lava => 0.0,
+            Kind::Water | Kind::WaterBorder if self.lava => -1.0,
+            _ => kind.malus(),
+        }
+    }
 }
 
 struct Search<'a, V: BlockView> {
@@ -528,7 +541,7 @@ impl<V: BlockView> Search<'_, V> {
             Kind::Water if self.gait.amphibious => 0.0,
             Kind::WaterBorder if self.gait.amphibious => 4.0,
             Kind::Walkable if self.gait.amphibious => 6.0,
-            _ => kind.malus(),
+            _ => self.gait.malus(kind),
         };
         index
     }
@@ -541,8 +554,10 @@ impl<V: BlockView> Search<'_, V> {
         let kind = self.kind(at);
         match kind {
             Kind::Open => self.fall(at),
-            Kind::Water if !self.gait.floats && !self.gait.amphibious => self.dive(at),
-            _ if kind.malus() >= 0.0 => Landing::Onto(self.node(at, kind)),
+            Kind::Water if !self.gait.floats && !self.gait.amphibious && !self.gait.lava => {
+                self.dive(at)
+            }
+            _ if self.gait.malus(kind) >= 0.0 => Landing::Onto(self.node(at, kind)),
             // Nothing is climbed from these.
             Kind::Rail | Kind::DropDown | Kind::PowderSnow => Landing::No,
             Kind::Door if stride.climbs == 0 => Landing::Post(at[1]),
@@ -622,7 +637,7 @@ impl<V: BlockView> Search<'_, V> {
             }
             let kind = self.kind(below);
             if kind != Kind::Open {
-                return if kind.malus() >= 0.0 {
+                return if self.gait.malus(kind) >= 0.0 {
                     Landing::Onto(self.node(below, kind))
                 } else {
                     Landing::Gap(below)
@@ -637,7 +652,8 @@ impl<V: BlockView> Search<'_, V> {
         out.clear();
         let Node { at, malus, .. } = self.nodes[of];
         let [x, y, z] = at;
-        let headroom = self.kind([x, y + 1, z]).malus() >= 0.0;
+        let over = self.kind([x, y + 1, z]);
+        let headroom = self.gait.malus(over) >= 0.0;
         let stride = Stride {
             floor: self.floor(at),
             climbs: u8::from(headroom && self.kind(at) != Kind::Sticky),

@@ -51,6 +51,10 @@ pub struct Follower {
     pub hands: [Item; 2],
     /// The sneak key is held (`isDiscrete`), whatever the pose.
     pub crouching: bool,
+    /// Something it wears keeps piglins friendly (`piglin_safe_armor`).
+    pub gilded: bool,
+    /// Who it is, for what remembers somebody.
+    pub uuid: u128,
 }
 
 #[cfg(test)]

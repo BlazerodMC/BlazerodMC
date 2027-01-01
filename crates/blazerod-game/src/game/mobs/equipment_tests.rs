@@ -115,3 +115,62 @@ fn what_stays_on_the_body_is_worth_experience() {
     // What is kept for good falls, and counts for nothing.
     assert_eq!(points("2.0f"), 5);
 }
+
+/// What a player's blows of `kind` summoned with `data` leave in experience.
+fn worth(kind: &str, data: &str, set_up: &str) -> i32 {
+    let (mut game, player) = ready("midnight", "creative");
+    if !set_up.is_empty() {
+        run(&mut game, set_up);
+    }
+    let there = beside(&game, player, 0, 6);
+    let id = summon(&mut game, kind, there, data);
+    let blow = DAMAGE_TYPE.registry.id("minecraft:player_attack").unwrap();
+    game.hurt_mob(id, blow, 1000.0, Some(player));
+    let orbs = game.orbs();
+    orbs.iter().map(|orb| orb.value * orb.count).sum()
+}
+
+const TWO_PIECES: &str = "equipment:{mainhand:{id:'minecraft:stick',count:1},\
+    head:{id:'minecraft:golden_helmet',count:1}},drop_chances:{mainhand:0.5f,head:0.0f}";
+
+#[test]
+fn a_piglin_is_worth_no_more_for_what_it_wears() {
+    let data = format!("{{{TWO_PIECES}}}");
+    // What falls of it no longer counts: nothing is left to chance.
+    assert_eq!(worth("piglin", &data, ""), 5);
+}
+
+#[test]
+fn a_baby_zombie_is_raised_before_what_it_wears_is_added() {
+    let data = "{IsBaby:1b,equipment:{mainhand:{id:'minecraft:stick',count:1},\
+                head:{id:'minecraft:golden_helmet',count:1}},\
+                drop_chances:{mainhand:0.0f,head:0.0f}}";
+    for _ in 0..10 {
+        // Twelve, then one to three for each of the two.
+        let points = worth("zombie", data, "");
+        assert!((14..=18).contains(&points), "{points}");
+    }
+}
+
+#[test]
+fn a_young_hoglin_gives_nothing_without_the_rule() {
+    assert_eq!(worth("hoglin", "{Age:-1000}", ""), 3);
+    assert_eq!(
+        worth("hoglin", "{Age:-1000}", "gamerule mob_drops false"),
+        0
+    );
+}
+
+/// What has fallen is off the body, and what stays there for good counts for nothing: a
+/// zombie is then worth its five.
+#[test]
+fn what_falls_and_what_is_kept_for_good_are_not_counted() {
+    let fallen = "{equipment:{mainhand:{id:'minecraft:stick',count:1}},\
+                  drop_chances:{mainhand:1.0f}}";
+    assert_eq!(worth("zombie", fallen, ""), 5);
+    // Kept for good and cursed: it stays on the body.
+    let kept = "{equipment:{mainhand:{id:'minecraft:stick',count:1,components:\
+                {'minecraft:enchantments':{'minecraft:vanishing_curse':1}}}},\
+                drop_chances:{mainhand:2.0f}}";
+    assert_eq!(worth("zombie", kept, ""), 5);
+}

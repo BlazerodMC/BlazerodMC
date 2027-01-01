@@ -172,7 +172,8 @@ impl Mob {
     /// not one it keeps for good.
     pub(crate) fn worn_experience(&mut self) -> i32 {
         let mut points = 0;
-        for slot in SLOTS {
+        // Not the saddle (`EquipmentSlot.canIncreaseExperience`).
+        for slot in SLOTS.into_iter().filter(|&slot| slot != "saddle") {
             if self.equipped(slot).is_some() && self.drop_chance(slot) <= 1.0 {
                 points += 1 + self.ai.random.next_int_bounded(3);
             }
@@ -204,7 +205,10 @@ impl Mob {
                 continue;
             }
             let most = i32::from(stack.kind.item.defaults().max_damage);
-            fallen.push(if preserved || most == 0 {
+            let components = stack.entry();
+            let unbreakable = matches!(components.get("components"),
+                Some(Tag::Compound(set)) if set.get("minecraft:unbreakable").is_some());
+            fallen.push(if preserved || most == 0 || unbreakable {
                 stack
             } else {
                 let random = &mut self.ai.random;

@@ -27,6 +27,7 @@ fn start(name: &str, retry: Duration) -> (Scratch, World, Storage) {
         dir: world.dir.clone(),
         game_mode: Arc::new(Mutex::new(world.level.game_type)),
         forced: false,
+        elsewhere: Arc::default(),
         spawn: Arc::new(Mutex::new(world.level.spawn.clone())),
         source: Arc::new(source),
     };
