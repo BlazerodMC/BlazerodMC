@@ -1,7 +1,7 @@
 //! What players and piglins do to one another (`PiglinAi.mobInteract`, `stopHoldingOffHandItem`
 //! and `wasHurtBy`): gold handed over, and what is thrown back for it.
 
-use blazerod_data::Item;
+use blazerod_data::{EntityType, Item};
 use blazerod_nbt::Tag;
 use blazerod_protocol::VarInt;
 use blazerod_protocol::play::Clientbound;
@@ -54,6 +54,43 @@ impl Game {
         mob.admire(ADMIRES);
         self.use_up(id, slot);
         true
+    }
+
+    /// `PiglinAi.angerNearbyPiglins`: `player` opened or mined what piglins guard. Those
+    /// within 16 blocks of their box who idle turn against them; with `seen_only`, those who
+    /// see them.
+    pub(in crate::game) fn anger_piglins(&mut self, player: i32, seen_only: bool) {
+        let Some(playing) = self.players.get(&player) else {
+            return;
+        };
+        let bounds = playing.bounds();
+        let area = Bounds {
+            min: bounds.min.map(|c| c - BROADCAST),
+            max: bounds.max.map(|c| c + BROADCAST),
+        };
+        let piglins = self.entities.store.mobs_within(area, |mob| {
+            mob.species.kind == EntityType::PIGLIN && !mob.dead()
+        });
+        if piglins.is_empty() {
+            return;
+        }
+        let followers = self.followers();
+        let Some(one) = followers.into_iter().find(|one| one.id == player) else {
+            return;
+        };
+        let [x, y, z] = one.position;
+        let theirs = [x, y + one.eye_height, z];
+        for id in piglins {
+            let view = View::new(&self.chunks);
+            let Some(mob) = self.entities.store.get_mut::<Mob>(id) else {
+                continue;
+            };
+            let [x, y, z] = mob.position;
+            let eyes = [x, y + mob.eye_height(), z];
+            if !seen_only || clip_colliders(&view, eyes, theirs).is_none() {
+                mob.takes_offence(&one);
+            }
+        }
     }
 
     /// Gold on the ground (`NearestItemSensor`, `GoToWantedItem`, `StartAdmiringItemIfSeen`,
