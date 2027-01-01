@@ -88,8 +88,9 @@ fn it_warns_after_half_a_second_and_shoots_half_a_second_later() {
 #[test]
 fn one_far_over_or_under_a_player_is_not_seen_to_want_them() {
     let (mut game, player, feet) = ready();
-    ghast(&mut game, feet, 12, 20, "{NoGravity:1b}");
-    for _ in 0..8 {
+    // Far enough up that it does not float down to them while one would have charged.
+    ghast(&mut game, feet, 30, 30, "");
+    for _ in 0..30 {
         game.players.get_mut(&player).unwrap().player.health = 20.0;
         game.tick();
         assert_eq!(cries(&mut game, player), [0, 0]);
