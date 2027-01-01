@@ -1,5 +1,7 @@
 use blazerod_data::{Block, BlockState};
 
+use blazerod_worldgen::random::RandomSource;
+
 use super::*;
 use crate::mob::{COW, Species};
 
@@ -86,10 +88,21 @@ fn a_ridden_pair_does_not_push_itself_and_what_carries_is_not_moved() {
     let (mut store, places) = with(&COW, &three);
     mob(&mut store, 1).vehicle = Some(2);
     mob(&mut store, 2).riders = vec![1];
+    // The pair alone: neither moves.
+    let (mut pair, both) = with(&COW, &PAIR);
+    mob(&mut pair, 1).vehicle = Some(2);
+    mob(&mut pair, 2).riders = vec![1];
+    push(&mut pair, both[0]);
+    push(&mut pair, both[1]);
+    assert_eq!(velocity(&pair, 1), [0.0; 3]);
+    assert_eq!(velocity(&pair, 2), [0.0; 3]);
     push(&mut store, places[0]);
     push(&mut store, places[1]);
     assert_eq!(velocity(&store, 2), [0.0; 3]);
     assert_ne!(velocity(&store, 3), [0.0; 3]);
+    // Nor does the third move the one which carries.
+    push(&mut store, places[2]);
+    assert_eq!(velocity(&store, 2), [0.0; 3]);
     // The rider is pushed by the third, and by it alone.
     assert!(velocity(&store, 1)[2] < 0.0);
 }
@@ -147,4 +160,15 @@ fn as_many_as_the_rule_beside_it_hurt_one_time_in_four() {
     assert_eq!(crowds(3, -1, 0), 0);
     // Riders do not count.
     assert_eq!(crowds(3, 2, 1), 0);
+}
+
+#[test]
+fn nothing_is_drawn_while_the_crowd_is_under_the_rule() {
+    let (mut store, places) = with(&COW, &PAIR);
+    let mut around = Surroundings::alone(-64);
+    around.cramming = 2;
+    let mut untouched = mob(&mut store, 1).ai.random.clone();
+    store.push_neighbours(places[0], &World(None), &around);
+    let next = mob(&mut store, 1).ai.random.next_long();
+    assert_eq!(next, untouched.next_long());
 }
