@@ -1053,7 +1053,10 @@ fn an_entity_moved_by_its_data_is_where_the_data_says() {
     let there = format!("data modify entity {PIG} Pos set value [40.5d,-60.0d,3.5d]");
     pig_change(&mut game, &there, 1);
     assert_eq!(of_pig(&mut game, "Pos[0]"), "40.5d");
-    // The index has it in its new section.
+    // The index has it in its new section, which is what the file of the chunk is made of.
+    let store = &game.entities.store;
+    assert_eq!(store.in_chunk([2, 0]).len(), 1);
+    assert!(store.in_chunk([0, 0]).is_empty());
     let moved = "data get entity @e[x=38,y=-62,z=1,dx=5,dy=5,dz=5,type=pig,limit=1] Pos[0]";
     let (told, result) = run(&mut game, moved);
     assert_eq!(result, Some(40), "{told}");
@@ -1165,4 +1168,103 @@ fn operators_are_not_told_of_a_read() {
             _ => false,
         });
     assert!(!told);
+}
+
+#[test]
+fn a_frame_changed_by_data_tells_its_comparators_anew() {
+    let mut game = flat();
+    run(&mut game, "setblock 2 -60 3 minecraft:stone");
+    // The frame hangs on the east face of the stone, the comparator reads through it from west.
+    run(
+        &mut game,
+        "summon minecraft:item_frame 3 -60 3 {Facing:5b,Item:{id:\"minecraft:stone\",count:1}}",
+    );
+    run(&mut game, "setblock 1 -61 3 minecraft:stone");
+    run(
+        &mut game,
+        "setblock 1 -60 3 minecraft:comparator[facing=east]",
+    );
+    // A block beside it has the comparator look.
+    run(&mut game, "setblock 1 -60 2 minecraft:stone");
+    let out = |game: &mut Game| {
+        ticks(game, 5);
+        let entry = game.chunks.synced_block_entity([1, -60, 3]).unwrap();
+        entry.get("OutputSignal").cloned()
+    };
+    assert_eq!(out(&mut game), Some(Tag::Int(1)));
+    let frame = "@e[type=item_frame,limit=1]";
+    run(
+        &mut game,
+        &format!("data merge entity {frame} {{ItemRotation:3b}}"),
+    );
+    assert_eq!(out(&mut game), Some(Tag::Int(4)));
+    run(&mut game, &format!("data remove entity {frame} Item"));
+    assert_eq!(out(&mut game), Some(Tag::Int(0)));
+}
+
+#[test]
+fn a_creature_in_a_boat_is_put_back_in_its_seat() {
+    let (mut game, viewer) = world(GameType::Creative, &[]);
+    run(&mut game, "summon minecraft:oak_boat 2 -60 3");
+    run(
+        &mut game,
+        "summon minecraft:pig 2 -60 3 {CustomName:\"Bob\"}",
+    );
+    let mut found = game.entities.store.entities();
+    let boat = found.next().expect("the boat").id();
+    let pig = found.next().expect("the pig").id();
+    drop(found);
+    let held = game.entities.store.get_mut::<crate::boat::Boat>(boat);
+    held.expect("a boat").riders.push(pig);
+    ticks(&mut game, 2);
+    packets(&mut game, viewer);
+    run(
+        &mut game,
+        &format!("data merge entity {PIG} {{Health:3.0f}}"),
+    );
+    let seated = packets(&mut game, viewer).into_iter().any(|packet| {
+        matches!(packet, Clientbound::SetPassengers(passengers)
+            if passengers.vehicle.0 == boat && passengers.passengers.0.iter().any(|p| p.0 == pig))
+    });
+    assert!(seated);
+    // The boat keeps who sits in it when it is read anew.
+    run(
+        &mut game,
+        "data merge entity @e[type=oak_boat,limit=1] {Invulnerable:1b}",
+    );
+    let held = game.entities.store.get::<crate::boat::Boat>(boat);
+    assert_eq!(held.expect("a boat").riders, [pig]);
+}
+
+#[test]
+fn a_projectile_read_anew_is_still_of_who_shot_it() {
+    let (mut game, id) = world(GameType::Creative, &[]);
+    run(&mut game, "summon minecraft:arrow 2 -55 3 {NoGravity:1b}");
+    let arrow = entity_id(&game);
+    let held = game.entities.store.get_mut::<crate::arrow::Arrow>(arrow);
+    held.expect("an arrow").owner_id = id;
+    let change = "data merge entity @e[type=arrow,limit=1] {PierceLevel:2b}";
+    let (told, result) = run(&mut game, change);
+    assert_eq!(result, Some(1), "{told}");
+    let held = game.entities.store.get::<crate::arrow::Arrow>(arrow);
+    assert_eq!(held.expect("an arrow").owner_id, id);
+}
+
+#[test]
+fn who_looks_into_a_chest_boat_sees_what_data_puts_in_it() {
+    let (mut game, id) = world(GameType::Creative, &[]);
+    let [x, y, z] = game.players[&id].player.position;
+    run(
+        &mut game,
+        &format!("summon minecraft:oak_chest_boat {x} {y} {}", z + 2.0),
+    );
+    let boat = entity_id(&game);
+    game.open_cargo(id, boat);
+    let shown = |game: &Game| game.players[&id].player.inventory().menu()[0].count;
+    assert_eq!(shown(&game), 0);
+    let change = "data merge entity @e[type=oak_chest_boat,limit=1] \
+                  {Items:[{Slot:0b,id:\"minecraft:stone\",count:5}]}";
+    let (told, result) = run(&mut game, change);
+    assert_eq!(result, Some(1), "{told}");
+    assert_eq!(shown(&game), 5);
 }

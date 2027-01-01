@@ -574,3 +574,18 @@ fn a_sleeper_is_not_traded_with_until_turned_out_of_its_bed() {
     open(&mut game, player, villager);
     assert_eq!(game.players[&player].trading(), Some(villager));
 }
+
+#[test]
+fn offers_which_a_command_takes_away_are_sold_no_more() {
+    let (mut game, player, villager) = shop(FARMER, &[(0, "minecraft:wheat", 40)]);
+    open(&mut game, player, villager);
+    pick(&mut game, player, 0);
+    assert_eq!(shown(&game, player, RESULT), Some(("minecraft:emerald", 1)));
+    run(
+        &mut game,
+        "data modify entity @e[type=villager,limit=1] Offers.Recipes set value []",
+    );
+    assert_eq!(shown(&game, player, RESULT), None);
+    left(&mut game, player, RESULT);
+    assert!(game.players[&player].player.inventory().cursor.is_none());
+}

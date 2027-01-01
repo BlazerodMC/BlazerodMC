@@ -10,6 +10,7 @@ use super::frames;
 use crate::armor_stand::ArmorStand;
 use crate::block::Direction;
 use crate::hanging::Frame;
+use blazerod_data::Block;
 use std::collections::BTreeMap;
 use std::hash::{BuildHasher, RandomState};
 
@@ -435,6 +436,25 @@ impl Tracked {
     }
 }
 
+/// What of `old` is known only while the server runs and has to stay with `new`.
+fn keep_links(old: &Entity, new: &mut Entity) {
+    match (old, new) {
+        // Who sits in a boat stays in it.
+        (Entity::Boat(old), Entity::Boat(new)) => new.riders.clone_from(&old.riders),
+        // Who shot it, while the data names the same.
+        (Entity::Arrow(old), Entity::Arrow(new)) if new.owner == old.owner => {
+            new.owner_id = old.owner_id;
+        }
+        (Entity::Thrown(old), Entity::Thrown(new)) if new.owner == old.owner => {
+            new.owner_id = old.owner_id;
+        }
+        (Entity::Rocket(old), Entity::Rocket(new)) if new.owner == old.owner => {
+            new.owner_id = old.owner_id;
+        }
+        _ => {}
+    }
+}
+
 /// Pairs the entity at `position` with the players who now see it, and unpairs the others.
 fn show_to_all(
     players: &mut BTreeMap<i32, Playing>,
@@ -509,9 +529,12 @@ impl Game {
         let Some(mut entity) = Entity::load(id, &full, old.uuid()) else {
             return false;
         };
-        // Who sits in a boat stays in it.
-        if let (Entity::Boat(old), Entity::Boat(new)) = (old, &mut entity) {
-            new.riders.clone_from(&old.riders);
+        keep_links(old, &mut entity);
+        // What a frame tells the comparators is kept beside it.
+        let framed = self.entities.store.get::<Frame>(id);
+        let framed = framed.map(|frame| (frame.block, frame.map()));
+        if framed.is_some() {
+            self.frame_shows(id, true);
         }
         let reach = self.entity_reach();
         let (chunks, tickets) = (&self.chunks, &self.tickets);
@@ -523,7 +546,47 @@ impl Game {
             let entry = store.entry_mut(at);
             show_to_all(players, reach, (&entry.entity, &mut entry.tracked));
         }
+        self.after_reload(id, framed);
         true
+    }
+
+    /// What stands beside the data of the entity `id`, which has just been read anew: `framed`
+    /// is where it hung and with which map, if it is a frame.
+    fn after_reload(&mut self, id: i32, framed: Option<([i32; 3], Option<i32>)>) {
+        if let Some((cell, map)) = framed {
+            let now = self.entities.store.get::<Frame>(id);
+            let now = now.map(|frame| (frame.block, frame.map()));
+            if let Some(map) = map
+                && now != Some((cell, Some(map)))
+            {
+                self.unframe_map(map, cell);
+            }
+            self.frame_shows(id, false);
+            self.chunks.output_changed(cell, Block::AIR);
+            if let Some((now, _)) = now {
+                self.chunks.output_changed(now, Block::AIR);
+            }
+        }
+        // A creature which sits somewhere is put back in its seat on the clients.
+        let seats = self.boats().iter().filter(|boat| boat.riders.contains(&id));
+        let seats: Vec<(i32, Clientbound<'static>)> = seats
+            .map(|boat| (boat.id, riding::passengers(boat)))
+            .collect();
+        for (boat, packet) in seats {
+            self.send_to_viewers(boat, &packet);
+        }
+        // Who trades with it is offered what it offers now, and who looks into its chest is
+        // shown what is in it.
+        let customers: Vec<i32> = self
+            .players
+            .iter()
+            .filter(|(_, playing)| playing.trading() == Some(id))
+            .map(|(&player, _)| player)
+            .collect();
+        for player in customers {
+            self.show_new_offers(player, id);
+        }
+        self.show_cargo_viewers(id, None);
     }
 
     /// Sends `packet` to those who see the entity `id`.
