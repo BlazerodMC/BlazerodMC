@@ -127,6 +127,12 @@ impl Mob {
         players.find(|player| player.id == id && player.attackable)
     }
 
+    /// `stopBeingAngry`: no target, and the hit which made it angry is answered.
+    pub(crate) fn forget_target(&mut self) {
+        self.forget();
+        self.hunt.attacker = None;
+    }
+
     pub(super) fn forget(&mut self) {
         self.hunt.target = None;
         self.hunt.avenging = false;
@@ -193,7 +199,10 @@ impl Mob {
             self.hunt.answered = Some(at);
             self.hunt.unseen = 0;
             // Zombies and silverfish call the others (`setAlertOthers`).
-            if self.species.is_zombie() || self.species.kind == EntityType::SILVERFISH {
+            if self.species.is_zombie()
+                || self.neutral()
+                || self.species.kind == EntityType::SILVERFISH
+            {
                 self.hunt.alarm = Some(id);
             }
         }
@@ -210,7 +219,13 @@ impl Mob {
             return;
         }
         let dared: Vec<Follower>;
-        let players = if self.species.kind == EntityType::DROWNED {
+        let players = if self.neutral() {
+            // Only whom it is angry at, while it is.
+            let sore = self.anger.id.filter(|_| self.anger.angry);
+            let at = seen.players.iter().filter(|one| Some(one.id) == sore);
+            dared = at.copied().collect();
+            &dared[..]
+        } else if self.species.kind == EntityType::DROWNED {
             // `okTarget`: nobody who is on land while it is light.
             let dared_ones = seen.players.iter().filter(|one| self.dares(one, seen));
             dared = dared_ones.copied().collect();
@@ -319,7 +334,7 @@ impl Mob {
         }
         // `ZombieAttackGoal`: the arms go up half way to the next blow.
         self.hunt.raising += 1;
-        let zombie = self.species.is_zombie();
+        let zombie = self.species.is_zombie() || self.neutral();
         if zombie {
             self.hunt.aggressive = self.hunt.raising >= 5 && self.hunt.cooldown < 10;
         }

@@ -1,7 +1,9 @@
 //! The decoration of a chunk against vanilla 26.4.1: `data/decoration.json` comes from a
 //! Java program, outside the repository, which makes vanilla's biomes itself and runs its
 //! `applyBiomeDecoration` over the terrain made here, with the features of the kinds not
-//! written building nothing.
+//! written building nothing. The four which only the Nether has were written after its
+//! vectors were made: they build nothing here too, and are held to vanilla by
+//! `nether_features.rs`.
 
 use std::sync::Arc;
 
@@ -20,6 +22,42 @@ mod common;
 mod features;
 use common::Digest;
 use features::{data, entries, load, number, terrain};
+
+/// The kinds which `decoration.json` was made without.
+const SINCE: [&str; 4] = [
+    "minecraft:delta_feature",
+    "minecraft:huge_fungus",
+    "minecraft:netherrack_replace_blobs",
+    "minecraft:random_neighbor_spread",
+];
+
+/// Makes every feature of those kinds, written in another or by itself, one of a kind
+/// which is not written.
+fn unwrite(json: &mut Value) {
+    match json {
+        Value::Object(object) => {
+            let kind = object.get("type").and_then(Value::as_str);
+            if kind.is_some_and(|kind| SINCE.contains(&kind)) {
+                *json = json!({"type": "minecraft:chorus_plant"});
+                return;
+            }
+            object.values_mut().for_each(unwrite);
+        }
+        Value::Array(list) => list.iter_mut().for_each(unwrite),
+        _ => {}
+    }
+}
+
+fn without_them(mut entries: Value) -> Value {
+    for registry in ["worldgen/feature", "worldgen/placed_feature"] {
+        for entry in entries[registry].as_object_mut().unwrap().values_mut() {
+            let mut json: Value = serde_json::from_str(entry.as_str().unwrap()).unwrap();
+            unwrite(&mut json);
+            *entry = Value::String(json.to_string());
+        }
+    }
+    entries
+}
 
 const HEIGHTMAPS: [Heightmap; 6] = [
     Heightmap::WorldSurfaceWg,
@@ -216,7 +254,7 @@ fn everything(chunks: &mut [ProtoChunk; 9]) -> u64 {
 fn decoration_matches_vanilla() {
     let cases = data("decoration_cases.json");
     let expected = data("decoration.json");
-    let entries = entries();
+    let entries = without_them(entries());
     let registries = Registries::from_entries(&entries).unwrap();
     for (w, world) in cases["worlds"].as_array().unwrap().iter().enumerate() {
         let Made {
