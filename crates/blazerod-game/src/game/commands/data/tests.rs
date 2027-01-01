@@ -655,6 +655,14 @@ fn what_data_changes_is_told_to_comparators_and_clients() {
             true,
         ),
         ("beacon", "{primary_effect:\"minecraft:haste\"}", 0, 0, true),
+        // No client is sent anything of a hive.
+        (
+            "beehive",
+            "{bees:[{entity_data:{id:\"minecraft:bee\"},ticks_in_hive:1,min_ticks_in_hive:600}]}",
+            0,
+            0,
+            false,
+        ),
         (
             "spawner",
             "{SpawnData:{entity:{id:\"minecraft:pig\"}}}",
@@ -789,4 +797,23 @@ fn operators_are_told_of_a_change() {
             _ => false,
         });
     assert!(told);
+}
+
+#[test]
+fn the_bees_and_the_flower_of_a_hive_are_merged_and_removed() {
+    let mut game = flat();
+    run(&mut game, "setblock 2 -60 3 minecraft:bee_nest");
+    let bee = "{entity_data:{id:\"minecraft:bee\"},ticks_in_hive:1,min_ticks_in_hive:600}";
+    let merge = format!("data merge block 2 -60 3 {{bees:[{bee}],flower_pos:[I;1,2,3]}}");
+    modified(&mut game, &merge, 1);
+    assert_eq!(read(&mut game, "bees[0].ticks_in_hive"), "1");
+    assert_eq!(read(&mut game, "flower_pos"), "[I; 1, 2, 3]");
+    modified(&mut game, "data remove block 2 -60 3 bees[0]", 1);
+    assert_eq!(read(&mut game, "bees"), "[]");
+    modified(&mut game, "data remove block 2 -60 3 flower_pos", 1);
+    assert!(
+        !run(&mut game, "data get block 2 -60 3")
+            .0
+            .contains("flower_pos")
+    );
 }

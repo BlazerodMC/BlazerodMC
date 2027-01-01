@@ -367,6 +367,7 @@ What the chunk file keeps of a block entity (`SavedChunk::block_entity`) is read
 **Chiseled bookshelves** (`game/bookshelves.rs`). A container of six books without a menu: hoppers and droppers work on it as on any. Each change of a slot, whoever makes it, sets the slot last touched, which a comparator reads, and the state which shows the books.
 
 **Decorated pots** (`game/pots.rs`). A container of one stack without a menu, saved as `item` beside its `sherds`: hoppers, droppers, comparators, drops and item components treat it as any container. A click puts one item in or only shakes it, and a projectile which may break blocks cracks and breaks it.
+**Hives** (`game/hives.rs`). Honey is taken by hand or by a dispenser. The bees are only kept, in the block entity and in the item, until the bee is made; a placed stack gives the block the properties of its `block_state` component.
 **Nether portals** (`block/portal.rs`). A new fire looks for an empty frame as it is written, and a portal block whose frame is no longer whole goes by its shape update. A frame which reaches a chunk which is not loaded counts as none.
 **Beacons** (`game/beacons.rs`, `game/window/beacon.rs`). They tick with the other blocks which work by themselves. Ten blocks of the beam are looked at a tick, the pyramid every eighty ticks; what is measured is held beside the block and measured again after its chunk is loaded. The window has one slot, for the payment; the powers come by their own packet, checked against the levels.
 
