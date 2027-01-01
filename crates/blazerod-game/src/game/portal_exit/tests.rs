@@ -1,5 +1,6 @@
 use blazerod_data::{Block, BlockState};
 use blazerod_world::ChunkPos;
+use blazerod_world::poi::PoiRecord;
 use blazerod_world::save::GameType;
 
 use super::{PortalEntry, PortalExit, Wanted, rectangle, spiral, under};
@@ -290,4 +291,75 @@ fn a_portal_is_made_where_vanilla_makes_it() {
             0xba1a_a7cd_ab93_04b3,
         ],
     );
+}
+
+/// A portal block by itself, which its record makes a portal of, and that record.
+fn lone(game: &mut Game, [x, y, z]: [i32; 3]) -> ([i32; 3], PoiRecord) {
+    game.run_console(&format!("setblock {x} {y} {z} nether_portal[axis=x]"), true);
+    let record = game.chunks.point_at([x, y, z]).expect("a record");
+    ([x, y, z], record)
+}
+
+const FROM: [i32; 3] = [0, Y + 2, 0];
+
+#[test]
+fn the_nearest_portal_is_taken_and_the_lowest_of_those_as_near() {
+    let mut game = flat();
+    lone(&mut game, [9, Y + 2, 0]);
+    lone(&mut game, [5, Y + 2, 0]);
+    lone(&mut game, [-7, Y + 2, 0]);
+    let found = game.closest_portal(FROM, true, &[]);
+    assert_eq!(found, Ok(Some([5, Y + 2, 0])));
+    // Four up and four down are as near.
+    lone(&mut game, [0, Y + 6, 0]);
+    lone(&mut game, [0, Y - 2, 0]);
+    assert_eq!(
+        game.closest_portal(FROM, true, &[]),
+        Ok(Some([0, Y - 2, 0]))
+    );
+}
+
+#[test]
+fn it_is_looked_for_sixteen_blocks_off_in_the_nether_and_a_hundred_and_twenty_eight_outside() {
+    let mut game = flat();
+    let (at, _) = lone(&mut game, [17, Y + 2, -16]);
+    assert_eq!(game.closest_portal(FROM, true, &[]), Ok(None));
+    assert_eq!(game.closest_portal(FROM, false, &[]), Ok(Some(at)));
+    let (at, record) = lone(&mut game, [-16, Y + 2, 16]);
+    assert_eq!(game.closest_portal(FROM, true, &[]), Ok(Some(at)));
+    // Further than anything loaded: by its record alone.
+    let mut game = flat();
+    for (x, known) in [(128, true), (129, false)] {
+        let stored = [([x, Y, 0], record)];
+        let found = game.closest_portal(FROM, false, &stored);
+        assert_eq!(found.is_err(), known, "{x}");
+        assert_eq!(game.closest_portal(FROM, true, &stored), Ok(None), "{x}");
+    }
+}
+
+#[test]
+fn a_recorded_portal_of_an_unloaded_chunk_is_asked_for_and_none_is_made_beside_it() {
+    let mut game = flat();
+    let (_, record) = lone(&mut game, [0, Y + 2, 40]);
+    let stored = [([100, Y, 0], record)];
+    let mut alone = flat();
+    let Err(Wanted(chunks)) = alone.portal_exit(FROM, false, &ENTRY, &stored) else {
+        panic!("answered without the chunk of the record");
+    };
+    assert!(chunks.contains(&ChunkPos { x: 6, z: 0 }), "{chunks:?}");
+    assert_eq!(counted(&alone, [0, Y, 0]), (0, 0));
+}
+
+#[test]
+fn a_record_whose_portal_is_gone_and_one_past_the_border_are_passed_over() {
+    let mut game = flat();
+    let (_, record) = lone(&mut game, [12, Y + 2, 0]);
+    // Nearer, and no portal there.
+    let stored = [([2, Y + 2, 0], record)];
+    assert_eq!(
+        game.closest_portal(FROM, true, &stored),
+        Ok(Some([12, Y + 2, 0]))
+    );
+    game.run_console("worldborder set 20", true);
+    assert_eq!(game.closest_portal(FROM, true, &[]), Ok(None));
 }
