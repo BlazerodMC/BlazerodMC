@@ -876,6 +876,69 @@ fn a_new_world_has_its_ruined_portals() {
     server.close();
 }
 
+/// The ruined portal which vanilla 26.4.1 built around the chunk [-36, -39] of the Nether
+/// of seed 899: every block of its box, by a digest of their names taken from vanilla's
+/// region file, and its chest with its seed.
+#[test]
+fn a_new_nether_has_its_ruined_portals() {
+    let text = |text: &str| Tag::String(text.into());
+    let source = compound([
+        ("type", text("minecraft:multi_noise")),
+        ("preset", text("minecraft:nether")),
+    ]);
+    let generator = compound([
+        ("type", text("minecraft:noise")),
+        ("settings", text("minecraft:nether")),
+        ("biome_source", Tag::Compound(source)),
+    ]);
+    let stem = compound([
+        ("type", text("minecraft:the_nether")),
+        ("generator", Tag::Compound(generator)),
+    ]);
+    let noise = Arc::new(NoiseGenerator::new(&stem, 899, 0, 256).unwrap());
+    let dir = test_dir("generate-nether-ruined-portal");
+    let server = Server::with(noise.clone(), &dir, 3);
+    let around: Vec<ChunkPos> = (0..9)
+        .map(|i| ChunkPos {
+            x: -37 + i % 3,
+            z: -40 + i / 3,
+        })
+        .collect();
+    server.blocks(&around);
+    server.close();
+
+    let server = Server::with(noise, &dir, 1);
+    let saved: Vec<_> = around
+        .iter()
+        .map(|&pos| server.saved(pos).unwrap())
+        .collect();
+    let mut digest = 0xcbf2_9ce4_8422_2325_u64;
+    for y in 27..=33 {
+        for z in -627..=-623_i32 {
+            for x in -577..=-571_i32 {
+                let holds = |pos: &&ChunkPos| (pos.x, pos.z) == (x >> 4, z >> 4);
+                let at = around.iter().position(|pos| holds(&pos)).unwrap();
+                let name = saved[at].chunk().block(x, y, z).block().name();
+                let name = name.trim_start_matches("minecraft:");
+                for byte in name.bytes().chain(*b"\n") {
+                    digest = (digest ^ u64::from(byte)).wrapping_mul(0x100_0000_01b3);
+                }
+            }
+        }
+    }
+    assert_eq!(format!("{digest:016x}"), "cf5df024ece41841");
+    let chests: Vec<_> = saved.iter().flat_map(loot).collect();
+    let [chest] = &chests[..] else {
+        panic!("{chests:?}");
+    };
+    assert_eq!(chest.table, "minecraft:chests/ruined_portal");
+    assert_eq!(
+        (chest.pos, chest.seed),
+        ([-575, 28, -624], -3_648_496_856_645_456_908)
+    );
+    server.close();
+}
+
 /// The compounds of a list of what a chunk's file keeps.
 fn compounds<'a>(compound: &'a Compound, key: &str) -> Vec<&'a Compound> {
     let Some(Tag::List(list)) = compound.get(key) else {
