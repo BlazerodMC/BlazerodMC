@@ -348,7 +348,11 @@ impl Game {
         let zoglin = mob.species.kind == EntityType::ZOGLIN;
         let young = mob.species.young_flag && baby && !mob.piglin() && !zoglin;
         // `PiglinBrute.xpReward`, where the other monsters give their kind's.
-        let reward = mob.brute().then_some(BRUTE_EXPERIENCE);
+        let endermite = mob.species.kind == EntityType::ENDERMITE;
+        let reward = mob
+            .brute()
+            .then_some(BRUTE_EXPERIENCE)
+            .or(endermite.then_some(3));
         let on_fire = mob.fire > 0;
         let coat = mob.species.wool && !mob.shorn();
         let wool = coat.then(|| crate::sign::COLORS[usize::from(mob.color())]);
