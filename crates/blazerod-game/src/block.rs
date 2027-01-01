@@ -35,6 +35,7 @@ mod moss;
 mod multiface;
 pub(crate) mod note;
 pub(crate) mod piston;
+pub(crate) mod portal;
 mod rail;
 mod random;
 pub(crate) mod redstone;
@@ -65,7 +66,8 @@ use context::Context;
 pub(crate) use context::{is_water_at, is_water_source};
 pub(crate) use fire::{FireWorld, Surroundings, lava as lava_tick, tick as fire_tick};
 
-/// `BaseFireBlock.canBePlacedAt` without the portals: the fire which may be lit at `pos`.
+/// `BaseFireBlock.canBePlacedAt`, the portals apart ([`portal_fire_at`]): the fire which may be
+/// lit at `pos`.
 pub(crate) fn fire_at(
     view: &impl BlockView,
     heights: RangeInclusive<i32>,
@@ -76,6 +78,28 @@ pub(crate) fn fire_at(
     let fire = fire::state_at(&world, pos).ok()?;
     let holds = fire::survives(&world, pos, fire) == Ok(true);
     (there.block() != Block::VOID_AIR && there.air() && holds).then_some(fire)
+}
+
+/// The other half of `canBePlacedAt`: fire which holds on nothing may still be lit beside
+/// obsidian, in a frame which it makes a portal of.
+pub(crate) fn portal_fire_at(
+    view: &impl BlockView,
+    heights: RangeInclusive<i32>,
+    pos: [i32; 3],
+) -> Option<BlockState> {
+    let world = context::World {
+        view,
+        heights: heights.clone(),
+    };
+    let air = world.state(pos).ok()?.air();
+    let beside = Direction::ALL.iter().any(|side| {
+        let there = world.state(side.from(pos));
+        there.is_ok_and(|state| has_tag(state.block(), "minecraft:nether_portal_frame"))
+    });
+    if !(air && beside && portal::Shape::unlit(view, &heights, pos).is_some()) {
+        return None;
+    }
+    fire::state_at(&world, pos).ok()
 }
 
 pub(crate) use fire::place as place_fire;
