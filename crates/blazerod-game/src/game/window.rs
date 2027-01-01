@@ -2,7 +2,7 @@
 //! `closeContainer`, `AbstractContainerMenu.stillValid`): that of a crafting table, a
 //! stonecutter, a smithing table, a loom, a grindstone, a furnace, a barrel or a chest.
 
-use blazerod_data::{Block, BlockState, properties};
+use blazerod_data::{Block, BlockState, StatType, properties};
 use blazerod_nbt::{Compound, Tag};
 use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::clientbound::{ContainerClose, ContainerSetData, OpenScreen};
@@ -777,14 +777,21 @@ impl Game {
             Some(Slot::Stack(stack)) => stack.count,
             _ => 0,
         };
-        let taken = furnace.filter(|_| taking).filter(|&pos| {
+        let taken = furnace.filter(|_| taking).and_then(|pos| {
             let was = self.chunks.container(pos).and_then(|held| held.get(RESULT));
-            count(was) > count(held.get(RESULT))
+            let gone = count(was) - count(held.get(RESULT));
+            let Some(Slot::Stack(stack)) = was else {
+                return None;
+            };
+            (gone > 0).then_some((pos, stack.kind.item, gone))
         });
         if !self.share_containers(open, &held) {
             return;
         }
-        if let Some(pos) = taken {
+        if let Some((pos, item, count)) = taken {
+            if let Some(playing) = self.players.get_mut(&id) {
+                playing.count_entry(StatType::CRAFTED, item.id(), count);
+            }
             self.award_furnace(id, pos);
         }
         self.show_to_viewers(at, Some(id));

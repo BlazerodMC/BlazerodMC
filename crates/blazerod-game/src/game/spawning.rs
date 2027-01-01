@@ -12,6 +12,7 @@ use blazerod_world::ChunkPos;
 use blazerod_world::save::{Difficulty, GameType};
 use blazerod_worldgen::random::{LegacyRandom, RandomSource};
 
+mod costs;
 mod first;
 mod lists;
 mod overrides;
@@ -56,6 +57,8 @@ pub(super) struct Round {
     players: Vec<Counts>,
     /// Those players near each chunk.
     near: HashMap<ChunkPos, Vec<usize>>,
+    /// Where the creatures which weigh on a biome are, and by how much, once asked for.
+    charges: Option<Vec<([i32; 3], f64)>>,
 }
 
 impl Round {
