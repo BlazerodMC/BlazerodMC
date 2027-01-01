@@ -76,6 +76,7 @@ mod tests {
         .unwrap();
         for request in [1, 2] {
             locator.ask(LocateJob {
+                dimension: "minecraft:overworld",
                 request,
                 origin: [0; 3],
                 asked: String::new(),
