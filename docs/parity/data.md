@@ -195,7 +195,7 @@
 | DAT-0191 | `written_book_content` component predicate | reports/registries.json (data_component_predicate_type) | #226 | todo | | |
 | DAT-0192 | `broken` statistic type | reports/registries.json (stat_type) | #233 | todo | | |
 | DAT-0193 | `crafted` statistic type | reports/registries.json (stat_type) | #233 | todo | | |
-| DAT-0194 | `custom` statistic type | reports/registries.json (stat_type) | #233 | done | #PR | `stats::tests::a_file_of_vanilla_is_read_and_written`, `game::statistics::tests::the_client_which_asks_is_told_what_changed` |
+| DAT-0194 | `custom` statistic type | reports/registries.json (stat_type) | #233 | done | #1225 | `stats::tests::a_file_of_vanilla_is_read_and_written`, `game::statistics::tests::the_client_which_asks_is_told_what_changed` |
 | DAT-0195 | `dropped` statistic type | reports/registries.json (stat_type) | #233 | todo | | |
 | DAT-0196 | `killed` statistic type | reports/registries.json (stat_type) | #233 | todo | | |
 | DAT-0197 | `killed_by` statistic type | reports/registries.json (stat_type) | #233 | todo | | |
@@ -266,14 +266,14 @@
 | DAT-0262 | `trapezoid` float distribution | reports/registries.json (float_provider_type) | #241 | done |  | `provider::providers_draw_what_vanilla_draws` |
 | DAT-0263 | `uniform` float distribution | reports/registries.json (float_provider_type) | #241 | done |  | `provider::providers_draw_what_vanilla_draws` |
 | DAT-0264 | `animals_bred` statistic | reports/registries.json (custom_stat) | #233 | todo | | |
-| DAT-0265 | `aviate_one_cm` statistic | reports/registries.json (custom_stat) | #233 | done | #PR | `game::statistics::tests::a_movement_counts_by_the_way_it_is_made` |
+| DAT-0265 | `aviate_one_cm` statistic | reports/registries.json (custom_stat) | #233 | done | #1225 | `game::statistics::tests::a_movement_counts_by_the_way_it_is_made` |
 | DAT-0266 | `bell_ring` statistic | reports/registries.json (custom_stat) | #233 | todo | | |
 | DAT-0267 | `boat_one_cm` statistic | reports/registries.json (custom_stat) | #233 | todo | | |
 | DAT-0268 | `clean_armor` statistic | reports/registries.json (custom_stat) | #233 | todo | | |
 | DAT-0269 | `clean_banner` statistic | reports/registries.json (custom_stat) | #233 | todo | | |
 | DAT-0270 | `clean_shulker_box` statistic | reports/registries.json (custom_stat) | #233 | todo | | |
-| DAT-0271 | `climb_one_cm` statistic | reports/registries.json (custom_stat) | #233 | done | #PR | `game::statistics::tests::a_movement_counts_by_the_way_it_is_made` |
-| DAT-0272 | `crouch_one_cm` statistic | reports/registries.json (custom_stat) | #233 | done | #PR | `game::statistics::tests::a_movement_counts_by_the_way_it_is_made` |
+| DAT-0271 | `climb_one_cm` statistic | reports/registries.json (custom_stat) | #233 | done | #1225 | `game::statistics::tests::a_movement_counts_by_the_way_it_is_made` |
+| DAT-0272 | `crouch_one_cm` statistic | reports/registries.json (custom_stat) | #233 | done | #1225 | `game::statistics::tests::a_movement_counts_by_the_way_it_is_made` |
 | DAT-0273 | `damage_absorbed` statistic | reports/registries.json (custom_stat) | #233 | todo | | |
 | DAT-0274 | `damage_blocked_by_shield` statistic | reports/registries.json (custom_stat) | #233 | todo | | |
 | DAT-0275 | `damage_dealt` statistic | reports/registries.json (custom_stat) | #233 | todo | | |
@@ -281,14 +281,14 @@
 | DAT-0277 | `damage_dealt_resisted` statistic | reports/registries.json (custom_stat) | #233 | todo | | |
 | DAT-0278 | `damage_resisted` statistic | reports/registries.json (custom_stat) | #234 | todo | | |
 | DAT-0279 | `damage_taken` statistic | reports/registries.json (custom_stat) | #234 | todo | | |
-| DAT-0280 | `deaths` statistic | reports/registries.json (custom_stat) | #234 | done | #PR | `game::statistics::tests::a_death_is_counted_and_starts_the_times_over` |
+| DAT-0280 | `deaths` statistic | reports/registries.json (custom_stat) | #234 | done | #1225 | `game::statistics::tests::a_death_is_counted_and_starts_the_times_over` |
 | DAT-0281 | `drop` statistic | reports/registries.json (custom_stat) | #234 | todo | | |
 | DAT-0282 | `eat_cake_slice` statistic | reports/registries.json (custom_stat) | #234 | todo | | |
 | DAT-0283 | `enchant_item` statistic | reports/registries.json (custom_stat) | #234 | todo | | |
 | DAT-0284 | `fall_one_cm` statistic | reports/registries.json (custom_stat) | #234 | todo | | |
 | DAT-0285 | `fill_cauldron` statistic | reports/registries.json (custom_stat) | #234 | todo | | |
 | DAT-0286 | `fish_caught` statistic | reports/registries.json (custom_stat) | #234 | todo | | |
-| DAT-0287 | `fly_one_cm` statistic | reports/registries.json (custom_stat) | #234 | done | #PR | `game::statistics::tests::a_movement_counts_by_the_way_it_is_made` |
+| DAT-0287 | `fly_one_cm` statistic | reports/registries.json (custom_stat) | #234 | done | #1225 | `game::statistics::tests::a_movement_counts_by_the_way_it_is_made` |
 | DAT-0288 | `happy_ghast_one_cm` statistic | reports/registries.json (custom_stat) | #234 | todo | | |
 | DAT-0289 | `horse_one_cm` statistic | reports/registries.json (custom_stat) | #234 | todo | | |
 | DAT-0290 | `inspect_dispenser` statistic | reports/registries.json (custom_stat) | #234 | todo | | |
@@ -308,8 +308,8 @@
 | DAT-0304 | `interact_with_smithing_table` statistic | reports/registries.json (custom_stat) | #235 | todo | | |
 | DAT-0305 | `interact_with_smoker` statistic | reports/registries.json (custom_stat) | #235 | todo | | |
 | DAT-0306 | `interact_with_stonecutter` statistic | reports/registries.json (custom_stat) | #235 | todo | | |
-| DAT-0307 | `jump` statistic | reports/registries.json (custom_stat) | #235 | done | #PR | `game::statistics::tests::a_jump_is_counted` |
-| DAT-0308 | `leave_game` statistic | reports/registries.json (custom_stat) | #235 | done | #PR | `game::statistics::tests::who_leaves_is_counted_once` |
+| DAT-0307 | `jump` statistic | reports/registries.json (custom_stat) | #235 | done | #1225 | `game::statistics::tests::a_jump_is_counted` |
+| DAT-0308 | `leave_game` statistic | reports/registries.json (custom_stat) | #235 | done | #1225 | `game::statistics::tests::who_leaves_is_counted_once` |
 | DAT-0309 | `minecart_one_cm` statistic | reports/registries.json (custom_stat) | #235 | todo | | |
 | DAT-0310 | `mob_kills` statistic | reports/registries.json (custom_stat) | #235 | todo | | |
 | DAT-0311 | `nautilus_one_cm` statistic | reports/registries.json (custom_stat) | #235 | todo | | |
@@ -320,29 +320,29 @@
 | DAT-0316 | `pig_one_cm` statistic | reports/registries.json (custom_stat) | #235 | todo | | |
 | DAT-0317 | `play_noteblock` statistic | reports/registries.json (custom_stat) | #235 | todo | | |
 | DAT-0318 | `play_record` statistic | reports/registries.json (custom_stat) | #235 | todo | | |
-| DAT-0319 | `play_time` statistic | reports/registries.json (custom_stat) | #235 | done | #PR | `game::statistics::tests::the_times_pass_at_each_tick` |
+| DAT-0319 | `play_time` statistic | reports/registries.json (custom_stat) | #235 | done | #1225 | `game::statistics::tests::the_times_pass_at_each_tick` |
 | DAT-0320 | `player_kills` statistic | reports/registries.json (custom_stat) | #235 | todo | | |
 | DAT-0321 | `pot_flower` statistic | reports/registries.json (custom_stat) | #235 | todo | | |
 | DAT-0322 | `raid_trigger` statistic | reports/registries.json (custom_stat) | #235 | todo | | |
 | DAT-0323 | `raid_win` statistic | reports/registries.json (custom_stat) | #235 | todo | | |
 | DAT-0324 | `sleep_in_bed` statistic | reports/registries.json (custom_stat) | #235 | todo | | |
 | DAT-0325 | `sleep_in_straw_bed` statistic | reports/registries.json (custom_stat) | #236 | todo | | |
-| DAT-0326 | `sneak_time` statistic | reports/registries.json (custom_stat) | #236 | done | #PR | `game::statistics::tests::the_times_pass_at_each_tick` |
-| DAT-0327 | `sprint_one_cm` statistic | reports/registries.json (custom_stat) | #236 | done | #PR | `game::statistics::tests::a_movement_counts_by_the_way_it_is_made` |
+| DAT-0326 | `sneak_time` statistic | reports/registries.json (custom_stat) | #236 | done | #1225 | `game::statistics::tests::the_times_pass_at_each_tick` |
+| DAT-0327 | `sprint_one_cm` statistic | reports/registries.json (custom_stat) | #236 | done | #1225 | `game::statistics::tests::a_movement_counts_by_the_way_it_is_made` |
 | DAT-0328 | `strider_one_cm` statistic | reports/registries.json (custom_stat) | #236 | todo | | |
-| DAT-0329 | `swim_one_cm` statistic | reports/registries.json (custom_stat) | #236 | done | #PR | `game::statistics::tests::a_movement_counts_by_the_way_it_is_made` |
+| DAT-0329 | `swim_one_cm` statistic | reports/registries.json (custom_stat) | #236 | done | #1225 | `game::statistics::tests::a_movement_counts_by_the_way_it_is_made` |
 | DAT-0330 | `talked_to_villager` statistic | reports/registries.json (custom_stat) | #236 | todo | | |
 | DAT-0331 | `target_hit` statistic | reports/registries.json (custom_stat) | #236 | todo | | |
-| DAT-0332 | `time_since_death` statistic | reports/registries.json (custom_stat) | #236 | done | #PR | `game::statistics::tests::the_times_pass_at_each_tick`, `game::statistics::tests::a_death_is_counted_and_starts_the_times_over` |
-| DAT-0333 | `time_since_rest` statistic | reports/registries.json (custom_stat) | #236 | done | #PR | `game::statistics::tests::the_times_pass_at_each_tick`, `game::statistics::tests::who_lies_down_has_not_been_long_without_rest` |
-| DAT-0334 | `total_world_time` statistic | reports/registries.json (custom_stat) | #236 | done | #PR | `game::statistics::tests::the_times_pass_at_each_tick` |
+| DAT-0332 | `time_since_death` statistic | reports/registries.json (custom_stat) | #236 | done | #1225 | `game::statistics::tests::the_times_pass_at_each_tick`, `game::statistics::tests::a_death_is_counted_and_starts_the_times_over` |
+| DAT-0333 | `time_since_rest` statistic | reports/registries.json (custom_stat) | #236 | done | #1225 | `game::statistics::tests::the_times_pass_at_each_tick`, `game::statistics::tests::who_lies_down_has_not_been_long_without_rest` |
+| DAT-0334 | `total_world_time` statistic | reports/registries.json (custom_stat) | #236 | done | #1225 | `game::statistics::tests::the_times_pass_at_each_tick` |
 | DAT-0335 | `traded_with_villager` statistic | reports/registries.json (custom_stat) | #236 | todo | | |
 | DAT-0336 | `trigger_trapped_chest` statistic | reports/registries.json (custom_stat) | #236 | todo | | |
 | DAT-0337 | `tune_noteblock` statistic | reports/registries.json (custom_stat) | #236 | todo | | |
 | DAT-0338 | `use_cauldron` statistic | reports/registries.json (custom_stat) | #236 | todo | | |
-| DAT-0339 | `walk_on_water_one_cm` statistic | reports/registries.json (custom_stat) | #236 | done | #PR | `game::statistics::tests::a_movement_counts_by_the_way_it_is_made` |
-| DAT-0340 | `walk_one_cm` statistic | reports/registries.json (custom_stat) | #236 | done | #PR | `game::statistics::tests::a_movement_counts_by_the_way_it_is_made` |
-| DAT-0341 | `walk_under_water_one_cm` statistic | reports/registries.json (custom_stat) | #236 | done | #PR | `game::statistics::tests::a_movement_counts_by_the_way_it_is_made` |
+| DAT-0339 | `walk_on_water_one_cm` statistic | reports/registries.json (custom_stat) | #236 | done | #1225 | `game::statistics::tests::a_movement_counts_by_the_way_it_is_made` |
+| DAT-0340 | `walk_one_cm` statistic | reports/registries.json (custom_stat) | #236 | done | #1225 | `game::statistics::tests::a_movement_counts_by_the_way_it_is_made` |
+| DAT-0341 | `walk_under_water_one_cm` statistic | reports/registries.json (custom_stat) | #236 | done | #1225 | `game::statistics::tests::a_movement_counts_by_the_way_it_is_made` |
 | DAT-0342 | `contents` slot source | reports/registries.json (slot_source_type) | #241 | todo | | |
 | DAT-0343 | `empty` slot source | reports/registries.json (slot_source_type) | #241 | todo | | |
 | DAT-0344 | `filtered` slot source | reports/registries.json (slot_source_type) | #241 | todo | | |
@@ -399,7 +399,7 @@
 | DAT-0395 | Player save: gamemodes, respawn, recipe book, shoulders, post effects, credits seen | server/level/ServerPlayer.java addAdditionalSaveData | #83 | wip | #1000 | `player::tests::managed_numbers_are_read_then_written_back` (lacks: shoulder entities, post effects and credits seen) |
 | DAT-0396 | Saving and restoring the ridden vehicle on disconnect | server/level/ServerPlayer.java saveParentVehicle | #243 | todo | | |
 | DAT-0397 | Ender pearls saved with the player and chunk ticket kept | server/level/ServerPlayer.java registerAndUpdateEnderPearlTicket | #243 | todo | | |
-| DAT-0398 | Movement statistics per mode (walking, sprinting, swimming, climbing, flying, elytra) | server/level/ServerPlayer.java checkMovementStatistics | #236 | done | #PR | `game::statistics::tests::a_movement_counts_by_the_way_it_is_made` |
+| DAT-0398 | Movement statistics per mode (walking, sprinting, swimming, climbing, flying, elytra) | server/level/ServerPlayer.java checkMovementStatistics | #236 | done | #1225 | `game::statistics::tests::a_movement_counts_by_the_way_it_is_made` |
 | DAT-0399 | Distance statistics per vehicle | server/level/ServerPlayer.java checkRidingStatistics | #236 | todo | | |
 | DAT-0400 | Inventory, selected slot, XP, enchantment seed, ender chest and abilities persisted | world/entity/player/Player.java addAdditionalSaveData | #245 | done | #968 | `inventory::tests::save::a_swap_moves_the_entries_and_nothing_else`, `player::tests::managed_numbers_are_read_then_written_back`, `game::window::ender_tests::what_is_put_in_follows_the_player_from_chest_to_chest` |
 | DAT-0401 | Persisted abilities (invulnerable, flying, mayfly, instabuild, mayBuild, speeds) | world/entity/player/Abilities.java pack | #245 | done | #329 | `player::managed_numbers_are_read_then_written_back` |
@@ -419,7 +419,7 @@
 | DAT-0415 | Team: color, prefix/suffix, friendly fire, invisible teammates visible | world/scores/PlayerTeam.java getFormattedName | #260 | todo | | |
 | DAT-0416 | Visibility of name tags and death messages per team | world/scores/PlayerTeam.java setDeathMessageVisibility | #260 | todo | | |
 | DAT-0417 | Collision rule per team | world/scores/PlayerTeam.java setCollisionRule | #260 | todo | | |
-| DAT-0418 | Statistics persisted as JSON per player with DataFixer | stats/ServerStatsCounter.java parse | #236 | wip | #PR | `stats::tests::a_file_of_vanilla_is_read_and_written`, `storage::tests::the_statistics_of_a_player_are_read_and_written_with_them` (lacks: the upgrade of an old file, the file named after the player) |
+| DAT-0418 | Statistics persisted as JSON per player with DataFixer | stats/ServerStatsCounter.java parse | #236 | wip | #1225 | `stats::tests::a_file_of_vanilla_is_read_and_written`, `storage::tests::the_statistics_of_a_player_are_read_and_written_with_them` (lacks: the upgrade of an old file, the file named after the player) |
 | DAT-0419 | Recipe book: unlocking with notification and highlight, special recipes excluded | stats/ServerRecipeBook.java addRecipes | #236 | done | #1029 | `game::recipes::tests::an_item_in_any_slot_carried_unlocks_what_names_it` |
 | DAT-0420 | Unknown recipes ignored on load | stats/ServerRecipeBook.java loadUntrusted | #236 | done | #1000 | `recipe_book::tests::the_file_of_vanilla_is_read_and_written` |
 | DAT-0421 | Advancement progress saved per player as JSON with timestamps | server/PlayerAdvancements.java save | #242 | wip | #1167 | `advancements::tests::an_earned_advancement_is_written_as_vanilla_writes_it_and_read_back` (recipe advancements only), `players::tests::save::an_advancement_earned_in_the_game_is_saved_and_holds_after_a_new_login` (lacks: advancements other than those of recipes) |
