@@ -4,6 +4,7 @@ use blazerod_nbt::Tag;
 use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::entity::EntityValue;
 use blazerod_world::save::GameType;
+use blazerod_worldgen::random::LegacyRandom;
 
 use crate::game::level::tests::load;
 use crate::game::movement::tests::{FLOOR, packets, world};
@@ -400,9 +401,11 @@ fn a_blow_ends_its_calm_and_it_fights_back() {
 }
 
 /// How far a young hoglin and the grown one which stands east of it are after 60 ticks,
-/// a player of `mode` standing west of the young one.
+/// a player of `mode` standing west of the young one. The draws are always the same: one which
+/// sees the player late first walks after its parent, three times in 400 too far to be back.
 fn apart_after(mode: GameType) -> f64 {
     let (mut game, id) = world(mode, &[]);
+    game.entities.random = LegacyRandom::new(1);
     game.game_rules.values.spawn_mobs = false;
     game.run_console("difficulty hard", true);
     let at = game.players[&id].player.position;

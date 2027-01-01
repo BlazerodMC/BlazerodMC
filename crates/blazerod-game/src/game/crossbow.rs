@@ -33,7 +33,7 @@ fn counted(stack: &Stack, component: &str, base: f32) -> f32 {
 }
 
 /// `getChargeDuration`: 1.25 seconds, a quarter less for each level of quick charge.
-fn charge_time(stack: &Stack) -> i32 {
+pub(crate) fn charge_time(stack: &Stack) -> i32 {
     let level = tool::enchantment(Some(stack), "minecraft:quick_charge");
     let seconds = 1.25_f32 - 0.25 * level.clamp(0, 255) as f32;
     (seconds * 20.0).floor().max(0.0) as i32
@@ -44,6 +44,92 @@ fn loaded(stack: &Stack) -> &[Tag] {
     match stack.component(CHARGED) {
         Some(Tag::List(list)) => list,
         _ => &[],
+    }
+}
+
+/// The sounds of the draw which come with this tick of it, `held` counting the ticks before.
+pub(super) fn draw_sounds(stack: &Stack, held: i32) -> impl Iterator<Item = SoundEvent> {
+    let time = charge_time(stack);
+    // Whether this tick is the first at which the draw is this far.
+    let past = move |ticks: i32, part: f32| ticks as f32 / time as f32 >= part;
+    // Quick charge has its own sound for the start, and none for the middle.
+    let quick = [
+        SoundEvent::ITEM_CROSSBOW_QUICK_CHARGE_1,
+        SoundEvent::ITEM_CROSSBOW_QUICK_CHARGE_2,
+        SoundEvent::ITEM_CROSSBOW_QUICK_CHARGE_3,
+    ];
+    let level = tool::enchantment(Some(stack), "minecraft:quick_charge");
+    let sounds = match usize::try_from(level) {
+        Ok(level @ 1..) => [Some(quick[level.min(quick.len()) - 1]), None],
+        _ => [
+            Some(SoundEvent::ITEM_CROSSBOW_LOADING_START),
+            Some(SoundEvent::ITEM_CROSSBOW_LOADING_MIDDLE),
+        ],
+    };
+    let due = move |(part, sound): (f32, Option<SoundEvent>)| {
+        sound.filter(|_| past(held, part) && !past(held - 1, part))
+    };
+    [0.2, 0.5].into_iter().zip(sounds).filter_map(due)
+}
+
+/// Whether the draw is over, and nothing is in it yet.
+pub(super) fn ready_to_load(stack: &Stack, held: i32) -> bool {
+    held as f32 / charge_time(stack) as f32 >= 1.0 && loaded(stack).is_empty()
+}
+
+/// What goes into the crossbow for the one `ammunition`: with multishot the others cost nothing
+/// and cannot be picked up.
+pub(super) fn charge(crossbow: &Stack, ammunition: &Stack) -> Tag {
+    let count = counted(crossbow, "minecraft:projectile_count", 1.0) as usize;
+    let free = ammunition.with_component(INTANGIBLE, Some(Tag::Compound(Compound::new())));
+    let mut list = vec![Tag::Compound(ammunition.with_count(1).entry())];
+    list.resize(
+        count.clamp(1, MOST),
+        Tag::Compound(free.with_count(1).entry()),
+    );
+    Tag::List(list)
+}
+
+/// What is shot out of `crossbow`, and what stays in it.
+pub(super) fn unload(crossbow: &Stack) -> (Vec<Stack>, Stack) {
+    let mut shots = Vec::new();
+    let mut kept = Vec::new();
+    for entry in loaded(crossbow) {
+        match read_slot(entry) {
+            Slot::Stack(stack) if shots.len() < MOST && (is_arrow(&stack) || is_rocket(&stack)) => {
+                shots.push(stack);
+            }
+            _ => kept.push(entry.clone()),
+        }
+    }
+    let kept = (!kept.is_empty()).then_some(Tag::List(kept));
+    (shots, crossbow.with_component(CHARGED, kept))
+}
+
+/// `performShooting`: the degrees aside of each of `shots`, the first along the aim, then on
+/// either side in turn.
+pub(super) fn fan(weapon: &Stack, shots: usize) -> impl Iterator<Item = f32> {
+    let spread = counted(weapon, "minecraft:projectile_spread", 0.0);
+    let others = shots.saturating_sub(1);
+    let step = match others {
+        0 => 0.0,
+        _ => 2.0 * spread / others as f32,
+    };
+    let offset = (others % 2) as f32 * step / 2.0;
+    (0..shots).map(move |index| {
+        let side = if index % 2 == 1 { -1.0 } else { 1.0 };
+        offset + side * index.div_ceil(2) as f32 * step
+    })
+}
+
+/// `getShotPitch`: the arrows beside the first one are higher and lower.
+pub(super) fn shot_pitch(index: usize, random: &mut impl RandomSource) -> f32 {
+    match index {
+        0 => 1.0,
+        _ => {
+            let part = if index & 1 == 1 { 0.63_f32 } else { 0.43 };
+            1.0 / (random.next_float() * 0.5 + 1.8) + part
+        }
     }
 }
 
@@ -67,37 +153,15 @@ impl Game {
     /// `onUseTick`: the sounds of the draw, and the arrow goes in once it is over. `held` counts
     /// the ticks before this one.
     pub(super) fn crossbow_tick(&mut self, id: i32, offhand: bool, stack: &Stack, held: i32) {
-        let time = charge_time(stack);
-        // Whether this tick is the first at which the draw is this far.
-        let past = |ticks: i32, part: f32| ticks as f32 / time as f32 >= part;
         let Some(playing) = self.players.get(&id) else {
             return;
         };
         let at = playing.player.position;
-        // Quick charge has its own sound for the start, and none for the middle.
-        let quick = [
-            SoundEvent::ITEM_CROSSBOW_QUICK_CHARGE_1,
-            SoundEvent::ITEM_CROSSBOW_QUICK_CHARGE_2,
-            SoundEvent::ITEM_CROSSBOW_QUICK_CHARGE_3,
-        ];
-        let level = tool::enchantment(Some(stack), "minecraft:quick_charge");
-        let sounds = match usize::try_from(level) {
-            Ok(level @ 1..) => [Some(quick[level.min(quick.len()) - 1]), None],
-            _ => [
-                Some(SoundEvent::ITEM_CROSSBOW_LOADING_START),
-                Some(SoundEvent::ITEM_CROSSBOW_LOADING_MIDDLE),
-            ],
-        };
-        for (part, sound) in [0.2, 0.5].into_iter().zip(sounds) {
-            let Some(sound) = sound else {
-                continue;
-            };
-            if past(held, part) && !past(held - 1, part) {
-                let sound = i32::from(sound.id());
-                self.play_sound(None, at, sound, PLAYERS_SOURCE, 0.5, 1.0);
-            }
+        for sound in draw_sounds(stack, held) {
+            let sound = i32::from(sound.id());
+            self.play_sound(None, at, sound, PLAYERS_SOURCE, 0.5, 1.0);
         }
-        if past(held, 1.0) && loaded(stack).is_empty() && self.load_crossbow(id, offhand, stack) {
+        if ready_to_load(stack, held) && self.load_crossbow(id, offhand, stack) {
             let pitch = 1.0 / (self.entities.random.next_float() * 0.5 + 1.0) + 0.2;
             let sound = i32::from(SoundEvent::ITEM_CROSSBOW_LOADING_END.id());
             self.play_sound(None, at, sound, PLAYERS_SOURCE, 1.0, pitch);
@@ -126,16 +190,7 @@ impl Game {
             }
             None => ammunition.with_component(INTANGIBLE, Some(Tag::Compound(Compound::new()))),
         };
-        let entry = ammunition.with_count(1).entry();
-        // Multishot: the others cost nothing and cannot be picked up.
-        let count = counted(crossbow, "minecraft:projectile_count", 1.0) as usize;
-        let free = ammunition.with_component(INTANGIBLE, Some(Tag::Compound(Compound::new())));
-        let mut list = vec![Tag::Compound(entry)];
-        list.resize(
-            count.clamp(1, MOST),
-            Tag::Compound(free.with_count(1).entry()),
-        );
-        let list = Tag::List(list);
+        let list = charge(crossbow, &ammunition);
         let into = playing.hand_slot(offhand);
         let filled = crossbow.with_component(CHARGED, Some(list));
         playing.player.inventory_mut().slots[into] = Slot::Stack(filled);
@@ -156,43 +211,21 @@ impl Game {
         let Some(crossbow) = playing.held(offhand) else {
             return;
         };
-        let mut shots = Vec::new();
-        let mut kept = Vec::new();
-        for entry in loaded(&crossbow) {
-            match read_slot(entry) {
-                Slot::Stack(stack)
-                    if shots.len() < MOST && (is_arrow(&stack) || is_rocket(&stack)) =>
-                {
-                    shots.push(stack);
-                }
-                _ => kept.push(entry.clone()),
-            }
-        }
+        let (shots, emptied) = unload(&crossbow);
         if shots.is_empty() {
             return;
         }
-        let kept = (!kept.is_empty()).then_some(Tag::List(kept));
-        let emptied = crossbow.with_component(CHARGED, kept);
         playing.player.inventory_mut().slots[slot] = Slot::Stack(emptied.clone());
         playing.body.equipment.touch();
         playing.send_slots(&[slot]);
         // The arrows remember the crossbow without what is in it.
         let weapon = crossbow.with_component(CHARGED, None);
-        // `performShooting`: the first along the look, then on either side in turn.
-        let spread = counted(&weapon, "minecraft:projectile_spread", 0.0);
-        let others = shots.len() - 1;
-        let step = match others {
-            0 => 0.0,
-            _ => 2.0 * spread / others as f32,
-        };
-        let offset = (others % 2) as f32 * step / 2.0;
+        let angles: Vec<f32> = fan(&weapon, shots.len()).collect();
         let power = match shots.iter().any(is_rocket) {
             true => ROCKET_POWER,
             false => POWER,
         };
-        for (index, ammunition) in shots.into_iter().enumerate() {
-            let side = if index % 2 == 1 { -1.0 } else { 1.0 };
-            let angle = offset + side * index.div_ceil(2) as f32 * step;
+        for (index, (ammunition, angle)) in shots.into_iter().zip(angles).enumerate() {
             let wear = if is_rocket(&ammunition) {
                 ROCKET_WEAR
             } else {
@@ -259,26 +292,19 @@ impl Game {
             (arrow.owner, arrow.owner_id) = (Some(owner), id);
             Entity::from(arrow)
         };
-        // `getShotPitch`: the arrows beside the first one are higher and lower.
-        let pitch = match index {
-            0 => 1.0,
-            _ => {
-                let part = if index & 1 == 1 { 0.63_f32 } else { 0.43 };
-                1.0 / (self.entities.random.next_float() * 0.5 + 1.8) + part
-            }
-        };
+        let pitch = shot_pitch(index, &mut self.entities.random);
         let sound = i32::from(SoundEvent::ITEM_CROSSBOW_SHOOT.id());
         self.play_sound(None, at, sound, PLAYERS_SOURCE, 1.0, pitch);
         self.add_entity(shot);
     }
 }
 
-fn is_rocket(stack: &Stack) -> bool {
+pub(super) fn is_rocket(stack: &Stack) -> bool {
     stack.kind.item == Item::FIREWORK_ROCKET
 }
 
 /// `look` turned by `degrees` around `up`, which is at right angles to it.
-fn turned(look: [f64; 3], up: [f64; 3], degrees: f32) -> [f64; 3] {
+pub(super) fn turned(look: [f64; 3], up: [f64; 3], degrees: f32) -> [f64; 3] {
     if degrees == 0.0 {
         return look;
     }

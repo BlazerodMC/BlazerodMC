@@ -13,7 +13,7 @@ use super::{Game, LEVELS, MAX_CHUNK, Playing, SHIFT, chunk_of, system_chat, syst
 use crate::block::Direction;
 use crate::collision::BlockView;
 use crate::inventory::{OFFHAND, Slot};
-use crate::respawn::{RespawnPoint, stand_up};
+use crate::respawn::{RespawnPoint, stand_up, stand_up_by_anchor};
 use crate::world_change::UPDATE_ALL;
 
 /// The other half of the bed `state` at `pos`, if it is there.
@@ -125,7 +125,7 @@ impl Game {
         let BlockPos { x, z, .. } = point.position;
         // Out of the world there is nothing to load (`Level.isInValidBounds`).
         let inside = [x, z].iter().all(|c| (c >> 4).abs() <= MAX_CHUNK);
-        let served = point.dimension.as_str() == super::OVERWORLD;
+        let served = point.dimension.as_str() == LEVELS[self.dimension];
         (served && inside).then(|| chunk_of([x.into(), 0.0, z.into()]))
     }
 
@@ -138,15 +138,33 @@ impl Game {
         let Some(point) = playing.player.respawn.clone() else {
             return Ok(None);
         };
-        // Another dimension is not served: the point stays for the day it is.
-        if point.dimension.as_str() != super::OVERWORLD {
+        // Of a dimension which cannot be reached: the point stays for the day it is.
+        let here = LEVELS[self.dimension];
+        if point.dimension.as_str() != here {
             return Ok(None);
         }
         let BlockPos { x, y, z } = point.position;
         let state = self.chunks.block_state(x, y, z).ok_or(())?;
         let block = state.block();
-        // The straw bed never sets the point, and anchors are not done.
-        if block.shape_update() == "AbstractBedBlock" && block != blazerod_data::Block::STRAW_BED {
+        // `RESPAWN_ANCHOR_WORKS`: in the Nether alone, and with a charge unless forced.
+        let charges = state.get(properties::CHARGES);
+        if let Some(charges) = charges.filter(|&charges| point.forced || charges > 0)
+            && block == blazerod_data::Block::RESPAWN_ANCHOR
+            && here == "minecraft:the_nether"
+        {
+            let position = stand_up_by_anchor(&self.chunks, [x, y, z], &self.border).ok_or(())?;
+            if !point.forced
+                && let Some(spent) = state.set(properties::CHARGES, charges - 1)
+            {
+                self.chunks.change_block([x, y, z], spent, UPDATE_ALL);
+            }
+            return Ok(Some((position, look_at([x, y, z], position), 0.0)));
+        }
+        // The straw bed never sets the point, and beds work in the overworld alone.
+        if block.shape_update() == "AbstractBedBlock"
+            && block != blazerod_data::Block::STRAW_BED
+            && here == super::OVERWORLD
+        {
             let facing = state.get(properties::FACING).ok_or(())?;
             let facing = Direction::of(facing);
             let position =
