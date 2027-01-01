@@ -512,3 +512,16 @@ fn nothing_of_the_price_moves_past_what_cannot_go_back() {
     assert_eq!(shown(&game, player, 0), Some(("minecraft:wheat", 30)));
     assert_eq!(shown(&game, player, 1), Some(("minecraft:book", 1)));
 }
+
+#[test]
+fn a_sleeper_is_not_traded_with() {
+    let (mut game, player, villager) = shop(FARMER, &[]);
+    let mob = game.entities.store.get_mut::<Mob>(villager).unwrap();
+    mob.asleep = Some([0, 0, 0]);
+    open(&mut game, player, villager);
+    assert_eq!(game.players[&player].trading(), None);
+    let mob = game.entities.store.get_mut::<Mob>(villager).unwrap();
+    mob.asleep = None;
+    open(&mut game, player, villager);
+    assert_eq!(game.players[&player].trading(), Some(villager));
+}

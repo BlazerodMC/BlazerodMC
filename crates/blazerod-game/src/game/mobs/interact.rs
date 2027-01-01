@@ -154,7 +154,7 @@ impl Game {
         let Some(mob) = self.entities.store.get::<Mob>(target) else {
             return false;
         };
-        if !mob.villager() || self.has_customer(target) {
+        if !mob.villager() || mob.asleep.is_some() || self.has_customer(target) {
             return false;
         }
         let young = mob.baby();
