@@ -1,6 +1,9 @@
 help data (merge|get|remove|modify)
 2 data restricted
 2 data merge
+2 data merge entity
+2 data merge entity <target> Entity(EntityFlags { single: true, players_only: false })
+2 data merge entity <target> <nbt> run Plain(CommandArgumentType(34))
 2 data merge block
 2 data merge block <target> Plain(CommandArgumentType(1))
 2 data merge block <target> <nbt> run Plain(CommandArgumentType(34))
@@ -21,6 +24,9 @@ help data (merge|get|remove|modify)
 2 data get storage <target> <path> run Plain(CommandArgumentType(35))
 2 data get storage <target> <path> <scale> run Double(Bounds { min: None, max: None })
 2 data remove
+2 data remove entity
+2 data remove entity <target> Entity(EntityFlags { single: true, players_only: false })
+2 data remove entity <target> <path> run Plain(CommandArgumentType(35))
 2 data remove block
 2 data remove block <target> Plain(CommandArgumentType(1))
 2 data remove block <target> <path> run Plain(CommandArgumentType(35))
@@ -28,6 +34,155 @@ help data (merge|get|remove|modify)
 2 data remove storage <target> Plain(CommandArgumentType(44)) AskServer
 2 data remove storage <target> <path> run Plain(CommandArgumentType(35))
 2 data modify
+2 data modify entity
+2 data modify entity <target> Entity(EntityFlags { single: true, players_only: false })
+2 data modify entity <target> <targetPath> Plain(CommandArgumentType(35))
+2 data modify entity <target> <targetPath> insert
+2 data modify entity <target> <targetPath> insert <index> Integer(Bounds { min: None, max: None })
+2 data modify entity <target> <targetPath> insert <index> from
+2 data modify entity <target> <targetPath> insert <index> from entity
+2 data modify entity <target> <targetPath> insert <index> from entity <source> run Entity(EntityFlags { single: true, players_only: false })
+2 data modify entity <target> <targetPath> insert <index> from entity <source> <sourcePath> run Plain(CommandArgumentType(35))
+2 data modify entity <target> <targetPath> insert <index> from block
+2 data modify entity <target> <targetPath> insert <index> from block <source> run Plain(CommandArgumentType(1))
+2 data modify entity <target> <targetPath> insert <index> from block <source> <sourcePath> run Plain(CommandArgumentType(35))
+2 data modify entity <target> <targetPath> insert <index> from storage
+2 data modify entity <target> <targetPath> insert <index> from storage <source> run Plain(CommandArgumentType(44)) AskServer
+2 data modify entity <target> <targetPath> insert <index> from storage <source> <sourcePath> run Plain(CommandArgumentType(35))
+2 data modify entity <target> <targetPath> insert <index> string
+2 data modify entity <target> <targetPath> insert <index> string entity
+2 data modify entity <target> <targetPath> insert <index> string entity <source> run Entity(EntityFlags { single: true, players_only: false })
+2 data modify entity <target> <targetPath> insert <index> string entity <source> <sourcePath> run Plain(CommandArgumentType(35))
+2 data modify entity <target> <targetPath> insert <index> string entity <source> <sourcePath> <start> run Integer(Bounds { min: None, max: None })
+2 data modify entity <target> <targetPath> insert <index> string entity <source> <sourcePath> <start> <end> run Integer(Bounds { min: None, max: None })
+2 data modify entity <target> <targetPath> insert <index> string block
+2 data modify entity <target> <targetPath> insert <index> string block <source> run Plain(CommandArgumentType(1))
+2 data modify entity <target> <targetPath> insert <index> string block <source> <sourcePath> run Plain(CommandArgumentType(35))
+2 data modify entity <target> <targetPath> insert <index> string block <source> <sourcePath> <start> run Integer(Bounds { min: None, max: None })
+2 data modify entity <target> <targetPath> insert <index> string block <source> <sourcePath> <start> <end> run Integer(Bounds { min: None, max: None })
+2 data modify entity <target> <targetPath> insert <index> string storage
+2 data modify entity <target> <targetPath> insert <index> string storage <source> run Plain(CommandArgumentType(44)) AskServer
+2 data modify entity <target> <targetPath> insert <index> string storage <source> <sourcePath> run Plain(CommandArgumentType(35))
+2 data modify entity <target> <targetPath> insert <index> string storage <source> <sourcePath> <start> run Integer(Bounds { min: None, max: None })
+2 data modify entity <target> <targetPath> insert <index> string storage <source> <sourcePath> <start> <end> run Integer(Bounds { min: None, max: None })
+2 data modify entity <target> <targetPath> insert <index> value
+2 data modify entity <target> <targetPath> insert <index> value <value> run Plain(CommandArgumentType(36))
+2 data modify entity <target> <targetPath> prepend
+2 data modify entity <target> <targetPath> prepend from
+2 data modify entity <target> <targetPath> prepend from entity
+2 data modify entity <target> <targetPath> prepend from entity <source> run Entity(EntityFlags { single: true, players_only: false })
+2 data modify entity <target> <targetPath> prepend from entity <source> <sourcePath> run Plain(CommandArgumentType(35))
+2 data modify entity <target> <targetPath> prepend from block
+2 data modify entity <target> <targetPath> prepend from block <source> run Plain(CommandArgumentType(1))
+2 data modify entity <target> <targetPath> prepend from block <source> <sourcePath> run Plain(CommandArgumentType(35))
+2 data modify entity <target> <targetPath> prepend from storage
+2 data modify entity <target> <targetPath> prepend from storage <source> run Plain(CommandArgumentType(44)) AskServer
+2 data modify entity <target> <targetPath> prepend from storage <source> <sourcePath> run Plain(CommandArgumentType(35))
+2 data modify entity <target> <targetPath> prepend string
+2 data modify entity <target> <targetPath> prepend string entity
+2 data modify entity <target> <targetPath> prepend string entity <source> run Entity(EntityFlags { single: true, players_only: false })
+2 data modify entity <target> <targetPath> prepend string entity <source> <sourcePath> run Plain(CommandArgumentType(35))
+2 data modify entity <target> <targetPath> prepend string entity <source> <sourcePath> <start> run Integer(Bounds { min: None, max: None })
+2 data modify entity <target> <targetPath> prepend string entity <source> <sourcePath> <start> <end> run Integer(Bounds { min: None, max: None })
+2 data modify entity <target> <targetPath> prepend string block
+2 data modify entity <target> <targetPath> prepend string block <source> run Plain(CommandArgumentType(1))
+2 data modify entity <target> <targetPath> prepend string block <source> <sourcePath> run Plain(CommandArgumentType(35))
+2 data modify entity <target> <targetPath> prepend string block <source> <sourcePath> <start> run Integer(Bounds { min: None, max: None })
+2 data modify entity <target> <targetPath> prepend string block <source> <sourcePath> <start> <end> run Integer(Bounds { min: None, max: None })
+2 data modify entity <target> <targetPath> prepend string storage
+2 data modify entity <target> <targetPath> prepend string storage <source> run Plain(CommandArgumentType(44)) AskServer
+2 data modify entity <target> <targetPath> prepend string storage <source> <sourcePath> run Plain(CommandArgumentType(35))
+2 data modify entity <target> <targetPath> prepend string storage <source> <sourcePath> <start> run Integer(Bounds { min: None, max: None })
+2 data modify entity <target> <targetPath> prepend string storage <source> <sourcePath> <start> <end> run Integer(Bounds { min: None, max: None })
+2 data modify entity <target> <targetPath> prepend value
+2 data modify entity <target> <targetPath> prepend value <value> run Plain(CommandArgumentType(36))
+2 data modify entity <target> <targetPath> append
+2 data modify entity <target> <targetPath> append from
+2 data modify entity <target> <targetPath> append from entity
+2 data modify entity <target> <targetPath> append from entity <source> run Entity(EntityFlags { single: true, players_only: false })
+2 data modify entity <target> <targetPath> append from entity <source> <sourcePath> run Plain(CommandArgumentType(35))
+2 data modify entity <target> <targetPath> append from block
+2 data modify entity <target> <targetPath> append from block <source> run Plain(CommandArgumentType(1))
+2 data modify entity <target> <targetPath> append from block <source> <sourcePath> run Plain(CommandArgumentType(35))
+2 data modify entity <target> <targetPath> append from storage
+2 data modify entity <target> <targetPath> append from storage <source> run Plain(CommandArgumentType(44)) AskServer
+2 data modify entity <target> <targetPath> append from storage <source> <sourcePath> run Plain(CommandArgumentType(35))
+2 data modify entity <target> <targetPath> append string
+2 data modify entity <target> <targetPath> append string entity
+2 data modify entity <target> <targetPath> append string entity <source> run Entity(EntityFlags { single: true, players_only: false })
+2 data modify entity <target> <targetPath> append string entity <source> <sourcePath> run Plain(CommandArgumentType(35))
+2 data modify entity <target> <targetPath> append string entity <source> <sourcePath> <start> run Integer(Bounds { min: None, max: None })
+2 data modify entity <target> <targetPath> append string entity <source> <sourcePath> <start> <end> run Integer(Bounds { min: None, max: None })
+2 data modify entity <target> <targetPath> append string block
+2 data modify entity <target> <targetPath> append string block <source> run Plain(CommandArgumentType(1))
+2 data modify entity <target> <targetPath> append string block <source> <sourcePath> run Plain(CommandArgumentType(35))
+2 data modify entity <target> <targetPath> append string block <source> <sourcePath> <start> run Integer(Bounds { min: None, max: None })
+2 data modify entity <target> <targetPath> append string block <source> <sourcePath> <start> <end> run Integer(Bounds { min: None, max: None })
+2 data modify entity <target> <targetPath> append string storage
+2 data modify entity <target> <targetPath> append string storage <source> run Plain(CommandArgumentType(44)) AskServer
+2 data modify entity <target> <targetPath> append string storage <source> <sourcePath> run Plain(CommandArgumentType(35))
+2 data modify entity <target> <targetPath> append string storage <source> <sourcePath> <start> run Integer(Bounds { min: None, max: None })
+2 data modify entity <target> <targetPath> append string storage <source> <sourcePath> <start> <end> run Integer(Bounds { min: None, max: None })
+2 data modify entity <target> <targetPath> append value
+2 data modify entity <target> <targetPath> append value <value> run Plain(CommandArgumentType(36))
+2 data modify entity <target> <targetPath> set
+2 data modify entity <target> <targetPath> set from
+2 data modify entity <target> <targetPath> set from entity
+2 data modify entity <target> <targetPath> set from entity <source> run Entity(EntityFlags { single: true, players_only: false })
+2 data modify entity <target> <targetPath> set from entity <source> <sourcePath> run Plain(CommandArgumentType(35))
+2 data modify entity <target> <targetPath> set from block
+2 data modify entity <target> <targetPath> set from block <source> run Plain(CommandArgumentType(1))
+2 data modify entity <target> <targetPath> set from block <source> <sourcePath> run Plain(CommandArgumentType(35))
+2 data modify entity <target> <targetPath> set from storage
+2 data modify entity <target> <targetPath> set from storage <source> run Plain(CommandArgumentType(44)) AskServer
+2 data modify entity <target> <targetPath> set from storage <source> <sourcePath> run Plain(CommandArgumentType(35))
+2 data modify entity <target> <targetPath> set string
+2 data modify entity <target> <targetPath> set string entity
+2 data modify entity <target> <targetPath> set string entity <source> run Entity(EntityFlags { single: true, players_only: false })
+2 data modify entity <target> <targetPath> set string entity <source> <sourcePath> run Plain(CommandArgumentType(35))
+2 data modify entity <target> <targetPath> set string entity <source> <sourcePath> <start> run Integer(Bounds { min: None, max: None })
+2 data modify entity <target> <targetPath> set string entity <source> <sourcePath> <start> <end> run Integer(Bounds { min: None, max: None })
+2 data modify entity <target> <targetPath> set string block
+2 data modify entity <target> <targetPath> set string block <source> run Plain(CommandArgumentType(1))
+2 data modify entity <target> <targetPath> set string block <source> <sourcePath> run Plain(CommandArgumentType(35))
+2 data modify entity <target> <targetPath> set string block <source> <sourcePath> <start> run Integer(Bounds { min: None, max: None })
+2 data modify entity <target> <targetPath> set string block <source> <sourcePath> <start> <end> run Integer(Bounds { min: None, max: None })
+2 data modify entity <target> <targetPath> set string storage
+2 data modify entity <target> <targetPath> set string storage <source> run Plain(CommandArgumentType(44)) AskServer
+2 data modify entity <target> <targetPath> set string storage <source> <sourcePath> run Plain(CommandArgumentType(35))
+2 data modify entity <target> <targetPath> set string storage <source> <sourcePath> <start> run Integer(Bounds { min: None, max: None })
+2 data modify entity <target> <targetPath> set string storage <source> <sourcePath> <start> <end> run Integer(Bounds { min: None, max: None })
+2 data modify entity <target> <targetPath> set value
+2 data modify entity <target> <targetPath> set value <value> run Plain(CommandArgumentType(36))
+2 data modify entity <target> <targetPath> merge
+2 data modify entity <target> <targetPath> merge from
+2 data modify entity <target> <targetPath> merge from entity
+2 data modify entity <target> <targetPath> merge from entity <source> run Entity(EntityFlags { single: true, players_only: false })
+2 data modify entity <target> <targetPath> merge from entity <source> <sourcePath> run Plain(CommandArgumentType(35))
+2 data modify entity <target> <targetPath> merge from block
+2 data modify entity <target> <targetPath> merge from block <source> run Plain(CommandArgumentType(1))
+2 data modify entity <target> <targetPath> merge from block <source> <sourcePath> run Plain(CommandArgumentType(35))
+2 data modify entity <target> <targetPath> merge from storage
+2 data modify entity <target> <targetPath> merge from storage <source> run Plain(CommandArgumentType(44)) AskServer
+2 data modify entity <target> <targetPath> merge from storage <source> <sourcePath> run Plain(CommandArgumentType(35))
+2 data modify entity <target> <targetPath> merge string
+2 data modify entity <target> <targetPath> merge string entity
+2 data modify entity <target> <targetPath> merge string entity <source> run Entity(EntityFlags { single: true, players_only: false })
+2 data modify entity <target> <targetPath> merge string entity <source> <sourcePath> run Plain(CommandArgumentType(35))
+2 data modify entity <target> <targetPath> merge string entity <source> <sourcePath> <start> run Integer(Bounds { min: None, max: None })
+2 data modify entity <target> <targetPath> merge string entity <source> <sourcePath> <start> <end> run Integer(Bounds { min: None, max: None })
+2 data modify entity <target> <targetPath> merge string block
+2 data modify entity <target> <targetPath> merge string block <source> run Plain(CommandArgumentType(1))
+2 data modify entity <target> <targetPath> merge string block <source> <sourcePath> run Plain(CommandArgumentType(35))
+2 data modify entity <target> <targetPath> merge string block <source> <sourcePath> <start> run Integer(Bounds { min: None, max: None })
+2 data modify entity <target> <targetPath> merge string block <source> <sourcePath> <start> <end> run Integer(Bounds { min: None, max: None })
+2 data modify entity <target> <targetPath> merge string storage
+2 data modify entity <target> <targetPath> merge string storage <source> run Plain(CommandArgumentType(44)) AskServer
+2 data modify entity <target> <targetPath> merge string storage <source> <sourcePath> run Plain(CommandArgumentType(35))
+2 data modify entity <target> <targetPath> merge string storage <source> <sourcePath> <start> run Integer(Bounds { min: None, max: None })
+2 data modify entity <target> <targetPath> merge string storage <source> <sourcePath> <start> <end> run Integer(Bounds { min: None, max: None })
+2 data modify entity <target> <targetPath> merge value
+2 data modify entity <target> <targetPath> merge value <value> run Plain(CommandArgumentType(36))
 2 data modify block
 2 data modify block <target> Plain(CommandArgumentType(1))
 2 data modify block <target> <targetPath> Plain(CommandArgumentType(35))

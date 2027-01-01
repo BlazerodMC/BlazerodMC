@@ -627,6 +627,41 @@ impl Store {
         self.census.follow(&mut self.entries[at]);
     }
 
+    /// `Entity.load` of data a command wrote: `entity` in the place of the one of its id, whose
+    /// UUID it has. `gone` is told what players knew of that one.
+    pub(crate) fn replace(
+        &mut self,
+        entity: Entity,
+        ticking: &impl Fn([i32; 2]) -> bool,
+        gone: impl FnOnce(&mut Tracked),
+    ) {
+        let Some(at) = self.index(entity.id()) else {
+            return;
+        };
+        let Entry {
+            section: from,
+            key,
+            arrival,
+            ..
+        } = self.entries[at];
+        Self::leave(&mut self.columns, from, key, |other| other != at);
+        self.remove_block(at);
+        let entry = &mut self.entries[at];
+        gone(&mut entry.tracked);
+        entry.tracked = Tracked::of(&entity);
+        entry.key = entity.key();
+        entry.section = section(entity.body().position);
+        entry.entity = entity;
+        let stays = entry.section == from;
+        self.census.follow(entry);
+        self.enter(at, ticking);
+        // Where it stood, it keeps its turn among those of its section.
+        if stays {
+            self.entries[at].arrival = arrival;
+        }
+        self.add_block(at);
+    }
+
     /// The counts of the creatures against the caps of natural spawning.
     pub(crate) fn census(&self) -> &Census {
         &self.census

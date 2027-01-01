@@ -130,6 +130,8 @@ pub(crate) mod mobs;
 mod movement;
 #[cfg(test)]
 mod nether_frame_tests;
+#[cfg(test)]
+mod nether_rules_tests;
 mod night;
 mod orbs;
 #[cfg(test)]
@@ -1034,8 +1036,7 @@ impl Game {
         self.players
             .iter_mut()
             .map(move |(id, playing)| {
-                // Saved `Motion`: the velocity the server keeps.
-                playing.player.motion = playing.body.velocity;
+                playing.settle_for_file();
                 let mut player = playing.player.clone();
                 if let Some(&at) = ashore.get(id) {
                     player.position = at;
@@ -1213,6 +1214,7 @@ impl Game {
         let inventory = arrival.player.inventory();
         let body = Body::new(id, &arrival.player, &arrival.client, &inventory);
         let travel = Travel::new(arrival.player.position);
+        let damage = damage::Damage::kept(&arrival.player);
         let mut playing = Playing {
             uuid: arrival.uuid,
             name: arrival.name,
@@ -1248,7 +1250,7 @@ impl Game {
             experience_sent: None,
             take_xp_delay: 0,
             level_up_at: 0,
-            damage: damage::Damage::default(),
+            damage,
             looked: None,
             counted: Default::default(),
             charge: combat::Charge::default(),
@@ -1906,8 +1908,7 @@ impl Game {
         self.drop_carried(&mut playing);
         self.leave_containers(&mut playing);
         playing.count(blazerod_data::CustomStat::LEAVE_GAME, 1);
-        // Saved `Motion`: the velocity the server keeps.
-        playing.player.motion = playing.body.velocity;
+        playing.settle_for_file();
         let removed = encoded(&Clientbound::PlayerInfoRemove(PlayerInfoRemove {
             players: List(vec![Uuid(playing.uuid)]),
         }));

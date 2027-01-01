@@ -2,6 +2,7 @@ use blazerod_data::{Block, BlockState, Item};
 use blazerod_protocol::BlockPos;
 use blazerod_protocol::play::serverbound::{Direction as Face, Input as PlayerKeys};
 
+use crate::game::explosion::Interaction;
 use crate::game::mobs::tests::{ready, run};
 use crate::game::tests::join;
 use crate::game::{Game, Input};
@@ -329,4 +330,19 @@ fn a_cart_has_one_seat_and_a_broken_one_puts_its_rider_down() {
     game.break_cart(id, true);
     assert!(game.players[&player].riding().is_none());
     assert!(game.minecarts().is_empty());
+}
+
+#[test]
+fn a_blast_throws_a_cart_which_it_does_not_break() {
+    let (mut game, _) = line(Block::RAIL);
+    let id = cart(&mut game, [5.5, FLOOR, 5.5], [0.0; 3]);
+    game.tick();
+    game.explode([4.0, FLOOR, 5.5], 1.0, Interaction::None);
+    assert!(
+        of(&game, id).velocity[0] > 0.0,
+        "{:?}",
+        of(&game, id).velocity
+    );
+    game.tick();
+    assert!(of(&game, id).position[0] > 5.5);
 }
