@@ -22,7 +22,7 @@ use crate::block::{Direction, bubble};
 use crate::loaded_chunks::LoadedChunks;
 use crate::world_change::{UPDATE_ALL, UPDATE_CLIENTS, UPDATE_NEIGHBORS};
 use blazerod_world::ticks::NORMAL_PRIORITY;
-pub(crate) use current::{current, wets};
+pub(crate) use current::{current, push, wets};
 pub(crate) use shape::passes;
 
 /// `Direction.Plane.HORIZONTAL`.

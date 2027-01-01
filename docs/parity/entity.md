@@ -47,7 +47,7 @@
 | ENT-0043 | `end_crystal` entity | reports/registries.json (entity_type) | #122 | todo | | |
 | ENT-0044 | `ender_dragon` entity | reports/registries.json (entity_type) | #122 | todo | | |
 | ENT-0045 | `ender_pearl` entity | reports/registries.json (entity_type) | #122 | wip | | `game::thrown::tests::a_pearl_brings_its_thrower_where_it_fell_and_hurts_them` (missing: no endermite) |
-| ENT-0046 | `enderman` entity | reports/registries.json (entity_type) | #122 | todo | | |
+| ENT-0046 | `enderman` entity | reports/registries.json (entity_type) | #122 | wip | #1326 | `game::mobs::enderman_tests::one_who_looks_at_its_eyes_is_turned_on_after_a_moment` (lacks: the blocks it carries) |
 | ENT-0047 | `endermite` entity | reports/registries.json (entity_type) | #123 | todo | | |
 | ENT-0048 | `evoker` entity | reports/registries.json (entity_type) | #123 | todo | | |
 | ENT-0049 | `evoker_fangs` entity | reports/registries.json (entity_type) | #123 | todo | | |
@@ -461,7 +461,7 @@
 | ENT-0457 | Container vehicles: deferred loot table, contents dropped on destruction, menu | world/entity/vehicle/ContainerEntity.java unpackChestVehicleLootTable | #179 | todo | | |
 | ENT-0458 | Opening a container vehicle: angered piglins | world/entity/vehicle/boat/AbstractChestBoat.java interact | #179 | todo | | |
 | ENT-0459 | Item on the ground: spawn with random velocity, gravity 0.04, friction, bounce, getting out of blocks | world/entity/item/ItemEntity.java tick | #139 | done |  | `item_entity::tests::items_move_and_merge_as_in_vanilla`, `item_entity::tests::an_item_without_gravity_bounces_as_in_vanilla`, `game::drop::tests::a_popped_stack_starts_inside_the_block` |
-| ENT-0460 | Item on the ground: floating in water and lava | world/entity/item/ItemEntity.java setFluidMovement | #139 | todo | | |
+| ENT-0460 | Item on the ground: floating in water and lava | world/entity/item/ItemEntity.java setFluidMovement | #139 | done | | `game::item_float_tests` |
 | ENT-0461 | Item on the ground: merging of nearby stacks (same components and target, minimum age) | world/entity/item/ItemEntity.java tryToMerge | #139 | done | #464 | `items_move_and_merge_as_in_vanilla`, `only_stacks_with_the_same_components_merge`, `only_stacks_reserved_for_the_same_player_merge` |
 | ENT-0462 | Item on the ground: despawn at 6000 ticks, special ages (unlimited, extended, fake) | world/entity/item/ItemEntity.java tick | #139 | done | #440 | `item_entity::tests::items_move_and_merge_as_in_vanilla` |
 | ENT-0463 | Item on the ground: pickup delay, reserved target, statistic and pickup packet | world/entity/item/ItemEntity.java playerTouch | #139 | wip |  | `game::drop::tests::the_take_packet_is_vanillas`, `game::drop::tests::a_thrown_stack_is_picked_up_after_forty_ticks` (lacks: statistic) |
