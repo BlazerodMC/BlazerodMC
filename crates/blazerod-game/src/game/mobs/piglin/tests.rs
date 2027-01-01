@@ -596,6 +596,11 @@ fn it_is_heard_to_turn_angry_and_raises_its_arms_and_children_keep_out_of_it() {
 #[test]
 fn a_brute_keeps_its_anger_when_saved_and_is_worth_twenty_and_its_axe() {
     let (mut game, player, brute) = guarded(3.0);
+    // What it drops, it no longer holds when its experience is counted.
+    run(
+        &mut game,
+        "data merge entity @e[type=piglin_brute,limit=1] {drop_chances:{mainhand:0.0f}}",
+    );
     run(
         &mut game,
         "damage @e[type=piglin_brute,limit=1] 1 minecraft:player_attack by @p",
@@ -607,7 +612,8 @@ fn a_brute_keeps_its_anger_when_saved_and_is_worth_twenty_and_its_axe() {
         &mut game,
         "damage @e[type=piglin_brute,limit=1] 100 minecraft:player_attack by @p",
     );
-    let worth: i32 = game.orbs().iter().map(|orb| orb.value).sum();
+    // Two orbs of a value may have joined.
+    let worth: i32 = game.orbs().iter().map(|orb| orb.value * orb.count).sum();
     // One to three for what it holds (`Mob.getBaseExperienceReward`), unlike a piglin.
     assert!((21..=23).contains(&worth), "{worth}");
 }

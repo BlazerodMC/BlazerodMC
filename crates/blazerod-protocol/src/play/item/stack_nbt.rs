@@ -11,7 +11,11 @@ use blazerod_nbt::{Compound, JavaString, Tag};
 
 use super::schema::CONTAINER_SLOTS;
 use super::value::elements;
-use super::{COMPONENT_NBT_QUOTA, Component, ItemStack, MAX_LORE, MAX_NESTING, Value};
+use super::{
+    COMPONENT_NBT_QUOTA, Component, Filterable, ItemStack, MAX_GENERATION, MAX_LORE, MAX_NESTING,
+    MAX_PAGES, MAX_WRITTEN_PAGES, PAGE_LENGTH, TITLE_LENGTH, Value, WrittenBook,
+};
+use crate::MAX_STRING_LENGTH;
 use crate::{Identifier, List, VarInt};
 
 impl Component {
@@ -34,6 +38,33 @@ impl Component {
                 _ => return None,
             },
             Self::CustomName(bytes) | Self::ItemName(bytes) => read_tag(bytes)?,
+            Self::WritableBook(pages) => {
+                let pages = pages
+                    .iter()
+                    .map(|page| filtered(page, |one| Some(string(one))));
+                book([("pages", Tag::List(pages.collect::<Option<_>>()?))])
+            }
+            Self::WrittenBook(written) => {
+                let title = filtered(&written.title, |one| Some(string(one)))?;
+                let pages = written.pages.iter();
+                let pages = pages.map(|page| filtered(page, |one| read_tag(one)));
+                let mut data = Compound::new();
+                data.insert("title", title);
+                data.insert("author", string(&written.author));
+                if written.generation != 0 {
+                    (0..=MAX_GENERATION)
+                        .contains(&written.generation)
+                        .then_some(())?;
+                    data.insert("generation", Tag::Int(written.generation));
+                }
+                if !written.pages.is_empty() {
+                    data.insert("pages", Tag::List(pages.collect::<Option<_>>()?));
+                }
+                if written.resolved {
+                    data.insert("resolved", Tag::Byte(1));
+                }
+                Tag::Compound(data)
+            }
             Self::Lore(lines) => {
                 let lines = lines.iter().map(|line| read_tag(line));
                 Tag::List(lines.collect::<Option<_>>()?)
@@ -162,6 +193,48 @@ fn read_component(kind: DataComponentType, value: &Tag, depth: u8) -> Option<Com
         DataComponentType::CUSTOM_DATA => Component::CustomData(custom_data(value)?),
         DataComponentType::CUSTOM_NAME => Component::CustomName(text_nbt(value)?),
         DataComponentType::ITEM_NAME => Component::ItemName(text_nbt(value)?),
+        DataComponentType::WRITABLE_BOOK_CONTENT => {
+            let Tag::Compound(data) = value else {
+                return None;
+            };
+            let pages = match data.get("pages") {
+                Some(pages) => elements(pages)?
+                    .map(|page| read_filtered(&page, |one| short(one, PAGE_LENGTH)))
+                    .collect::<Option<Vec<_>>>()?,
+                None => Vec::new(),
+            };
+            (pages.len() <= MAX_PAGES).then_some(Component::WritableBook(pages))?
+        }
+        DataComponentType::WRITTEN_BOOK_CONTENT => {
+            let Tag::Compound(data) = value else {
+                return None;
+            };
+            let title = read_filtered(data.get("title")?, |one| short(one, TITLE_LENGTH))?;
+            let author = short(data.get("author")?, MAX_STRING_LENGTH)?;
+            let generation = match data.get("generation") {
+                Some(generation) => generation.as_int()?,
+                None => 0,
+            };
+            if !(0..=MAX_GENERATION).contains(&generation) {
+                return None;
+            }
+            let pages = match data.get("pages") {
+                Some(pages) => elements(pages)?
+                    .map(|page| read_filtered(&page, text_nbt))
+                    .collect::<Option<Vec<_>>>()?,
+                None => Vec::new(),
+            };
+            if pages.len() > MAX_WRITTEN_PAGES {
+                return None;
+            }
+            Component::WrittenBook(Box::new(WrittenBook {
+                title,
+                author,
+                generation,
+                pages,
+                resolved: data.get("resolved").and_then(Tag::as_int).unwrap_or(0) != 0,
+            }))
+        }
         DataComponentType::LORE => {
             let lines = elements(value)?;
             let lines = lines.map(|line| text_nbt(&line));
@@ -202,6 +275,57 @@ fn enchantments(value: &Tag) -> Option<List<(VarInt, VarInt)>> {
 
 /// The compound in network NBT. The SNBT form, which a hand-written file may carry, is not read.
 /// Beyond the quota, the client would disconnect while reading it.
+/// `Filterable.codec`: the record of `raw` and `filtered`, or the value alone.
+fn read_filtered<T>(value: &Tag, one: impl Fn(&Tag) -> Option<T>) -> Option<Filterable<T>> {
+    if let Tag::Compound(data) = value
+        && let Some(raw) = data.get("raw")
+    {
+        let filtered = match data.get("filtered") {
+            Some(filtered) => Some(one(filtered)?),
+            None => None,
+        };
+        return Some(Filterable {
+            raw: one(raw)?,
+            filtered,
+        });
+    }
+    Some(Filterable {
+        raw: one(value)?,
+        filtered: None,
+    })
+}
+
+/// A string of at most `max` UTF-16 units.
+fn short(value: &Tag, max: usize) -> Option<String> {
+    let Tag::String(value) = value else {
+        return None;
+    };
+    let value = value.to_string_lossy();
+    (value.encode_utf16().count() <= max).then_some(value.to_owned())
+}
+
+fn string(value: &str) -> Tag {
+    Tag::String(value.into())
+}
+
+/// A filterable value as vanilla writes it: always the record.
+fn filtered<T>(value: &Filterable<T>, one: impl Fn(&T) -> Option<Tag>) -> Option<Tag> {
+    let mut data = Compound::new();
+    data.insert("raw", one(&value.raw)?);
+    if let Some(filtered) = &value.filtered {
+        data.insert("filtered", one(filtered)?);
+    }
+    Some(Tag::Compound(data))
+}
+
+fn book<const N: usize>(fields: [(&str, Tag); N]) -> Tag {
+    let mut data = Compound::new();
+    for (name, value) in fields {
+        data.insert(name, value);
+    }
+    Tag::Compound(data)
+}
+
 fn read_tag(bytes: &[u8]) -> Option<Tag> {
     blazerod_nbt::read_network(bytes, u64::MAX).ok()?.0
 }

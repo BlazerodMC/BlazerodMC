@@ -251,6 +251,20 @@ impl ChunkPois {
     }
 }
 
+/// Whether every section of `root`, a `poi` file, is marked `Valid`: its records are then all
+/// there are.
+#[must_use]
+pub fn all_valid(root: &Compound) -> bool {
+    let Some(Tag::Compound(sections)) = root.get("Sections") else {
+        return false;
+    };
+    // A file which marks nothing vouches for nothing.
+    !sections.is_empty()
+        && sections.iter().all(|(_, section)| {
+            matches!(section, Tag::Compound(section) if section.get("Valid").is_some_and(is_true))
+        })
+}
+
 /// The records which `root`, the `poi` file of the chunk `pos`, holds in the sections of
 /// `heights`, whether or not they are `Valid`, as `PoiManager` reads them for a chunk
 /// which is not loaded.

@@ -62,14 +62,14 @@
 | ENT-0058 | `frog` entity | reports/registries.json (entity_type) | #123 | todo | | |
 | ENT-0059 | `frostbite` entity | reports/registries.json (entity_type) | #123 | todo | | |
 | ENT-0060 | `furnace_minecart` entity | reports/registries.json (entity_type) | #123 | todo | | |
-| ENT-0061 | `ghast` entity | reports/registries.json (entity_type) | #123 | todo | | |
+| ENT-0061 | `ghast` entity | reports/registries.json (entity_type) | #123 | wip | | `game::mobs::ghast_tests` (lacks: a blow or an arrow which sends a fireball back, its way through fluids and its height over the ground are judged by air) |
 | ENT-0062 | `giant` entity | reports/registries.json (entity_type) | #123 | todo | | |
 | ENT-0063 | `glow_item_frame` entity | reports/registries.json (entity_type) | #123 | done | | `game::frames::tests` |
 | ENT-0064 | `glow_squid` entity | reports/registries.json (entity_type) | #123 | todo | | |
 | ENT-0065 | `goat` entity | reports/registries.json (entity_type) | #123 | todo | | |
 | ENT-0066 | `guardian` entity | reports/registries.json (entity_type) | #123 | todo | | |
 | ENT-0067 | `happy_ghast` entity | reports/registries.json (entity_type) | #123 | todo | | |
-| ENT-0068 | `hoglin` entity | reports/registries.json (entity_type) | #123 | wip | | `game::mobs::hoglin_tests` (lacks: fights, breeding, repellents, zombification, natural spawning) |
+| ENT-0068 | `hoglin` entity | reports/registries.json (entity_type) | #123 | wip | | `game::mobs::hoglin_tests` (lacks: fights, breeding, repellents, zombification) |
 | ENT-0069 | `hopper_minecart` entity | reports/registries.json (entity_type) | #123 | todo | | |
 | ENT-0070 | `horse` entity | reports/registries.json (entity_type) | #123 | todo | | |
 | ENT-0071 | `husk` entity | reports/registries.json (entity_type) | #1187 | wip | no camel husk riders, no reinforcements | `its_bare_hand_makes_hungry`, `it_does_not_burn_in_the_sun` |
@@ -243,7 +243,7 @@
 | ENT-0239 | Head rotation, velocity and metadata sent only when they change | server/level/ServerEntity.java sendChanges | #129 | wip |  | `mirror::tests::a_rotation_alone_does_not_move_the_base` (lacks: not every part has a test) |
 | ENT-0240 | Specific synchronization of the new minecarts by position path | server/level/ServerEntity.java handleMinecartPosRot | #129 | todo | | |
 | ENT-0241 | Explosion damage and knockback, knockback resistance, redirected projectiles | world/level/ServerExplosion.java hurtEntities | #141 | wip | | a_player_in_the_open_is_hurt_and_thrown, a_wall_shelters, a_creature_is_hurt_and_thrown_away (missing: redirected projectiles) |
-| ENT-0242 | Relative position and orientation kept through a portal | world/level/block/NetherPortalBlock.java createDimensionTransition | #141 | todo | | |
+| ENT-0242 | Relative position and orientation kept through a portal | world/level/block/NetherPortalBlock.java createDimensionTransition | #141 | wip | #1303 | `game::portals::tests::they_arrive_in_a_portal_keep_their_motion_and_hear_it_and_do_not_bounce` (lacks: players alone) |
 | ENT-0243 | Unique network ID per world (counter), random UUID per entity, equality on the id | world/entity/Entity.java Entity | #131 | wip |  | (lacks: no test) |
 | ENT-0244 | Command tags: 1024 maximum per entity, saved | world/entity/Entity.java addTag | #131 | done |  | `game::commands::tag::tests::an_entity_holds_no_more_than_1024_tags`, `game::commands::tag::tests::a_new_item_is_saved_whole_when_it_is_tagged` |
 | ENT-0245 | Base tick: boarding cooldown, dismount if vehicle removed, portal, fluids, swimming, fire, void, leash | world/entity/Entity.java baseTick | #131 | wip | | `game::breathing::tests::the_void_hurts_everyone` (missing: no riding, portals or leash) |
@@ -293,7 +293,7 @@
 | ENT-0289 | NBT load: positions clamped, motion > 10 cancelled, non-finite values rejected | world/entity/Entity.java load | #132 | wip |  | `mob::tests::a_hostile_entry_is_bounded_or_left_alone` (lacks: motion over 10 and clamps not all checked) |
 | ENT-0290 | Recursive save of passengers, vehicle of a single player not saved with the chunk | world/entity/Entity.java shouldBeSaved | #132 | wip |  | `game::riding::tests::a_rider_is_saved_on_top_of_their_boat` (lacks: only a player's boat) |
 | ENT-0291 | Removal reasons (destroy / save) and detachment of passengers | world/entity/Entity.java setRemoved | #132 | wip |  | `game::riding::tests::a_boat_which_breaks_and_a_command_put_their_riders_off` (lacks: boats only) |
-| ENT-0292 | Entity-side portals: cooldown, wait time, expiry outside the portal | world/entity/PortalProcessor.java processPortalTeleportation | #137 | todo | | |
+| ENT-0292 | Entity-side portals: cooldown, wait time, expiry outside the portal | world/entity/PortalProcessor.java processPortalTeleportation | #137 | wip | #1303 | `game::portals::tests::walking_out_gives_the_crossing_up_and_the_time_runs_back` (lacks: players alone) |
 | ENT-0293 | Same-dimension teleport: relative/absolute positions, passengers follow, packets | world/entity/Entity.java teleportSameDimension | #132 | todo | | |
 | ENT-0294 | Dimension change: entity recreation, passengers remounted, spectators follow | world/entity/Entity.java teleportCrossDimension | #133 | todo | | |
 | ENT-0295 | Return from the End blocked for a passenger without credits, portal gamerule | world/entity/Entity.java canTeleport | #133 | todo | | |

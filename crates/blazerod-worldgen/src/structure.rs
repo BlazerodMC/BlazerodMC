@@ -153,7 +153,7 @@ pub enum TerrainAdjustment {
 
 /// The structures whose pieces are read, and which start nowhere until a comparison with
 /// vanilla has been made.
-const NOT_COMPARED: [&str; 2] = ["minecraft:bastion_remnant", "minecraft:fortress"];
+const NOT_COMPARED: [&str; 1] = ["minecraft:bastion_remnant"];
 
 /// A `VerticalAnchor`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

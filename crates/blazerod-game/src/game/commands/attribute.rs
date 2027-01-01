@@ -111,6 +111,13 @@ impl Game {
             let error = Text::translatable("argument.entity.notfound.entity");
             return self.fail(source, error, output);
         };
+        // What is asked of a player is done in their dimension.
+        if self.elsewhere(target).is_some() {
+            self.at_player(target, |game| {
+                game.attribute_command(source, asked, arguments, output);
+            });
+            return;
+        }
         let Some(name) = self.entity_name(target) else {
             return;
         };
