@@ -786,9 +786,7 @@ fn of_the_jigsaw_structures_those_compared_with_vanilla_are_switched_on() {
         "trail_ruins",
         "trial_chambers",
     ];
-    let mut expected = others
-        .map(|name| format!("minecraft:{name}"))
-        .to_vec();
+    let mut expected = others.map(|name| format!("minecraft:{name}")).to_vec();
     expected.extend(villages.map(|kind| format!("minecraft:village_{kind}")));
     assert_eq!(on, expected);
 }
