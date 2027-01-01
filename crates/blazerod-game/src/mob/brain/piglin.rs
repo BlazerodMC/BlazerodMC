@@ -5,6 +5,7 @@ use super::super::goals::{Seen, squared};
 use super::{Activity, Aim, Ask, Behaviour as Frame, Kind, Mob, Sense, one_of};
 use crate::collision::{BlockView, Collider};
 use blazerod_data::SoundEvent;
+use blazerod_nbt::{Compound, Tag};
 
 const SPEED: f64 = 0.6;
 /// The ticks between two looks for one without gold.
@@ -253,6 +254,41 @@ impl Mob {
     pub(crate) fn admire(&mut self, ticks: u32) {
         self.brain.admiring.set_for((), ticks);
         self.halt();
+    }
+
+    /// `holdInOffHand`: what it takes it drops for certain when it dies
+    /// (`setGuaranteedDrop`).
+    pub(crate) fn hold_gold(&mut self, one: Compound) {
+        self.set_offhand(Some(one));
+        let mut chances = Compound::new();
+        if let Some(Tag::Compound(all)) = self.tag("drop_chances") {
+            for (slot, chance) in all.iter() {
+                if slot.as_bytes() != b"offhand" {
+                    chances.insert(slot.clone(), chance.clone());
+                }
+            }
+        }
+        chances.insert("offhand", Tag::Float(2.0));
+        self.set_tag("drop_chances", Tag::Compound(chances));
+    }
+
+    /// Sends it to what it has in sight on the ground.
+    pub(crate) fn seek(&mut self, at: [f64; 3]) {
+        self.walk_at(Aim::Spot(at), 1.0, 0);
+    }
+
+    pub(crate) fn admiring(&self) -> bool {
+        self.brain.admiring.is_set()
+    }
+
+    /// Whether gold on the ground may catch its eye.
+    pub(crate) fn may_seek(&self) -> bool {
+        !self.brain.admiring_disabled.is_set() && !self.brain.walk_off.is_set()
+    }
+
+    /// `DISABLE_WALK_TO_ADMIRE_ITEM`.
+    pub(crate) fn give_up_walking(&mut self, ticks: u32) {
+        self.brain.walk_off.set_for((), ticks);
     }
 
     /// `canAdmire`, what is held aside.
