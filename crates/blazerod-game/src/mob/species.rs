@@ -298,7 +298,6 @@ pub struct Species {
 
 /// The species the server has, by name.
 pub(crate) const SPECIES: &[&Species] = &[
-    &WITHER,
     &BLAZE,
     &GHAST,
     &BOGGED,
@@ -323,6 +322,7 @@ pub(crate) const SPECIES: &[&Species] = &[
     &STRIDER,
     &VILLAGER,
     &WITCH,
+    &WITHER,
     &WITHER_SKELETON,
     &ZOGLIN,
     &ZOMBIE,
