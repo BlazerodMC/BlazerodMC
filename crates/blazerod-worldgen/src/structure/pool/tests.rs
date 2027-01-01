@@ -353,9 +353,32 @@ fn what_is_not_written_is_refused() {
         let refused = refused(well(json!("a:l")), list);
         assert!(refused.contains(why), "{why}: {refused}");
     }
+    let listed = |held: Vec<Value>| json!({"element_type": "list_pool_element", "projection": "rigid", "elements": held});
+    let mut liquid = listed(vec![well(json!([]))]);
+    liquid["override_liquid_settings"] = json!("apply_waterlogging");
+    let why = refused(liquid, json!({}));
+    assert!(why.contains("is not supported"), "{why}");
+    for (element, why) in [
+        (listed(Vec::new()), "a list holds"),
+        (
+            listed(vec![well(json!([])); MAX_LISTED + 1]),
+            "a list holds",
+        ),
+        (
+            listed(vec![listed(vec![well(json!([]))])]),
+            "anything but templates",
+        ),
+        (
+            listed(vec![json!({"element_type": "empty_pool_element"})]),
+            "anything but templates",
+        ),
+    ] {
+        let refused = refused(element, json!({}));
+        assert!(refused.contains(why), "{why}: {refused}");
+    }
     for (element, processors, why) in [
         (
-            json!({"element_type": "list_pool_element"}),
+            json!({"element_type": "a_pool_element"}),
             json!({}),
             "unknown element",
         ),
@@ -693,6 +716,43 @@ fn the_trail_ruins_are_read_whole_from_the_prepared_data() {
             "minecraft:trail_ruins_tower_top_archaeology",
         ]
     );
+}
+
+/// The watchtower of an outpost is a list: the tower, and the same overgrown, rotted
+/// down to one block in twenty.
+#[test]
+fn the_pillager_outposts_are_read_whole_from_the_prepared_data() {
+    let registries = Registries::from_entries(&entries()).unwrap();
+    let start = ["minecraft:pillager_outpost/base_plates"];
+    let pools = Pools::load(&registries, &start).unwrap();
+    assert!(pools.can_be_saved());
+    let elements = pools.pools.iter().flat_map(|pool| &pool.elements);
+    let templates: std::collections::BTreeSet<_> = elements
+        .flat_map(Element::templates)
+        .map(|piece| piece.name.as_str())
+        .collect();
+    assert_eq!(templates.len(), 11);
+    let (_, towers) = pools.get("minecraft:pillager_outpost/towers").unwrap();
+    let [tower @ Element::List(held)] = towers.elements.as_slice() else {
+        panic!("{:?}", towers.elements);
+    };
+    let held: Vec<_> = held
+        .iter()
+        .map(|one| (one.name.as_str(), one.processors.as_deref(), one.legacy))
+        .collect();
+    assert_eq!(
+        held,
+        [
+            ("minecraft:pillager_outpost/watchtower", None, true),
+            (
+                "minecraft:pillager_outpost/watchtower_overgrown",
+                Some("minecraft:outpost_rot"),
+                true
+            ),
+        ]
+    );
+    // As high as the higher of the two.
+    assert_eq!(tower.height(), 23);
 }
 
 /// The villages have only legacy elements: the two kinds on a template with a data marker.

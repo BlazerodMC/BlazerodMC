@@ -237,6 +237,16 @@ fn what_a_shelf_and_a_lectern_hold_comes_out_when_fire_takes_their_place() {
             assert_ne!(block(&game, at), state.block(), "{field} {burnt}");
             assert_eq!(lying(&game), [out], "{field} {burnt}");
             assert!(game.chunks.block_entity(at).is_none(), "{field} {burnt}");
+            // Put out, or what fell burns as it lies.
+            let [x, y, z] = at;
+            for cell in (x - 3..=x + 3).flat_map(|x| {
+                (y - 1..=y + 3).flat_map(move |y| (z - 3..=z + 3).map(move |z| [x, y, z]))
+            }) {
+                if block(&game, cell) == Block::FIRE {
+                    game.chunks
+                        .set(cell, Block::AIR.default_state(), UPDATE_ALL);
+                }
+            }
             run(&mut game, 5);
             assert_eq!(lying(&game), [out], "once only");
         }
