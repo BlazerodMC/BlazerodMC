@@ -138,7 +138,7 @@
 | ENT-0134 | `spruce_chest_boat` entity | reports/registries.json (entity_type) | #126 | wip | | `game::riding::cargo::who_sneaks_opens_the_chest_and_what_is_put_there_stays` (lacks: paddle sounds, pushing and picking up entities, bubble columns) |
 | ENT-0135 | `squid` entity | reports/registries.json (entity_type) | #126 | todo | | |
 | ENT-0136 | `stray` entity | reports/registries.json (entity_type) | #1192 | done | | `the_arrows_of_a_stray_slow_and_those_of_a_bogged_poison` |
-| ENT-0137 | `strider` entity | reports/registries.json (entity_type) | #126 | todo | | |
+| ENT-0137 | `strider` entity | reports/registries.json (entity_type) | #126 | wip | (lacks: saddle, riding, jockeys) | `mob::strider::tests::a_strider_shivers_and_slows_out_of_all_that_is_warm` |
 | ENT-0138 | `sulfur_cube` entity | reports/registries.json (entity_type) | #126 | todo | | |
 | ENT-0139 | `tadpole` entity | reports/registries.json (entity_type) | #126 | todo | | |
 | ENT-0140 | `text_display` entity | reports/registries.json (entity_type) | #126 | todo | | |
