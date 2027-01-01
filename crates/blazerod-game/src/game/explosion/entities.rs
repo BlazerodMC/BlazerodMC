@@ -194,6 +194,19 @@ impl Game {
         if still || entity.removed() || !push.iter().all(|by| by.is_finite()) {
             return;
         }
+        // A boat with somebody at the oars is moved by their client, which is told the push of
+        // the boat (`getControllingPassengerOrSelf`): the server does not move it.
+        if let Entity::Boat(boat) = &*entity
+            && let Some(steerer) = boat.riders.first()
+            && let Some(playing) = self.players.get_mut(steerer)
+        {
+            let motion = AddEntityMotion {
+                entity_id: VarInt(id),
+                impulse: lp(push),
+            };
+            playing.send(&Clientbound::AddEntityMotion(motion));
+            return;
+        }
         let body = entity.body_mut();
         body.velocity = std::array::from_fn(|a| body.velocity[a] + push[a]);
         by_flight!(entity, one => *one.steer().2 = true, {

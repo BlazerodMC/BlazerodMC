@@ -596,3 +596,55 @@ fn a_burst_throws_a_boat() {
     let thrown = game.boats().get(boat).unwrap().velocity[0] - before;
     assert!(thrown > 0.3, "{thrown}");
 }
+
+/// A fall from twelve blocks up, three and a half at a movement, through what `layers` puts at
+/// those heights over the floor, after a burst or without one; then the floor.
+fn fall_through(layers: &[(i32, &str)], after_a_burst: bool) -> (f32, bool) {
+    let (mut game, id) = holder(GameType::Survival, 0.0);
+    let [x, _, z] = game.players[&id].player.position;
+    for (up, block) in layers {
+        let (x, y, z) = (x.floor(), FLOOR as i32 + up, z.floor());
+        game.run_console(&format!("setblock {x} {y} {z} {block}"), false);
+    }
+    let top = [x, FLOOR + 12.0, z];
+    game.players.get_mut(&id).unwrap().place(top);
+    if after_a_burst {
+        game.wind_burst([x, top[1] + 0.2, z]);
+        // Its grace over, as after a long flight.
+        let damage = &mut game.players.get_mut(&id).unwrap().damage;
+        assert!(damage.impulse.is_some());
+        damage.grace = 0;
+    }
+    let mut height = 12.0;
+    while height > 0.0 {
+        height = f64::max(height - 3.5, 0.0);
+        go(&mut game, id, [x, FLOOR + height, z], height == 0.0);
+    }
+    advance(&mut game, &[]);
+    let playing = &game.players[&id];
+    (playing.player.health, playing.damage.impulse.is_some())
+}
+
+#[test]
+fn water_which_a_forgiven_fall_goes_through_ends_it_as_any_other() {
+    // The fall without water hurts, less of it after a burst.
+    assert!(fall_through(&[], false).0 < 20.0);
+    for layers in [
+        // One block which a movement goes right through, from above it to under it.
+        &[(4, "water")][..],
+        &[(3, "water"), (4, "water"), (5, "water")],
+    ] {
+        for after_a_burst in [false, true] {
+            let (health, forgiven) = fall_through(layers, after_a_burst);
+            assert_eq!(health, 20.0, "{layers:?} {after_a_burst}");
+            assert!(!forgiven, "{layers:?}");
+        }
+    }
+}
+
+#[test]
+fn lava_which_a_forgiven_fall_enters_ends_the_forgiveness() {
+    for layers in [&[(5, "lava")][..], &[(8, "water"), (2, "lava")]] {
+        assert!(!fall_through(layers, true).1, "{layers:?}");
+    }
+}

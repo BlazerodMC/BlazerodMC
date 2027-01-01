@@ -1155,7 +1155,10 @@ impl Playing {
         // `checkFallDamage` looks for the fluids again out of water: one which is forgiven is
         // in lava from the movement which enters it.
         if self.damage.impulse.is_some() && !self.body.wet.water {
+            // What the movement went through is kept.
+            let crossed = self.body.wet.crossed_water;
             self.sense(&View::new(chunks));
+            self.body.wet.crossed_water |= crossed;
         }
         let wet = self.body.wet;
         if wet.water || wet.crossed_water {
