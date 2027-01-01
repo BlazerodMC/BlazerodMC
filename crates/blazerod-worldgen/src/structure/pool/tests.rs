@@ -845,3 +845,11 @@ fn what_a_jigsaw_held_is_gone_with_it() {
     }
     assert!(checked > 0);
 }
+
+/// The pools of the four bastions: their processors, and the pools of their creatures.
+#[test]
+fn the_bastions_are_read_whole_from_the_prepared_data() {
+    let registries = Registries::from_entries(&entries()).unwrap();
+    let pools = Pools::load(&registries, &["minecraft:bastion/starts"]).unwrap();
+    assert!(pools.can_be_saved());
+}

@@ -433,7 +433,7 @@ public class Extract {
                         "minecraft:furnace", "minecraft:smoker", "minecraft:blast_furnace",
                         "minecraft:brewing_stand", "minecraft:campfire", "minecraft:banner",
                         "minecraft:sign", "minecraft:vault", "minecraft:trial_spawner", "minecraft:hopper",
-                        "minecraft:dispenser", "minecraft:decorated_pot")
+                        "minecraft:dispenser", "minecraft:decorated_pot", "minecraft:mob_spawner")
                 .contains(held.getStringOr("id", ""))) {
             throw new IllegalStateException("block entity with data");
         }
