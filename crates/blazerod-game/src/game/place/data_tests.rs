@@ -11,6 +11,7 @@ use crate::collision::BlockView;
 use crate::game::Game;
 use crate::game::commands::CommandRules;
 use crate::game::movement::tests::{FLOOR, packets, world};
+use crate::game::tests::unread_component;
 use crate::inventory::Slot;
 
 const UNDER: [i32; 3] = [2, FLOOR as i32 - 1, 0];
@@ -254,10 +255,9 @@ fn an_item_given_with_data_places_it() {
 fn give_refuses_data_which_is_not_read() {
     let (mut game, _) = world(GameType::Creative, &[]);
     let unsupported = "The value of minecraft:block_entity_data is not supported yet";
-    for data in [
-        "{id:'command_block'}",
-        "{id:'chest',Items:[{id:'stick',components:{'minecraft:lodestone_tracker':{}}}]}",
-    ] {
+    let unread = unread_component();
+    let chest = format!("{{id:'chest',Items:[{{id:'stick',components:{{'{unread}':{{}}}}}}]}}");
+    for data in ["{id:'command_block'}", chest.as_str()] {
         let line = format!("give @a stick[block_entity_data={data}]");
         let lines = game.run_console(&line, true).lines.join("\n");
         assert!(lines.contains(unsupported), "{lines}");

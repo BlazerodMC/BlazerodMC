@@ -59,8 +59,14 @@ fn it_forgets_a_lodestone_which_is_gone() {
     let [x, y, z] = AT;
     let air = Block::AIR.default_state();
     assert!(game.chunks.change_block(AT, air, UPDATE_ALL));
-    game.tick();
+    packets(&mut game, id);
+    for _ in 0..2 {
+        game.tick();
+    }
     assert_eq!(compasses(&mut game, id), [(1, None)]);
+    // The client is told, or its needle would go on pointing.
+    let mut told = packets(&mut game, id).into_iter();
+    assert!(told.any(|packet| matches!(packet, Clientbound::ContainerSetSlot(_))));
     // Still a lodestone compass: it keeps its name and spins.
     let inventory = game.players[&id].player.inventory();
     let held = inventory.slots.iter().find_map(|slot| match slot {
@@ -86,6 +92,32 @@ fn one_which_follows_where_no_chunk_is_keeps_its_place() {
     };
     let there = tracker(Some((LEVELS[0], far)));
     *stack = stack.with_component(TRACKER, Some(there));
-    game.tick();
+    playing.body.equipment.touch();
+    for _ in 0..3 {
+        game.tick();
+    }
     assert_eq!(compasses(&mut game, id), [(1, Some(far))]);
+}
+
+#[test]
+fn only_who_carries_a_bound_compass_is_looked_through() {
+    let (mut game, id) = beside(GameType::Survival, 3);
+    let looks = |game: &mut Game| {
+        LOOKS.with(|looks| looks.set(0));
+        for _ in 0..20 {
+            game.tick();
+        }
+        LOOKS.with(std::cell::Cell::get)
+    };
+    // Compasses which follow nothing.
+    assert_eq!(looks(&mut game), 0);
+    use_block(&mut game, id, AT, false);
+    game.tick();
+    assert_eq!(looks(&mut game), 20);
+    // Forgotten, it is looked through no more.
+    let air = Block::AIR.default_state();
+    assert!(game.chunks.change_block(AT, air, UPDATE_ALL));
+    game.tick();
+    game.tick();
+    assert_eq!(looks(&mut game), 0);
 }

@@ -8,7 +8,7 @@ use super::eating::PLAYERS_SOURCE;
 use super::place::Click;
 use super::{Game, LEVELS};
 use crate::collision::BlockView;
-use crate::inventory::{Slot, Stack};
+use crate::inventory::{Inventory, Slot, Stack};
 
 const TRACKER: &str = "lodestone_tracker";
 /// `Inventory.getContainerSize`.
@@ -29,6 +29,21 @@ fn tracker(target: Option<(&str, [i32; 3])>) -> Tag {
     }
     // `tracked` is true unless said otherwise, and then left out.
     Tag::Compound(tracker)
+}
+
+/// Whether a compass which follows a place lies in one of the slots which are ticked.
+pub(super) fn bound(inventory: &Inventory) -> bool {
+    inventory.slots.iter().take(SLOTS).any(|slot| {
+        matches!(slot, Slot::Stack(stack) if stack.kind.item == Item::COMPASS
+            && matches!(stack.component(TRACKER), Some(Tag::Compound(tracker))
+                if tracker.get("target").is_some()))
+    })
+}
+
+#[cfg(test)]
+thread_local! {
+    /// The inventories looked through for a lodestone gone.
+    static LOOKS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 
 /// Where `stack` follows a lodestone of `dimension` to, unless it does not mind what is there.
@@ -78,6 +93,8 @@ impl Game {
             }
             spare = Some(one);
         }
+        // The client is told, and who carries a bound compass is worked out again.
+        playing.body.equipment.touch();
         if let Some(one) = spare {
             self.give_or_drop(id, one);
         }
@@ -100,6 +117,11 @@ impl Game {
             })
         };
         for playing in self.players.values_mut() {
+            if !playing.body.equipment.follows_a_lodestone() {
+                continue;
+            }
+            #[cfg(test)]
+            LOOKS.with(|looks| looks.set(looks.get() + 1));
             // Looked at first: only what is to be changed is taken for writing.
             let inventory = playing.player.look_at_inventory();
             let lost: Vec<usize> = inventory
@@ -111,6 +133,10 @@ impl Game {
                 .map(|(at, _)| at)
                 .collect();
             drop(inventory);
+            // The client is told, and the flag worked out again.
+            if !lost.is_empty() {
+                playing.body.equipment.touch();
+            }
             for at in lost {
                 if let Slot::Stack(stack) = &mut playing.player.inventory_mut().slots[at] {
                     *stack = stack.with_component(TRACKER, Some(tracker(None)));

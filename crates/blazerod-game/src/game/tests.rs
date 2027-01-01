@@ -1,6 +1,7 @@
 use blazerod_data::Block;
 use blazerod_protocol::common::serverbound::{ChatVisibility, MainHand, ParticleStatus};
 use blazerod_protocol::play::Clientbound as Packet;
+use blazerod_protocol::play::item::Component;
 use blazerod_world::flat::{FlatGenerator, FlatSettings, Layer};
 use blazerod_world::save::GameType;
 use blazerod_world::saved_chunk::SavedChunk;
@@ -660,4 +661,21 @@ fn a_tick_of_a_file_waits_in_a_chunk_which_is_loaded_and_no_more() {
         }
     }
     assert!(kinds[0] > 0 && kinds[1] > 0, "{kinds:?}");
+}
+
+/// The name of a component of files which is not read yet, for the tests of what is refused:
+/// one still missing by `Component::readable`, whichever that is.
+pub(crate) fn unread_component() -> &'static str {
+    use blazerod_data::DataComponentType as Kind;
+    // The transient ones have no form in a file at all.
+    let transient = [
+        Kind::CREATIVE_SLOT_LOCK,
+        Kind::ADDITIONAL_TRADE_COST,
+        Kind::MAP_POST_PROCESSING,
+    ];
+    (0..)
+        .map_while(Kind::from_id)
+        .find(|&kind| !transient.contains(&kind) && !Component::readable(kind))
+        .expect("every component is read: these tests need another way")
+        .name()
 }
