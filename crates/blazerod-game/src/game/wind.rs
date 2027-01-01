@@ -170,6 +170,7 @@ impl Game {
 
     /// The burst of a wind charge around `center`: no block goes, nothing is hurt, what is
     /// there is thrown.
+    #[cfg(test)]
     pub(super) fn wind_burst(&mut self, center: [f64; 3]) {
         self.burst_of(center, false);
     }
@@ -181,7 +182,7 @@ impl Game {
             true => (
                 BREEZE_RADIUS,
                 ParticleType::GUST_EMITTER_LARGE,
-                SoundEvent::ENTITY_BREEZE_WIND_CHARGE_BURST,
+                SoundEvent::ENTITY_BREEZE_WIND_BURST,
             ),
             false => (
                 RADIUS,

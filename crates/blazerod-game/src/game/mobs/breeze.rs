@@ -1,7 +1,6 @@
 //! What a breeze does to the world: the wind charges it shoots, and what it turns back.
 
 use blazerod_data::{EntityType, SoundEvent};
-use blazerod_worldgen::random::RandomSource;
 
 use super::super::Game;
 use super::super::posture::size;

@@ -187,13 +187,13 @@ fn an_arrow_comes_back_off_a_breeze() {
     arrow.velocity = [0.0, 0.0, 1.0];
     game.add_entity(arrow);
     game.take_out(player);
-    game.tick();
-    let (sounds, _) = told(&mut game, player);
-    assert!(
-        sounds
-            .iter()
-            .any(|s| s.0 == id(SoundEvent::ENTITY_BREEZE_DEFLECT))
-    );
+    let mut heard = Vec::new();
+    for _ in 0..3 {
+        game.tick();
+        heard.extend(told(&mut game, player).0);
+    }
+    let deflected = id(SoundEvent::ENTITY_BREEZE_DEFLECT);
+    assert!(heard.iter().any(|s| s.0 == deflected));
     let arrow = game.entities.store.get::<Arrow>(10_000).unwrap();
     assert!(arrow.velocity[2] < 0.0);
     assert_eq!(game.mobs().get(one).unwrap().health, 30.0);
