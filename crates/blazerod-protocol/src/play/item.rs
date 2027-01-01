@@ -8,7 +8,11 @@ mod value;
 
 use blazerod_data::{BlockEntityType, DataComponentType, Item};
 
+use std::borrow::Cow;
+
+use crate::Uuid;
 use crate::nbt::RawNbt;
+use crate::profile::{GameProfile, PlayerName, Properties, Property};
 use crate::{
     ByteArray, Decode, Encode, Error, Identifier, List, MAX_STRING_LENGTH, McString, Reader, VarInt,
 };
@@ -23,6 +27,93 @@ pub const MAX_WRITTEN_PAGES: usize = 256;
 pub const PAGE_LENGTH: usize = 1024;
 pub const TITLE_LENGTH: usize = 32;
 pub const MAX_GENERATION: i32 = 3;
+
+/// `ResolvableProfile`: a whole profile, or what is known of one.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Owner {
+    Whole(GameProfile<'static>),
+    /// A client asks for the rest by the name or the id.
+    Part {
+        name: Option<String>,
+        id: Option<Uuid>,
+        properties: Properties<'static>,
+    },
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Profile {
+    pub owner: Owner,
+    /// `PlayerSkin.Patch`: textures of a resource pack, and whether the arms are slim.
+    pub texture: Option<Identifier>,
+    pub cape: Option<Identifier>,
+    pub elytra: Option<Identifier>,
+    pub slim: Option<bool>,
+}
+
+fn owned(properties: Properties<'_>) -> Properties<'static> {
+    let text = |text: Cow<'_, str>| Cow::Owned(text.into_owned());
+    let own = |property: Property<'_>| Property {
+        name: McString(text(property.name.0)),
+        value: McString(text(property.value.0)),
+        signature: property.signature.map(|one| McString(text(one.0))),
+    };
+    Properties(properties.0.into_iter().map(own).collect())
+}
+
+impl Encode for Profile {
+    fn encode(&self, out: &mut Vec<u8>) -> Result<(), Error> {
+        match &self.owner {
+            Owner::Whole(profile) => {
+                true.encode(out)?;
+                profile.encode(out)?;
+            }
+            Owner::Part {
+                name,
+                id,
+                properties,
+            } => {
+                false.encode(out)?;
+                name.is_some().encode(out)?;
+                if let Some(name) = name {
+                    PlayerName::encode(&McString(name.as_str().into()), out)?;
+                }
+                id.encode(out)?;
+                properties.encode(out)?;
+            }
+        }
+        self.texture.encode(out)?;
+        self.cape.encode(out)?;
+        self.elytra.encode(out)?;
+        self.slim.encode(out)
+    }
+}
+
+impl<'a> Decode<'a> for Profile {
+    fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
+        let owner = if bool::decode(reader)? {
+            let profile = GameProfile::decode(reader)?;
+            Owner::Whole(GameProfile {
+                id: profile.id,
+                name: McString(Cow::Owned(profile.name.0.into_owned())),
+                properties: owned(profile.properties),
+            })
+        } else {
+            let name = Option::<PlayerName>::decode(reader)?;
+            Owner::Part {
+                name: name.map(|name| name.0.into_owned()),
+                id: Decode::decode(reader)?,
+                properties: owned(Properties::decode(reader)?),
+            }
+        };
+        Ok(Self {
+            owner,
+            texture: Decode::decode(reader)?,
+            cape: Decode::decode(reader)?,
+            elytra: Decode::decode(reader)?,
+            slim: Decode::decode(reader)?,
+        })
+    }
+}
 
 /// `Filterable`: a text, and what stands for it to who has chat filtering.
 #[derive(Debug, Clone, PartialEq)]
@@ -121,6 +212,8 @@ pub enum Component {
     /// The pages of a book and quill.
     WritableBook(Vec<Filterable<String>>),
     WrittenBook(Box<WrittenBook>),
+    /// Whose head it is, and the textures which it wears instead.
+    Profile(Box<Profile>),
     MaxStackSize(VarInt),
     MaxDamage(VarInt),
     Damage(VarInt),
@@ -150,6 +243,7 @@ impl Component {
             Self::Lore(_) => DataComponentType::LORE,
             Self::WritableBook(_) => DataComponentType::WRITABLE_BOOK_CONTENT,
             Self::WrittenBook(_) => DataComponentType::WRITTEN_BOOK_CONTENT,
+            Self::Profile(_) => DataComponentType::PROFILE,
             Self::MaxStackSize(_) => DataComponentType::MAX_STACK_SIZE,
             Self::MaxDamage(_) => DataComponentType::MAX_DAMAGE,
             Self::Damage(_) => DataComponentType::DAMAGE,
@@ -195,6 +289,7 @@ impl Encode for Component {
                 }
                 book.resolved.encode(out)
             }
+            Self::Profile(profile) => profile.encode(out),
             Self::Lore(lines) => {
                 if lines.len() > MAX_LORE {
                     return Err(Error::TooLong {
@@ -247,6 +342,7 @@ impl Component {
                 | Kind::CUSTOM_NAME
                 | Kind::ITEM_NAME
                 | Kind::LORE
+                | Kind::PROFILE
                 | Kind::WRITABLE_BOOK_CONTENT
                 | Kind::WRITTEN_BOOK_CONTENT
                 | Kind::MAX_STACK_SIZE
@@ -313,6 +409,7 @@ impl Component {
                     resolved: bool::decode(reader)?,
                 }))
             }
+            DataComponentType::PROFILE => Self::Profile(Box::new(Profile::decode(reader)?)),
             DataComponentType::LORE => {
                 let count = reader.length(MAX_LORE)?;
                 let mut lines = Vec::new();

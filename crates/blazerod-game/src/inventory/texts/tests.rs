@@ -83,7 +83,7 @@ fn held_in_order(value: &mut Value) {
 #[test]
 fn a_named_stack_is_sent_as_vanilla_sends_it() {
     let vectors = include_str!("vectors.txt");
-    assert_eq!(vectors.lines().count(), 22);
+    assert_eq!(vectors.lines().count(), 30);
     for line in vectors.lines() {
         let (file, hex) = line.split_once('\t').expect(line);
         let bytes: Vec<u8> = (0..hex.len())
@@ -109,6 +109,7 @@ fn a_named_stack_is_sent_as_vanilla_sends_it() {
                     (&b.title, &b.author, b.generation, b.resolved),
                     "{file}"
                 ),
+                (Component::Profile(a), Component::Profile(b)) => assert_eq!(a, b, "{file}"),
                 (Component::WritableBook(a), Component::WritableBook(b)) => {
                     assert_eq!(a, b, "{file}");
                 }
@@ -234,6 +235,31 @@ fn what_is_sent_is_what_vanilla_reads() {
         sent > 200 && refused > 200,
         "{sent} sent, {refused} refused"
     );
+}
+
+/// A name of 16 visible characters, and 16 properties at most.
+#[test]
+fn a_profile_past_its_bounds_is_not_sent() {
+    let sent = |profile: String| {
+        let file = format!(
+            "{{id:\"minecraft:player_head\",components:{{\"minecraft:profile\":{profile}}}}}"
+        );
+        !wire_stack(&stack(&file)).added.is_empty()
+    };
+    for (name, fits) in [
+        ("a".repeat(16), true),
+        ("a".repeat(17), false),
+        ("a b".to_owned(), false),
+        ("é".to_owned(), false),
+    ] {
+        assert_eq!(sent(format!("\"{name}\"")), fits, "{name}");
+    }
+    for (count, fits) in [(16, true), (17, false)] {
+        let one = vec!["{name:\"n\",value:\"v\"}"; count].join(",");
+        assert_eq!(sent(format!("{{properties:[{one}]}}")), fits, "{count}");
+    }
+    assert!(!sent("{id:[I;1,2,3]}".to_owned()));
+    assert!(!sent("{model:\"round\"}".to_owned()));
 }
 
 /// Ten sends of a menu with a book of 256 pages read each page once.

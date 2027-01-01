@@ -140,6 +140,11 @@ fn refuse(kind: Kind, tag: &Tag) -> Result<(), Refusal> {
         Kind::WRITABLE_BOOK_CONTENT | Kind::WRITTEN_BOOK_CONTENT => {
             map(tag).map(drop).map_err(invalid)
         }
+        // Read whole by [`Component::from_nbt`]; a name alone is one.
+        Kind::PROFILE => match tag {
+            Tag::String(_) | Tag::Compound(_) => Ok(()),
+            _ => Err(invalid("Not a profile".to_owned())),
+        },
         Kind::LORE => {
             let lines = super::value::elements(tag).ok_or_else(|| "Not a list".to_owned());
             let lines: Vec<_> = lines.map_err(invalid)?.collect();
