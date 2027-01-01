@@ -661,6 +661,18 @@ impl Game {
             }
             return placed;
         }
+        if item == blazerod_data::Item::COMPASS
+            && self
+                .chunks
+                .block_state(x, y, z)
+                .is_some_and(|s| s.block() == Block::LODESTONE)
+        {
+            let bound = self.magnetize(id, click, slot);
+            if bound {
+                self.swing_arm(id, click.offhand);
+            }
+            return bound;
+        }
         // `Item.useOn`, which the items that place a block replace with their own.
         let places = Block::from_name(item.name()).is_some();
         if !places && super::transform::transformer(stack).is_some() {

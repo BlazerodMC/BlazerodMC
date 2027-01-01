@@ -237,6 +237,8 @@ pub enum Kind {
     EndIsland,
     /// `end_platform`.
     EndPlatform,
+    /// `chorus_plant`, on these blocks.
+    ChorusPlant(&'static [u16]),
     /// A kind of vanilla which is not written: nothing.
     Unwritten(&'static str),
 }
@@ -293,6 +295,7 @@ impl Kind {
             Self::PatchySquare(square) => square.place(region, random, origin),
             Self::EndIsland => end::island(region, random, origin),
             Self::EndPlatform => end::platform(region, origin),
+            Self::ChorusPlant(ground) => end::chorus(region, random, origin, ground),
             Self::Unwritten(_) => false,
         }
     }
@@ -331,6 +334,7 @@ impl Kind {
             Self::Vines => 8,
             Self::EndIsland => end::ISLAND_COST,
             Self::EndPlatform => end::PLATFORM_COST,
+            Self::ChorusPlant(_) => end::CHORUS_COST,
             Self::Lake(lake) => lake.cost(),
             Self::Spring(_) => spring::Spring::cost(),
             Self::Freeze(_) => freeze::Freeze::cost(),
@@ -429,6 +433,9 @@ impl Kind {
             "minecraft:vines" => Self::Vines,
             "minecraft:end_island" => Self::EndIsland,
             "minecraft:end_platform" => Self::EndPlatform,
+            "minecraft:chorus_plant" => {
+                Self::ChorusPlant(tag("minecraft:block", "minecraft:supports_chorus_plant")?)
+            }
             "minecraft:root_system" => match roots::RootSystem::from_json(json, loader)? {
                 Some(roots) => Self::RootSystem(Box::new(roots)),
                 None => Self::Unwritten("minecraft:root_system"),
