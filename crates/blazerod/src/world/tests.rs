@@ -6,6 +6,7 @@ use blazerod_world::save::WorldDir;
 use super::*;
 use crate::properties::Properties;
 use crate::test_dir;
+use blazerod_game::generation::{Generator, Shape};
 
 fn config(properties: &str) -> Config {
     Config::load(&mut Properties::parse(properties).unwrap()).unwrap()
@@ -582,6 +583,9 @@ fn noise_terrain_needs_its_setting_and_a_world_without_datapack() {
     let on = config("experimental-noise-terrain=true");
     let world = open(&on, &dir).unwrap().unwrap();
     assert!(world.noise.is_some());
+    // With it the generator of the Nether, of that dimension's shape.
+    let nether = world.nether.as_ref().map(|nether| nether.shape());
+    assert_eq!(nether, Some(Shape::NETHER));
     // The world, not initialized yet, gets its spawn: on the ground of seed 1, whose search
     // starts at the chunk vanilla gives ([163, 170] in blocks).
     assert!(world.level.initialized);

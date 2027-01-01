@@ -241,6 +241,7 @@ fn read(schema: &Schema, tag: &Tag, depth: u8) -> Option<Value> {
         }
         Schema::Container => stack_nbt::read_slots(tag, depth)?,
         Schema::Stacks(max) => stack_nbt::read_stacks(tag, *max, depth)?,
+        Schema::Template => stack_nbt::read_one(tag, depth)?,
         Schema::NbtUnit => matches!(tag, Tag::Compound(_)).then_some(Value::Record(Vec::new()))?,
     })
 }
@@ -532,6 +533,7 @@ fn write(schema: &Schema, value: &Value) -> Option<Tag> {
         }
         (Schema::Container, Value::List(slots)) => stack_nbt::write_slots(slots)?,
         (Schema::Stacks(_), Value::List(stacks)) => stack_nbt::write_stacks(stacks)?,
+        (Schema::Template, Value::Stack(Some(stack))) => stack_nbt::write_one(stack)?,
         (Schema::NbtUnit, _) => Tag::Compound(Compound::new()),
         _ => return None,
     })
@@ -650,6 +652,7 @@ fn encode(schema: &Schema, value: &Value, out: &mut Vec<u8>) -> Result<(), Error
             }
             Ok(())
         }
+        (Schema::Template, Value::Stack(Some(stack))) => stack.encode_template(out),
         // An empty NBT compound.
         (Schema::NbtUnit, _) => {
             out.extend_from_slice(&[10, 0]);
@@ -827,6 +830,10 @@ fn decode(schema: &Schema, reader: &mut Reader, budget: &mut Budget) -> Result<V
                 Ok(Value::Stack(Some(Box::new(stack))))
             };
             Value::List(decode_entries(count, reader, budget, entry)?)
+        }
+        Schema::Template => {
+            let stack = ItemStack::decode_template(reader, budget)?;
+            Value::Stack(Some(Box::new(stack)))
         }
         Schema::NbtUnit => {
             let (tag, len) = blazerod_nbt::read_network(reader.peek(), super::COMPONENT_NBT_QUOTA)

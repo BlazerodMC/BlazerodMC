@@ -187,7 +187,7 @@
 | NET-0183 | Clientbound play packet `ticking_state` | reports/packets.json | #51 | done | #320 | `play::entry_packets_match_vanilla` |
 | NET-0184 | Clientbound play packet `ticking_step` | reports/packets.json | #51 | done | #320 | `play::entry_packets_match_vanilla` |
 | NET-0185 | Clientbound play packet `transfer` | reports/packets.json | #51 | done | #320 | `play::common_packets_use_play_ids` |
-| NET-0186 | Clientbound play packet `update_advancements` | reports/packets.json | #51 | todo | | |
+| NET-0186 | Clientbound play packet `update_advancements` | reports/packets.json | #51 | done | #1246 | `play_advancements::an_advancement_and_its_progress`, `game::advancement_screen::tests::every_join_empties_the_screen_and_tells_all_it_shows` |
 | NET-0187 | Clientbound play packet `update_attributes` | reports/packets.json | #51 | done | #322 | `play_entity::entity_packets_match_vanilla` |
 | NET-0188 | Clientbound play packet `update_mob_effect` | reports/packets.json | #51 | done |  | `game::effects::tests::an_effect_is_told_when_given_and_when_it_ends` |
 | NET-0189 | Clientbound play packet `update_recipes` | reports/packets.json | #52 | done | #953 | `property_sets::the_sets_of_accepted_items_are_vanillas` |
@@ -464,7 +464,7 @@
 | NET-0460 | Team changes broadcast and waypoint reconnection | server/ServerScoreboard.java onTeamChanged | #100 | todo | | |
 | NET-0461 | Sending of modified statistics on request | stats/ServerStatsCounter.java sendStats | #102 | todo | | |
 | NET-0462 | Initial sending of the recipe book and its settings | stats/ServerRecipeBook.java sendInitialRecipeBook | #102 | done | #1000 | `recipe_book::tests::the_file_of_vanilla_is_read_and_written` |
-| NET-0463 | Incremental update of visible advancements (first packet = reset) | server/PlayerAdvancements.java flushDirty | #100 | todo | | |
+| NET-0463 | Incremental update of visible advancements (first packet = reset) | server/PlayerAdvancements.java flushDirty | #100 | wip | #1246 | `game::advancement_screen::tests::every_join_empties_the_screen_and_tells_all_it_shows` (lacks: changes after the first packet) |
 | NET-0464 | Advancement tab selection (root with display) | server/PlayerAdvancements.java setSelectedTab | #100 | todo | | |
 | NET-0465 | Incoming custom payload: 32767 bytes max, known channels brand and mod list, others ignored | network/protocol/common/ServerboundCustomPayloadPacket.java ServerboundCustomPayloadPacket | #274 | done | #309 | `common::length_limits_match_vanilla` |
 | NET-0466 | Outgoing custom payload limited to 1 MiB | network/protocol/common/ClientboundCustomPayloadPacket.java ClientboundCustomPayloadPacket | #274 | done | #309 | `common::encoding_limits_match_vanilla` |

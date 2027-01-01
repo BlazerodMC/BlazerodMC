@@ -39,7 +39,9 @@ mod walk;
 mod witch;
 mod wool;
 
+use std::collections::HashMap;
 use std::ops::{Deref, DerefMut};
+use std::sync::LazyLock;
 
 use blazerod_data::synced::{SyncedRegistry, TAGS};
 use blazerod_data::{Block, BlockState, EntityType, Fluid, MobEffect};
@@ -285,10 +287,14 @@ pub(crate) fn met_water(world: &impl BlockView, body: &Body, from: [f64; 3]) -> 
 pub(crate) fn tagged(block: Block, tag: &str) -> bool {
     #[cfg(test)]
     tests::BY_NAME.with(|times| times.set(times.get() + 1));
-    TAGS.iter()
-        .filter(|registry| registry.registry == Block::REGISTRY.name)
-        .flat_map(|registry| registry.tags)
-        .any(|(name, ids)| *name == tag && ids.contains(&block.id()))
+    // Found by their names once: the paths ask for several of each of the block states.
+    static NAMED: LazyLock<HashMap<&str, &[u16]>> = LazyLock::new(|| {
+        TAGS.iter()
+            .filter(|registry| registry.registry == Block::REGISTRY.name)
+            .flat_map(|registry| registry.tags.iter().copied())
+            .collect()
+    });
+    NAMED.get(tag).is_some_and(|ids| ids.contains(&block.id()))
 }
 
 /// The tag `climbable`: every creature asks for it at every tick.

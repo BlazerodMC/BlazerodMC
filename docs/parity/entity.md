@@ -493,7 +493,7 @@
 | ENT-0489 | Cushion: sitting down and getting up | world/entity/decoration/Cushion.java interact | #138 | todo | | |
 | ENT-0490 | Cushion: support required, destruction by fire, lava, lightning, adventure mode | world/entity/decoration/Cushion.java wouldSurviveAt | #139 | todo | | |
 | ENT-0491 | Armor stand: equipment swap according to clicked height, disabled slots | world/entity/decoration/ArmorStand.java interact | #138 | done | | `game::armor_stands::tests` |
-| ENT-0492 | Armor stand: broken by two hits within 5 ticks, fire, explosion, arrows | world/entity/decoration/ArmorStand.java hurtServer | #138 | wip | | `game::armor_stands::tests` (lacks: fire, arrows) |
+| ENT-0492 | Armor stand: broken by two hits within 5 ticks, fire, explosion, arrows | world/entity/decoration/ArmorStand.java hurtServer | #138 | wip | | `game::armor_stands::tests` (lacks: arrows, rain putting it out) |
 | ENT-0493 | Armor stand: marker, small, arms, base plate, invisible, poses, NBT | world/entity/decoration/ArmorStand.java readAdditionalSaveData | #138 | done | | `game::armor_stands::tests` |
 | ENT-0494 | Armor stand: pushed by minecarts only | world/entity/decoration/ArmorStand.java pushEntities | #138 | todo | | |
 | ENT-0495 | Mannequin: profile, pose, description, immovable, skin layers, NBT | world/entity/decoration/Mannequin.java readAdditionalSaveData | #139 | todo | | |
