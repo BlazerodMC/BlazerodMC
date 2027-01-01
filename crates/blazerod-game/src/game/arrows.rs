@@ -18,7 +18,6 @@ use super::combat::enchanted::{DAMAGE, KNOCKBACK, enchanted};
 use super::commands::kill::mob_name;
 use super::damage::{Placed, Through};
 use super::eating::{HELD_UP, PLAYERS_SOURCE};
-use super::entities::MIN_Y;
 use super::movement::View;
 use super::potions::{self, NO_COLOR};
 use super::{Game, Playing, encoded, wear};
@@ -434,12 +433,13 @@ impl Game {
                 return;
             }
         }
+        let min_y = self.min_y();
         let view = View::new(&self.chunks);
         let random = &mut self.entities.random;
         if let Some(arrow) = self.entities.store.get_mut::<Arrow>(arrow_id) {
             arrow.position = from;
             let movement = arrow.velocity;
-            arrow.go_on(&view, movement, MIN_Y, random);
+            arrow.go_on(&view, movement, min_y, random);
         }
     }
 
@@ -593,6 +593,7 @@ impl Game {
 
     /// An arrow which did not hurt goes back, and is an item again once it has no speed left.
     fn bounce(&mut self, arrow_id: i32, [x, y, z]: [f64; 3], pickup: Pickup) {
+        let min_y = self.min_y();
         let random = &mut self.entities.random;
         let Some(arrow) = self.entities.store.get_mut::<Arrow>(arrow_id) else {
             return;
@@ -600,7 +601,7 @@ impl Game {
         arrow.bounce_off(random);
         let speed: f64 = arrow.velocity.iter().map(|v| v * v).sum();
         if speed >= 1.0e-7 {
-            arrow.coast(&View::new(&self.chunks), MIN_Y);
+            arrow.coast(&View::new(&self.chunks), min_y);
             return;
         }
         let left = (pickup == Pickup::Allowed).then(|| arrow.stack.clone());

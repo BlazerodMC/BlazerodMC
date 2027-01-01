@@ -5,16 +5,17 @@ use blazerod_protocol::VarInt;
 use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::entity::EntityKind;
 use blazerod_protocol::play::serverbound::PlayerCommandAction;
-use blazerod_world::save::GameType;
+use blazerod_world::save::{GameType, Spawn};
 
 use crate::collision::BlockView;
 use crate::entities::Entity;
 use crate::game::explosion::Interaction;
 use crate::game::movement::View;
-use crate::game::movement::tests::{FLOOR, SPAWN, advance, arrive, go, packets, world};
+use crate::game::movement::tests::{FLOOR, SPAWN, advance, arrive, arrive_as, go, packets, world};
 use crate::game::place::tests::click;
 use crate::game::{Game, Input};
 use crate::inventory::{Slot, Stack};
+use crate::player::{JoinRules, Player};
 use crate::wind_charge::WindCharge;
 
 /// A player on the floor, four charges in hand, looking `pitch` degrees down.
@@ -275,9 +276,7 @@ fn liquids_and_what_holds_the_feet_end_what_a_burst_forgave() {
         "sweet_berry_bush[age=1]",
     ] {
         let (mut game, id, at) = forgiven(Some(block));
-        // Lava is felt at the tick: by the movement after it.
-        still(&mut game, id, at, 1.5);
-        assert!(!still(&mut game, id, at, 1.6), "{block}");
+        assert!(!still(&mut game, id, at, 1.5), "{block}");
     }
 }
 
@@ -554,4 +553,98 @@ fn a_gate_turned_by_a_burst_tells_its_neighbours() {
         advance(&mut game, &[]);
     }
     assert_eq!(extended(&game), Some(true));
+}
+
+#[test]
+fn a_way_up_through_water_keeps_what_a_burst_forgave() {
+    // The water is under the player, who rises out of it.
+    let (mut game, id, at) = forgiven(Some("water"));
+    let playing = game.players.get_mut(&id).unwrap();
+    playing.place([at[0], at[1] - 1.5, at[2]]);
+    assert!(still(&mut game, id, [at[0], at[1] - 1.5, at[2]], -0.3));
+}
+
+#[test]
+fn what_a_burst_forgave_is_kept_with_the_player() {
+    let (mut game, id, at) = forgiven(None);
+    game.players.get_mut(&id).unwrap().damage.grace = 7;
+    let (uuid, gone) = game.leave(id).unwrap();
+    let saved = gone.save(uuid);
+    let rules = JoinRules {
+        default_game_mode: GameType::Survival,
+        forced_game_mode: None,
+        dimensions: &[],
+        spawn: &Spawn::default(),
+        random_yaw: 0.0,
+    };
+    let back = Player::join(Some(saved), &rules, |_, _| SPAWN).unwrap();
+    let id = arrive_as(&mut game, back, uuid);
+    let damage = &game.players[&id].damage;
+    assert_eq!((damage.impulse, damage.grace), (Some(at), 7));
+}
+
+#[test]
+fn a_burst_throws_a_boat() {
+    let (mut game, id) = holder(GameType::Creative, 0.0);
+    let [x, y, z] = game.players[&id].player.position;
+    let line = format!("summon oak_boat {:?} {y:?} {z:?}", x + 1.0);
+    game.run_console(&line, false);
+    advance(&mut game, &[]);
+    let boat = game.boats().iter().next().unwrap().id;
+    let before = game.boats().get(boat).unwrap().velocity[0];
+    game.wind_burst([x, y + 0.3, z]);
+    let thrown = game.boats().get(boat).unwrap().velocity[0] - before;
+    assert!(thrown > 0.3, "{thrown}");
+}
+
+/// A fall from twelve blocks up, three and a half at a movement, through what `layers` puts at
+/// those heights over the floor, after a burst or without one; then the floor.
+fn fall_through(layers: &[(i32, &str)], after_a_burst: bool) -> (f32, bool) {
+    let (mut game, id) = holder(GameType::Survival, 0.0);
+    let [x, _, z] = game.players[&id].player.position;
+    for (up, block) in layers {
+        let (x, y, z) = (x.floor(), FLOOR as i32 + up, z.floor());
+        game.run_console(&format!("setblock {x} {y} {z} {block}"), false);
+    }
+    let top = [x, FLOOR + 12.0, z];
+    game.players.get_mut(&id).unwrap().place(top);
+    if after_a_burst {
+        game.wind_burst([x, top[1] + 0.2, z]);
+        // Its grace over, as after a long flight.
+        let damage = &mut game.players.get_mut(&id).unwrap().damage;
+        assert!(damage.impulse.is_some());
+        damage.grace = 0;
+    }
+    let mut height = 12.0;
+    while height > 0.0 {
+        height = f64::max(height - 3.5, 0.0);
+        go(&mut game, id, [x, FLOOR + height, z], height == 0.0);
+    }
+    advance(&mut game, &[]);
+    let playing = &game.players[&id];
+    (playing.player.health, playing.damage.impulse.is_some())
+}
+
+#[test]
+fn water_which_a_forgiven_fall_goes_through_ends_it_as_any_other() {
+    // The fall without water hurts, less of it after a burst.
+    assert!(fall_through(&[], false).0 < 20.0);
+    for layers in [
+        // One block which a movement goes right through, from above it to under it.
+        &[(4, "water")][..],
+        &[(3, "water"), (4, "water"), (5, "water")],
+    ] {
+        for after_a_burst in [false, true] {
+            let (health, forgiven) = fall_through(layers, after_a_burst);
+            assert_eq!(health, 20.0, "{layers:?} {after_a_burst}");
+            assert!(!forgiven, "{layers:?}");
+        }
+    }
+}
+
+#[test]
+fn lava_which_a_forgiven_fall_enters_ends_the_forgiveness() {
+    for layers in [&[(5, "lava")][..], &[(8, "water"), (2, "lava")]] {
+        assert!(!fall_through(layers, true).1, "{layers:?}");
+    }
 }

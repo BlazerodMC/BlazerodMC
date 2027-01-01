@@ -5,10 +5,9 @@ use blazerod_text::{Color, Text};
 
 /// What is deeper than this is folded.
 const MAX_DEPTH: usize = 64;
-/// Elements shown of an array, and of a list of up to this many which is spread out.
+/// Elements shown of an array. A list is whole: vanilla cuts only those it spreads out, which
+/// are shorter than this and look the same without indentation.
 const MAX_LENGTH: usize = 128;
-/// A shorter list with something else than numbers is spread out.
-const INLINE_LIST: usize = 8;
 
 pub(super) fn pretty(tag: &Tag) -> Text {
     let mut out = Out(Vec::new());
@@ -88,17 +87,7 @@ impl Out {
         if !list.is_empty() && depth >= MAX_DEPTH {
             self.folded();
         } else {
-            let numbers = list.iter().all(|tag| {
-                use Tag::{Byte, Double, Float, Int, Long, Short};
-                matches!(
-                    tag,
-                    Byte(_) | Short(_) | Int(_) | Long(_) | Float(_) | Double(_)
-                )
-            });
-            // Only a list which is spread out is cut off.
-            let cut = list.len() < INLINE_LIST && !numbers;
-            let shown = if cut { MAX_LENGTH } else { list.len() };
-            for (index, tag) in list.iter().take(shown).enumerate() {
+            for (index, tag) in list.iter().enumerate() {
                 if index > 0 {
                     self.plain(",");
                     self.plain(" ");
