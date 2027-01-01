@@ -839,6 +839,7 @@ fn what_a_jigsaw_held_is_gone_with_it() {
     assert!(checked > 0);
 }
 
+/// The pools of the ancient city, one of which names a template vanilla does not have.
 #[test]
 fn the_ancient_city_is_read_whole_from_the_prepared_data() {
     let registries = Registries::from_entries(&entries()).unwrap();
@@ -846,9 +847,11 @@ fn the_ancient_city_is_read_whole_from_the_prepared_data() {
     let pools = Pools::load(&registries, &start).unwrap();
     assert!(pools.can_be_saved());
     let elements = pools.pools.iter().flat_map(|pool| &pool.elements);
-    let templates: std::collections::BTreeSet<_> = elements
+    let (empty, held): (Vec<_>, Vec<_>) = elements
         .flat_map(Element::templates)
-        .map(|piece| piece.name.as_str())
-        .collect();
-    assert_eq!(templates.len(), 0, "{:?}", pools.features());
+        .partition(|piece| piece.template.size == [0; 3]);
+    let empty: Vec<_> = empty.iter().map(|piece| piece.name.as_str()).collect();
+    let absent = "minecraft:ancient_city/walls/intact_horizontal_wall_stairs_5";
+    assert_eq!(empty, [absent]);
+    assert!(!held.is_empty());
 }
