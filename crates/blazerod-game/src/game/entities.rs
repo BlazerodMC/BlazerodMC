@@ -30,7 +30,7 @@ use super::riding;
 use super::visibility::{removal, within_reach};
 use super::{
     Game, Out, Playing, arrows, chunk_of, cloud, encoded, entity_files, fireballs, items, mobs,
-    orbs, rockets, thrown,
+    orbs, portal_entities, rockets, thrown,
 };
 use super::{falling, tnt};
 use crate::block_data::without;
@@ -47,6 +47,8 @@ use crate::mirror::{Mirror, State, Update};
 pub(super) struct Entities {
     pub(super) store: Store,
     pub(super) files: entity_files::Files,
+    /// Those who wait for the other side of a portal.
+    pub(super) ways: portal_entities::Ways,
     pub(super) random: LegacyRandom,
     /// How many entities the plates have weighed.
     #[cfg(test)]
@@ -59,6 +61,7 @@ impl Default for Entities {
         Self {
             store: Store::default(),
             files: entity_files::Files::default(),
+            ways: portal_entities::Ways::default(),
             random: LegacyRandom::new(seed as i64),
             #[cfg(test)]
             weighed: 0,

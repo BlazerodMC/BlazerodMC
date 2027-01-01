@@ -7,7 +7,7 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::marker::PhantomData;
 
 use blazerod_data::{EntityType, Item};
-use blazerod_nbt::Compound;
+use blazerod_nbt::{Compound, Tag};
 use blazerod_worldgen::random::LegacyRandom;
 
 use crate::armor_stand::ArmorStand;
@@ -189,7 +189,8 @@ impl Entity {
     /// None for what is not of a kind we can hold: the caller keeps it as it is.
     pub(crate) fn load(id: i32, data: &Compound, new_uuid: u128) -> Option<Self> {
         let item = ItemEntity::load(id, data, new_uuid).map(Self::Item);
-        item.or_else(|| ExperienceOrb::load(id, data, new_uuid).map(Self::Orb))
+        let loaded = item
+            .or_else(|| ExperienceOrb::load(id, data, new_uuid).map(Self::Orb))
             .or_else(|| Mob::load(id, data, new_uuid).map(Self::from))
             .or_else(|| Arrow::load(id, data, new_uuid).map(Self::from))
             .or_else(|| Thrown::load(id, data, new_uuid).map(Self::from))
@@ -204,12 +205,21 @@ impl Entity {
             .or_else(|| Frame::load(id, data, new_uuid).map(Self::from))
             .or_else(|| WindCharge::load(id, data, new_uuid).map(Self::from))
             .or_else(|| Fireball::load(id, data, new_uuid).map(Self::from))
-            .or_else(|| ArmorStand::load(id, data, new_uuid).map(Self::from))
+            .or_else(|| ArmorStand::load(id, data, new_uuid).map(Self::from));
+        let mut loaded = loaded?;
+        let cooldown = data.get("PortalCooldown").and_then(Tag::as_int);
+        loaded.body_mut().portal_cooldown = cooldown.unwrap_or(0).max(0);
+        Some(loaded)
     }
 
     /// The entry of the entity list of its chunk.
     pub(crate) fn save(&self) -> Compound {
-        each!(self, one => one.save())
+        let mut data: Compound = each!(self, one => one.save());
+        let cooldown = self.body().portal_cooldown;
+        if cooldown > 0 || data.get("PortalCooldown").is_some() {
+            data.insert("PortalCooldown", Tag::Int(cooldown));
+        }
+        data
     }
 
     pub(crate) fn id(&self) -> i32 {

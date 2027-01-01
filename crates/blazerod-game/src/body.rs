@@ -18,6 +18,8 @@ pub struct Body {
     pub position: [f64; 3],
     pub velocity: [f64; 3],
     pub on_ground: bool,
+    /// The ticks before a portal takes it again.
+    pub(crate) portal_cooldown: i32,
     pub(crate) horizontal_collision: bool,
     pub(crate) vertical_collision: bool,
     pub(crate) fall_distance: f64,
@@ -41,6 +43,7 @@ impl Body {
             position,
             velocity,
             on_ground: false,
+            portal_cooldown: 0,
             horizontal_collision: false,
             vertical_collision: false,
             fall_distance: 0.0,

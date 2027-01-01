@@ -97,6 +97,14 @@ impl Game {
         self.entities.files.chunks.insert(pos, read);
     }
 
+    /// Whether what the file of the chunk at `pos` holds is in the world.
+    pub(super) fn entities_are_read(&self, pos: ChunkPos) -> bool {
+        matches!(
+            self.entities.files.chunks.get(&pos),
+            Some(Chunk::Read { .. })
+        )
+    }
+
     /// Keeps entries which we cannot hold with the chunk at `position`.
     pub(super) fn keep_unheld(&mut self, position: [f64; 3], entries: Vec<Compound>) {
         let [x, _, z] = position.map(|c| (c.floor() as i32) >> 4);
@@ -113,7 +121,7 @@ impl Game {
     }
 
     /// One saved entity into the world. Given back if it is of a kind we cannot hold.
-    fn enter(&mut self, data: Compound) -> Option<Compound> {
+    pub(super) fn enter(&mut self, data: Compound) -> Option<Compound> {
         if sitters::carries(&data) {
             return self.enter_vehicle(data);
         }
