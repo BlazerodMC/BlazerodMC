@@ -50,7 +50,7 @@ impl Game {
         }
         let mut one = stack.clone();
         one.count = 1;
-        mob.set_offhand(Some(one.entry()));
+        mob.hold_gold(one.entry());
         mob.admire(ADMIRES);
         self.use_up(id, slot);
         true
@@ -146,17 +146,20 @@ impl Game {
             .store
             .items_within(area, |item| item.stack.kind.item == Item::GOLD_INGOT);
         let view = View::new(&self.chunks);
-        let mut near: Vec<(f64, i32)> = gold
+        let mut near: Vec<(f64, [f64; 3], i32)> = gold
             .into_iter()
             .filter_map(|id| {
                 let at = self.entities.store.get::<ItemEntity>(id)?.position;
                 let squared: f64 = (0..3).map(|i| (at[i] - from[i]).powi(2)).sum();
-                let seen = clip_colliders(&view, eyes, [at[0], at[1] + 0.125, at[2]]).is_none();
-                (squared <= SEES * SEES && seen).then_some((squared, id))
+                (squared <= SEES * SEES).then_some((squared, at, id))
             })
             .collect();
         near.sort_by(|a, b| a.0.total_cmp(&b.0));
-        near.first().map(|one| one.1)
+        // Nearest first: the first one seen ends the search.
+        let seen = |at: [f64; 3]| {
+            clip_colliders(&view, eyes, [at[0], at[1] + 0.125, at[2]]).is_none()
+        };
+        near.into_iter().find(|one| seen(one.1)).map(|one| one.2)
     }
 
     /// One ingot off the pile into its other hand, which all who see it are shown.
@@ -170,7 +173,7 @@ impl Game {
         found.removed = found.stack.count == 0;
         let gone = found.removed;
         if let Some(mob) = self.entities.store.get_mut::<Mob>(id) {
-            mob.set_offhand(Some(one.entry()));
+            mob.hold_gold(one.entry());
             mob.admire(ADMIRES);
             mob.brain.reaching = 0;
         }
@@ -260,7 +263,8 @@ impl Game {
         }
         // `stopHoldingOffHandItem` with no barter: the currency of a grown one is lost. A
         // brute's hands are left alone.
-        if mob.piglin() && !mob.baby() && mob.holds_currency() {
+        // One which the hit killed has it still, and drops it.
+        if mob.piglin() && !mob.baby() && !mob.dead() && mob.holds_currency() {
             mob.set_offhand(None);
         }
         mob.stop_admiring(player.is_some(), PUT_OFF);

@@ -11,6 +11,7 @@ use blazerod_worldgen::random::RandomSource;
 
 use super::super::Game;
 use super::super::damage::{Placed, tagged};
+use crate::inventory::{Slot, read_slot};
 use crate::loot::{Context, Tool};
 use crate::mob::gossip::Kind;
 use crate::mob::{DEATH_TICKS, Mob};
@@ -281,6 +282,14 @@ impl Game {
         } else if hoglin && players_doing {
             // `Hoglin.shouldDropExperience`: a young one too, which gives 3.
             self.award_experience(at, [0.0; 3], 3);
+        }
+        // `dropCustomDeathLoot`: a young one drops nothing.
+        let mob = self.entities.store.get_mut::<Mob>(id);
+        let held = mob.filter(|_| !baby).and_then(Mob::drop_offhand);
+        if let Some(Slot::Stack(stack)) = held.as_ref().map(read_slot) {
+            let mut item = self.new_item(at, stack);
+            item.pickup_delay = crate::game::drops::DEFAULT_PICKUP_DELAY;
+            self.add_item(item);
         }
         let event = EntityEvent {
             entity_id: id,

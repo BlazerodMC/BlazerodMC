@@ -709,3 +709,20 @@ fn one_which_cannot_reach_the_gold_gives_it_up() {
     assert!((150..=205).contains(&admired), "{admired}");
     assert!(!mob(&game, piglin).may_seek());
 }
+
+#[test]
+fn the_ingot_it_holds_is_left_when_it_dies() {
+    let ingots = |game: &Game| {
+        let all = game.items().into_iter();
+        all.filter(|item| item.stack.kind.item == Item::GOLD_INGOT)
+            .count()
+    };
+    for (data, left) in [("{}", 1), ("{IsBaby:1b}", 0)] {
+        let (mut game, _a, id) = guarded();
+        let piglin = met(&mut game, id, &format!("summon piglin ~ ~ ~3 {data}"));
+        let held = game.entities.store.get_mut::<Mob>(piglin).unwrap();
+        held.hold_gold(Stack::plain(Item::GOLD_INGOT, 1).entry());
+        game.kill_mob(piglin);
+        assert_eq!(ingots(&game), left, "{data}");
+    }
+}

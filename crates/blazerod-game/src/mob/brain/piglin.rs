@@ -3,6 +3,7 @@
 
 use super::super::goals::{Seen, squared};
 use super::{Activity, Aim, Ask, Behaviour as Frame, Kind, Mob, Sense, one_of};
+use blazerod_nbt::{Compound, Tag};
 use crate::collision::{BlockView, Collider};
 use blazerod_data::SoundEvent;
 
@@ -253,6 +254,38 @@ impl Mob {
     pub(crate) fn admire(&mut self, ticks: u32) {
         self.brain.admiring.set_for((), ticks);
         self.halt();
+    }
+
+    /// `holdInOffHand`: what it takes it drops for certain when it dies
+    /// (`setGuaranteedDrop`).
+    pub(crate) fn hold_gold(&mut self, one: Compound) {
+        self.set_offhand(Some(one));
+        let mut chances = Compound::new();
+        if let Some(Tag::Compound(all)) = self.tag("drop_chances") {
+            for (slot, chance) in all.iter() {
+                if slot.as_bytes() != b"offhand" {
+                    chances.insert(slot.clone(), chance.clone());
+                }
+            }
+        }
+        chances.insert("offhand", Tag::Float(2.0));
+        self.set_tag("drop_chances", Tag::Compound(chances));
+    }
+
+    /// What of its other hand it leaves for certain, taken from it.
+    pub(crate) fn drop_offhand(&mut self) -> Option<Tag> {
+        let Some(Tag::Compound(chances)) = self.tag("drop_chances") else {
+            return None;
+        };
+        if !matches!(chances.get("offhand"), Some(&Tag::Float(chance)) if chance > 1.0) {
+            return None;
+        }
+        let Some(Tag::Compound(worn)) = self.tag("equipment") else {
+            return None;
+        };
+        let held = worn.get("offhand")?.clone();
+        self.set_offhand(None);
+        Some(held)
     }
 
     /// Sends it to what it has in sight on the ground.
