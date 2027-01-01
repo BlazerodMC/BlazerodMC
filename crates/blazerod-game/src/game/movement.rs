@@ -376,8 +376,9 @@ impl BlockView for View<'_> {
             x: x >> 4,
             z: z >> 4,
         };
-        self.chunk(chunk)
-            .is_none_or(|loaded| super::weather::sees_sky(loaded, pos))
+        self.chunk(chunk).map_or(!self.chunks.no_sky, |loaded| {
+            super::weather::sees_sky(self.chunks, loaded, pos)
+        })
     }
 
     fn beds(&self, center: [i32; 3], radius: i32, free: bool) -> Vec<[i32; 3]> {

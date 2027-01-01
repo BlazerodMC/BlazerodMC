@@ -366,8 +366,11 @@ fn read(data: &Tag) -> Option<WeatherData> {
     })
 }
 
-/// `canSeeSky`: the full light of the sky, at a position of `chunk`.
-pub(super) fn sees_sky(chunk: &LoadedChunk, [x, y, z]: [i32; 3]) -> bool {
+/// `canSeeSky`: the full light of the sky, at a position of `chunk`, which is one of `chunks`.
+pub(super) fn sees_sky(chunks: &LoadedChunks, chunk: &LoadedChunk, [x, y, z]: [i32; 3]) -> bool {
+    if chunks.no_sky {
+        return false;
+    }
     let section = usize::try_from(((y - chunk.chunk.min_y()) >> 4) + 1);
     let cell = ((y & 15) << 8 | (z & 15) << 4 | (x & 15)) as usize;
     !section.is_ok_and(|section| chunk.light.sky_brightness(section, cell) < 15)
@@ -386,7 +389,7 @@ pub(super) fn falls_at(
         z: z >> 4,
     })?;
     let min_y = chunk.chunk.min_y();
-    if !sees_sky(chunk, pos) {
+    if !sees_sky(chunks, chunk, pos) {
         return None;
     }
     // `MOTION_BLOCKING`: the height above the highest such block.
