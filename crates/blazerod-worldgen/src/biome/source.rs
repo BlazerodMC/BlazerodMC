@@ -20,10 +20,10 @@ const CLIMATE: [Output; 6] = [
 ];
 
 /// A `biome_source` of a world, giving biomes as indices in the registry of the world.
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct BiomeSource(Kind);
 
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 enum Kind {
     Fixed(u16),
     Checkerboard {
