@@ -123,6 +123,7 @@ impl StructureState {
 
     /// How many places of the rings have been searched for, and how many strongholds
     /// have been laid.
+    #[cfg(any(test, feature = "test-support"))]
     pub fn work_done(&self) -> [u64; 2] {
         let searched = self.searched.load(Ordering::Relaxed);
         [searched.into(), self.strongholds.made()]

@@ -1,7 +1,7 @@
 //! The command tree (`CommandNode`) and its packet (`SuggestionBox.toPacket`).
 
-use blazerod_protocol::McString;
 use blazerod_protocol::commands::{Commands, Node as WireNode, NodeKind, Suggestions};
+use blazerod_protocol::{List, McString};
 
 use super::{ArgumentType, Offer};
 
@@ -177,6 +177,9 @@ impl<C> Tree<C> {
                                 Some(Suggestions::AskServer)
                             }
                             ArgumentType::EntityType => Some(Suggestions::SummonableEntities),
+                            // `SuggestLiteralString`: fixed words, named in the tree.
+                            ArgumentType::TickRate => Some(literal(&["20"])),
+                            ArgumentType::TickTime(words) => Some(literal(words)),
                             ArgumentType::Sound => Some(Suggestions::AvailableSounds),
                             // `SuggestionProviders.serverOnly`.
                             ArgumentType::Timeline
@@ -204,4 +207,10 @@ impl<C> Tree<C> {
             root: 0,
         }
     }
+}
+
+/// The words of `SuggestLiteralString`, as the packet names them.
+fn literal(words: &[&'static str]) -> Suggestions<'static> {
+    let words = words.iter().map(|&word| McString(word.into()));
+    Suggestions::Literal(List(words.collect()))
 }

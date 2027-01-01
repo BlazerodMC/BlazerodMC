@@ -5,7 +5,8 @@ use std::sync::atomic::{AtomicI64, Ordering};
 use std::time::{Duration, Instant};
 
 const NANOS_PER_SECOND: i64 = 1_000_000_000;
-/// `computeNextAutosaveInterval`: 300 s of ticks, at the only tick rate there is.
+/// `computeNextAutosaveInterval`: 300 s of ticks, at 20 a second until told otherwise.
+const AUTOSAVE_SECONDS: f32 = 300.0;
 const AUTOSAVE_TICKS: u32 = 300 * 20;
 pub const NANOS_PER_MILLI: i64 = 1_000_000;
 pub const NANOS_PER_TICK: i64 = NANOS_PER_SECOND / 20;
@@ -62,6 +63,12 @@ impl TickTimes {
         self.0[(tick % 100) as usize].store(nanos, Ordering::Relaxed);
     }
 
+    /// `getAverageTickTimeNanos`: the sum of the window over the ticks it holds.
+    pub fn average(&self, ticks: u64) -> i64 {
+        let sum: i64 = self.0.iter().map(|t| t.load(Ordering::Relaxed)).sum();
+        sum / ticks.clamp(1, 100) as i64
+    }
+
     /// p50, p95 and p99 in nanoseconds, indexed as `TickCommand.tickQuery` does.
     pub fn percentiles(&self) -> [i64; 3] {
         let mut sorted: [i64; 100] = std::array::from_fn(|i| self.0[i].load(Ordering::Relaxed));
@@ -86,6 +93,9 @@ pub struct TickLoop<H: Host> {
     empty_ticks: i32,
     ticks_until_autosave: u32,
     tick_count: u64,
+    /// The time of a tick, none while sprinting, and the ticks between two autosaves.
+    period: i64,
+    autosave_interval: u32,
 }
 
 impl<H: Host> TickLoop<H> {
@@ -104,7 +114,31 @@ impl<H: Host> TickLoop<H> {
             empty_ticks: 0,
             ticks_until_autosave: AUTOSAVE_TICKS,
             tick_count: 0,
+            period: NANOS_PER_TICK,
+            autosave_interval: AUTOSAVE_TICKS,
         }
+    }
+
+    /// The pace of the ticks from now on (`ServerTickRateManager`): the time of one, none
+    /// while sprinting, and the ticks a second which the autosave goes by.
+    pub fn set_pace(&mut self, nanos_per_tick: i64, tick_rate: f32) {
+        self.period = nanos_per_tick.max(0);
+        let rate = match self.period {
+            // `computeNextAutosaveInterval` goes by what a sprint makes.
+            0 => {
+                NANOS_PER_SECOND as f32 / (self.heartbeat.times.average(self.tick_count) + 1) as f32
+            }
+            _ => tick_rate,
+        };
+        self.autosave_interval = ((rate * AUTOSAVE_SECONDS) as u32).max(100);
+        // `onTickRateChanged`.
+        self.ticks_until_autosave = self.ticks_until_autosave.min(self.autosave_interval);
+    }
+
+    /// The mean of the last hundred ticks and their percentiles, for `/tick query`.
+    pub fn times(&self) -> (i64, [i64; 3]) {
+        let times = &self.heartbeat.times;
+        (times.average(self.tick_count), times.percentiles())
     }
 
     pub fn heartbeat(&self) -> Arc<Heartbeat> {
@@ -117,8 +151,14 @@ impl<H: Host> TickLoop<H> {
     /// within the time of the tick. `work` is told whether the server is paused, a paused
     /// tick only serving connections, and whether to save the world.
     pub fn run_once(&mut self, receive: impl FnOnce() -> usize, work: impl FnOnce(bool, bool)) {
-        self.skip_ticks_if_overloaded(NANOS_PER_TICK);
-        self.next += NANOS_PER_TICK;
+        if self.period == 0 {
+            // A sprint waits for nothing, and is behind on nothing.
+            self.next = self.host.now();
+            self.last_warning = Some(self.next);
+        } else {
+            self.skip_ticks_if_overloaded(self.period);
+            self.next += self.period;
+        }
         self.heartbeat.next.store(self.next, Ordering::Relaxed);
         self.tick_server(receive, work);
         self.host.sleep_until(self.next);
@@ -147,7 +187,8 @@ impl<H: Host> TickLoop<H> {
         let players = receive();
         let threshold = self.pause_when_empty_seconds.wrapping_mul(20);
         if threshold > 0 {
-            if players == 0 {
+            // A sprint is run with nobody there.
+            if players == 0 && self.period != 0 {
                 self.empty_ticks = self.empty_ticks.saturating_add(1);
             } else {
                 self.empty_ticks = 0;
@@ -159,7 +200,7 @@ impl<H: Host> TickLoop<H> {
                         "Server empty for {} seconds, pausing",
                         self.pause_when_empty_seconds
                     ));
-                    self.ticks_until_autosave = AUTOSAVE_TICKS;
+                    self.ticks_until_autosave = self.autosave_interval;
                 }
                 work(true, pausing);
                 return;
@@ -170,7 +211,7 @@ impl<H: Host> TickLoop<H> {
         self.ticks_until_autosave -= 1;
         let autosave = self.ticks_until_autosave == 0;
         if autosave {
-            self.ticks_until_autosave = AUTOSAVE_TICKS;
+            self.ticks_until_autosave = self.autosave_interval;
         }
         work(false, autosave);
         self.heartbeat
@@ -179,5 +220,7 @@ impl<H: Host> TickLoop<H> {
     }
 }
 
+#[cfg(test)]
+mod pace_tests;
 #[cfg(test)]
 mod tests;

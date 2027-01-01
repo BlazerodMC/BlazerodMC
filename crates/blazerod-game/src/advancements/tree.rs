@@ -8,6 +8,7 @@ use blazerod_nbt::{Compound, Tag};
 use blazerod_text::{Color, HoverEvent, Text};
 use serde_json::Value;
 
+use super::trigger::{self, Trigger};
 use crate::inventory::Stack;
 
 #[derive(Debug)]
@@ -36,6 +37,8 @@ pub(crate) struct Node {
     pub display: Option<Display>,
     /// Done when one criterion of each group is met.
     pub requirements: Vec<Vec<String>>,
+    /// The criteria which this server meets, each with what it waits for.
+    pub triggers: Vec<(String, Trigger)>,
     pub telemetry: bool,
     /// `rewards.experience`: the only reward which the advancements of vanilla's tabs give.
     pub experience: i32,
@@ -153,6 +156,14 @@ fn display(value: &Value) -> Option<Display> {
     })
 }
 
+fn triggers(advancement: &Value) -> Vec<(String, Trigger)> {
+    let criteria = advancement.get("criteria").and_then(Value::as_object);
+    let criteria = criteria.into_iter().flatten();
+    criteria
+        .filter_map(|(name, criterion)| Some((name.clone(), trigger::read(criterion)?)))
+        .collect()
+}
+
 /// The nodes of `entries`, linked to their parents; one whose parent is unknown is a root.
 fn read(entries: &[(&str, &str)]) -> Vec<Node> {
     let mut parents = Vec::new();
@@ -191,6 +202,7 @@ fn read(entries: &[(&str, &str)]) -> Vec<Node> {
             children: Vec::new(),
             display: value.get("display").and_then(display),
             requirements,
+            triggers: triggers(&value),
             experience: value
                 .pointer("/rewards/experience")
                 .and_then(Value::as_i64)

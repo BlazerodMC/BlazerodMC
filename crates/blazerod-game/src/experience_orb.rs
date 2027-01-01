@@ -71,6 +71,7 @@ impl Surroundings<'_> {
             sea_level: 63,
             fast_lava: false,
             griefing: true,
+            cramming: 24,
             peaceful: false,
             difficulty: 2,
             simulated: &|_| true,
@@ -99,6 +100,8 @@ pub struct Surroundings<'a> {
     /// `getSkyDarken`, which creatures weigh the light with.
     pub darken: u8,
     pub(crate) sea_level: i32,
+    /// The game rule `max_entity_cramming`.
+    pub(crate) cramming: i32,
     /// `minecraft:gameplay/fast_lava`, which only the Nether has.
     pub fast_lava: bool,
     /// The game rule `mob_griefing`.
