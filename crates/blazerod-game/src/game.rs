@@ -81,6 +81,7 @@ mod droppers;
 mod drops;
 mod eating;
 pub(crate) mod effects;
+mod end_frame;
 mod entities;
 #[cfg(test)]
 mod entity_bench;
