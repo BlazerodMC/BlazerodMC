@@ -14,6 +14,8 @@ mod brewing;
 mod codegen;
 mod cooking;
 mod extract;
+#[cfg(test)]
+mod modules;
 mod notices;
 mod recipes;
 mod unlocks;

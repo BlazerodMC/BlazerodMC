@@ -4,7 +4,8 @@ use blazerod_nbt::Tag;
 use blazerod_protocol::play::entity::EntityValue;
 
 use super::tests::{only, ready, run};
-use crate::game::{EntityJob, Game};
+use crate::game::weather::tests::land;
+use crate::game::{EntityJob, Game, Input};
 use crate::mob::{Mob, STRIDER, Species};
 
 #[test]
@@ -16,12 +17,18 @@ fn a_strider_out_of_the_warm_is_told_as_shivering() {
     assert!(told.contains(&(19, EntityValue::Boolean(true))), "{told:?}");
 }
 
+/// The test world is too hot for rain: this one is in the plains.
 #[test]
 fn the_rain_hurts_a_strider() {
-    let (mut game, _) = ready();
+    let (mut game, player) = land("minecraft:plains", false);
+    game.input(player, Input::Loaded).unwrap();
     run(&mut game, "weather rain");
-    run(&mut game, "summon strider 2.5 -60 2.5");
-    for _ in 0..200 {
+    for _ in 0..40 {
+        game.tick();
+    }
+    let [x, y, z] = game.players[&player].player.position;
+    run(&mut game, &format!("summon strider {x} {y} {}", z + 4.0));
+    for _ in 0..30 {
         game.tick();
     }
     let mob = only(&game);
