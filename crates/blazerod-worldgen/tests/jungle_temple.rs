@@ -285,3 +285,55 @@ fn a_jungle_temple_starts_where_no_corner_is_under_the_sea() {
         assert_eq!(found.len(), usize::from(starts), "{chunk:?}");
     }
 }
+
+/// Places a temple in one chunk of nine, and gives the positions and tables of the loot
+/// it left.
+fn loot_of(
+    terrain: &Terrain,
+    start: &mut Start,
+    [x, z]: [i32; 2],
+) -> Vec<([i32; 3], &'static str)> {
+    let mut protos: [ProtoChunk; 9] =
+        std::array::from_fn(|i| proto(x + i as i32 % 3 - 1, z + i as i32 / 3 - 1));
+    let mut region = Region::new(&mut protos);
+    // The chunk decorated is the middle one.
+    let mut random = WorldgenRandom::new(Random::Xoroshiro(XoroshiroRandom::new(5)));
+    start.place(terrain, &mut region, &mut random, &|_, _, state, _, _| {
+        state
+    });
+    let loot = protos.iter().flat_map(|proto| proto.loot.iter());
+    loot.map(|(&pos, loot)| (pos, loot.table)).collect()
+}
+
+/// A temple read from a file, as one of a world stopped before its decoration: what it
+/// says is made is not made again, and one lying across two chunks makes in each only
+/// what lies there.
+#[test]
+fn a_temple_of_a_file_makes_its_traps_and_chests_once_and_where_they_lie() {
+    let terrain = terrain_of(0);
+    let chunk = [3, -2];
+    for seed in 0..8 {
+        let mut all = started(seed, chunk);
+        assert_eq!(loot_of(&terrain, &mut all, chunk).len(), 4, "{seed}");
+        // It remembers them.
+        assert_eq!(loot_of(&terrain, &mut all, chunk), [], "{seed}");
+
+        for shift in [[8, 0], [-8, 0], [0, 8], [0, -8]] {
+            let mut moved = started(seed, chunk);
+            let bounds = &mut moved.pieces[0].bounds;
+            for (axis, by) in [(0, shift[0]), (2, shift[1])] {
+                bounds.min[axis] += by;
+                bounds.max[axis] += by;
+            }
+            let beside = [chunk[0] + shift[0] / 8, chunk[1] + shift[1] / 8];
+            let mut found = 0;
+            for at in [chunk, beside] {
+                for (pos, _) in loot_of(&terrain, &mut moved, at) {
+                    assert_eq!([pos[0] >> 4, pos[2] >> 4], at, "{seed} {shift:?}");
+                    found += 1;
+                }
+            }
+            assert_eq!(found, 4, "{seed} {shift:?}");
+        }
+    }
+}

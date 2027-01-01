@@ -1,9 +1,16 @@
 //! `ChunkGeneratorStructureState`: the structure sets of one dimension of a world, with
 //! the positions of its rings, and the question whether a set starts in a chunk.
 
-use std::{f64::consts::TAU, num::NonZeroUsize};
+use std::{
+    f64::consts::TAU,
+    num::NonZeroUsize,
+    sync::{
+        OnceLock,
+        atomic::{AtomicU32, Ordering},
+    },
+};
 
-use super::{Placement, Rings, StructureSet, Structures, layout::store::Layouts};
+use super::{Piece, Placement, Rings, StructureSet, Structures, layout::store::Layouts};
 use crate::{
     biome::BiomeSource,
     density::Router,
@@ -13,6 +20,10 @@ use crate::{
 
 /// The blocks around a position of a ring where a preferred biome is looked for.
 const SEARCH_RADIUS: i32 = 112;
+/// How far in chunks a search can move a position from where it was drawn.
+const SEARCH_CHUNKS: u32 = (SEARCH_RADIUS as u32 >> 4) + 1;
+/// The most strongholds whose pieces are kept.
+const STRONGHOLDS: usize = 8;
 
 #[derive(Debug)]
 pub struct StructureState {
@@ -22,18 +33,45 @@ pub struct StructureState {
     origin: [i32; 2],
     /// The sets of which a structure has a biome the dimension can have.
     possible: Vec<usize>,
-    /// For each set, the chunks of its rings if it has any.
-    rings: Vec<Option<Vec<[i32; 2]>>>,
+    /// For each set, its rings if it has any.
+    rings: Vec<Option<RingSet>>,
+    /// What the searches of the rings read, kept only for a dimension which has rings.
+    finder: Option<(BiomeSource, Router)>,
+    /// The threads which search all the rings at once.
+    threads: NonZeroUsize,
+    /// How many places of the rings have been searched.
+    searched: AtomicU32,
     /// Those of the jigsaw structures, made once for all the chunks they reach.
     layouts: Layouts,
+    /// Those of the strongholds, likewise.
+    strongholds: Layouts<Vec<Piece>>,
+}
+
+/// The rings of one set. Each place is searched for when it is first asked about.
+#[derive(Debug)]
+struct RingSet {
+    /// Sorted.
+    preferred: Vec<u16>,
+    places: Vec<Place>,
+    /// The chunks of all of them, once something asked for all.
+    all: OnceLock<Vec<[i32; 2]>>,
+}
+
+#[derive(Debug)]
+struct Place {
+    /// The chunk drawn, and the random its search draws from.
+    drawn: [i32; 2],
+    random: Random,
+    found: OnceLock<[i32; 2]>,
 }
 
 impl Terrain {
     /// The structure sets of the dimension of this terrain, whose biomes `source` gives
     /// and whose origin is the chunk `origin` (`ChunkGenerator.getOrigin`).
     ///
-    /// Computes the positions of the rings on `threads` threads, which takes long: not to
-    /// be called on a tick thread.
+    /// Draws the places of the rings, and searches none: each is searched for when a
+    /// chunk near it, or [`StructureState::ring_positions`], first asks. Those ask from a
+    /// generation thread or the one of `/locate`, not from a tick.
     pub fn structures(
         &self,
         structures: Structures,
@@ -51,20 +89,25 @@ impl Terrain {
         let possible: Vec<usize> = (0..structures.sets.len())
             .filter(|&set| can_start(&structures.sets[set]))
             .collect();
-        let mut rings = vec![None; structures.sets.len()];
+        let mut rings: Vec<Option<RingSet>> = structures.sets.iter().map(|_| None).collect();
         for &set in &possible {
             if let Placement::ConcentricRings(_, placement) = &structures.sets[set].placement {
-                let router = self.router();
-                rings[set] = Some(positions(placement, self.seed(), source, router, threads));
+                rings[set] = Some(RingSet::new(placement, self.seed()));
             }
         }
+        let finder = rings.iter().any(Option::is_some);
+        let finder = finder.then(|| (source.clone(), self.router().clone()));
         StructureState {
             seed: self.seed(),
             structures,
             origin,
             possible,
             rings,
+            finder,
+            threads,
+            searched: AtomicU32::new(0),
             layouts: Layouts::default(),
+            strongholds: Layouts::new(STRONGHOLDS),
         }
     }
 }
@@ -72,6 +115,17 @@ impl Terrain {
 impl StructureState {
     pub(super) fn layouts(&self) -> &Layouts {
         &self.layouts
+    }
+
+    pub(super) fn strongholds(&self) -> &Layouts<Vec<Piece>> {
+        &self.strongholds
+    }
+
+    /// How many places of the rings have been searched for, and how many strongholds
+    /// have been laid.
+    pub fn work_done(&self) -> [u64; 2] {
+        let searched = self.searched.load(Ordering::Relaxed);
+        [searched.into(), self.strongholds.made()]
     }
 
     pub fn structures(&self) -> &Structures {
@@ -88,8 +142,64 @@ impl StructureState {
     }
 
     /// The chunks of the rings of a set, `None` if it has no rings in this dimension.
+    /// All of them are searched for on the first call, which takes long.
     pub fn ring_positions(&self, set: usize) -> Option<&[[i32; 2]]> {
-        self.rings.get(set)?.as_deref()
+        let rings = self.rings.get(set)?.as_ref()?;
+        let all = rings.all.get_or_init(|| {
+            let per_thread = rings.places.len().div_ceil(self.threads.get());
+            std::thread::scope(|scope| {
+                let parts = rings.places.chunks(per_thread.max(1));
+                let workers: Vec<_> = parts
+                    .map(|part| {
+                        scope.spawn(move || {
+                            let places = part.iter().map(|place| self.found(rings, place));
+                            places.collect::<Vec<_>>()
+                        })
+                    })
+                    .collect();
+                workers
+                    .into_iter()
+                    .flat_map(|worker| {
+                        worker
+                            .join()
+                            .unwrap_or_else(|e| std::panic::resume_unwind(e))
+                    })
+                    .collect()
+            })
+        });
+        Some(all)
+    }
+
+    /// Whether `chunk` is one of the rings of a set, searching only for the places which
+    /// can be it.
+    fn is_ring_chunk(&self, set: usize, chunk: [i32; 2]) -> bool {
+        let Some(Some(rings)) = self.rings.get(set) else {
+            return false;
+        };
+        let near = |place: &&Place| {
+            let away = [0, 1].map(|a| place.drawn[a].abs_diff(chunk[a]));
+            away.into_iter().all(|away| away <= SEARCH_CHUNKS)
+        };
+        let mut places = rings.places.iter().filter(near);
+        places.any(|place| self.found(rings, place) == chunk)
+    }
+
+    /// The chunk of a place: that of the preferred biome found around where it was drawn,
+    /// if any (`generateRingPositions`).
+    fn found(&self, rings: &RingSet, place: &Place) -> [i32; 2] {
+        *place.found.get_or_init(|| {
+            let Some((source, router)) = &self.finder else {
+                return place.drawn;
+            };
+            self.searched.fetch_add(1, Ordering::Relaxed);
+            // The middle of the chunk.
+            let block = place.drawn.map(|c| c.wrapping_mul(16).wrapping_add(8));
+            let preferred = |biome| rings.preferred.binary_search(&biome).is_ok();
+            let mut random = place.random.clone();
+            let found =
+                source.find_horizontal(router, block, SEARCH_RADIUS, preferred, &mut random);
+            found.map_or(place.drawn, |block| block.map(|b| b >> 4))
+        })
     }
 
     /// The sets which try to start in `chunk`, in the order of the registry. A set whose
@@ -117,10 +227,7 @@ impl StructureState {
                 let found = spread.potential_chunk(self.seed, spreading.salt, chunk);
                 (spreading, found == chunk)
             }
-            Placement::ConcentricRings(spreading, _) => {
-                let rings = self.ring_positions(set);
-                (spreading, rings.is_some_and(|rings| rings.contains(&chunk)))
-            }
+            Placement::ConcentricRings(spreading, _) => (spreading, self.is_ring_chunk(set, chunk)),
         };
         placed
             && spreading.keeps(self.seed, chunk)
@@ -189,45 +296,22 @@ fn spots(rings: &Rings, seed: i64) -> Vec<Spot> {
     spots
 }
 
-/// The chunk of each place of the rings (`generateRingPositions`): that of the preferred
-/// biome found around it, if any. Sine and cosine are `pxfm`'s, the same on every
-/// platform.
-fn positions(
-    rings: &Rings,
-    seed: i64,
-    source: &BiomeSource,
-    router: &Router,
-    threads: NonZeroUsize,
-) -> Vec<[i32; 2]> {
-    let preferred_biomes = &rings.preferred_biomes;
-    // Drawn in order first: only the searches can run side by side.
-    let drawn: Vec<([i32; 2], Random)> = spots(rings, seed)
-        .into_iter()
-        .map(|spot| {
+impl RingSet {
+    /// The places are drawn in order; only their searches can run in any order. Sine and
+    /// cosine are `pxfm`'s, the same on every platform.
+    fn new(rings: &Rings, seed: i64) -> Self {
+        let places = spots(rings, seed).into_iter().map(|spot| {
             let direction = [pxfm::f_cos(spot.angle), pxfm::f_sin(spot.angle)];
-            (direction.map(|c| round(c * spot.radius)), spot.search)
-        })
-        .collect();
-    let search = |(initial, mut random): ([i32; 2], Random)| {
-        // The middle of the chunk.
-        let block = initial.map(|chunk| chunk.wrapping_mul(16).wrapping_add(8));
-        let preferred = |biome| preferred_biomes.binary_search(&biome).is_ok();
-        let found = source.find_horizontal(router, block, SEARCH_RADIUS, preferred, &mut random);
-        found.map_or(initial, |block| block.map(|b| b >> 4))
-    };
-    let per_thread = drawn.len().div_ceil(threads.get());
-    std::thread::scope(|scope| {
-        let workers: Vec<_> = drawn
-            .chunks(per_thread.max(1))
-            .map(|part| scope.spawn(|| part.iter().cloned().map(search).collect::<Vec<_>>()))
-            .collect();
-        workers
-            .into_iter()
-            .flat_map(|worker| {
-                worker
-                    .join()
-                    .unwrap_or_else(|e| std::panic::resume_unwind(e))
-            })
-            .collect()
-    })
+            Place {
+                drawn: direction.map(|c| round(c * spot.radius)),
+                random: spot.search,
+                found: OnceLock::new(),
+            }
+        });
+        Self {
+            preferred: rings.preferred_biomes.clone(),
+            places: places.collect(),
+            all: OnceLock::new(),
+        }
+    }
 }

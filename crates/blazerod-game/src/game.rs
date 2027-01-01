@@ -40,6 +40,7 @@ use crate::player_chunks::PlayerChunks;
 use crate::tracker::Tracker;
 
 pub mod access;
+mod command_storage;
 mod scoreboard;
 pub(crate) use scoreboard::{CRITERIA, SLOTS};
 mod arrows;
@@ -536,6 +537,7 @@ pub struct Game {
     clocks: clock::Clocks,
     border: border::WorldBorder,
     scoreboard: scoreboard::Scoreboard,
+    command_storage: command_storage::CommandStorage,
     night: night::Night,
     weather: weather::Weather,
     game_rules: rules::Rules,
@@ -930,6 +932,7 @@ impl Game {
             clocks: clock::Clocks::new(time),
             border: border::WorldBorder::new(max_world_size),
             scoreboard: scoreboard::Scoreboard::default(),
+            command_storage: command_storage::CommandStorage::default(),
             night: night::Night::default(),
             weather: weather::Weather::default(),
             game_rules: rules::Rules::default(),

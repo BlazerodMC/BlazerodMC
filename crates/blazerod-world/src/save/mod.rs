@@ -235,6 +235,40 @@ impl WorldDir {
         }
     }
 
+    /// The namespaces under `data` of the world which have saved data of the path `name`.
+    pub fn saved_data_namespaces(&self, name: &str) -> Result<Vec<String>, Error> {
+        let entries = match fs::read_dir(self.root.join("data")) {
+            Ok(entries) => entries,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
+            Err(error) => return Err(error.into()),
+        };
+        let mut found = Vec::new();
+        for entry in entries {
+            let entry = entry?;
+            let Ok(namespace) = entry.file_name().into_string() else {
+                continue;
+            };
+            let id = format!("{namespace}:{name}");
+            // A name which is no namespace has nothing of ours in it.
+            if self
+                .saved_data_path(None, &id)
+                .is_ok_and(|path| path.is_file())
+            {
+                found.push(namespace);
+            }
+        }
+        // The namespace `.`, which no folder is listed as.
+        let here = format!(".:{name}");
+        if self
+            .saved_data_path(None, &here)
+            .is_ok_and(|path| path.is_file())
+        {
+            found.push(".".to_owned());
+        }
+        found.sort_unstable();
+        Ok(found)
+    }
+
     /// Copies corrupted saved data as `<file>_corrupted_<date>` before it is replaced,
     /// overwriting nothing, and returns the path of the copy.
     pub fn set_aside_saved_data(
@@ -292,12 +326,15 @@ fn readable(path: &Path) -> Result<bool, Error> {
 fn resolve(base: &Path, id: &str) -> Result<PathBuf, Error> {
     let (namespace, path) = id.split_once(':').unwrap_or(("minecraft", id));
     let valid = |part: &str| {
+        // Windows drops a dot at the end of a name: `a.` would be the folder `a`.
         !matches!(part, "" | "." | "..")
+            && !(cfg!(windows) && part.ends_with('.'))
             && part
                 .bytes()
                 .all(|b| matches!(b, b'a'..=b'z' | b'0'..=b'9' | b'_' | b'.' | b'-'))
     };
-    if !valid(namespace) || !path.split('/').all(valid) {
+    // `.` is a namespace like another for vanilla: its files stand in the folder itself.
+    if !(namespace == "." || valid(namespace)) || !path.split('/').all(valid) {
         return Err(Error::InvalidId(id.into()));
     }
     Ok(path

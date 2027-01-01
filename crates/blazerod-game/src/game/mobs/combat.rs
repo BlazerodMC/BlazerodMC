@@ -119,6 +119,13 @@ impl Game {
                 mob.remember(uuid, Kind::MINOR_NEGATIVE, HURT_GOSSIP);
             }
         }
+        // A hit wakes a sleeper (`LivingEntity.hurtServer`).
+        if let Some(bed) = mob.asleep {
+            self.raise_mob(id, bed);
+        }
+        let Some(mob) = self.entities.store.get::<Mob>(id) else {
+            return false;
+        };
         let (at, dead, baby) = (mob.position, mob.dead(), mob.baby());
         let (volume, voice) = (mob.volume(), mob.voice());
         let source = mob.species.category.sound_source();
@@ -193,14 +200,7 @@ impl Game {
         through_projectile: bool,
         by_skeleton: bool,
     ) {
-        // One which dies asleep leaves its bed (`LivingEntity.die`).
-        let asleep = self.entities.store.get_mut::<Mob>(id).and_then(|mob| {
-            mob.get_up();
-            mob.brain.rise.take()
-        });
-        if let Some(bed) = asleep {
-            self.raise_mob(id, bed);
-        }
+        self.leave_home(id);
         let Some(mob) = self.entities.store.get_mut::<Mob>(id) else {
             return;
         };
