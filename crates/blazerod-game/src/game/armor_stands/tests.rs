@@ -6,7 +6,7 @@ use blazerod_protocol::play::serverbound::Direction as Face;
 use blazerod_world::save::GameType;
 
 use crate::armor_stand::{ArmorStand, CHEST, FEET, HEAD, LEGS, MAIN_HAND, OFF_HAND, STANDING};
-use crate::collision::BlockView;
+use crate::collision::{BlockView, Collider};
 use crate::game::explosion::{Interaction, Source};
 use crate::game::movement::tests::{FLOOR, packets};
 use crate::game::place::tests::{builder, click_face, give};
@@ -592,6 +592,12 @@ fn pressed(plate: Block, summoned: &str) -> bool {
     game.chunks
         .change_block([2, Y, 0], plate.default_state(), UPDATE_ALL);
     game.run_console(&format!("summon {summoned}"), true);
+    // A hair above the floor: the point which a marker is would be inside the plate's box.
+    assert_eq!(
+        game.armor_stands().len() + game.mobs().len(),
+        1,
+        "{summoned}"
+    );
     for _ in 0..3 {
         game.tick();
     }
@@ -609,7 +615,7 @@ fn a_stand_presses_every_plate_and_what_ignores_triggers_presses_none() {
     ] {
         let at = format!("2.5 {Y} 0.5");
         assert!(pressed(plate, &format!("armor_stand {at}")), "{plate:?}");
-        let marker = format!("armor_stand {at} {{Marker:1b}}");
+        let marker = format!("armor_stand 2.5 {} 0.5 {{Marker:1b}}", f64::from(Y) + 0.1);
         assert!(!pressed(plate, &marker), "{plate:?}");
         let bat = format!("bat {at} {{NoAI:1b,NoGravity:1b}}");
         assert!(!pressed(plate, &bat), "{plate:?}");
@@ -642,4 +648,110 @@ fn equipment_which_cannot_be_read_is_written_back() {
         panic!("no equipment");
     };
     assert_eq!(written.get("head"), Some(&Tag::Compound(entry)));
+}
+
+/// How many of `stands` are moved through the world in one tick.
+fn swept(game: &mut Game) -> usize {
+    let mut collider = Collider::default();
+    let ids: Vec<i32> = game.armor_stands().iter().map(|stand| stand.id).collect();
+    let mut swept = 0;
+    for id in ids {
+        let mut stand = game.entities.store.get::<ArmorStand>(id).unwrap().clone();
+        swept += usize::from(stand.tick(&game.chunks, &mut collider, -64));
+        *game.entities.store.get_mut::<ArmorStand>(id).unwrap() = stand;
+    }
+    swept
+}
+
+#[test]
+fn five_hundred_stands_at_rest_are_not_moved_through_the_world() {
+    let (mut game, _) = floor(GameType::Survival, "minecraft:stick");
+    for at in 0..500 {
+        let (x, z) = (
+            f64::from(at % 25) * 0.25 - 3.0,
+            f64::from(at / 25) * 0.3 - 3.0,
+        );
+        game.add_entity(ArmorStand::new(
+            1000 + at,
+            1000 + at as u128,
+            [x, f64::from(Y), z],
+        ));
+    }
+    assert_eq!(swept(&mut game), 500);
+    // Each lands on its first tick and has come to rest on the next at the latest.
+    swept(&mut game);
+    assert_eq!(swept(&mut game), 0);
+}
+
+#[test]
+fn one_at_rest_falls_the_tick_its_floor_goes() {
+    for under in [Block::STONE, Block::OAK_FENCE] {
+        let (mut game, _) = floor(GameType::Survival, "minecraft:stick");
+        game.chunks
+            .change_block([2, Y - 1, 0], under.default_state(), UPDATE_ALL);
+        let top = if under == Block::OAK_FENCE { 0.5 } else { 0.0 };
+        let from = f64::from(Y) + top;
+        game.add_entity(ArmorStand::new(900, 900, [2.5, from, 0.5]));
+        for _ in 0..4 {
+            game.tick();
+        }
+        assert_eq!(swept(&mut game), 0, "{under:?}");
+        let air = Block::AIR.default_state();
+        game.chunks.change_block([2, Y - 1, 0], air, UPDATE_ALL);
+        assert_eq!(swept(&mut game), 1, "{under:?}");
+        game.tick();
+        assert!(stand(&game).position[1] < from, "{under:?}");
+    }
+}
+
+#[test]
+fn one_which_is_pushed_moves_again() {
+    let (mut game, _, target) = placed(GameType::Survival, "minecraft:stick");
+    for _ in 0..4 {
+        game.tick();
+    }
+    assert_eq!(swept(&mut game), 0);
+    game.entities
+        .store
+        .get_mut::<ArmorStand>(target)
+        .unwrap()
+        .velocity[0] = 0.2;
+    assert_eq!(swept(&mut game), 1);
+}
+
+#[test]
+fn running_water_carries_it_and_still_water_slows_its_fall() {
+    let (mut game, _, _) = placed(GameType::Survival, "minecraft:stick");
+    for _ in 0..4 {
+        game.tick();
+    }
+    // A source to the west runs east over the stand.
+    let water = Block::WATER.default_state();
+    game.chunks.change_block([1, Y, 0], water, UPDATE_ALL);
+    let flowing = water.with_property("level", "2").expect("a level");
+    game.chunks.change_block([2, Y, 0], flowing, UPDATE_ALL);
+    let before = stand(&game).position[0];
+    swept(&mut game);
+    swept(&mut game);
+    assert!(stand(&game).position[0] > before, "{before}");
+
+    let (mut game, _) = floor(GameType::Survival, "minecraft:stick");
+    for y in Y..Y + 4 {
+        game.chunks.change_block([2, y, 0], water, UPDATE_ALL);
+    }
+    game.add_entity(ArmorStand::new(900, 900, [2.5, f64::from(Y + 2), 0.5]));
+    for _ in 0..10 {
+        swept(&mut game);
+    }
+    let fell = f64::from(Y + 2) - stand(&game).position[1];
+    assert!(fell > 0.0 && fell < 0.5, "{fell}");
+}
+
+#[test]
+fn none_is_put_down_through_a_block_which_has_no_collision() {
+    let (mut game, id) = floor(GameType::Survival, "minecraft:armor_stand");
+    let cobweb = Block::COBWEB.default_state();
+    game.chunks.change_block([2, Y + 3, 0], cobweb, UPDATE_ALL);
+    click_face(&mut game, id, [2, Y + 3, 0], Face::Down);
+    assert!(game.armor_stands().is_empty());
 }

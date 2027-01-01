@@ -5,12 +5,14 @@ mod nbt;
 
 use std::ops::{Deref, DerefMut};
 
-use blazerod_data::EntityType;
+use blazerod_data::{BlockState, EntityType};
 use blazerod_nbt::{Compound, Tag};
 
 use crate::body::Body;
 use crate::collision::{BlockView, Collider};
+use crate::fluid::current;
 use crate::inventory::Stack;
+use crate::mob::met_water;
 
 pub(crate) const WIDTH: f64 = 0.5;
 pub(crate) const HEIGHT: f64 = 1.975;
@@ -22,6 +24,17 @@ const FALLING_DRAG: f64 = 0.98;
 const FRICTION: f64 = 0.6;
 /// What is too slow to count as moving.
 const STILL: f64 = 0.003;
+/// What is kept of the speed in water.
+const WATER: f64 = 0.8;
+
+/// How one which came to rest stood: while this holds it has nothing to move.
+#[derive(Debug, Clone, PartialEq)]
+struct Rest {
+    position: [f64; 3],
+    velocity: [f64; 3],
+    /// The blocks of the cells it fills and of those under them.
+    around: Vec<Option<BlockState>>,
+}
 
 /// The places of what it wears and holds.
 pub const HEAD: usize = 0;
@@ -67,6 +80,7 @@ pub struct ArmorStand {
     pub(crate) changed: u8,
     pub(crate) removed: bool,
     saved: Option<Box<Compound>>,
+    rest: Option<Box<Rest>>,
 }
 
 impl Deref for ArmorStand {
@@ -106,6 +120,7 @@ impl ArmorStand {
             changed: 0,
             removed: false,
             saved: None,
+            rest: None,
         }
     }
 
@@ -129,24 +144,76 @@ impl ArmorStand {
         self.tag("Invulnerable").and_then(Tag::as_int).unwrap_or(0) != 0
     }
 
-    /// It falls, unless it is a marker or has no gravity.
-    pub(crate) fn tick(&mut self, world: &impl BlockView, collider: &mut Collider, min_y: i32) {
+    fn around(&self, world: &impl BlockView) -> Vec<Option<BlockState>> {
+        let bounds = self.body.bounds();
+        let from = bounds.min.map(|c| c.floor() as i32);
+        let to = bounds.max.map(|c| (c - 1.0e-7).floor() as i32);
+        let mut states = Vec::new();
+        for x in from[0]..=to[0] {
+            for y in from[1] - 1..=to[1] {
+                for z in from[2]..=to[2] {
+                    states.push(world.block_state(x, y, z));
+                }
+            }
+        }
+        states
+    }
+
+    /// Whether it is where it came to rest, with the same around it.
+    fn rests(&self, world: &impl BlockView) -> bool {
+        self.rest.as_ref().is_some_and(|rest| {
+            rest.position == self.position
+                && rest.velocity == self.velocity
+                && rest.around == self.around(world)
+        })
+    }
+
+    /// It falls, and running water carries it, unless it is a marker or has no gravity. Returns
+    /// whether it was moved through the world, which one at rest is not.
+    pub(crate) fn tick(
+        &mut self,
+        world: &impl BlockView,
+        collider: &mut Collider,
+        min_y: i32,
+    ) -> bool {
         // `checkBelowWorld`: far under the world it is gone, with all it wore.
         self.removed |= self.position[1] < f64::from(min_y - 64);
-        if self.marker || self.no_gravity {
-            return;
+        if self.marker || self.no_gravity || self.rests(world) {
+            return false;
         }
-        for v in &mut self.body.velocity {
+        let push = current(world, self.body.bounds());
+        for (v, push) in self.body.velocity.iter_mut().zip(push) {
+            *v += push;
             if v.abs() < STILL {
                 *v = 0.0;
             }
         }
-        let friction = if self.on_ground { FRICTION * AIR } else { AIR };
+        let wet = met_water(world, &self.body, self.position);
+        let friction = match (wet, self.on_ground) {
+            (true, _) => WATER,
+            (false, true) => FRICTION * AIR,
+            (false, false) => AIR,
+        };
         let before = self.position;
         self.body.travel(world, collider, false, GRAVITY);
         let [x, y, z] = self.velocity;
-        self.velocity = [x * friction, (y - GRAVITY) * FALLING_DRAG, z * friction];
-        self.needs_sync |= self.position != before;
+        // `travelInWater`: it sinks a sixteenth as fast.
+        let y = match wet {
+            true => y * WATER - GRAVITY / 16.0,
+            false => (y - GRAVITY) * FALLING_DRAG,
+        };
+        self.velocity = [x * friction, y, z * friction];
+        let moved = self.position != before;
+        self.needs_sync |= moved;
+        let still = !moved && !wet && self.on_ground && x == 0.0 && z == 0.0;
+        self.rest = still.then(|| {
+            Box::new(Rest {
+                position: self.position,
+                velocity: self.velocity,
+                around: self.around(world),
+            })
+        });
+        true
     }
 }
 

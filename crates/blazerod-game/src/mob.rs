@@ -253,7 +253,7 @@ pub(crate) fn surface(world: &impl BlockView, [x, y, z]: [i32; 3], state: BlockS
 
 /// Whether the movement of `body` from `from` to where it is met water. What is looked at is the
 /// box around both ends: exact for a fall, wide for a movement which also goes sideways.
-fn met_water(world: &impl BlockView, body: &Body, from: [f64; 3]) -> bool {
+pub(crate) fn met_water(world: &impl BlockView, body: &Body, from: [f64; 3]) -> bool {
     let bounds = body.bounds();
     let back: [f64; 3] = std::array::from_fn(|a| from[a] - body.position[a]);
     let min: [f64; 3] = std::array::from_fn(|a| bounds.min[a] + back[a].min(0.0) + 0.001);
