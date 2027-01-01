@@ -223,14 +223,10 @@ fn a_dry_drowned_goes_to_the_water_by_day() {
             set(&mut game, [at[0] + dx, at[1] - 1, at[2] + dz], Block::WATER);
         }
     }
-    let there = [at[0] - 7, at[1], at[2]];
-    let id = summon(&mut game, "drowned", there, "{PersistenceRequired:1b}");
-    // Out of the sun, which would burn it on the way.
-    for dx in -8..=3 {
-        for dz in -3..=3 {
-            set(&mut game, [at[0] + dx, at[1] + 3, at[2] + dz], Block::STONE);
-        }
-    }
+    // Proof against the sun, which would burn it on the way.
+    let data = "{PersistenceRequired:1b,active_effects:[{id:'minecraft:fire_resistance',\
+                duration:100000}]}";
+    let id = summon(&mut game, "drowned", [at[0] - 7, at[1], at[2]], data);
     let wet = (0..600).any(|_| {
         game.tick();
         game.mobs().get(id).is_some_and(|mob| mob.in_water)
