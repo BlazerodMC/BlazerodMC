@@ -14,42 +14,44 @@ pub const CAPACITY: usize = 128;
 /// Which structure, and the chunk it starts in.
 pub type Key = (usize, i32, i32);
 
-#[derive(Debug, Default)]
-struct Kept {
+#[derive(Debug)]
+struct Kept<T> {
     /// How many times anything was asked: the order of the uses.
     uses: u64,
     /// With the last use of each; none where nothing starts, which is kept too.
-    layouts: HashMap<Key, (u64, Option<Arc<Layout>>)>,
+    layouts: HashMap<Key, (u64, Option<Arc<T>>)>,
+    /// How many were made.
+    made: u64,
 }
 
 #[derive(Debug)]
-pub struct Layouts {
+pub struct Layouts<T = Layout> {
     capacity: usize,
-    kept: Mutex<Kept>,
+    kept: Mutex<Kept<T>>,
 }
 
-impl Default for Layouts {
+impl<T> Default for Layouts<T> {
     fn default() -> Self {
         Self::new(CAPACITY)
     }
 }
 
-impl Layouts {
+impl<T> Layouts<T> {
     #[must_use]
     pub fn new(capacity: usize) -> Self {
         Self {
             capacity: capacity.max(1),
-            kept: Mutex::default(),
+            kept: Mutex::new(Kept {
+                uses: 0,
+                layouts: HashMap::new(),
+                made: 0,
+            }),
         }
     }
 
     /// The layout of `key`, made by `make` if it is not kept. `make` runs without the
     /// lock: two threads may both make one, and both get the first which was kept.
-    pub fn get_or_make(
-        &self,
-        key: Key,
-        make: impl FnOnce() -> Option<Layout>,
-    ) -> Option<Arc<Layout>> {
+    pub fn get_or_make(&self, key: Key, make: impl FnOnce() -> Option<T>) -> Option<Arc<T>> {
         {
             let mut kept = self.lock();
             kept.uses += 1;
@@ -62,6 +64,7 @@ impl Layouts {
         let made = make().map(Arc::new);
         let mut kept = self.lock();
         let now = kept.uses;
+        kept.made += 1;
         if let Some((_, first)) = kept.layouts.get(&key) {
             return first.clone();
         }
@@ -75,7 +78,11 @@ impl Layouts {
         made
     }
 
-    fn lock(&self) -> MutexGuard<'_, Kept> {
+    pub fn made(&self) -> u64 {
+        self.lock().made
+    }
+
+    fn lock(&self) -> MutexGuard<'_, Kept<T>> {
         self.kept.lock().unwrap_or_else(PoisonError::into_inner)
     }
 }
@@ -140,6 +147,6 @@ mod tests {
         });
         assert_eq!(found.unwrap().center[0], 20);
         assert_eq!(ask(&store, 1, 22), 20);
-        assert_eq!(Layouts::new(0).capacity, 1);
+        assert_eq!(Layouts::<Layout>::new(0).capacity, 1);
     }
 }
