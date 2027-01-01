@@ -58,6 +58,11 @@ pub(crate) use anger::Anger;
 pub(crate) use cube::CubeNews;
 pub(crate) use fowl::laying_wait;
 pub(crate) use path::opened_by_mobs;
+/// The cost of the cells a body of half width and height `size` takes at `at`.
+#[cfg(test)]
+pub(crate) fn path_kind_for_body(world: &impl BlockView, at: [i32; 3], size: [f64; 2]) -> f32 {
+    path::kind_for_body(world, at, size, false).malus()
+}
 pub use species::*;
 pub(crate) use witch::{News, potion_components};
 pub(crate) use wool::{Graze, drawn_color};

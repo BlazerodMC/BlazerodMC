@@ -479,4 +479,6 @@ mod voice_tests;
 #[cfg(test)]
 mod witch_tests;
 #[cfg(test)]
+mod wither_tests;
+#[cfg(test)]
 mod zoglin_tests;
