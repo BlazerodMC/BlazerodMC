@@ -48,6 +48,8 @@ pub enum ArgumentType {
     TagName,
     QuotedString,
     GreedyString,
+    /// The criterion after an advancement: the server suggests those of that one.
+    AdvancementCriterion,
     /// `MessageArgument`: the rest of the line, 256 units at most. Selectors in it are not
     /// resolved yet.
     Message,
@@ -374,7 +376,7 @@ impl ArgumentType {
                     return Ok(Raw::Slice);
                 }
             },
-            Self::GreedyString => {
+            Self::GreedyString | Self::AdvancementCriterion => {
                 reader.cursor = reader.input.len();
                 return Ok(Raw::Slice);
             }
@@ -496,7 +498,9 @@ impl ArgumentType {
             Self::Double(bounds) => Argument::Double(bounds),
             Self::Word | Self::TagName => Argument::Plain(CommandArgumentType::WORD),
             Self::QuotedString => Argument::Plain(CommandArgumentType::QUOTED_STRING),
-            Self::GreedyString => Argument::Plain(CommandArgumentType::GREEDY_STRING),
+            Self::GreedyString | Self::AdvancementCriterion => {
+                Argument::Plain(CommandArgumentType::GREEDY_STRING)
+            }
             Self::Message => Argument::Plain(CommandArgumentType::MESSAGE),
             Self::GameMode => Argument::Plain(CommandArgumentType::GAMEMODE),
             Self::Entity(flags) => Argument::Entity(flags),

@@ -38,7 +38,7 @@ pub(super) fn register(tree: &mut Tree<Action>, root: usize) {
             let one = tree.argument(literal, "advancement", ArgumentType::Advancement);
             tree.executes(one, Action::Advancement { grant, mode });
             if matches!(mode, Mode::Only) {
-                let criterion = tree.argument(one, "criterion", ArgumentType::GreedyString);
+                let criterion = tree.argument(one, "criterion", ArgumentType::AdvancementCriterion);
                 tree.executes(criterion, Action::Advancement { grant, mode });
             }
         }

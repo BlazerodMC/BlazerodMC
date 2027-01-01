@@ -232,6 +232,7 @@ enum Action {
 static TREE: LazyLock<Tree<Action>> = LazyLock::new(|| {
     let mut tree = Tree::default();
     let root = Tree::<Action>::ROOT;
+    advancement::register(&mut tree, root);
     attribute::register(&mut tree, root);
     execute::register(&mut tree, root);
     clear::register(&mut tree, root);
@@ -323,7 +324,6 @@ static TREE: LazyLock<Tree<Action>> = LazyLock::new(|| {
     particle::register(&mut tree, root);
     sound::register_play(&mut tree, root);
     random::register(&mut tree, root);
-    advancement::register(&mut tree, root);
     recipe::register(&mut tree, root);
     rotate::register(&mut tree, root);
     let say = tree.literal(root, "say");
