@@ -162,10 +162,8 @@ impl Mob {
         }
         match self.breeze.pose {
             Some(Pose::Inhaling) if self.breeze.inhaling.gone() => self.take_off(afloat),
-            Some(Pose::LongJumping) => {
-                if self.on_ground || afloat && !self.breeze.from_water {
-                    self.land();
-                }
+            Some(Pose::LongJumping) if self.on_ground || afloat && !self.breeze.from_water => {
+                self.land();
             }
             _ => {}
         }
