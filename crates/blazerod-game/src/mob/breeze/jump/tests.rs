@@ -32,3 +32,44 @@ fn no_leap_is_faster_than_it_may_or_higher_than_its_angle() {
     assert!(leap_velocity([0.0; 3], [5.0, 6.0, 0.0], 40, 10.0).is_none());
     assert!(leap_velocity([0.0; 3], [0.0, 0.0, 0.0], 40, 10.0).is_none());
 }
+
+#[derive(Default)]
+struct Ground(std::collections::HashMap<[i32; 3], blazerod_data::BlockState>);
+
+impl BlockView for Ground {
+    fn block_state(&self, x: i32, y: i32, z: i32) -> Option<blazerod_data::BlockState> {
+        self.0.get(&[x, y, z]).copied()
+    }
+}
+
+#[test]
+fn it_does_not_leap_into_what_hurts() {
+    let covered = |over: Block| {
+        let mut world = Ground::default();
+        for x in -30..=30 {
+            for z in -30..=30 {
+                world.0.insert([x, -1, z], Block::STONE.default_state());
+                world.0.insert([x, 0, z], over.default_state());
+            }
+        }
+        let mut mob = Mob::new(&crate::mob::BREEZE, 1, 2, [0.5, 0.0, 0.5]);
+        let target = Follower {
+            id: 7,
+            position: [10.5, 0.5, 0.5],
+            eye_height: 1.62,
+            yaw: 0.0,
+            height: 1.8,
+            width: 0.6,
+            alive: true,
+            attackable: true,
+            visibility: 1.0,
+            hands: [blazerod_data::Item::AIR; 2],
+            crouching: false,
+        };
+        mob.landing(&world, target)
+    };
+    assert!(covered(Block::AIR).is_some());
+    for block in [Block::FIRE, Block::WITHER_ROSE, Block::SWEET_BERRY_BUSH] {
+        assert_eq!(covered(block), None, "{}", block.name());
+    }
+}

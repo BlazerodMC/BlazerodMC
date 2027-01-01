@@ -105,10 +105,11 @@ impl Mob {
             self.breeze.eager = Left::default();
         }
         self.go_on_sliding(target);
-        self.go_on_leaping(seen);
         if self.breeze.sliding.is_none() && !self.jumping() {
             self.go_on_shooting(target);
         }
+        // After the shot, which a landing thus leaves to the next tick.
+        self.go_on_leaping(seen);
         let Some(target) = target else {
             return;
         };

@@ -18,6 +18,7 @@ use crate::game::damage::Placed;
 use crate::game::explosion::Source;
 use crate::game::tests::{advance, game, join};
 use crate::item_entity::ItemEntity;
+use crate::thrown::Thrown;
 use crate::world_change::UPDATE_ALL;
 
 fn run(game: &mut Game, line: &str) {
@@ -402,4 +403,25 @@ fn one_killed_by_a_player_leaves_rods_and_more_with_looting() {
     assert!((1..=2).contains(&rods("iron_sword")));
     let more = rods("iron_sword[enchantments={\"minecraft:looting\":3}]");
     assert!((4..=8).contains(&more), "{more}");
+}
+
+#[test]
+fn a_snowball_comes_back_off_a_breeze_whole() {
+    let (mut game, player, feet) = ready("creative");
+    let one = breeze(&mut game, feet, 5);
+    let at = game.mobs().get(one).unwrap().position;
+    let [x, y, z] = [at[0], at[1] + 1.0, at[2] - 1.5];
+    let summon = format!("summon snowball {x} {y} {z} {{Motion:[0.0d,0.0d,1.0d]}}");
+    game.take_out(player);
+    run(&mut game, &summon);
+    let mut heard = Vec::new();
+    for _ in 0..3 {
+        game.tick();
+        heard.extend(told(&mut game, player).0);
+    }
+    let deflected = id(SoundEvent::ENTITY_BREEZE_DEFLECT);
+    assert!(heard.iter().any(|s| s.0 == deflected));
+    let balls = game.entities.store.of::<Thrown>();
+    let back: Vec<_> = balls.iter().map(|ball| ball.velocity[2] < 0.0).collect();
+    assert_eq!(back, [true]);
 }

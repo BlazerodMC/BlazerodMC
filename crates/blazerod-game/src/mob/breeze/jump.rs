@@ -1,6 +1,6 @@
 //! `LongJump`: it inhales, then leaps to a spot behind its target.
 
-use blazerod_data::{Block, Fluid, MobEffect, SoundEvent};
+use blazerod_data::{Block, MobEffect, SoundEvent};
 use blazerod_protocol::play::entity::Pose;
 use blazerod_worldgen::random::RandomSource;
 
@@ -9,6 +9,7 @@ use crate::body::{cell, state_at};
 use crate::collision::BlockView;
 use crate::experience_orb::Follower;
 use crate::mob::goals::{Seen, squared};
+use crate::mob::path::burns;
 use crate::raycast::{clip_collider, clip_colliders};
 
 /// The ticks it inhales for, and those before the next leap, fewer for one just hurt.
@@ -116,8 +117,8 @@ impl Mob {
         state_at(world, [x, y, z]).block() != Block::HONEY_BLOCK
             && (1..=4).all(|up| {
                 let state = state_at(world, [x, y + up, z]);
-                let water = matches!(state.fluid(), Fluid::Water | Fluid::FlowingWater);
-                state.is_air() || water
+                let water = state.fluid().name().ends_with("water");
+                state.air() || water
             })
     }
 
@@ -131,7 +132,14 @@ impl Mob {
             Some([from[0], from[1] + to * along, from[2]])
         };
         let [x, y, z] = cell(met(-10.0).or_else(|| met(10.0))?);
-        Some([x, y + 1, z])
+        // `isBlockDangerous` of what lies under the cell leapt to.
+        let under = state_at(world, [x, y, z]);
+        let block = under.block();
+        let hurts = matches!(
+            block,
+            Block::WITHER_ROSE | Block::SWEET_BERRY_BUSH | Block::CACTUS | Block::POWDER_SNOW
+        );
+        (!burns(under) && !hurts).then_some([x, y + 1, z])
     }
 
     fn sees_spot(&self, world: &impl BlockView, at: [f64; 3]) -> bool {
