@@ -370,3 +370,25 @@ fn a_button_of_a_window_no_longer_valid_is_ignored() {
         assert_eq!(at(&game, id, RESULT), None, "{broken}");
     }
 }
+
+/// How many of `item` the statistics say were made.
+fn crafted(game: &Game, id: i32, item: Item) -> i32 {
+    let stat = crate::stats::Stat::of(blazerod_data::StatType::CRAFTED, item.id());
+    game.players[&id].player.statistics.get(stat)
+}
+
+#[test]
+fn a_cut_taken_by_hand_counts_and_one_shift_clicked_whole_does_not() {
+    let (mut game, id) = survival(&[(9, "minecraft:stone", 2)]);
+    shift(&mut game, id, STORAGE);
+    press(&mut game, id, SLAB);
+    left(&mut game, id, RESULT);
+    assert_eq!(crafted(&game, id, Item::STONE_SLAB), 2);
+    // Vanilla counts what is left of the stack after the move: nothing.
+    let (mut game, id) = survival(&[(9, "minecraft:stone", 2)]);
+    shift(&mut game, id, STORAGE);
+    press(&mut game, id, SLAB);
+    shift(&mut game, id, RESULT);
+    assert_eq!(at(&game, id, RESULT), None);
+    assert_eq!(crafted(&game, id, Item::STONE_SLAB), 0);
+}
