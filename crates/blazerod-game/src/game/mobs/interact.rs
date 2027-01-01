@@ -196,24 +196,10 @@ impl Game {
             };
             return matches!(offers.get("Recipes"), Some(Tag::List(all)) if !all.is_empty());
         }
-        let [kind, job, level] = mob.villager_data();
-        let kind = u16::try_from(kind).ok().and_then(VillagerType::from_id);
-        let job = u16::try_from(job)
-            .ok()
-            .and_then(VillagerProfession::from_id);
-        let (Some(kind), Some(job)) = (kind, job) else {
+        // One without trades of its own keeps no `Offers` here.
+        let Some(drawn) = self.draw_offers(id) else {
             return false;
         };
-        let Some(set) = trade_set(job.name(), level) else {
-            return false;
-        };
-        let loot = &mut self.loot;
-        let random = loot.sequences.get(&set.sequence, loot.world_seed);
-        let drawn: Vec<Tag> = set
-            .offers(kind.name(), random)
-            .iter()
-            .map(Offer::save)
-            .collect();
         let any = !drawn.is_empty();
         let mut offers = Compound::new();
         if any {
@@ -223,6 +209,21 @@ impl Game {
             mob.set_tag("Offers", Tag::Compound(offers));
         }
         any
+    }
+
+    /// The offers of the profession and level of the villager `id`, drawn anew; `None` if it
+    /// has no trades.
+    pub(super) fn draw_offers(&mut self, id: i32) -> Option<Vec<Tag>> {
+        let [kind, job, level] = self.entities.store.get::<Mob>(id)?.villager_data();
+        let kind = u16::try_from(kind).ok().and_then(VillagerType::from_id)?;
+        let job = u16::try_from(job)
+            .ok()
+            .and_then(VillagerProfession::from_id)?;
+        let set = trade_set(job.name(), level)?;
+        let loot = &mut self.loot;
+        let random = loot.sequences.get(&set.sequence, loot.world_seed);
+        let offers = set.offers(kind.name(), random);
+        Some(offers.iter().map(Offer::save).collect())
     }
 
     /// `playEatingSound`, in the voice and at the pitch of the one fed: all hear it.

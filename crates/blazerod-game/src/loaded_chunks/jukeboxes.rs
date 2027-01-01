@@ -36,6 +36,27 @@ pub(crate) fn song_of(stack: &Stack) -> Option<u16> {
     }
 }
 
+/// `loadAdditional`: the song of the disc of `entry` goes on from what `data` says, else from
+/// where it was in `previous`, which holds the same disc. One which is over is not taken up.
+pub(crate) fn keep_song(entry: &mut Compound, data: &Compound, previous: Option<&Compound>) {
+    let Some((length, _)) = record(entry)
+        .and_then(|stack| song_of(&stack))
+        .and_then(song)
+    else {
+        return;
+    };
+    let said = data.get(PLAYED).and_then(crate::player::number);
+    let said = said
+        .map(|ticks| ticks as i64)
+        .filter(|&ticks| ticks < length + PADDING);
+    let kept = said
+        .map(Tag::Long)
+        .or_else(|| previous?.get(PLAYED).cloned());
+    if let Some(ticks) = kept {
+        entry.insert(PLAYED, ticks);
+    }
+}
+
 /// The length in ticks and the comparator output of a song.
 fn song(id: u16) -> Option<(i64, u8)> {
     let entry = JUKEBOX_SONG.values.get(usize::from(id))?;
@@ -62,6 +83,17 @@ impl LoadedChunks {
     /// The disc in the jukebox at `pos`.
     pub(crate) fn record(&self, pos: [i32; 3]) -> Option<Stack> {
         record(self.worker_entry(pos)?)
+    }
+
+    /// `JukeboxSongPlayer.stop`, for the disc which data took out of the jukebox at `pos`: the
+    /// entry there is already the new one, `was` the one before.
+    pub(crate) fn disc_replaced(&mut self, pos: [i32; 3], was: &Compound) {
+        let now = self.worker_entry(pos);
+        let replaced = now.is_some_and(|now| !crate::block_data::same_record(was, now));
+        if was.get(PLAYED).is_some() && replaced {
+            self.level_events.push((pos, STOP, 0));
+            self.song_changed(pos);
+        }
     }
 
     pub(crate) fn song_playing(&self, pos: [i32; 3]) -> bool {

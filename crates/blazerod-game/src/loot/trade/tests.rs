@@ -68,6 +68,7 @@ fn an_offer_is_saved_as_vanilla_saves_it() {
         uses: 0,
         demand: 0,
         special_price: 0,
+        reward_xp: true,
         max_uses: 4,
         xp: 1,
         price_multiplier: 0.0,

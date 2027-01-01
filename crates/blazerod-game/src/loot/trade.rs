@@ -93,6 +93,8 @@ pub(crate) struct Offer {
     pub(crate) price_multiplier: f32,
     pub(crate) demand: i32,
     pub(crate) special_price: i32,
+    /// `rewardExp`: whether a trade drops an orb.
+    pub(crate) reward_xp: bool,
 }
 
 impl Offer {
@@ -130,6 +132,7 @@ impl Offer {
             price_multiplier,
             demand: number("demand", 0),
             special_price: number("specialPrice", 0),
+            reward_xp: number("rewardExp", 1) != 0,
         })
     }
 
@@ -175,6 +178,9 @@ impl Offer {
         }
         if self.xp != 1 {
             saved.insert("xp", Tag::Int(self.xp));
+        }
+        if !self.reward_xp {
+            saved.insert("rewardExp", Tag::Byte(0));
         }
         Tag::Compound(saved)
     }
@@ -277,6 +283,7 @@ impl Trade {
             uses: 0,
             demand: 0,
             special_price: 0,
+            reward_xp: true,
             max_uses: self.max_uses.max(1),
             xp: self.xp.max(0),
             price_multiplier: self.discount.max(0.0),
