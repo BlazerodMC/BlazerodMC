@@ -142,6 +142,7 @@ mod piston_tests;
 mod pistons;
 mod place;
 mod plates;
+mod portal_exit;
 mod posture;
 pub(crate) mod potions;
 mod pots;
@@ -167,6 +168,7 @@ mod traversal;
 mod trials;
 mod vaults;
 
+mod fireballs;
 mod visibility;
 pub(crate) mod wear;
 mod weather;

@@ -21,6 +21,7 @@ mod husk;
 mod magma_cube;
 mod pig;
 mod piglin;
+mod piglin_brute;
 mod sheep;
 mod silverfish;
 mod skeleton;
@@ -45,6 +46,7 @@ pub use husk::HUSK;
 pub use magma_cube::MAGMA_CUBE;
 pub use pig::PIG;
 pub use piglin::PIGLIN;
+pub use piglin_brute::PIGLIN_BRUTE;
 pub use sheep::SHEEP;
 pub use silverfish::SILVERFISH;
 pub use skeleton::SKELETON;
@@ -293,6 +295,7 @@ pub(crate) const SPECIES: &[&Species] = &[
     &MAGMA_CUBE,
     &PIG,
     &PIGLIN,
+    &PIGLIN_BRUTE,
     &SHEEP,
     &SILVERFISH,
     &SKELETON,

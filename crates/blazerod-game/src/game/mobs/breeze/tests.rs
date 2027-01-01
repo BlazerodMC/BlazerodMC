@@ -477,7 +477,7 @@ fn flies(entity: &Entity) -> bool {
     match entity {
         Entity::Arrow(_) | Entity::Thrown(_) | Entity::Rocket(_) | Entity::Bobber(_) => true,
         // A wind charge goes through the deflection (`Breeze.deflection`).
-        Entity::WindCharge(_) => true,
+        Entity::WindCharge(_) | Entity::Fireball(_) => true,
         Entity::Item(_)
         | Entity::Orb(_)
         | Entity::Mob(_)
@@ -512,7 +512,8 @@ fn everything_thrown_or_shot_comes_back_off_a_breeze() {
     ];
     let shot = arrows.map(|kind| (kind, Item::ARROW));
     let rocket = [(EntityType::FIREWORK_ROCKET, Item::FIREWORK_ROCKET)];
-    for (kind, item) in thrown.into_iter().chain(shot).chain(rocket) {
+    let fireball = [(EntityType::SMALL_FIREBALL, Item::FIRE_CHARGE)];
+    for (kind, item) in thrown.into_iter().chain(shot).chain(rocket).chain(fireball) {
         let (mut game, player, feet) = ready("creative");
         let one = breeze(&mut game, feet, 5);
         let at = game.mobs().get(one).unwrap().position;
@@ -526,6 +527,11 @@ fn everything_thrown_or_shot_comes_back_off_a_breeze() {
                 &mut game,
                 &format!("summon firework_rocket {x} {y} {z} {motion}"),
             );
+        } else if kind == EntityType::SMALL_FIREBALL {
+            let mut one = crate::fireball::Fireball::new(flung, 7, kind, from);
+            one.launch([0.0, 0.0, 1.0]);
+            one.velocity = [0.0, 0.0, 0.6];
+            game.add_entity(one);
         } else if arrows.contains(&kind) {
             let mut arrow = Arrow::new(flung, 7, from, stack);
             (arrow.velocity, arrow.kind) = ([0.0, 0.0, 0.6], kind);
@@ -550,6 +556,7 @@ fn everything_thrown_or_shot_comes_back_off_a_breeze() {
                 Entity::Arrow(one) => one.velocity[2],
                 Entity::Thrown(one) => one.velocity[2],
                 Entity::Rocket(one) => one.velocity[2],
+                Entity::Fireball(one) => one.velocity[2],
                 _ => continue,
             };
             assert!(flies(&entry.entity));
