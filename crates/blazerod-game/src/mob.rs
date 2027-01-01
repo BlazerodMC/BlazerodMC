@@ -39,7 +39,9 @@ mod walk;
 mod witch;
 mod wool;
 
+use std::collections::HashMap;
 use std::ops::{Deref, DerefMut};
+use std::sync::LazyLock;
 
 use blazerod_data::synced::{SyncedRegistry, TAGS};
 use blazerod_data::{Block, BlockState, EntityType, Fluid, MobEffect};
@@ -56,8 +58,8 @@ pub(crate) use path::opened_by_mobs;
 pub(crate) use species::VILLAGER;
 pub(crate) use species::Voice;
 pub use species::{
-    BOGGED, BREEZE, CAVE_SPIDER, CHICKEN, COW, Category, DROWNED, HUSK, PIG, SHEEP, SILVERFISH,
-    SKELETON, SLIME, SPIDER, STRAY, Species, Variants, WITCH, ZOMBIE, ZOMBIFIED_PIGLIN,
+    BOGGED, BREEZE, CAVE_SPIDER, CHICKEN, COW, Category, DROWNED, HUSK, PIG, PIGLIN, SHEEP,
+    SILVERFISH, SKELETON, SLIME, SPIDER, STRAY, Species, Variants, WITCH, ZOMBIE, ZOMBIFIED_PIGLIN,
 };
 pub(crate) use species::{Pack, SPECIES, SpawnRule, handle_attributes};
 pub(crate) use witch::{News, potion_components};
@@ -289,10 +291,14 @@ pub(crate) fn met_water(world: &impl BlockView, body: &Body, from: [f64; 3]) -> 
 pub(crate) fn tagged(block: Block, tag: &str) -> bool {
     #[cfg(test)]
     tests::BY_NAME.with(|times| times.set(times.get() + 1));
-    TAGS.iter()
-        .filter(|registry| registry.registry == Block::REGISTRY.name)
-        .flat_map(|registry| registry.tags)
-        .any(|(name, ids)| *name == tag && ids.contains(&block.id()))
+    // Found by their names once: the paths ask for several of each of the block states.
+    static NAMED: LazyLock<HashMap<&str, &[u16]>> = LazyLock::new(|| {
+        TAGS.iter()
+            .filter(|registry| registry.registry == Block::REGISTRY.name)
+            .flat_map(|registry| registry.tags.iter().copied())
+            .collect()
+    });
+    NAMED.get(tag).is_some_and(|ids| ids.contains(&block.id()))
 }
 
 /// The tag `climbable`: every creature asks for it at every tick.
@@ -521,12 +527,47 @@ impl Mob {
         self.value("minecraft:attack_damage", base, [0.0, 2048.0]) as f32
     }
 
+    pub(crate) fn piglin(&self) -> bool {
+        self.species.kind == EntityType::PIGLIN
+    }
+
+    pub(crate) fn holds_in_offhand(&self) -> bool {
+        matches!(self.tag("equipment"), Some(Tag::Compound(worn)) if worn.get("offhand").is_some())
+    }
+
+    /// `isBarterCurrency` of its other hand: a gold ingot there is paid for.
+    pub(crate) fn holds_currency(&self) -> bool {
+        let Some(Tag::Compound(worn)) = self.tag("equipment") else {
+            return false;
+        };
+        let Some(Tag::Compound(held)) = worn.get("offhand") else {
+            return false;
+        };
+        matches!(held.get("id"), Some(Tag::String(id)) if id.to_string_lossy() == "minecraft:gold_ingot")
+    }
+
+    /// What is in its other hand, or nothing.
+    pub(crate) fn set_offhand(&mut self, stack: Option<Compound>) {
+        let mut worn = Compound::new();
+        if let Some(Tag::Compound(all)) = self.tag("equipment") {
+            for (slot, item) in all.iter() {
+                if slot.as_bytes() != b"offhand" {
+                    worn.insert(slot.clone(), item.clone());
+                }
+            }
+        }
+        if let Some(stack) = stack {
+            worn.insert("offhand", Tag::Compound(stack));
+        }
+        self.set_tag("equipment", Tag::Compound(worn));
+    }
+
     /// What a young monster gains, which is not saved (`Zombie.SPEED_MODIFIER_BABY`).
     pub(crate) fn young_boost(&self) -> Option<(Identifier, usize, f64)> {
         let young = self.species.young_flag && self.baby();
         young
             .then(|| Identifier::parse("baby").ok())?
-            .map(|id| (id, 1, 0.5))
+            .map(|id| (id, 1, if self.piglin() { 0.2 } else { 0.5 }))
     }
 
     /// The default and bounds of an attribute a creature has: those of every living entity, and of
@@ -760,6 +801,9 @@ impl Mob {
             self.tick_goals(&seen, collider);
             if self.villager() {
                 self.tick_brain(&seen, collider);
+            }
+            if self.piglin() {
+                self.tick_piglin(&seen, collider);
             }
             if self.is_breeze() {
                 self.tick_breeze(&seen, collider);

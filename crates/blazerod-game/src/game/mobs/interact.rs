@@ -85,6 +85,10 @@ impl Game {
                 self.swing_arm_of_all(id, offhand);
                 return;
             }
+            if self.barter_with(id, target, stack, slot) {
+                self.swing_arm_of_all(id, offhand);
+                return;
+            }
             if self.light_creeper(id, target, stack, slot) {
                 // Its client swings by itself; the others are told.
                 self.swing_arm(id, offhand);
