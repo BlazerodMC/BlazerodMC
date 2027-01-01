@@ -36,7 +36,7 @@ mod combat;
 mod cube;
 mod effects;
 mod fowl;
-mod habits;
+pub(super) mod habits;
 mod harm;
 mod interact;
 mod witch;

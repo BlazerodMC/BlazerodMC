@@ -17,7 +17,7 @@ use blazerod_worldgen::random::RandomSource;
 
 use super::signs::Clicked;
 use super::{Game, Playing, SHIFT, encoded, prediction, system_overlay};
-use crate::block::{self, Direction, Use};
+use crate::block::{self, Direction, Use, has_tag};
 use crate::block_data;
 use crate::block_entity;
 use crate::collision::{BlockView, Bounds};
@@ -25,7 +25,7 @@ use crate::container;
 use crate::entities::Entity;
 use crate::fluid::ALL_IMMEDIATE;
 use crate::inventory::{OFFHAND, Slot, Stack};
-use crate::world_change::{UPDATE_ALL, UPDATE_KNOWN_SHAPE};
+use crate::world_change::{UPDATE_ALL, UPDATE_CLIENTS, UPDATE_KNOWN_SHAPE};
 
 /// `SoundSource.BLOCKS`.
 pub(super) const BLOCKS_SOURCE: i32 = 4;
@@ -170,6 +170,21 @@ fn with_block_state(mut state: BlockState, stack: &Stack) -> BlockState {
         }
     }
     state
+}
+
+/// The upper half beside a lower one which `block_state` has changed, `above` being that of the
+/// lower one as it was placed (`setPlacedBy` of each).
+fn upper_of(lower: BlockState, above: BlockState) -> BlockState {
+    // A door's is its lower half again.
+    if has_tag(lower.block(), "minecraft:doors") {
+        let upper = lower.set(properties::HALF, properties::Half::Upper);
+        return upper.unwrap_or(above);
+    }
+    // A small dripleaf hands its side up, any other plant nothing.
+    match lower.get(properties::FACING) {
+        Some(facing) => above.set(properties::FACING, facing).unwrap_or(above),
+        None => above,
+    }
 }
 
 /// The `block_entity_data` which `stack` brings to `block`, `None` if it brings none: that of
@@ -398,6 +413,10 @@ impl Game {
         };
         if fields == Some(None) || !self.chunks.change_block(target, placed.state, UPDATE_ALL) {
             return false;
+        }
+        let changed = with_block_state(placed.state, stack);
+        if changed != placed.state {
+            self.chunks.change_block(target, changed, UPDATE_CLIENTS);
         }
         if let Some(data) = data {
             self.chunks.load_item_data(target, &data);
@@ -665,7 +684,8 @@ impl Game {
         };
         // `getStateForPlacement(RandomSource)`: a head of kelp or of vines laid by hand.
         placed.state = block::placed_age(placed.state, &mut self.loot.level);
-        placed.state = with_block_state(placed.state, &held);
+        // Applied once the block stands, as vanilla: what is written beside it then follows it.
+        let changed = with_block_state(placed.state, &held);
         // A block entity keeps the components of its stack (`applyComponentsFromItemStack`): only
         // the containers and the banners take them, placing any other would lose them.
         let mut fields = None;
@@ -682,10 +702,10 @@ impl Game {
         }
 
         // The head of a bed goes beside its foot (`AbstractBedBlock.setPlacedBy`).
-        let head = (placed.state.block().placement() == "AbstractBedBlock")
+        let head = (changed.block().placement() == "AbstractBedBlock")
             .then(|| {
-                let facing = Direction::of(placed.state.get(properties::FACING)?);
-                let state = placed.state.set(properties::PART, properties::Part::Head)?;
+                let facing = Direction::of(changed.get(properties::FACING)?);
+                let state = changed.set(properties::PART, properties::Part::Head)?;
                 Some((facing.from(placed.pos), state))
             })
             .flatten();
@@ -708,6 +728,12 @@ impl Game {
             .change_block(placed.pos, placed.state, UPDATE_ALL)
         {
             return false;
+        }
+        if changed != placed.state {
+            self.chunks
+                .change_block(placed.pos, changed, UPDATE_CLIENTS);
+            placed.above = placed.above.map(|above| upper_of(changed, above));
+            placed.state = changed;
         }
         if let Some(above) = placed.above {
             self.chunks.change_block(top, above, UPDATE_ALL);
