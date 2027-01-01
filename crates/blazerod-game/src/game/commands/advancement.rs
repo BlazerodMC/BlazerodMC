@@ -50,6 +50,13 @@ pub(super) fn register(tree: &mut Tree<Action>, root: usize) {
 
 /// `getAdvancements`: the one named, with those above it and below it as `mode` asks.
 fn named(tree: &[Node], at: usize, mode: Mode) -> Vec<usize> {
+    /// `addChildren`: each child with all below it, before the next.
+    fn below(tree: &[Node], at: usize, found: &mut Vec<usize>) {
+        for &child in &tree[at].children {
+            found.push(child);
+            below(tree, child, found);
+        }
+    }
     let mut found = Vec::new();
     if matches!(mode, Mode::Through | Mode::Until) {
         let mut above = tree[at].parent;
@@ -60,11 +67,7 @@ fn named(tree: &[Node], at: usize, mode: Mode) -> Vec<usize> {
     }
     found.push(at);
     if matches!(mode, Mode::Through | Mode::From) {
-        let mut next = found.len() - 1;
-        while let Some(&one) = found.get(next) {
-            found.extend_from_slice(&tree[one].children);
-            next += 1;
-        }
+        below(tree, at, &mut found);
     }
     found
 }
@@ -124,7 +127,13 @@ impl Game {
         // How many advancements changed in all, and for whom.
         let (mut total, mut changed) = (0_i32, Vec::new());
         for &id in &players {
-            let count = self.change_advancements(id, grant, &asked, criterion);
+            // `grant ... everything` shows no toast (`showAdvancements`).
+            let quiet = grant && one.is_none();
+            let count = self
+                .at_player(id, |game| {
+                    game.change_advancements(id, grant, &asked, criterion, quiet)
+                })
+                .unwrap_or(0);
             if count != 0 {
                 total = total.saturating_add(count);
                 changed.push(id);
@@ -139,7 +148,7 @@ impl Game {
             &changed
         };
         let alone = match seen[..] {
-            [id] => self.players.get(&id).map(decorated_name),
+            [id] => self.player_mut(id).map(|playing| decorated_name(playing)),
             _ => None,
         };
         let many = i32::try_from(seen.len()).unwrap_or(i32::MAX);

@@ -286,3 +286,47 @@ fn a_done_advancement_gives_its_experience() {
     run(&mut game, &format!("advancement grant p1 only {name}"));
     assert_eq!(total(&game) - before, points);
 }
+
+/// A target in another dimension is given it, told with the others and counted.
+#[test]
+fn a_player_in_the_nether_is_given_it_too() {
+    let (mut game, id) = player();
+    assert!(game.open_dimension("minecraft:the_nether"));
+    let there = "execute in minecraft:the_nether run tp p1 0 40 0";
+    game.run_console(there, true);
+    assert_eq!(game.elsewhere(id), Some(1));
+    let points = |game: &mut Game| {
+        let total = game.in_level(1, |game| game.players[&id].player.xp_total);
+        total.unwrap()
+    };
+    let node = game
+        .advancement_tree
+        .iter()
+        .find(|node| node.experience != 0)
+        .expect("one with a reward");
+    let (name, reward) = (node.id.clone(), node.experience);
+    let before = points(&mut game);
+    let said = run(&mut game, &format!("advancement grant p1 only {name}"));
+    assert!(said.contains("Granted the advancement"), "{said}");
+    assert!(said.contains("] to p1"), "{said}");
+    assert_eq!(points(&mut game) - before, reward);
+}
+
+/// `grant everything` shows no toast, and what waited before it keeps its own.
+#[test]
+fn everything_granted_at_once_shows_no_toast() {
+    let (mut game, id) = player();
+    run(&mut game, "advancement grant p1 only minecraft:story/root");
+    run(&mut game, "advancement grant p1 everything");
+    let shows = |packets: &[Clientbound]| {
+        let found = packets.iter().filter_map(|packet| match packet {
+            Clientbound::UpdateAdvancements(sent) => Some(sent.show),
+            _ => None,
+        });
+        found.collect::<Vec<_>>()
+    };
+    assert_eq!(shows(&sent(&mut game, id)), [true, false]);
+    // Taken away, and given one: shown as any other.
+    run(&mut game, "advancement revoke p1 everything");
+    assert_eq!(shows(&sent(&mut game, id)), [true]);
+}

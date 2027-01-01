@@ -73,6 +73,11 @@ impl Playing {
     /// `ServerPlayer.tick`: the first one after a login sends the screen, the later ones what
     /// has changed since.
     pub(super) fn send_advancements(&mut self, tree: &[Node]) {
+        self.flush_dirty(tree, true);
+    }
+
+    /// With `show` false, the client shows no toast for what this packet tells.
+    fn flush_dirty(&mut self, tree: &[Node], show: bool) {
         let first = self.advancements_shown.is_empty();
         if first {
             self.advancements_shown = vec![false; tree.len()];
@@ -80,13 +85,13 @@ impl Playing {
             return;
         }
         let changed = std::mem::take(&mut self.advancements_changed);
-        self.flush_advancements(tree, first, &changed);
+        self.flush_advancements(tree, first, &changed, show);
     }
 
     /// `flushDirty`: what has come into view and gone out of it since the last packet, and the
     /// progress of what is new in view and of `changed`. With `reset`, the screen is emptied
     /// first.
-    fn flush_advancements(&mut self, tree: &[Node], reset: bool, changed: &[usize]) {
+    fn flush_advancements(&mut self, tree: &[Node], reset: bool, changed: &[usize], show: bool) {
         let mine = &self.player.advancements;
         let now = shown(tree, mine);
         let (mut added, mut removed, mut met) = (Vec::new(), Vec::new(), Vec::new());
@@ -110,7 +115,7 @@ impl Playing {
             added: List(added),
             removed: List(removed),
             progress: List(met),
-            show: true,
+            show,
         };
         self.send(&Clientbound::UpdateAdvancements(packet));
     }
@@ -119,18 +124,26 @@ impl Playing {
 impl Game {
     /// `/advancement` for one player: each of `asked` is given whole or taken whole, or only
     /// its `criterion`. How many of them changed. Those done by it are told to the chat; the
-    /// player's screen follows at their next tick.
+    /// player's screen follows at their next tick, or at once and with no toast if `quiet`.
+    /// `id` is a player of the level in the fields.
     pub(super) fn change_advancements(
         &mut self,
         id: i32,
         grant: bool,
         asked: &[usize],
         criterion: Option<&str>,
+        quiet: bool,
     ) -> i32 {
         let tree = self.advancement_tree.clone();
         let Some(playing) = self.players.get_mut(&id) else {
             return 0;
         };
+        // `Action.perform`: what waits is sent first, with its toasts. A player who has no
+        // screen yet gets all of it at their first tick, which shows none.
+        let quiet = quiet && !playing.advancements_shown.is_empty();
+        if quiet {
+            playing.send_advancements(&tree);
+        }
         let now = SystemTime::now();
         let mine = Arc::make_mut(&mut playing.player.advancements);
         let mut changed = Vec::new();
@@ -159,6 +172,9 @@ impl Game {
         let count = i32::try_from(changed.len()).unwrap_or(i32::MAX);
         let name = decorated_name(playing);
         playing.advancements_changed.extend(changed);
+        if quiet {
+            playing.flush_dirty(&tree, false);
+        }
         // `award`: the rewards, then the chat.
         for at in done {
             let node = &tree[at];
