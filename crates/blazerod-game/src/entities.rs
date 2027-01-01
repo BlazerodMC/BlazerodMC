@@ -323,8 +323,8 @@ pub(crate) struct Pass {
     order: Vec<usize>,
     next: usize,
     pub(crate) gone: Vec<i32>,
-    /// Whom what flies met, after whose it is.
-    pub(crate) met: Vec<(Option<u128>, i32)>,
+    /// What flew into something: itself, whose it is, and what it met.
+    pub(crate) met: Vec<(i32, Option<u128>, i32)>,
 }
 
 #[derive(Debug)]
@@ -836,7 +836,8 @@ impl Store {
                         one => {
                             let stops = one.fly(world, collider, random, min_y, targets);
                             let (owner, whom) = one.met(stops);
-                            met.extend(whom.into_iter().map(|whom| (owner, whom)));
+                            let id = one.id();
+                            met.extend(whom.into_iter().map(|whom| (id, owner, whom)));
                             stops
                         },
                         { _ => false, }
