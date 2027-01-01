@@ -101,6 +101,19 @@ impl Game {
         self.play_sound(None, at, sound, BLOCKS_SOURCE, 1.0, 1.0);
     }
 
+    /// The explosion of a bed or an anchor where it must not be used
+    /// (`badRespawnPointExplosion`), `drowned` if water keeps it from taking any block.
+    pub(super) fn bad_respawn_blast(&mut self, pos: [i32; 3], drowned: bool) {
+        let source = Source {
+            kind: Some("minecraft:bad_respawn_point"),
+            fire: true,
+            drowned,
+            ..Source::default()
+        };
+        let centre = pos.map(|c| f64::from(c) + 0.5);
+        self.explode_from(centre, POWER, Interaction::Block, &source);
+    }
+
     /// `explode`: the anchor goes, then an explosion with fire, which water at its sides or over
     /// it keeps from taking any block.
     fn blow_up_anchor(&mut self, pos: [i32; 3]) {
@@ -127,14 +140,7 @@ impl Game {
         let drowned = sides.into_iter().any(flows) || water([x, y + 1, z]).is_some();
         self.chunks
             .change_block(pos, Block::AIR.default_state(), UPDATE_ALL);
-        let source = Source {
-            kind: Some("minecraft:bad_respawn_point"),
-            fire: true,
-            drowned,
-            ..Source::default()
-        };
-        let centre = pos.map(|c| f64::from(c) + 0.5);
-        self.explode_from(centre, POWER, Interaction::Block, &source);
+        self.bad_respawn_blast(pos, drowned);
     }
 }
 

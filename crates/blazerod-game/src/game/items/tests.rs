@@ -11,7 +11,7 @@ use blazerod_protocol::Encode;
 
 use super::*;
 use crate::entities::Store;
-use crate::game::entities::MIN_Y;
+const MIN_Y: i32 = -64;
 use crate::game::{Out, chunk_of};
 use crate::inventory::Stack;
 use crate::item_entity::ItemEntity;
