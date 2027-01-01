@@ -481,3 +481,22 @@ fn what_flies_past_in_its_first_tick_is_held_where_it_was_then_and_crosses() {
     serve_for(&mut game, 5);
     assert_eq!(held(&mut game, |e| matches!(e, Entity::Arrow(_))), [0, 1]);
 }
+
+#[test]
+fn a_stack_of_three_crosses_whole_and_once() {
+    let mut game = portal();
+    game.run_console(
+        &format!(
+            "summon cow 3.0 {FLOOR} 0.5 {{NoAI:1b,Passengers:[{{id:\"minecraft:chicken\",\
+             Passengers:[{{id:\"minecraft:pig\"}}]}}]}}"
+        ),
+        true,
+    );
+    let mobs = |e: &Entity| matches!(e, Entity::Mob(_));
+    assert_eq!(held(&mut game, mobs), [3, 0]);
+    serve_for(&mut game, 20);
+    assert_eq!(held(&mut game, mobs), [0, 3]);
+    // Each still on the one under it.
+    let seated = |e: &Entity| matches!(e, Entity::Mob(mob) if mob.vehicle.is_some());
+    assert_eq!(held(&mut game, seated), [0, 2]);
+}
