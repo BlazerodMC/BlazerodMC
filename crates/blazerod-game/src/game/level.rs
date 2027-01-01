@@ -304,6 +304,7 @@ impl Game {
             commands: _,
             locating: _,
             stop_requested: _,
+            advancement_tree: _,
             rules: _,
             others: _,
             openable: _,

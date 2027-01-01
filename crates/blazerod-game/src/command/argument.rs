@@ -28,6 +28,7 @@ use crate::MAX_KEPT_DEPTH;
 
 const MAX_MESSAGE: usize = 256;
 const RECIPES: &str = "minecraft:recipe";
+const ADVANCEMENTS: &str = "minecraft:advancement";
 const MOB_EFFECTS: &str = "minecraft:mob_effect";
 
 /// `TimeArgument.UNITS`: no unit means ticks.
@@ -106,6 +107,7 @@ pub enum ArgumentType {
     Enchantment,
     /// `ResourceArgument` of the recipes which can be learned.
     Recipe,
+    Advancement,
     /// An attribute of the registry.
     Attribute,
     /// `IdentifierArgument`, as written.
@@ -213,6 +215,8 @@ pub enum Value {
     Enchantment(usize),
     /// The index of a recipe in `recipes::BOOK`.
     Recipe(u16),
+    /// The name of an advancement, which the game looks up in its tree.
+    Advancement(String),
     DamageType(usize),
     Attribute(usize),
     /// The bounds of a range, a missing one being open. At least one is there.
@@ -426,6 +430,7 @@ impl ArgumentType {
             Self::ScoreboardSlot => scoreboard_slot(reader)?,
             Self::Enchantment => Value::Enchantment(resource(reader, &ENCHANTMENT.registry)?),
             Self::Recipe => Value::Recipe(recipe(reader)?),
+            Self::Advancement => Value::Advancement(item::identifier(reader)?.as_str().to_owned()),
             Self::Attribute => Value::Attribute(resource(reader, &Attribute::REGISTRY)?),
             Self::Identifier | Self::Modifier => {
                 Value::String(item::identifier(reader)?.as_str().to_owned())
@@ -528,6 +533,9 @@ impl ArgumentType {
             Self::Enchantment => Argument::Resource(registry_name(&ENCHANTMENT.registry)),
             Self::Recipe => {
                 Argument::Resource(Identifier::parse(RECIPES).expect("a constant identifier"))
+            }
+            Self::Advancement => {
+                Argument::Resource(Identifier::parse(ADVANCEMENTS).expect("a constant identifier"))
             }
             Self::DamageType => Argument::Resource(registry_name(&DAMAGE_TYPE.registry)),
             Self::Timeline => Argument::Resource(registry_name(&TIMELINE.registry)),

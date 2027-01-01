@@ -1,11 +1,11 @@
 //! The advancements of the five tabs (`AdvancementTree`): what the screen shows of each and
 //! which follows which.
 
-use std::sync::LazyLock;
+use std::sync::{Arc, LazyLock};
 
 use blazerod_data::{ADVANCEMENTS, Item};
 use blazerod_nbt::{Compound, Tag};
-use blazerod_text::Text;
+use blazerod_text::{Color, HoverEvent, Text};
 use serde_json::Value;
 
 use crate::inventory::Stack;
@@ -15,6 +15,11 @@ pub(crate) struct Display {
     /// In network NBT.
     pub title: Vec<u8>,
     pub description: Vec<u8>,
+    /// The title in brackets, coloured by its frame, the description under the mouse
+    /// (`Advancement.decorateName`).
+    pub name: Text,
+    /// Whether the chat tells of it.
+    pub announce: bool,
     pub icon: Stack,
     /// `AdvancementType`: task, challenge, goal.
     pub frame: i32,
@@ -25,7 +30,7 @@ pub(crate) struct Display {
 
 #[derive(Debug)]
 pub(crate) struct Node {
-    pub id: &'static str,
+    pub id: String,
     pub parent: Option<usize>,
     pub children: Vec<usize>,
     pub display: Option<Display>,
@@ -37,6 +42,14 @@ pub(crate) struct Node {
 }
 
 impl Node {
+    /// `Advancement.name`.
+    pub(crate) fn name(&self) -> Text {
+        match &self.display {
+            Some(display) => display.name.clone(),
+            None => Text::literal(self.id.clone()),
+        }
+    }
+
     /// `AdvancementRequirements.test`: whether the criteria which `met` says are enough.
     pub(crate) fn done(&self, met: impl Fn(&str) -> bool) -> bool {
         !self.requirements.is_empty()
@@ -47,12 +60,19 @@ impl Node {
     }
 }
 
-/// Every advancement, by name, with its place on the screen.
-pub(crate) static TREE: LazyLock<Vec<Node>> = LazyLock::new(|| {
-    let mut tree = read(ADVANCEMENTS);
+/// The tree of a list of advancements, names and JSON, with the place of each on the screen.
+pub(crate) fn of(entries: &[(&str, &str)]) -> Vec<Node> {
+    let mut tree = read(entries);
     super::layout::place(&mut tree);
     tree
-});
+}
+
+/// That of the vanilla data, read once for every game which has no pack of its own.
+pub(crate) static VANILLA: LazyLock<Arc<Vec<Node>>> = LazyLock::new(|| Arc::new(of(ADVANCEMENTS)));
+
+/// Their names, for the suggestions.
+pub(crate) static NAMES: LazyLock<Vec<&'static str>> =
+    LazyLock::new(|| ADVANCEMENTS.iter().map(|one| one.0).collect());
 
 /// An icon's components are made of names, lists and small numbers.
 fn tag(value: &Value) -> Tag {
@@ -75,9 +95,13 @@ fn tag(value: &Value) -> Tag {
     }
 }
 
-/// A text component of the data, as the network writes it.
-fn text(value: &Value) -> Option<Vec<u8>> {
-    let text = Text::from_json(&value.to_string()).0?;
+/// A text component of the data.
+fn component(value: &Value) -> Option<Text> {
+    Text::from_json(&value.to_string()).0
+}
+
+/// A text component as the network writes it.
+fn written(text: &Text) -> Option<Vec<u8>> {
     let mut bytes = Vec::new();
     blazerod_nbt::write_network(Some(&text.to_nbt()), &mut bytes).ok()?;
     Some(bytes)
@@ -92,9 +116,26 @@ fn display(value: &Value) -> Option<Display> {
     }
     let flag = |name, default| value.get(name).and_then(Value::as_bool).unwrap_or(default);
     let frame = value.get("frame").and_then(Value::as_str);
+    let title = component(value.get("title")?)?;
+    let description = component(value.get("description")?)?;
+    let color = match frame {
+        Some("challenge") => Color::DARK_PURPLE,
+        _ => Color::GREEN,
+    };
+    let tooltip = title
+        .clone()
+        .color(color)
+        .append("\n")
+        .append(description.clone());
+    let mut shown = title.clone();
+    shown.style_mut().hover = Some(HoverEvent::ShowText(Box::new(tooltip)));
+    let mut name = Text::translatable("chat.square_brackets").arg(shown);
+    name.style_mut().color = Some(color);
     Some(Display {
-        title: text(value.get("title")?)?,
-        description: text(value.get("description")?)?,
+        title: written(&title)?,
+        description: written(&description)?,
+        name,
+        announce: flag("announce_to_chat", true),
         icon: Stack::new(item, 1, raw),
         frame: match frame {
             Some("challenge") => 1,
@@ -111,7 +152,7 @@ fn display(value: &Value) -> Option<Display> {
 }
 
 /// The nodes of `entries`, linked to their parents; one whose parent is unknown is a root.
-fn read(entries: &'static [(&'static str, &'static str)]) -> Vec<Node> {
+fn read(entries: &[(&str, &str)]) -> Vec<Node> {
     let mut parents = Vec::new();
     let mut tree = Vec::new();
     for &(id, json) in entries {
@@ -143,7 +184,7 @@ fn read(entries: &'static [(&'static str, &'static str)]) -> Vec<Node> {
                 .map(str::to_owned),
         );
         tree.push(Node {
-            id,
+            id: id.to_owned(),
             parent: None,
             children: Vec::new(),
             display: value.get("display").and_then(display),

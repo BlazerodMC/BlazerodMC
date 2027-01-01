@@ -29,6 +29,7 @@ use crate::command::{ArgumentType, Offer, Selector, Stage, SyntaxError, Tree, Va
 use admin::{Bans, Whitelist};
 
 mod admin;
+mod advancement;
 mod attribute;
 mod clear;
 mod clone;
@@ -188,6 +189,10 @@ enum Action {
     Locate,
     Msg,
     Random(random::Random),
+    Advancement {
+        grant: bool,
+        mode: advancement::Mode,
+    },
     Recipe {
         give: bool,
     },
@@ -313,6 +318,7 @@ static TREE: LazyLock<Tree<Action>> = LazyLock::new(|| {
     particle::register(&mut tree, root);
     sound::register_play(&mut tree, root);
     random::register(&mut tree, root);
+    advancement::register(&mut tree, root);
     recipe::register(&mut tree, root);
     rotate::register(&mut tree, root);
     let say = tree.literal(root, "say");
@@ -841,6 +847,9 @@ impl Game {
                 self.attribute_command(source, *asked, &stage.arguments, output);
             }
             Some(Action::Clear) => self.clear_command(source, &stage.arguments, output),
+            Some(Action::Advancement { grant, mode }) => {
+                self.advancement_command(source, *grant, *mode, &stage.arguments, output);
+            }
             Some(Action::Recipe { give }) => {
                 self.recipe_command(source, *give, &stage.arguments, output);
             }

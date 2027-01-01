@@ -14,6 +14,7 @@ use super::reader::Reader;
 use super::selector;
 use super::tree::{Kind, NodeId, Tree};
 use super::{Offer, Parsed};
+use crate::advancements::tree::NAMES;
 use crate::timeline::TIMELINES;
 
 /// The suggestions and the part of the line they replace, in UTF-16 units. When empty, the
@@ -149,6 +150,9 @@ impl<C> Parsed<'_, C> {
                 }
                 Kind::Argument(_, ArgumentType::Enchantment) => {
                     values.extend(item::filtered(ENCHANTMENT.registry.entries, &word));
+                }
+                Kind::Argument(_, ArgumentType::Advancement) => {
+                    values.extend(item::filtered(&NAMES, &word));
                 }
                 Kind::Argument(_, ArgumentType::Recipe) => {
                     values.extend(item::filtered(&RECIPE_NAMES, &word));
