@@ -31,7 +31,7 @@ use blazerod_worldgen::biome::{
 };
 use blazerod_worldgen::density::{Function, Registries};
 use blazerod_worldgen::feature::Features;
-use blazerod_worldgen::structure::{Placement, StructureState, Structures, nbt};
+use blazerod_worldgen::structure::{Placement, Structure, StructureState, Structures, nbt};
 use blazerod_worldgen::terrain::{Biome, Carvers, ChunkBlocks, Rules, Terrain};
 use serde_json::{Map, Value};
 
