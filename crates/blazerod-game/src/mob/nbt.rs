@@ -137,11 +137,8 @@ impl Mob {
                 }
             }
         }
-        if self.is_strider() {
-            put(
-                "item_based_steering",
-                Tag::Compound(self.strider.steering()),
-            );
+        if self.saddle().is_some() {
+            put("item_based_steering", Tag::Compound(self.steering.save()));
         }
         put("Fire", Tag::Short(held(self.fire)));
         let short = |ticks: u32| Tag::Short(i16::try_from(ticks).unwrap_or(i16::MAX));
@@ -353,7 +350,7 @@ impl Mob {
             mob.love_cause = uuid(data.get("LoveCause"));
             mob.set_age(data.get("Age").and_then(Tag::as_int).unwrap_or(0));
         }
-        mob.strider.read_steering(data.get("item_based_steering"));
+        mob.steering.load(data.get("item_based_steering"));
         if species.young_flag && flag("IsBaby") {
             mob.set_age(-1);
         }
