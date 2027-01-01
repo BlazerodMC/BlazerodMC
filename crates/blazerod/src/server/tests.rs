@@ -98,19 +98,42 @@ fn wait_for(child: &mut Child, mode: &str, started: Instant) {
 
 /// A child with RCON on a port which was free, and a client of it which has logged in.
 fn serve_rcon(mode: &str, name: &str) -> (Scratch, Child, TcpStream) {
+    serve_rcon_on(mode, name, free_port)
+}
+
+fn free_port() -> u16 {
     let listener = TcpListener::bind(("127.0.0.1", 0)).unwrap();
-    let port = listener.local_addr().unwrap().port();
-    drop(listener);
+    listener.local_addr().unwrap().port()
+}
+
+/// [`serve_rcon`] on the ports which `port` names: another one if the server could not have it.
+fn serve_rcon_on(
+    mode: &str,
+    name: &str,
+    mut port: impl FnMut() -> u16,
+) -> (Scratch, Child, TcpStream) {
     let dir = crate::test_dir(name);
-    let settings = format!(
-        "level-type=flat\nmax-tick-time=0\nenable-rcon=true\nrcon.password={name}\nrcon.port={port}"
-    );
-    let child = spawn(&dir, mode, &settings);
+    let mut start = || {
+        let port = port();
+        let settings = format!(
+            "level-type=flat\nmax-tick-time=0\nenable-rcon=true\nrcon.password={name}\nrcon.port={port}"
+        );
+        (spawn(&dir, mode, &settings), port)
+    };
+    let log = dir.join("logs/latest.log");
+    let (mut child, mut at) = start();
     let started = Instant::now();
     // Another test may hold the port for a moment, before this server has it: what answers there
     // hangs up, knows no RCON or has another password. Only the child lets this one in.
     let stream = loop {
-        if let Ok(stream) = log_in(port, name) {
+        // The port was taken by then: the server goes on without RCON.
+        if std::fs::read_to_string(&log).is_ok_and(|log| log.contains("Unable to initialise RCON"))
+        {
+            child.kill().unwrap();
+            child.wait().unwrap();
+            std::fs::remove_file(&log).unwrap();
+            (child, at) = start();
+        } else if let Ok(stream) = log_in(at, name) {
             break stream;
         }
         assert!(started.elapsed() < Duration::from_secs(30), "no RCON");
@@ -120,6 +143,20 @@ fn serve_rcon(mode: &str, name: &str) -> (Scratch, Child, TcpStream) {
         .set_read_timeout(Some(Duration::from_secs(30)))
         .unwrap();
     (dir, child, stream)
+}
+
+/// A port which somebody else holds when the server comes to it is left for another.
+#[test]
+fn rcon_takes_another_port_when_the_first_is_held() {
+    let held = TcpListener::bind(("127.0.0.1", 0)).unwrap();
+    let taken = held.local_addr().unwrap().port();
+    let mut ports = [taken].into_iter();
+    let port = || ports.next().unwrap_or_else(free_port);
+    let (dir, mut child, _stream) = serve_rcon_on("idle", "server-rcon-held", port);
+    let mut stdin = child.stdin.take().unwrap();
+    stdin.write_all(b"stop\n").unwrap();
+    wait_for(&mut child, "idle", Instant::now());
+    std::fs::remove_dir_all(dir).unwrap();
 }
 
 fn log_in(port: u16, password: &str) -> io::Result<TcpStream> {
