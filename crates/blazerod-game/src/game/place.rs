@@ -327,7 +327,7 @@ impl Game {
             let building = matches!(
                 entity,
                 Entity::Mob(_) | Entity::Falling(_) | Entity::Tnt(_) | Entity::Boat(_)
-            );
+            ) || matches!(entity, Entity::ArmorStand(stand) if !stand.marker);
             building && !entity.removed()
         };
         let mut found = Vec::new();
@@ -567,6 +567,9 @@ impl Game {
         let item = stack.kind.item;
         if item == blazerod_data::Item::BRUSH {
             return self.raise_brush(id, click.offhand);
+        }
+        if item == blazerod_data::Item::ARMOR_STAND {
+            return self.place_armor_stand(id, click, slot, &heights);
         }
         if matches!(
             item,

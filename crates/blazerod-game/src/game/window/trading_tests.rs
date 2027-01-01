@@ -54,6 +54,7 @@ pub(super) fn open(game: &mut Game, player: i32, villager: i32) {
     let input = Input::Interact {
         target: villager,
         offhand: false,
+        location: [0.0; 3],
     };
     game.input(player, input).unwrap();
 }

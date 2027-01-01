@@ -589,6 +589,7 @@ fn input(packet: Serverbound) -> Option<Input> {
         Serverbound::Interact(p) => Input::Interact {
             target: p.entity_id.0,
             offhand: p.hand == InteractionHand::OffHand,
+            location: [p.location.x, p.location.y, p.location.z],
         },
         Serverbound::SetCarriedItem(p) => Input::HeldSlot(p.slot),
         Serverbound::PlayerAction(p) => Input::Action {

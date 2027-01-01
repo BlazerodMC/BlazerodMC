@@ -42,6 +42,7 @@ use crate::tracker::Tracker;
 pub mod access;
 mod scoreboard;
 pub(crate) use scoreboard::{CRITERIA, SLOTS};
+mod armor_stands;
 mod arrows;
 pub(crate) mod beacons;
 mod beds;
@@ -273,6 +274,8 @@ pub enum Input {
     Interact {
         target: i32,
         offhand: bool,
+        /// Where on it, from its feet.
+        location: [f64; 3],
     },
     /// The selected hotbar slot, as the client writes it.
     HeldSlot(i16),
@@ -1497,7 +1500,11 @@ impl Game {
             Input::ChatSession(session) => self.set_chat_session(id, session),
             Input::Command(PlayerCommandAction::StopSleeping) => self.wake(id, false),
             Input::Attack(target) => self.attack_packet(id, *target),
-            Input::Interact { target, offhand } => self.interact_packet(id, *target, *offhand),
+            Input::Interact {
+                target,
+                offhand,
+                location,
+            } => self.interact_packet(id, *target, *offhand, location[1]),
             Input::Paddle(paddles) => self.paddle(id, *paddles),
             &Input::MoveVehicle {
                 position,
