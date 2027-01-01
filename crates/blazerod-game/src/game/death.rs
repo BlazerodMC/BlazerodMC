@@ -338,6 +338,7 @@ impl Game {
                     to,
                     place: None,
                     portal: None,
+                    pearl: false,
                 });
                 continue;
             }
@@ -471,6 +472,7 @@ impl Game {
                 to: home,
                 place: None,
                 portal: None,
+                pearl: false,
             });
             return;
         }
