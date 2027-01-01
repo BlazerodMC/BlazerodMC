@@ -2311,10 +2311,11 @@ fn a_search_of_the_nether_finds_a_fortress() {
 }
 
 /// What a player is told of the creatures of a bastion: their ids and kinds, and the
-/// chunks sent to them.
+/// chunks sent to them and the time it took.
 type Seen = (
     std::collections::HashMap<u128, EntityType>,
     std::collections::BTreeSet<(i32, i32)>,
+    Duration,
 );
 
 /// The piglins and brutes of the Nether's entity files around the `units` bastion of seed
@@ -2449,10 +2450,9 @@ fn a_player_sees_the_creatures_of_a_bastion_once_and_after_a_restart() {
                 }
             }
         }
-        eprintln!("seen {} in {:?}", seen.len(), started.elapsed());
-        (seen, sent)
+        (seen, sent, started.elapsed())
     };
-    let check = |visit: &str, dir: &WorldDir, (seen, sent): Seen| {
+    let check = |visit: &str, dir: &WorldDir, (seen, sent, took): Seen| {
         let brutes = seen
             .values()
             .filter(|&&kind| kind == EntityType::PIGLIN_BRUTE);
@@ -2462,7 +2462,10 @@ fn a_player_sees_the_creatures_of_a_bastion_once_and_after_a_restart() {
             let unseen: Vec<_> = unseen
                 .filter(|piglin| !seen.contains_key(&piglin.0))
                 .collect();
-            panic!("{visit}: {found:?} seen of (31, 9), chunks {sent:?}, not seen {unseen:?}");
+            panic!(
+                "{visit}: {found:?} seen of (31, 9) in {took:?}, chunks {sent:?}, \
+                 not seen {unseen:?}"
+            );
         }
     };
     let first = see(&mut players, &mut queue);
