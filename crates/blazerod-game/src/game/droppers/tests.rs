@@ -66,6 +66,8 @@ fn triggered(game: &Game, pos: [i32; 3]) -> Option<bool> {
 /// A dropper facing east with 3 stone in its slot 4.
 fn dropper(towards: &str) -> Game {
     let mut game = world(GameType::Spectator, &[]).0;
+    // The throw is drawn: a seed of our own, so that a test sees the same one each time.
+    game.entities.random = LegacyRandom::new(7);
     set(&mut game, AT, facing(Block::DROPPER, towards));
     fill(&mut game, AT, 4, Item::STONE, 3);
     game
