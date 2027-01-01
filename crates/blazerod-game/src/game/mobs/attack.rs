@@ -63,6 +63,7 @@ impl Game {
                     || mob.silverfish.news.is_some()
                     || !mob.brain.doors.is_empty()
                     || !mob.brain.asks.is_empty()
+                    || !mob.crossbow.news.is_empty()
             })
             .map(|mob| mob.id)
             .collect();
@@ -74,6 +75,7 @@ impl Game {
             let doors = std::mem::take(&mut mob.brain.doors);
             let beds = std::mem::take(&mut mob.brain.asks);
             let shot = mob.bow.shot.take();
+            let crossbow = std::mem::take(&mut mob.crossbow.news);
             let gust = mob.breeze.shot.take();
             let flame = mob.blaze.shot.take();
             let warned = std::mem::take(&mut mob.ghast.warned);
@@ -112,6 +114,9 @@ impl Game {
             }
             if let Some(player) = shot {
                 self.shoot_arrow(id, player);
+            }
+            for news in crossbow {
+                self.crossbow_news(id, news);
             }
             if let Some(direction) = flame {
                 self.blaze_shot(id, direction);
