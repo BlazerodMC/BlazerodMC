@@ -117,11 +117,12 @@ impl Game {
         let Some(mob) = self.entities.store.get_mut::<Mob>(id) else {
             return;
         };
-        if !mob.piglin() {
+        if !mob.piglin_kind() {
             return;
         }
-        // `stopHoldingOffHandItem` with no barter: the currency of a grown one is lost.
-        if !mob.baby() && mob.holds_currency() {
+        // `stopHoldingOffHandItem` with no barter: the currency of a grown one is lost. A
+        // brute's hands are left alone.
+        if mob.piglin() && !mob.baby() && mob.holds_currency() {
             mob.set_offhand(None);
         }
         mob.stop_admiring(player.is_some(), PUT_OFF);
@@ -151,7 +152,7 @@ impl Game {
         let near: Vec<(i32, bool)> = self
             .mobs()
             .iter()
-            .filter(|one| one.piglin() && !one.baby() && !one.dead())
+            .filter(|one| one.piglin_kind() && !one.baby() && !one.dead())
             .filter(|one| far(one.position, at) <= BROADCAST)
             .map(|one| {
                 let angry = one.brain.angry_at.get().and_then(|uuid| {

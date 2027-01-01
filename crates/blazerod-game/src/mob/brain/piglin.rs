@@ -24,6 +24,9 @@ pub(in super::super) enum Behaviour {
     Stroll,
     /// `SetWalkTargetFromLookTarget`.
     Approach,
+    /// A brute's `StrollToPoi` and `StrollAroundPoi` of its home.
+    StrollHome,
+    StrollByHome,
 }
 
 const fn of(behaviour: Behaviour) -> Frame {
@@ -40,6 +43,25 @@ const MOVE: Frame = one_of(&[
     (of(Behaviour::Approach), 2),
     (Frame::DoNothing(30, 60), 1),
 ]);
+
+/// A brute keeps by its home.
+const GUARD: Frame = one_of(&[
+    (of(Behaviour::Stroll), 2),
+    (of(Behaviour::StrollHome), 2),
+    (of(Behaviour::StrollByHome), 2),
+    (Frame::DoNothing(30, 60), 1),
+]);
+
+const BRUTE: Kind = Kind {
+    sensors: &[(Sense::Bare, SCAN)],
+    behaviours: &[
+        (0, Activity::Core, Frame::InteractWithDoor),
+        (0, Activity::Core, Frame::LookAtTarget),
+        (1, Activity::Core, Frame::MoveToTarget(150, 250)),
+        (10, Activity::Idle, LOOK),
+        (10, Activity::Idle, GUARD),
+    ],
+};
 
 const KIND: Kind = Kind {
     sensors: &[(Sense::Bare, SCAN)],
@@ -59,7 +81,8 @@ impl Mob {
         seen: &Seen<V>,
         collider: &mut Collider,
     ) {
-        self.sense(&KIND, seen);
+        let kind = if self.brute() { &BRUTE } else { &KIND };
+        self.sense(kind, seen);
         // `StopBeingAngryIfTargetDead`, the game rule being what it is by default.
         let dead = |uuid| {
             seen.players
@@ -80,7 +103,7 @@ impl Mob {
         }
         self.hunt.target = foe.filter(|_| activity == Activity::Fight);
         self.hunt.aggressive = activity == Activity::Fight;
-        self.behave(&KIND, seen, collider);
+        self.behave(kind, seen, collider);
         // `MeleeAttack` and the way to the target.
         if activity == Activity::Fight {
             self.attack(seen, collider, 1.0, true);
@@ -111,6 +134,7 @@ impl Mob {
         self.brain.activity = activity;
         self.halt();
         let sound = match activity {
+            Activity::Fight if self.brute() => SoundEvent::ENTITY_PIGLIN_BRUTE_ANGRY,
             Activity::Fight => SoundEvent::ENTITY_PIGLIN_ANGRY,
             Activity::Admire => SoundEvent::ENTITY_PIGLIN_ADMIRING_ITEM,
             _ => return,
@@ -127,7 +151,7 @@ impl Mob {
         let mut bare: Vec<_> = seen
             .players
             .iter()
-            .filter(|one| one.attackable && !one.gilded)
+            .filter(|one| one.attackable && (self.brute() || !one.gilded))
             .map(|one| (squared(from, one.position), one))
             // `isEntityAttackable`: sneaking and invisibility bring one nearer before it is
             // noticed, neither once it is the target.
@@ -184,11 +208,45 @@ impl Mob {
                 }
                 !walking
             }
+            // To its home from within 100 blocks, no sooner than four seconds after.
+            Behaviour::StrollHome => self.stroll_home(100.0, 80, 2),
+            Behaviour::StrollByHome => {
+                let near = self.home_within(5.0).is_some();
+                if near && self.brain.strolls_by.is_none_or(|from| self.ticks > from) {
+                    if let Some(at) = self.random_spot(seen, [8, 6], true) {
+                        self.walk_at(Aim::Spot(at), SPEED, 1);
+                    }
+                    self.brain.strolls_by = Some(self.ticks + 180);
+                }
+                near
+            }
             Behaviour::Approach => {
                 let aim = self.brain.look_target.get().filter(|_| !walking);
                 aim.map(|aim| self.walk_at(aim, SPEED, 3)).is_some()
             }
         }
+    }
+
+    fn home_within(&self, far: f64) -> Option<[f64; 3]> {
+        // A home of another dimension is none to walk to.
+        let home = self
+            .brain
+            .home
+            .filter(|_| self.brain.home_in == self.dimension);
+        let [x, y, z] = home?.map(f64::from);
+        let at = [x + 0.5, y, z + 0.5];
+        (squared(self.position, [at[0], y + 0.5, at[2]]) < far * far).then_some(at)
+    }
+
+    fn stroll_home(&mut self, within: f64, every: u32, close: i32) -> bool {
+        let Some(at) = self.home_within(within) else {
+            return false;
+        };
+        if self.brain.strolls_to.is_none_or(|from| self.ticks > from) {
+            self.walk_at(Aim::Spot(at), SPEED, close);
+            self.brain.strolls_to = Some(self.ticks + every);
+        }
+        true
     }
 
     /// `holdInOffhand` and `admireGoldItem`: it stands and admires what it was given.

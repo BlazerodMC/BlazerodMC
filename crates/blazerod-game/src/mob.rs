@@ -54,15 +54,7 @@ pub(crate) use anger::Anger;
 pub(crate) use cube::CubeNews;
 pub(crate) use fowl::laying_wait;
 pub(crate) use path::opened_by_mobs;
-#[cfg(test)]
-pub(crate) use species::VILLAGER;
-pub(crate) use species::Voice;
-pub use species::{
-    BOGGED, BREEZE, CAVE_SPIDER, CHICKEN, COW, Category, DROWNED, HOGLIN, HUSK, MAGMA_CUBE, PIG,
-    PIGLIN, SHEEP, SILVERFISH, SKELETON, SLIME, SPIDER, STRAY, Species, Variants, WITCH, ZOMBIE,
-    ZOMBIFIED_PIGLIN,
-};
-pub(crate) use species::{Pack, SPECIES, SpawnRule, handle_attributes};
+pub use species::*;
 pub(crate) use witch::{News, potion_components};
 pub(crate) use wool::{Graze, drawn_color};
 
@@ -120,6 +112,8 @@ pub struct Mob {
     pub(crate) brain: brain::Brain,
     /// The time of the day, as last ticked.
     pub(crate) day_time: i64,
+    /// The rank in `LEVELS` of the dimension it is in, as of its last tick.
+    pub(crate) dimension: usize,
     /// The player who is trading with it (`getTradingPlayer`).
     pub(crate) customer: Option<i32>,
     /// The head of the bed it sleeps in (`sleeping_pos`).
@@ -343,6 +337,7 @@ impl Mob {
             others: Vec::new(),
             brain: brain::Brain::default(),
             day_time: 0,
+            dimension: 0,
             customer: None,
             asleep: None,
             love_cause: None,
@@ -548,6 +543,15 @@ impl Mob {
 
     pub(crate) fn piglin(&self) -> bool {
         self.species.kind == EntityType::PIGLIN
+    }
+
+    pub(crate) fn brute(&self) -> bool {
+        self.species.kind == EntityType::PIGLIN_BRUTE
+    }
+
+    /// `AbstractPiglin`: either kind.
+    pub(crate) fn piglin_kind(&self) -> bool {
+        self.piglin() || self.brute()
     }
 
     pub(crate) fn holds_in_offhand(&self) -> bool {
@@ -821,7 +825,7 @@ impl Mob {
             if self.villager() {
                 self.tick_brain(&seen, collider);
             }
-            if self.piglin() {
+            if self.piglin_kind() {
                 self.tick_piglin(&seen, collider);
             }
             if self.is_breeze() {
