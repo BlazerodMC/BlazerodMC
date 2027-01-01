@@ -258,6 +258,7 @@ fn holding_wheat() -> Follower {
         id: 9,
         position: [0.5, 0.0, 4.5],
         eye_height: 1.62,
+        yaw: 0.0,
         alive: true,
         height: 1.8,
         width: 0.6_f32.into(),

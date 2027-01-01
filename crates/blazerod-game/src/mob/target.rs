@@ -16,6 +16,8 @@ use crate::raycast::clip_colliders;
 /// and 300).
 const MEMORY: u16 = 30;
 const HURT_MEMORY: u16 = 150;
+/// A breeze's: 100 ticks (`wasEntityAttackableLastNTicks`), however it came to its target.
+const BREEZE_MEMORY: u16 = 50;
 /// How long the one who hurt it is remembered (`getLastHurtByMob`).
 const GRUDGE: u32 = 100;
 /// Invisible or not, nobody is missed this close.
@@ -66,12 +68,17 @@ impl Mob {
     /// Whether this species goes after players at all.
     pub(crate) fn hunts(&self) -> bool {
         let goals = self.species.goals.iter();
-        goals.into_iter().any(|(_, goal)| {
-            matches!(
-                goal,
-                Goal::Attack(_) | Goal::Bite(_) | Goal::Bow(_) | Goal::Throw(_) | Goal::CubeAttack
-            )
-        })
+        self.is_breeze()
+            || goals.into_iter().any(|(_, goal)| {
+                matches!(
+                    goal,
+                    Goal::Attack(_)
+                        | Goal::Bite(_)
+                        | Goal::Bow(_)
+                        | Goal::Throw(_)
+                        | Goal::CubeAttack
+                )
+            })
     }
 
     /// `setLastHurtByMob`.
@@ -141,20 +148,25 @@ impl Mob {
             }
         } else if self.hunt.target.is_some() {
             let range = self.follow_range();
-            let kept = self
-                .target_of(seen)
-                .filter(|player| squared(self.position, player.position) <= range * range);
+            // A breeze counts one out of its range as one it does not see.
+            let near = |player: &Follower| squared(self.position, player.position) <= range * range;
+            let breeze = self.is_breeze();
+            let kept = self.target_of(seen).filter(|player| breeze || near(player));
             match kept {
                 None => self.forget(),
                 // A villager is not lost for being out of sight (`mustSee` false).
                 Some(player) if seen.others.iter().any(|one| one.id == player.id) => {}
-                Some(player) if self.sees(&player, seen) => self.hunt.unseen = 0,
+                Some(player) if self.sees(&player, seen) && (!breeze || near(&player)) => {
+                    self.hunt.unseen = 0;
+                }
+                // A slide is no time of the fight, in which the memory runs.
+                Some(_) if self.sliding() => {}
                 Some(_) => {
                     self.hunt.unseen += 1;
-                    let memory = if self.hunt.avenging {
-                        HURT_MEMORY
-                    } else {
-                        MEMORY
+                    let memory = match (breeze, self.hunt.avenging) {
+                        (true, _) => BREEZE_MEMORY,
+                        (false, true) => HURT_MEMORY,
+                        (false, false) => MEMORY,
                     };
                     if self.hunt.unseen > memory {
                         self.forget();

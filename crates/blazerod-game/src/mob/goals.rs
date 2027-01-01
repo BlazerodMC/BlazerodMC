@@ -284,6 +284,10 @@ impl Mob {
             Goal::FollowParent(_) => self.finds_parent(seen),
             // A chance in 60 each time it is asked (`reducedTickDelay(120)`).
             Goal::Stroll(_) => {
+                // A breeze strolls only while it wants nobody.
+                if self.is_breeze() && self.hunt.target.is_some() {
+                    return false;
+                }
                 if self.idle >= 100 || self.ai.random.next_int_bounded(60) != 0 {
                     return false;
                 }
