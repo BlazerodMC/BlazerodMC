@@ -188,29 +188,30 @@ pub(super) fn kind_for_body(
         kind => kind,
     };
     let feet = kind_at(at);
-    let above = (1..cells_high(height)).map(|dy| kind_at([at[0], at[1] + dy, at[2]]));
-    if above.clone().all(|kind| kind == feet) {
+    let rank = |kind: Kind| (kind.malus(), kind);
+    // Each cell is asked once: a search does this for every node it looks at.
+    let (mut alike, mut fence) = (true, feet == Kind::Fence);
+    let mut closed = (feet.malus() < 0.0).then_some(feet);
+    let mut worst = feet;
+    for dy in 1..cells_high(height) {
+        let kind = kind_at([at[0], at[1] + dy, at[2]]);
+        alike &= kind == feet;
+        fence |= kind == Kind::Fence;
+        closed = closed.or((kind.malus() < 0.0).then_some(kind));
+        if rank(kind) > rank(worst) {
+            worst = kind;
+        }
+    }
+    if alike {
         return feet;
     }
-    if feet == Kind::Fence || above.clone().any(|kind| kind == Kind::Fence) {
+    if fence {
         return Kind::Fence;
     }
     // One cell with no way through closes the whole.
-    if let Some(closed) = [feet]
-        .into_iter()
-        .chain(above.clone())
-        .find(|kind| kind.malus() < 0.0)
-    {
+    if let Some(closed) = closed {
         return closed;
     }
-    let rank = |kind: Kind| (kind.malus(), kind);
-    let worst = above.fold(feet, |worst, kind| {
-        if rank(kind) > rank(worst) {
-            kind
-        } else {
-            worst
-        }
-    });
     if feet == Kind::Open && worst.malus() == 0.0 {
         Kind::Open
     } else {
