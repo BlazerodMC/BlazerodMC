@@ -7,6 +7,7 @@ use std::collections::{BTreeMap, HashMap};
 use std::sync::{Arc, LazyLock};
 
 use blazerod_data::{Block, BlockState, properties};
+use blazerod_protocol::BlockPos;
 use blazerod_world::ChunkPos;
 use blazerod_worldgen::density::Registries;
 use blazerod_worldgen::feature::{self, Kind};
@@ -15,6 +16,7 @@ use blazerod_worldgen::random::RandomSource;
 use blazerod_worldgen::region::{ProtoChunk, Region};
 
 use super::Game;
+use super::breaking::DESTROY_PARTICLES;
 use crate::block::{Direction, has_tag, light_now};
 use crate::collision::BlockView;
 use crate::fluid::left_by;
@@ -299,12 +301,19 @@ impl Game {
         region.record_writes();
         let placed = tree.place(&mut region, &mut self.loot.level, origin);
         let writes = region.take_writes();
+        let destroyed = region.take_destroyed();
         let edges = region.take_edges();
         let nests: BTreeMap<_, _> = around.iter().flat_map(|chunk| chunk.bees.clone()).collect();
         for (pos, state, flags) in writes {
             // The flags of the features are those of `Block`, all below its sixteenth bit.
             self.chunks.change_block(pos, state, flags as u16);
         }
+        // `Level.destroyBlock`: its particles, then what it gives.
+        for &([x, y, z], state) in &destroyed {
+            let pos = BlockPos { x, y, z };
+            self.event_around(DESTROY_PARTICLES, pos, state.id().into(), None);
+        }
+        self.drop_destroyed(&destroyed);
         for (pos, towards) in edges {
             self.chunks.ticks_at_edge(pos, Direction::ALL[towards % 6]);
         }

@@ -14,6 +14,7 @@ use super::super::damage::{Placed, tagged};
 use super::super::drops::DEFAULT_PICKUP_DELAY;
 use crate::fireball::Fireball;
 use crate::loot::{Context, Tool};
+use crate::mob::effects::is_in;
 use crate::mob::gossip::Kind;
 use crate::mob::{DEATH_TICKS, Mob};
 use crate::tool;
@@ -89,6 +90,13 @@ impl Game {
         };
         let cause = placed.cause.as_ref();
         let from_breeze = cause.is_some_and(|c| self.mobs().get(c.0).is_some_and(Mob::is_breeze));
+        // Whether who struck is of `wither_friends`, or a wither itself.
+        let striker = cause
+            .map(|c| c.0)
+            .or_else(|| direct.filter(|_| attacker.is_none()).map(|direct| direct.0));
+        let friend = striker
+            .and_then(|by| self.mobs().get(by))
+            .is_some_and(|by| by.is_wither() || is_in(by.species.kind, "minecraft:wither_friends"));
         // `Ghast.isReflectedFireball`: a large one which a player sent back.
         let ball = direct.and_then(|direct| self.entities.store.get::<Fireball>(direct.0));
         let large = ball.is_some_and(|ball| ball.kind == EntityType::FIREBALL);
@@ -106,7 +114,12 @@ impl Game {
         // Its own kind of fireball, sent back, gets through to a ghast.
         let reflected = sent_back && mob.is_ghast();
         let resisted = resisted || mob.species.fire_immune() && !reflected;
-        if spared || kin || (resisted && tagged(kind, "minecraft:is_fire")) {
+        // Nothing of a wither or of the undead hurts one, and nothing at all while it is born.
+        let wither = mob.is_wither()
+            && (friend
+                || tagged(kind, "minecraft:wither_immune_to")
+                || mob.wither.birth > 0 && !tagged(kind, "minecraft:bypasses_invulnerability"));
+        if spared || kin || wither || (resisted && tagged(kind, "minecraft:is_fire")) {
             return false;
         }
         // The silverfish listens before the cooldown is judged.
@@ -143,6 +156,10 @@ impl Game {
         let Some(mob) = self.entities.store.get_mut::<Mob>(id) else {
             return false;
         };
+        // `HoglinAi.wasHurtBy`: a living attacker ends its calm.
+        if attacker.is_some() {
+            mob.pacified = 0;
+        }
         // A hit wakes a sleeper (`LivingEntity.hurtServer`).
         if let Some(bed) = mob.asleep {
             self.raise_mob(id, bed);
@@ -258,6 +275,7 @@ impl Game {
         let wool = coat.then(|| crate::sign::COLORS[usize::from(mob.color())]);
         let players_doing = mob.player_kill();
         let (breeze, blaze) = (mob.is_breeze(), mob.is_blaze());
+        let wither = mob.is_wither();
         if let Some(killer) = killer {
             self.count_kill(killer, false);
             if let Some(kind) = self.kind_of(id) {
@@ -301,6 +319,9 @@ impl Game {
                 };
                 if breeze || blaze {
                     points = 10;
+                }
+                if wither {
+                    points = 50;
                 }
                 if young {
                     // Two and a half times, the half cut off.

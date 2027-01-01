@@ -101,6 +101,7 @@ mod gliding;
 mod lectern;
 mod level;
 pub use border::border_is_read;
+pub use commands::forceload::chunk_tickets_are_read;
 pub use level::{Opened, Opener};
 mod sitters;
 pub use explosion::Interaction;
@@ -146,6 +147,7 @@ mod piston_tests;
 mod pistons;
 mod place;
 mod plates;
+mod portal_entities;
 mod portal_exit;
 mod portal_records;
 mod portals;
@@ -181,6 +183,7 @@ pub(crate) mod wear;
 mod weather;
 mod wind;
 mod window;
+mod wither;
 
 pub use chat::{ChatKey, SignedChat};
 pub use commands::{
@@ -1855,6 +1858,7 @@ impl Game {
         self.seat_creatures();
         self.tick_entities();
         self.tick_portals();
+        self.tick_portal_entities();
         self.press_plates();
         self.press_buttons();
         self.tilt_leaves();

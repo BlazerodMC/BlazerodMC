@@ -1,0 +1,11 @@
+help forceload (add|remove|query)
+2 forceload restricted
+2 forceload add
+2 forceload add <from> run Plain(CommandArgumentType(5))
+2 forceload add <from> <to> run Plain(CommandArgumentType(5))
+2 forceload remove
+2 forceload remove <from> run Plain(CommandArgumentType(5))
+2 forceload remove <from> <to> run Plain(CommandArgumentType(5))
+2 forceload remove all run
+2 forceload query run
+2 forceload query <pos> run Plain(CommandArgumentType(5))

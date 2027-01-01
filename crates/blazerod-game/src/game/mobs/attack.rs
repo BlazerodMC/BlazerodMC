@@ -59,6 +59,7 @@ impl Game {
                     || mob.blaze.shot.is_some()
                     || mob.ghast.warned
                     || mob.ghast.shot.is_some()
+                    || mob.is_wither()
                     || mob.silverfish.news.is_some()
                     || !mob.brain.doors.is_empty()
                     || !mob.brain.asks.is_empty()
@@ -107,6 +108,7 @@ impl Game {
             for hop in hops {
                 self.cube_news(id, hop);
             }
+            self.wither_news(id);
             if let Some(news) = burrows {
                 self.silverfish_news(id, news);
             }
@@ -322,7 +324,7 @@ impl Game {
         if !self.hurt_mob_from(target, kind, damage, None, None, &placed) {
             return;
         }
-        if by == EntityType::ZOGLIN && !young {
+        if tosses(by) && !young {
             self.throw_target(id, target, [0.0; 3]);
         }
         if let Some(them) = self.entities.store.get_mut::<Mob>(target) {
@@ -366,7 +368,7 @@ impl Game {
     /// `HoglinBase.hurtAndThrowTarget`: what a blow of a zoglin takes, drawn for a grown one
     /// as it strikes, and the sound and the sign of the attack. Others deal `damage`.
     fn tossers_damage(&mut self, id: i32, by: EntityType, young: bool, damage: f32) -> f32 {
-        if by != EntityType::ZOGLIN {
+        if !tosses(by) {
             return damage;
         }
         let event = Clientbound::EntityEvent(EntityEvent {
@@ -375,7 +377,7 @@ impl Game {
         });
         self.send_to_viewers(id, &event);
         if let Some(mob) = self.mobs().get(id) {
-            let (at, sound) = (mob.position, SoundEvent::ENTITY_ZOGLIN_ATTACK.id());
+            let (at, sound) = (mob.position, attack_sound(by).id());
             self.play_entity_sound(None, id, at, i32::from(sound), HOSTILE_SOURCE, 1.0, 1.0);
         }
         if young || damage < 1.0 {
@@ -496,7 +498,7 @@ impl Game {
         }
         // `causeExtraKnockback`, then what the weapon does after a blow. A zoglin tosses
         // instead.
-        if by == EntityType::ZOGLIN {
+        if tosses(by) {
             if !young {
                 self.throw_target(id, player, before);
             }
@@ -526,6 +528,19 @@ impl Game {
                 playing.ignite(ticks);
             }
         }
+    }
+}
+
+/// `HoglinBase`: whose blow is drawn and tosses.
+fn tosses(kind: EntityType) -> bool {
+    matches!(kind, EntityType::HOGLIN | EntityType::ZOGLIN)
+}
+
+/// What is heard of such a blow.
+fn attack_sound(kind: EntityType) -> SoundEvent {
+    match kind {
+        EntityType::HOGLIN => SoundEvent::ENTITY_HOGLIN_ATTACK,
+        _ => SoundEvent::ENTITY_ZOGLIN_ATTACK,
     }
 }
 
