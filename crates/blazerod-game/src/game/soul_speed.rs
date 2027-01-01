@@ -9,6 +9,7 @@ use super::Game;
 use super::eating::PLAYERS_SOURCE;
 use crate::block::has_tag;
 use crate::body::cell;
+use crate::collision::BlockView;
 
 const SOUL_BLOCKS: &str = "minecraft:soul_speed_blocks";
 /// The `Inventory` slot of the boots.
