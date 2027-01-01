@@ -41,6 +41,7 @@ mod career;
 mod combat;
 mod cube;
 mod effects;
+mod enderman;
 mod fowl;
 pub(super) mod habits;
 mod harm;
@@ -71,9 +72,18 @@ const SHEARED: u8 = 16;
 const BLAZE_FLAGS: u8 = 16;
 /// `Ghast.DATA_IS_CHARGING`.
 const CHARGING: u8 = 16;
+/// `WitherBoss.DATA_ID_INV`, after the targets of its three heads.
+const BIRTH: u8 = 19;
+/// `DATA_TARGET_A`, `B` and `C`: whom each head looks at.
+const HEADS: [u8; 3] = [16, 17, 18];
 /// `Strider.DATA_SUFFOCATING`, after the ticks of a boost.
 const SUFFOCATING: u8 = 19;
+/// `Strider.DATA_BOOST_TIME`: the ticks its boost lasts.
+const BOOST_TIME: u8 = 18;
 const AGE_LOCKED: u8 = 17;
+/// `Enderman.DATA_CREEPY` and `DATA_STARED_AT`, after the block it carries.
+const CREEPY: u8 = 17;
+const STARED_AT: u8 = 18;
 /// `Hoglin.DATA_IMMUNE_TO_ZOMBIFICATION`: a hoglin which is not shakes outside the Nether.
 const IMMUNE: u8 = 18;
 /// `AbstractPiglin.DATA_IMMUNE_TO_ZOMBIFICATION`.
@@ -192,6 +202,14 @@ fn fields(mob: &Mob) -> impl Iterator<Item = Field> {
             let charging = Boolean(mob.ghast.charging);
             (CHARGING, charging, Boolean(false))
         }),
+        mob.is_enderman().then(|| {
+            let creepy = Boolean(mob.hunt.target.is_some());
+            (CREEPY, creepy, Boolean(false))
+        }),
+        mob.is_enderman()
+            .then_some((STARED_AT, Boolean(mob.enderman.stared_at), Boolean(false))),
+        mob.is_wither()
+            .then_some((BIRTH, Int(mob.wither.birth), Int(0))),
         mob.species
             .wool
             .then(|| (WOOL, Byte(mob.wool_byte()), Byte(0))),
@@ -210,6 +228,8 @@ fn fields(mob: &Mob) -> impl Iterator<Item = Field> {
             Boolean(false),
         )),
         ages.then_some((AGE_LOCKED, Boolean(mob.age_locked), Boolean(false))),
+        mob.is_strider()
+            .then_some((BOOST_TIME, Int(mob.strider.boost_total), Int(0))),
         mob.is_strider()
             .then_some((SUFFOCATING, Boolean(mob.strider.cold), Boolean(false))),
         mob.zombified().map(|_| {
@@ -257,6 +277,10 @@ fn fields(mob: &Mob) -> impl Iterator<Item = Field> {
             ),
         ]
     });
+    let heads = mob.is_wither().then(|| {
+        std::array::from_fn::<_, 3, _>(|head| (HEADS[head], Int(mob.wither.heads[head]), Int(0)))
+    });
+    let heads = heads.into_iter().flatten();
     let fuse = mob.creeper().then(|| {
         [
             (SWELL_DIR, Int(mob.fuse.dir), Int(-1)),
@@ -274,7 +298,7 @@ fn fields(mob: &Mob) -> impl Iterator<Item = Field> {
     };
     let fields = fields.into_iter().flatten().chain(variant);
     let fields = fields.chain(conversions.map(shakes));
-    fields.chain(fuse).chain(villager)
+    fields.chain(heads).chain(fuse).chain(villager)
 }
 
 /// What a newcomer is told of `mob`: what differs from what is defined.
@@ -455,6 +479,8 @@ pub(crate) fn biome_tagged(id: u16, tag: &str) -> bool {
 }
 
 mod jockey;
+mod saddle;
+mod stick;
 
 #[cfg(test)]
 mod animal_tests;
@@ -464,6 +490,8 @@ mod blaze_tests;
 mod cube_tests;
 #[cfg(test)]
 mod drowned_tests;
+#[cfg(test)]
+mod enderman_tests;
 #[cfg(test)]
 mod equipment_tests;
 #[cfg(test)]
@@ -481,9 +509,13 @@ mod magma_tests;
 #[cfg(test)]
 mod pig_tests;
 #[cfg(test)]
+mod saddle_tests;
+#[cfg(test)]
 mod skeleton_kinds_tests;
 #[cfg(test)]
 mod spider_tests;
+#[cfg(test)]
+mod stick_tests;
 #[cfg(test)]
 mod strider_tests;
 #[cfg(test)]

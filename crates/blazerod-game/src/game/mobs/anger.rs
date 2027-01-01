@@ -88,6 +88,10 @@ impl Game {
             calm(mob);
             return;
         }
+        // The cry and the call for help are a zombified piglin's alone.
+        if mob.is_enderman() {
+            return;
+        }
         if mob.anger.cry_in > 0 {
             mob.anger.cry_in -= 1;
             if mob.anger.cry_in == 0 {

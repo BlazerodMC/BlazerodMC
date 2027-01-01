@@ -806,6 +806,8 @@ impl Game {
                 blazerod_world::ticks::NORMAL_PRIORITY,
             );
         }
+        // `WitherSkullBlock.setPlacedBy`, of both kinds of the skull.
+        self.build_wither(placed.pos);
         // `setPlacedBy` of a repeater or a comparator.
         self.chunks.diode_placed(placed.pos);
         if placed.state.block() == Block::PALE_MOSS_CARPET {

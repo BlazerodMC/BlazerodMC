@@ -7,6 +7,7 @@ use blazerod_world::region::Compression;
 use blazerod_world::save::WorldDir;
 
 use super::super::Saver;
+use super::super::vanilla_lines::{bastions, block_line, creature_line};
 use super::*;
 use crate::test_dir;
 use crate::world::{HEIGHT, MIN_Y};
@@ -1308,33 +1309,25 @@ impl Part {
     }
 }
 
-/// A fortress built in two runs of a server, half of its chunks in each: every spawner and
-/// every chest of its parts is there, once as a part has one place for it, and the file of
-/// the chunk of its start says so for the parts next to it (further ones are not written
-/// back).
+/// Two fortresses of vanilla's world of seed 899, each built in two runs of a server, half
+/// of its chunks in each: every spawner and every chest of their parts is there, once as a
+/// part has one place for it, and the file of the chunk of the start says so, also for the
+/// parts further than its neighbors, whose decoration cannot write there. The first has
+/// chests.
 #[test]
 fn a_fortress_of_two_runs_has_each_spawner_and_chest() {
-    let text = |text: &str| Tag::String(text.into());
-    let source = compound([
-        ("type", text("minecraft:multi_noise")),
-        ("preset", text("minecraft:nether")),
-    ]);
-    let generator = compound([
-        ("type", text("minecraft:noise")),
-        ("settings", text("minecraft:nether")),
-        ("biome_source", Tag::Compound(source)),
-    ]);
-    let stem = compound([
-        ("type", text("minecraft:the_nether")),
-        ("generator", Tag::Compound(generator)),
-    ]);
-    let noise = Arc::new(NoiseGenerator::new(&stem, 899, 0, 256).unwrap());
-    let found = noise.closest_structure([0, 64, 0], &["minecraft:fortress"]);
-    let ([x, _, z], _) = found.unwrap();
-    let at = ChunkPos {
-        x: x >> 4,
-        z: z >> 4,
-    };
+    let chests = fortress_of_two_runs(ChunkPos { x: 10, z: -5 });
+    let far = fortress_of_two_runs(ChunkPos { x: -42, z: -60 });
+    assert!(
+        chests.0 > 0 && chests.1 > 0 && far.1 > 0,
+        "{chests:?} {far:?}"
+    );
+}
+
+/// Builds the fortress which starts at `at`: how many chests its parts have, and how many
+/// of its chests and spawners lie further than next to its start.
+fn fortress_of_two_runs(at: ChunkPos) -> (usize, usize) {
+    let noise = nether_noise_of(899);
     let (_, unfinished) = blazerod_game::generation::Generator::generate(&*noise, at);
     // The chunks of the spawners and of the chests, and the start's.
     let mut wanted = vec![at];
@@ -1357,11 +1350,15 @@ fn a_fortress_of_two_runs_has_each_spawner_and_chest() {
         }
     }
     assert!(places.iter().any(|place| place.0 == Block::SPAWNER));
-    assert!(places.iter().any(|place| place.0 == Block::CHEST));
+    let chests = places
+        .iter()
+        .filter(|place| place.0 == Block::CHEST)
+        .count();
 
-    let dir = test_dir("generate-fortress");
+    let dir = test_dir(&format!("generate-fortress-{}", at.x));
     let build = |chunks: &[ChunkPos]| {
-        let server = Server::with(noise.clone(), &dir, 4);
+        let cores = thread::available_parallelism().unwrap().get();
+        let server = Server::with(noise.clone(), &dir, cores);
         let mut loader = super::super::Loader::start(&server.source).unwrap();
         let changes = chunks.iter().map(|&pos| (pos, true)).collect();
         loader.request(changes, vec![at]);
@@ -1382,14 +1379,13 @@ fn a_fortress_of_two_runs_has_each_spawner_and_chest() {
         super::super::decode(&nbt, pos, &dimension).unwrap()
     };
     let kept = Part::read(saved(at).structures().unwrap());
-    let mut near_ones = 0;
+    let mut far_ones = 0;
     for (block, [x, y, z], chunk, bounds) in places {
         let found = saved(chunk).chunk().block(x & 15, y, z & 15).block();
         assert_eq!(found, block, "{bounds:?}");
         if (chunk.x - at.x).abs() > 1 || (chunk.z - at.z).abs() > 1 {
-            continue;
+            far_ones += 1;
         }
-        near_ones += 1;
         let part = kept.iter().find(|part| part.bounds == bounds).unwrap();
         let made = if block == Block::SPAWNER {
             part.spawner
@@ -1399,5 +1395,71 @@ fn a_fortress_of_two_runs_has_each_spawner_and_chest() {
         assert!(made, "{bounds:?}");
     }
     server.close();
-    assert!(near_ones > 0);
+    // The game holds none: nothing is kept once it is written.
+    assert_eq!(
+        blazerod_game::generation::Generator::made_chunks(&*noise),
+        []
+    );
+    (chests, far_ones)
+}
+
+fn nether_noise_of(seed: i64) -> Arc<NoiseGenerator> {
+    let text = |text: &str| Tag::String(text.into());
+    let source = compound([
+        ("type", text("minecraft:multi_noise")),
+        ("preset", text("minecraft:nether")),
+    ]);
+    let generator = compound([
+        ("type", text("minecraft:noise")),
+        ("settings", text("minecraft:nether")),
+        ("biome_source", Tag::Compound(source)),
+    ]);
+    let stem = compound([
+        ("type", text("minecraft:the_nether")),
+        ("generator", Tag::Compound(generator)),
+    ]);
+    Arc::new(NoiseGenerator::new(&stem, seed, 0, 256).unwrap())
+}
+
+/// The four bastions of `bastions.txt`, built through a server which is stopped half way
+/// and started again: their chests, spawner and creatures are vanilla's, each once. Slow,
+/// so asked for by name in CI.
+#[test]
+#[ignore = "slow; CI runs it in `test worldgen`"]
+fn the_four_bastions_hold_what_vanillas_world_holds() {
+    let noise = nether_noise_of(2);
+    let expected = bastions();
+
+    let cores = thread::available_parallelism().unwrap().get();
+    let dir = test_dir("generate-bastions");
+    let chunks: Vec<ChunkPos> = expected.iter().flat_map(|b| b.chunks.clone()).collect();
+    let build = |chunks: &[ChunkPos]| {
+        let server = Server::with(noise.clone(), &dir, cores);
+        let mut loader = super::super::Loader::start(&server.source).unwrap();
+        let changes = chunks.iter().map(|&pos| (pos, true)).collect();
+        loader.request(changes, vec![chunks[0]]);
+        let mut got = 0;
+        while got < chunks.len() {
+            got += loader.arrived().count();
+            thread::park_timeout(Duration::from_millis(10));
+        }
+        server.close();
+    };
+    build(&chunks[..chunks.len() / 2]);
+    build(&chunks);
+
+    let server = Server::with(noise.clone(), &dir, 1);
+    let dimension = super::super::dimension_of(blazerod_game::generation::Shape::NETHER);
+    for bastion in expected {
+        let mut found = Vec::new();
+        for &pos in &bastion.chunks {
+            let nbt = server.source.regions().regions.read(pos).unwrap().unwrap();
+            let saved = super::super::decode(&nbt, pos, &dimension).unwrap();
+            found.extend(saved.block_entities().map(block_line));
+            let creatures = compounds(&saved.kept, "entities").into_iter();
+            found.extend(creatures.map(creature_line));
+        }
+        bastion.holds(found);
+    }
+    server.close();
 }

@@ -392,3 +392,22 @@ fn a_creature_sends_a_large_fireball_the_way_it_looks() {
     // West.
     assert!(one.velocity[0] < -0.99, "{:?}", one.velocity);
 }
+
+#[test]
+fn of_two_large_fireballs_which_meet_one_explodes_and_the_other_turns() {
+    let (mut game, _, [x, y, z]) = target();
+    let pig = shooter(&mut game, [x, y, z]);
+    let at = |south: f64| [x, y + 10.0, z + south];
+    // Near enough to meet in their first tick, a block a tick each.
+    game.shoot_large_fireball(pig, at(8.0), [0.0, 0.0, 1.0], 1);
+    game.shoot_large_fireball(pig, at(9.3), [0.0, 0.0, -1.0], 1);
+    let ids: Vec<i32> = flying(&game).iter().map(|ball| ball.id).collect();
+    for (&id, south) in ids.iter().zip([1.0, -1.0]) {
+        let one = game.entities.store.get_mut::<Fireball>(id).unwrap();
+        one.velocity = [0.0, 0.0, south];
+    }
+    run(&mut game, 1);
+    // The one which flew first meets the other and is gone; the other flies on.
+    let left: Vec<i32> = flying(&game).iter().map(|ball| ball.id).collect();
+    assert_eq!(left, [ids[1]]);
+}

@@ -29,7 +29,7 @@ impl Game {
         let soaked: Vec<i32> = self
             .mobs()
             .iter()
-            .filter(|mob| mob.is_strider() && !mob.dead())
+            .filter(|mob| (mob.is_strider() || mob.is_enderman()) && !mob.dead())
             .filter(|mob| {
                 let [x, _, z] = mob.position.map(|c| (c.floor() as i32) >> 4);
                 ticks(&self.chunks, &self.tickets, [x, z])
@@ -152,9 +152,10 @@ impl Game {
             EntityType::PIGLIN_BRUTE => SoundEvent::ENTITY_PIGLIN_BRUTE_CONVERTED_TO_ZOMBIFIED,
             _ => SoundEvent::ENTITY_PIGLIN_CONVERTED_TO_ZOMBIFIED,
         };
-        // `PiglinAi.cancelAdmiring`: what a piglin holds in its other hand is dropped.
+        // `PiglinAi.cancelAdmiring`: a piglin drops what it holds in its other hand; a brute,
+        // which admires nothing, keeps it.
         let mut old = mob.clone();
-        let held = old.piglin_kind().then(|| old.offhand()).flatten();
+        let held = old.piglin().then(|| old.offhand()).flatten();
         if held.is_some() {
             old.set_offhand(None);
         }
@@ -198,6 +199,7 @@ impl Game {
                 || mob.is_breeze()
                 || mob.is_blaze()
                 || mob.is_ghast()
+                || mob.is_wither()
                 || mob.magma()
         };
         if self.mobs().get(id).is_some_and(immune) {

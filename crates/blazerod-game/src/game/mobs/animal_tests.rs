@@ -8,6 +8,7 @@ use crate::game::mobs::tests::{ready, run};
 use crate::game::{Game, Input};
 use crate::inventory::{Slot, Stack};
 use crate::mob::{CHICKEN, COW, Mob, PIG, SHEEP, SPECIES, STRIDER, Species};
+use blazerod_data::EntityType;
 
 /// The kind, its food, what it always drops and what it may drop besides.
 type Row = (&'static Species, Item, Item, &'static [Item]);
@@ -24,7 +25,9 @@ const ANIMALS: [Row; 5] = [
 fn every_species_with_a_food_has_its_row() {
     for &species in SPECIES {
         let row = ANIMALS.iter().any(|row| row.0.kind == species.kind);
-        assert_eq!(row, species.food.is_some(), "{}", species.name);
+        // A hoglin does not follow its food: `hoglin_tests` feeds it.
+        let fed = species.food.is_some() && species.kind != EntityType::HOGLIN;
+        assert_eq!(row, fed, "{}", species.name);
     }
 }
 
@@ -97,6 +100,9 @@ fn every_animal_follows_its_food_eats_it_and_has_young() {
         }
         let young = game.mobs().iter().filter(|mob| mob.baby()).count();
         assert_eq!((game.mobs().iter().count(), young), (3, 1), "{name}");
+        // Only a hoglin's young one stays for having been born so.
+        let stays = game.mobs().iter().any(|mob| mob.baby() && mob.persistent);
+        assert!(!stays, "{name}");
     }
 }
 

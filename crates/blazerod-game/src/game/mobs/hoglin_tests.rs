@@ -1,14 +1,16 @@
 use blazerod_data::synced::DAMAGE_TYPE;
-use blazerod_data::{EntityType, Item, MobEffect, SoundEvent};
+use blazerod_data::{Block, EntityType, Item, MobEffect, SoundEvent};
 use blazerod_nbt::Tag;
 use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::entity::EntityValue;
 use blazerod_world::save::GameType;
 
-use crate::game::Game;
 use crate::game::level::tests::load;
 use crate::game::movement::tests::{FLOOR, packets, world};
-use crate::mob::{BABY_AGE, HOGLIN, Mob};
+use crate::game::{Game, Input};
+use crate::inventory::{Slot, Stack};
+use crate::mob::{BABY_AGE, HOGLIN, Mob, PIG};
+use crate::world_change::UPDATE_ALL;
 
 const Y: f64 = FLOOR;
 
@@ -130,6 +132,60 @@ fn one_which_vanilla_saved_young_grows_into_its_6_points() {
     assert_eq!(mob(&game, young).attack_damage(), 6.0);
 }
 
+/// A survival player beside a grown hoglin, `block` at five blocks east of them.
+fn beside(block: Option<Block>) -> (Game, i32, i32) {
+    let (mut game, id) = world(GameType::Survival, &[]);
+    game.game_rules.values.spawn_mobs = false;
+    game.run_console("difficulty hard", true);
+    let at = game.players[&id].player.position;
+    let tags = "{IsBaby:0b,Age:0,IsImmuneToZombification:1b}";
+    let hoglin = summon(
+        &mut game,
+        &format!("hoglin {} {Y} {} {tags}", at[0] + 2.0, at[2]),
+    );
+    if let Some(block) = block {
+        let cell = [(at[0] + 5.0).floor() as i32, Y as i32, at[2].floor() as i32];
+        game.chunks
+            .change_block(cell, block.default_state(), UPDATE_ALL);
+    }
+    packets(&mut game, id);
+    (game, id, hoglin)
+}
+
+#[test]
+fn it_goes_after_a_player_and_its_blow_tosses_and_is_heard() {
+    let (mut game, id, hoglin) = beside(None);
+    let mut told = Vec::new();
+    for _ in 0..100 {
+        game.tick();
+        told.extend(packets(&mut game, id));
+        if game.players[&id].player.health < 20.0 {
+            break;
+        }
+    }
+    assert!(game.players[&id].player.health <= 17.0);
+    let sound = i32::from(SoundEvent::ENTITY_HOGLIN_ATTACK.id());
+    assert!(told.iter().any(|packet| matches!(packet,
+        Clientbound::SoundEntity(heard) if heard.sound.registered() == Some(sound))));
+    assert!(told.iter().any(|packet| matches!(packet,
+        Clientbound::EntityEvent(event) if event.entity_id == hoglin && event.event == 4)));
+}
+
+#[test]
+fn warped_fungus_keeps_it_from_anybody_and_drives_it_off() {
+    let (mut game, id, hoglin) = beside(Some(Block::WARPED_FUNGUS));
+    for _ in 0..60 {
+        game.tick();
+    }
+    assert_eq!(game.players[&id].player.health, 20.0);
+    let mob = mob(&game, hoglin);
+    assert!(mob.hunt.target.is_none());
+    assert!(mob.pacified > 150, "{}", mob.pacified);
+    // Away from the fungus, which stands east of the player.
+    let at = game.players[&id].player.position;
+    assert!(mob.position[0] < at[0] + 2.0, "{:?}", mob.position);
+}
+
 /// The kinds of the creatures there are, and the ticks it took for the hoglin to go.
 fn turning(tags: &str) -> (Vec<EntityType>, usize) {
     let (mut game, _) = flat();
@@ -206,7 +262,7 @@ fn in_the_nether_they_stay_and_their_count_starts_over() {
 }
 
 #[test]
-fn a_piglin_and_a_brute_turn_and_drop_what_they_admired() {
+fn a_piglin_drops_what_it_admired_and_a_brute_keeps_its_own() {
     for (kind, sound) in [
         ("piglin", SoundEvent::ENTITY_PIGLIN_CONVERTED_TO_ZOMBIFIED),
         (
@@ -221,9 +277,11 @@ fn a_piglin_and_a_brute_turn_and_drop_what_they_admired() {
         game.tick();
         let zombie = game.mobs().iter().next().expect("a zombie");
         assert_eq!(zombie.species.kind, EntityType::ZOMBIFIED_PIGLIN);
-        assert!(zombie.offhand().is_none(), "{kind}");
+        let brute = kind == "piglin_brute";
+        assert_eq!(zombie.offhand().is_some(), brute, "{kind}");
         let fell: Vec<_> = game.items().iter().map(|i| i.stack.kind.item).collect();
-        assert_eq!(fell, [Item::GOLD_INGOT], "{kind}");
+        let dropped: &[Item] = if brute { &[] } else { &[Item::GOLD_INGOT] };
+        assert_eq!(fell, dropped, "{kind}");
         let sound = i32::from(sound.id());
         assert!(packets(&mut game, id).iter().any(|packet| matches!(packet,
             Clientbound::Sound(heard) if heard.sound.registered() == Some(sound))));
@@ -243,4 +301,150 @@ fn players_are_told_which_piglin_will_not_shake() {
             if data.values.contains(&(16, EntityValue::Boolean(true))))
     });
     assert!(immune);
+}
+
+/// A creative player who holds crimson fungus, and uses it on `hoglin`.
+fn feed(game: &mut Game, player: i32, hoglin: i32) {
+    let playing = game.players.get_mut(&player).unwrap();
+    let slot = playing.hand_slot(false);
+    let stack = Stack::plain(Item::CRIMSON_FUNGUS, 1);
+    playing.player.inventory_mut().slots[slot] = Slot::Stack(stack);
+    let input = Input::Interact {
+        target: hoglin,
+        offhand: false,
+        location: [0.0; 3],
+    };
+    game.input(player, input).unwrap();
+}
+
+/// A creative player and two grown hoglins beside them.
+fn pair() -> (Game, i32, [i32; 2]) {
+    let (mut game, id) = world(GameType::Creative, &[]);
+    game.game_rules.values.spawn_mobs = false;
+    let at = game.players[&id].player.position;
+    let tags = "{IsBaby:0b,Age:0,IsImmuneToZombification:1b}";
+    let pair = [(2.0, 0.0), (0.0, 2.0)].map(|(x, z)| {
+        let line = format!("hoglin {} {Y} {} {tags}", at[0] + x, at[2] + z);
+        summon(&mut game, &line)
+    });
+    game.tick();
+    (game, id, pair)
+}
+
+#[test]
+fn two_fed_with_crimson_fungus_have_a_young_and_all_three_stay() {
+    let (mut game, id, pair) = pair();
+    assert!(!mob(&game, pair[0]).persistent);
+    for one in pair {
+        feed(&mut game, id, one);
+        assert!(mob(&game, one).persistent);
+    }
+    for _ in 0..200 {
+        game.tick();
+        if game.mobs().iter().count() == 3 {
+            break;
+        }
+    }
+    let young: Vec<_> = game.mobs().iter().filter(|mob| mob.baby()).collect();
+    assert_eq!(young.len(), 1);
+    assert_eq!(young[0].species.kind, EntityType::HOGLIN);
+    assert!(young[0].persistent);
+}
+
+#[test]
+fn one_which_something_repels_does_not_fall_in_love() {
+    let (mut game, id, [one, _]) = pair();
+    game.entities.store.get_mut::<Mob>(one).unwrap().pacified = 200;
+    feed(&mut game, id, one);
+    assert!(!mob(&game, one).persistent);
+    game.entities.store.get_mut::<Mob>(one).unwrap().pacified = 0;
+    feed(&mut game, id, one);
+    assert!(mob(&game, one).persistent);
+}
+
+#[test]
+fn a_young_one_which_is_fed_grows_and_stays_and_a_fed_pig_may_still_go() {
+    let (mut game, id, _) = pair();
+    let at = game.players[&id].player.position;
+    let tags = "{Age:-24000,IsImmuneToZombification:1b}";
+    let line = format!("hoglin {} {Y} {} {tags}", at[0] - 2.0, at[2]);
+    let young = summon(&mut game, &line);
+    game.tick();
+    feed(&mut game, id, young);
+    assert!(mob(&game, young).persistent);
+    assert_eq!(mob(&game, young).age, -21_619);
+    // Nothing of that for the others: a pig which is fed may still go.
+    let mut pig = Mob::new(&PIG, 1, 2, [0.0; 3]);
+    assert!(pig.feed(3).is_some());
+    assert!(!pig.persistent);
+}
+
+#[test]
+fn a_blow_ends_its_calm_and_it_fights_back() {
+    let (mut game, id, hoglin) = beside(None);
+    game.entities.store.get_mut::<Mob>(hoglin).unwrap().pacified = 10_000;
+    for _ in 0..60 {
+        game.tick();
+    }
+    assert_eq!(game.players[&id].player.health, 20.0);
+    let name = format!("p{}", 1);
+    game.run_console(
+        &format!("damage @e[type=hoglin,limit=1] 1 minecraft:player_attack by {name}"),
+        true,
+    );
+    assert_eq!(mob(&game, hoglin).pacified, 0);
+    for _ in 0..100 {
+        game.tick();
+    }
+    assert!(game.players[&id].player.health < 20.0);
+}
+
+/// How far a young hoglin and the grown one which stands east of it are after 60 ticks,
+/// a player of `mode` standing west of the young one.
+fn apart_after(mode: GameType) -> f64 {
+    let (mut game, id) = world(mode, &[]);
+    game.game_rules.values.spawn_mobs = false;
+    game.run_console("difficulty hard", true);
+    let at = game.players[&id].player.position;
+    let [grown, young] = [("Age:0", 10.0), ("Age:-24000", 3.0)].map(|(age, east)| {
+        let tags = format!(
+            "{{{age},IsImmuneToZombification:1b,NoAI:{}}}",
+            u8::from(age == "Age:0")
+        );
+        let line = format!("hoglin {} {Y} {} {tags}", at[0] + east, at[2]);
+        summon(&mut game, &line)
+    });
+    for _ in 0..60 {
+        game.tick();
+    }
+    mob(&game, grown).position[0] - mob(&game, young).position[0]
+}
+
+#[test]
+fn a_young_one_follows_a_grown_one_and_not_while_it_fights() {
+    assert!(apart_after(GameType::Creative) < 5.0);
+    assert!(apart_after(GameType::Survival) > 7.0);
+}
+
+#[test]
+fn two_which_court_strike_nobody() {
+    let (mut game, id) = world(GameType::Survival, &[]);
+    game.game_rules.values.spawn_mobs = false;
+    game.run_console("difficulty hard", true);
+    let at = game.players[&id].player.position;
+    let tags = "{IsBaby:0b,Age:0,IsImmuneToZombification:1b}";
+    let pair = [(2.0, 0.0), (0.0, 2.0)].map(|(x, z)| {
+        let line = format!("hoglin {} {Y} {} {tags}", at[0] + x, at[2] + z);
+        summon(&mut game, &line)
+    });
+    game.tick();
+    let health = game.players[&id].player.health;
+    for one in pair {
+        feed(&mut game, id, one);
+        assert!(mob(&game, one).persistent);
+    }
+    for _ in 0..40 {
+        game.tick();
+    }
+    assert_eq!(game.players[&id].player.health, health);
 }

@@ -17,6 +17,7 @@ mod chicken;
 mod cow;
 mod creeper;
 mod drowned;
+mod enderman;
 mod ghast;
 mod hoglin;
 mod husk;
@@ -33,6 +34,7 @@ mod stray;
 mod strider;
 mod villager;
 mod witch;
+mod wither;
 mod wither_skeleton;
 mod zoglin;
 mod zombie;
@@ -46,6 +48,7 @@ pub use cow::COW;
 pub use creeper::CREEPER;
 pub use drowned::DROWNED;
 pub(crate) use drowned::IN_WATER as DROWNED_IN_WATER;
+pub use enderman::ENDERMAN;
 pub use ghast::GHAST;
 pub use hoglin::HOGLIN;
 pub use husk::HUSK;
@@ -62,6 +65,7 @@ pub use stray::STRAY;
 pub use strider::STRIDER;
 pub use villager::VILLAGER;
 pub use witch::WITCH;
+pub use wither::WITHER;
 pub use wither_skeleton::WITHER_SKELETON;
 pub use zoglin::ZOGLIN;
 pub use zombie::ZOMBIE;
@@ -305,6 +309,7 @@ pub(crate) const SPECIES: &[&Species] = &[
     &COW,
     &CREEPER,
     &DROWNED,
+    &ENDERMAN,
     &HOGLIN,
     &HUSK,
     &MAGMA_CUBE,
@@ -320,6 +325,7 @@ pub(crate) const SPECIES: &[&Species] = &[
     &STRIDER,
     &VILLAGER,
     &WITCH,
+    &WITHER,
     &WITHER_SKELETON,
     &ZOGLIN,
     &ZOMBIE,
@@ -369,6 +375,7 @@ impl Species {
                 | EntityType::GHAST
                 | EntityType::MAGMA_CUBE
                 | EntityType::STRIDER
+                | EntityType::WITHER
                 | EntityType::WITHER_SKELETON
                 | EntityType::ZOGLIN
                 | EntityType::ZOMBIFIED_PIGLIN
