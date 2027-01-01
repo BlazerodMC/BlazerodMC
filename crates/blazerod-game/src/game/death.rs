@@ -21,7 +21,7 @@ use super::{
 };
 use crate::collision::BlockView;
 use crate::player::Abilities;
-use crate::spawn::find_spawn;
+use crate::spawn::find_spawn_under;
 
 /// Ticks after which the body of a dead player is removed (`tickDeath`).
 const DEATH_TICKS: i16 = 20;
@@ -31,6 +31,9 @@ const POOF_EVENT: i8 = 60;
 /// Ticks without damage after which the tracker forgets what happened, and a fight.
 const FORGOTTEN_AFTER: u32 = 100;
 const FIGHT_FORGOTTEN_AFTER: u32 = 300;
+/// `ChunkGenerator.getSpawnHeight` of noise terrain: where the ground is looked for from,
+/// under a ceiling.
+const SPAWN_HEIGHT: i32 = 64;
 /// The `respawn_radius` game rule, whose stored value is not read yet (#217).
 const RESPAWN_RADIUS: i32 = 10;
 
@@ -340,15 +343,15 @@ impl Game {
             }
             // Vanilla loads them at once. A chunk of their point which cannot be loaded has
             // no bed.
-            let overworld = self.dimension == 0;
-            if overworld {
+            let home = self.dimension == self.spawn_rank();
+            if home {
                 self.hold_spawn(center);
             }
             let own = self.respawn_chunk(id);
             if let Some(own) = own {
                 self.hold_spawn(own);
             }
-            if (!overworld || matches!(self.spawn_ready(center), Some(Ok(()))))
+            if (!home || matches!(self.spawn_ready(center), Some(Ok(()))))
                 && own.is_none_or(|own| self.spawn_ready(own).is_some())
             {
                 self.respawn(id);
@@ -430,8 +433,9 @@ impl Game {
             self.bury(id);
         }
         let beside = self.respawn_beside(id);
-        // Nothing to come back to in this dimension: to the world's spawn, in the overworld.
-        if self.dimension != 0 && !matches!(beside, Ok(Some(_))) {
+        // Nothing to come back to here: to the world's spawn, in its dimension.
+        let home = self.spawn_rank();
+        if self.dimension != home && !matches!(beside, Ok(Some(_))) {
             if beside.is_err()
                 && let Some(playing) = self.players.get_mut(&id)
             {
@@ -439,8 +443,9 @@ impl Game {
             }
             self.travels.push(Travel {
                 id,
-                to: 0,
+                to: home,
                 place: None,
+                portal: None,
             });
             return;
         }
@@ -453,11 +458,12 @@ impl Game {
                 // Those around the spawn are there: `spawn_ready` said so.
                 let chunk = |pos| chunks.get(pos).or_else(|| chunks.get(center));
                 let random = &mut self.entities.random;
-                find_spawn(
+                let ceiling = LEVELS[self.dimension] == "minecraft:the_nether";
+                find_spawn_under(
                     |pos| chunk(pos).expect("spawn chunk").chunk.clone(),
                     spawn,
-                    self.rules.game_mode,
-                    RESPAWN_RADIUS,
+                    (self.rules.game_mode, RESPAWN_RADIUS),
+                    ceiling.then_some(SPAWN_HEIGHT),
                     |bound| {
                         use blazerod_worldgen::random::RandomSource;
                         random.next_int_bounded(bound.try_into().unwrap_or(i32::MAX)) as u32
