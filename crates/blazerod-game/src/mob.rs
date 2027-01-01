@@ -13,6 +13,8 @@ mod blaze;
 mod bow;
 mod brain;
 mod breeze;
+mod ghast;
+mod hoglin;
 pub(crate) use brain::Ask;
 mod control;
 pub(crate) mod convert;
@@ -57,6 +59,11 @@ pub(crate) use anger::Anger;
 pub(crate) use cube::CubeNews;
 pub(crate) use fowl::laying_wait;
 pub(crate) use path::opened_by_mobs;
+/// The cost of the cells a body of half width and height `size` takes at `at`.
+#[cfg(test)]
+pub(crate) fn path_kind_for_body(world: &impl BlockView, at: [i32; 3], size: [f64; 2]) -> f32 {
+    path::kind_for_body(world, at, size, false).malus()
+}
 pub use species::*;
 pub(crate) use witch::{News, potion_components};
 pub(crate) use wool::{Graze, drawn_color};
@@ -66,6 +73,7 @@ use crate::collision::{BlockView, Collider};
 use crate::effect::Effects;
 use crate::experience_orb::Follower;
 use crate::game::{CLIMBABLE, after_armor, block_tagged};
+use crate::inventory::{Slot, Stack, read_slot};
 use crate::player::{attribute as value_of, attribute_with, player_range};
 
 /// `getGravity` of a creature (`Attributes.GRAVITY`).
@@ -118,6 +126,8 @@ pub struct Mob {
     /// The time of the day, as last ticked.
     pub(crate) day_time: i64,
     /// The rank in `LEVELS` of the dimension it is in, as of its last tick.
+    /// The ticks a hoglin still goes after nobody (`PACIFIED`).
+    pub(crate) pacified: u32,
     pub(crate) dimension: usize,
     /// The player who is trading with it (`getTradingPlayer`).
     pub(crate) customer: Option<i32>,
@@ -159,6 +169,14 @@ pub struct Mob {
     /// The entity it sits in, who sits there with it, and whether that has changed.
     pub(crate) vehicle: Option<i32>,
     pub(crate) mates: Vec<i32>,
+    /// The creatures which sit on it (`Entity.passengers`).
+    pub(crate) riders: Vec<i32>,
+    /// Those who watch it are to be told who sits on it.
+    pub(crate) riders_changed: bool,
+    /// The one `finalizeSpawn` made to sit on it, until both are in the world.
+    pub(crate) jockey: Option<Box<Mob>>,
+    /// Whether it sits on a strider which is not cold.
+    pub(crate) warmed: bool,
     pub(crate) reseated: bool,
     /// The ticks until a bird lays.
     pub(crate) egg_time: i32,
@@ -174,6 +192,7 @@ pub struct Mob {
     pub(crate) witch: witch::Witch,
     pub(crate) cube: cube::Cube,
     pub(crate) blaze: blaze::Blaze,
+    pub(crate) ghast: ghast::Ghast,
     pub(crate) anger: anger::Anger,
     pub(crate) breeze: breeze::Breeze,
     pub(crate) silverfish: silverfish::Silverfish,
@@ -345,6 +364,7 @@ impl Mob {
             strider: strider::Strider::default(),
             day_time: 0,
             dimension: 0,
+            pacified: 0,
             customer: None,
             asleep: None,
             love_cause: None,
@@ -372,6 +392,10 @@ impl Mob {
             stride: noise::Stride::default(),
             vehicle: None,
             mates: Vec::new(),
+            riders: Vec::new(),
+            riders_changed: false,
+            jockey: None,
+            warmed: false,
             reseated: false,
             wool: 0,
             egg_time: 0,
@@ -382,6 +406,7 @@ impl Mob {
             witch: witch::Witch::default(),
             cube: cube::Cube::default(),
             blaze: blaze::Blaze::default(),
+            ghast: ghast::Ghast::default(),
             anger: anger::Anger::default(),
             breeze: breeze::Breeze::default(),
             silverfish: silverfish::Silverfish::default(),
@@ -575,6 +600,17 @@ impl Mob {
             return false;
         };
         matches!(held.get("id"), Some(Tag::String(id)) if id.to_string_lossy() == "minecraft:gold_ingot")
+    }
+
+    /// The stack of its other hand.
+    pub(crate) fn offhand(&self) -> Option<Stack> {
+        let Some(Tag::Compound(worn)) = self.tag("equipment") else {
+            return None;
+        };
+        match read_slot(worn.get("offhand")?) {
+            Slot::Stack(stack) => Some(stack),
+            _ => None,
+        }
     }
 
     /// What is in its other hand, or nothing.
@@ -795,6 +831,7 @@ impl Mob {
             self.breathe(world, collider, (water, lava));
             if !self.no_ai {
                 self.tick_conversions(world);
+                self.tick_zombification();
             }
         } else if water > 0.0 {
             self.set_fire(self.fire.min(0));
@@ -844,6 +881,7 @@ impl Mob {
                 self.hover(&seen);
             }
             self.tick_goals(&seen, collider);
+            self.tick_hoglin(&seen, collider);
             if self.villager() {
                 self.tick_brain(&seen, collider);
             }
@@ -852,6 +890,9 @@ impl Mob {
             }
             if self.is_breeze() {
                 self.tick_breeze(&seen, collider);
+            }
+            if self.is_ghast() {
+                self.push_on(&seen, collider);
             }
             self.watch_target(&seen);
             self.navigate(&seen);
@@ -885,7 +926,9 @@ impl Mob {
             }
             let whole = if self.no_gravity { 0.0 } else { GRAVITY };
             let strides = self.is_strider();
-            let covered = if water > 0.0 || lava > 0.0 && !strides {
+            let covered = if self.is_ghast() {
+                self.glide(world, collider, (water, lava))
+            } else if water > 0.0 || lava > 0.0 && !strides {
                 self.swim(
                     world,
                     collider,

@@ -3,7 +3,7 @@
 
 use blazerod_data::{EntityType, SoundEvent};
 
-use super::{Category, Species, Voice};
+use super::{Category, SpawnRule, Species, Voice};
 use crate::mob::goals::Goal;
 
 pub static HOGLIN: Species = Species {
@@ -12,8 +12,8 @@ pub static HOGLIN: Species = Species {
     category: Category::Monster,
     peaceful: false,
     despawns_far: true,
-    // The Nether does not make it yet: bastions and `/summon` do.
-    spawn_rule: None,
+    // `checkHoglinSpawnRules` asks what a piglin's does: no nether wart below.
+    spawn_rule: Some(SpawnRule::Piglin),
     size: [[1.396_484_4, 1.4, 1.19], [0.75, 0.85, 0.625]],
     max_health: 40.0,
     speed: 0.3_f32 as f64,
@@ -40,6 +40,7 @@ pub static HOGLIN: Species = Species {
     food: None,
     lure: None,
     goals: &[
+        (3, Goal::Attack(1.0)),
         (7, Goal::Stroll(0.4_f32 as f64)),
         (8, Goal::LookAtPlayer(8.0)),
         (8, Goal::LookAround),

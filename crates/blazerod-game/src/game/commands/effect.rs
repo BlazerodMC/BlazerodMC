@@ -155,7 +155,7 @@ impl Game {
         }
         let mut done = Done::default();
         for id in victims {
-            let (name, player) = if let Some(playing) = self.players.get(&id) {
+            let (name, player) = if let Some(playing) = self.player(id) {
                 (decorated_name(playing), true)
             } else if let Some(entity) = self.stored(id) {
                 (stored_display_name(entity), false)
@@ -164,9 +164,16 @@ impl Game {
             };
             // What is no creature has no effects either.
             let changed = match (kind, effect) {
-                (Effect::Clear, None) if player => self.clear_effects(id),
-                (Effect::Clear, Some(effect)) if player => self.remove_effect(id, effect),
-                (Effect::Clear, effect) => self.remove_mob_effect(id, effect),
+                (Effect::Clear, None) if player => {
+                    self.at_player(id, |game| game.clear_effects(id)) == Some(true)
+                }
+                (Effect::Clear, Some(effect)) if player => {
+                    self.at_player(id, |game| game.remove_effect(id, effect)) == Some(true)
+                }
+                (Effect::Clear, effect) => {
+                    let remove = |game: &mut Game| game.remove_mob_effect(id, effect);
+                    self.at_player(id, remove) == Some(true)
+                }
                 (Effect::Give | Effect::GiveInfinite, Some(effect)) => {
                     let seconds = match kind {
                         Effect::GiveInfinite => Some(INFINITE),
@@ -179,8 +186,14 @@ impl Game {
                         ..Instance::new(duration(effect, seconds), amplifier)
                     };
                     match player {
-                        true => self.add_effect(id, effect, instance),
-                        false => self.add_mob_effect(id, effect, instance),
+                        true => {
+                            let add = |game: &mut Game| game.add_effect(id, effect, instance);
+                            self.at_player(id, add) == Some(true)
+                        }
+                        false => {
+                            let add = |game: &mut Game| game.add_mob_effect(id, effect, instance);
+                            self.at_player(id, add) == Some(true)
+                        }
                     }
                 }
                 (_, None) => false,

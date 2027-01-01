@@ -276,6 +276,10 @@ impl Tracked {
             let more = match entity {
                 Entity::Mob(mob) => {
                     let mut after = mobs::after_data(mob);
+                    // `sendPairingData`: who sits on it, then what it sits on.
+                    if !mob.riders.is_empty() {
+                        after.push(riding::passengers(mob.id, &mob.riders));
+                    }
                     if let Some(vehicle) = mob.vehicle {
                         after.push(riding::passengers(vehicle, &mob.mates));
                     }
@@ -341,6 +345,8 @@ impl Tracked {
         }
         // Who sits in it is told at once.
         let seated = match entity {
+            Entity::Mob(mob) => std::mem::take(&mut mob.riders_changed)
+                .then(|| riding::passengers(mob.id, &mob.riders)),
             Entity::Boat(boat) => std::mem::take(&mut boat.riders_changed)
                 .then(|| riding::passengers(boat.id, &boat.riders)),
             Entity::Minecart(cart) => std::mem::take(&mut cart.riders_changed)
@@ -474,6 +480,7 @@ fn keep_riders(old: &Entity, new: &mut Entity) {
         }
         (Entity::Mob(old), Entity::Mob(new)) => {
             (new.vehicle, new.mates) = (old.vehicle, old.mates.clone());
+            new.riders.clone_from(&old.riders);
         }
         _ => {}
     }
@@ -540,6 +547,10 @@ impl Game {
     /// Puts `entity`, the newest one, into the world.
     pub(super) fn add_entity(&mut self, entity: impl Into<Entity>) {
         let mut entity = entity.into();
+        let jockey = match &mut entity {
+            Entity::Mob(mob) => mob.jockey.take(),
+            _ => None,
+        };
         // Setting the stack marks it: the first announcement sends it again.
         if let Entity::Item(item) = &mut entity {
             item.dirty = true;
@@ -556,6 +567,11 @@ impl Game {
         );
         let id = entry.entity.id();
         self.frame_shows(id, false);
+        if let Some(rider) = jockey {
+            let seated = rider.id;
+            self.add_entity(*rider);
+            self.sit(seated, id);
+        }
     }
 
     /// `data` in place of what the entity `id` holds (`EntityDataAccessor.setData`): its kind
@@ -824,6 +840,14 @@ impl Game {
                 .store
                 .settled(&mut pass, at, |chunk| listed(chunks, tickets, chunk));
         }
+        // `Projectile.onHit`: whatever flies sends back what it meets, before its own hit.
+        // In the order they flew: one sent back before its turn meets nobody where it was going.
+        let mut turned = Vec::new();
+        for (by, owner, target) in std::mem::take(&mut pass.met) {
+            if !turned.contains(&by) && self.redirect_fireball(target, owner) {
+                turned.push(target);
+            }
+        }
         let gone = pass.gone;
         self.sound_mobs();
         self.graze_mobs();
@@ -833,6 +857,7 @@ impl Game {
         // After their tick and its harm: what the sun sets alight is first hurt in the next one.
         self.burn_monsters();
         self.temper_mobs();
+        self.piglins_seek_gold();
         self.mob_attacks();
         self.show_growth();
         self.bear_young();

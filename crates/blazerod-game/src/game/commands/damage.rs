@@ -78,6 +78,13 @@ impl Game {
         let [Some(target), by, from] = found else {
             return;
         };
+        // What hurts a player does so in their dimension.
+        if self.elsewhere(target).is_some() {
+            self.at_player(target, |game| {
+                game.damage_command(source, arguments, output)
+            });
+            return;
+        }
         let Some(name) = self.entity_name(target) else {
             return;
         };
@@ -98,7 +105,7 @@ impl Game {
 
     /// Where an entity which can be damaged or damage stands.
     fn entity_position(&self, id: i32) -> Option<[f64; 3]> {
-        if let Some(playing) = self.players.get(&id) {
+        if let Some(playing) = self.player(id) {
             return Some(playing.player.position);
         }
         self.stored(id).map(|entity| entity.body().position)
@@ -106,7 +113,7 @@ impl Game {
 
     /// `getDisplayName`.
     pub(in crate::game) fn entity_name(&self, id: i32) -> Option<Text> {
-        if let Some(playing) = self.players.get(&id) {
+        if let Some(playing) = self.player(id) {
             return Some(decorated_name(playing));
         }
         self.stored(id).map(stored_display_name)
@@ -114,8 +121,12 @@ impl Game {
 
     /// The entity `id` which is no player.
     pub(in crate::game) fn stored(&self, id: i32) -> Option<&Stored> {
-        let store = &self.entities.store;
-        Some(&store.entry(store.index(id)?).entity)
+        let here = std::iter::once(&self.entities);
+        let others = self.others.iter().map(|level| &level.entities);
+        here.chain(others).find_map(|entities| {
+            let store = &entities.store;
+            Some(&store.entry(store.index(id)?).entity)
+        })
     }
 
     /// `hurtServer` of the target: whether it was hurt. Items keep no health here and are
@@ -132,13 +143,13 @@ impl Game {
         let Some(position) = self.entity_position(target) else {
             return false;
         };
-        let attacker = cause.filter(|id| self.players.contains_key(id));
+        let attacker = cause.filter(|&id| self.player(id).is_some());
         let other = cause.filter(|_| attacker.is_none());
         let placed = Placed {
             at,
             no_projectile: true,
             untold: false,
-            creature: other.is_some_and(|id| self.mobs().get(id).is_some()),
+            creature: other.is_some_and(|id| matches!(self.stored(id), Some(Stored::Mob(_)))),
             cause: other.and_then(|id| Some((id, self.entity_name(id)?))),
             uncaused: false,
         };

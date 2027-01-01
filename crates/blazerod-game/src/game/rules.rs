@@ -11,6 +11,7 @@ use super::Game;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) struct GameRules {
     pub(super) advance_time: bool,
+    pub(super) allow_entering_nether_using_portals: bool,
     pub(super) advance_weather: bool,
     pub(super) block_explosion_drop_decay: bool,
     pub(super) block_drops: bool,
@@ -31,6 +32,8 @@ pub(super) struct GameRules {
     pub(super) projectiles_can_break_blocks: bool,
     pub(super) natural_health_regeneration: bool,
     pub(super) player_movement_check: bool,
+    pub(super) players_nether_portal_creative_delay: i32,
+    pub(super) players_nether_portal_default_delay: i32,
     pub(super) players_sleeping_percentage: i32,
     pub(super) pvp: bool,
     pub(super) random_tick_speed: i32,
@@ -47,6 +50,7 @@ impl Default for GameRules {
     fn default() -> Self {
         Self {
             advance_time: true,
+            allow_entering_nether_using_portals: true,
             advance_weather: true,
             block_explosion_drop_decay: true,
             block_drops: true,
@@ -67,6 +71,8 @@ impl Default for GameRules {
             projectiles_can_break_blocks: true,
             natural_health_regeneration: true,
             player_movement_check: true,
+            players_nether_portal_creative_delay: 0,
+            players_nether_portal_default_delay: 80,
             players_sleeping_percentage: 100,
             pvp: true,
             random_tick_speed: 3,
@@ -93,6 +99,10 @@ impl GameRules {
         use Rule::{Boolean, Integer};
         const ANY: i32 = i32::MAX;
         visit("minecraft:advance_time", Boolean(&mut self.advance_time));
+        visit(
+            "minecraft:allow_entering_nether_using_portals",
+            Boolean(&mut self.allow_entering_nether_using_portals),
+        );
         visit(
             "minecraft:advance_weather",
             Boolean(&mut self.advance_weather),
@@ -146,6 +156,14 @@ impl GameRules {
         visit(
             "minecraft:player_movement_check",
             Boolean(&mut self.player_movement_check),
+        );
+        visit(
+            "minecraft:players_nether_portal_creative_delay",
+            Integer(&mut self.players_nether_portal_creative_delay, 0..=ANY),
+        );
+        visit(
+            "minecraft:players_nether_portal_default_delay",
+            Integer(&mut self.players_nether_portal_default_delay, 0..=ANY),
         );
         visit(
             "minecraft:players_sleeping_percentage",

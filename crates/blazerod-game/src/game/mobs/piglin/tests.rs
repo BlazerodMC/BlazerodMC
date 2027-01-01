@@ -1,13 +1,23 @@
-use blazerod_data::Item;
+use crate::boat::Boat;
+use blazerod_data::synced::DAMAGE_TYPE;
+use blazerod_data::{Block, Item};
 use blazerod_nbt::Tag;
+use blazerod_protocol::BlockPos;
 use blazerod_protocol::play::entity::EntityValue;
 use blazerod_worldgen::random::LegacyRandom;
 
-use crate::game::mobs::tests::{ready, run};
+use crate::game::mobs::tests::{ready, received, run};
 use crate::game::{Game, Input};
 use crate::inventory::{Slot, Stack};
+use crate::item_entity::ItemEntity;
 use crate::mob::PIGLIN;
 use crate::mob::{Mob, Pack};
+use crate::world_change::UPDATE_ALL;
+
+/// `data` of a piglin which does not turn: these tests are in an overworld, and long.
+fn staying(data: &str) -> String {
+    data.replacen('{', "{IsImmuneToZombification:1b,", 1)
+}
 
 /// A player with `gold` ingots in hand, and a piglin beside them.
 fn met(gold: i32, data: &str) -> (Game, i32, i32) {
@@ -26,7 +36,7 @@ fn met(gold: i32, data: &str) -> (Game, i32, i32) {
     let [x, y, z] = playing.player.position;
     run(
         &mut game,
-        &format!("summon piglin {x} {y} {} {data}", z + 2.0),
+        &format!("summon piglin {x} {y} {} {}", z + 2.0, staying(data)),
     );
     let piglin = game.mobs().iter().next().unwrap().id;
     game.tick();
@@ -212,7 +222,7 @@ fn facing(south: f64, data: &str) -> (Game, i32, i32) {
     let [x, y, z] = game.players[&player].player.position;
     run(
         &mut game,
-        &format!("summon piglin {x} {y} {} {data}", z + south),
+        &format!("summon piglin {x} {y} {} {}", z + south, staying(data)),
     );
     let piglin = game.mobs().iter().next().unwrap().id;
     (game, player, piglin)
@@ -243,6 +253,9 @@ fn a_child_and_one_admiring_attack_nobody_nor_is_a_creative_player_attacked() {
     let (mut game, player, _) = facing(2.0, "{PersistenceRequired:1b,IsBaby:1b}");
     assert_eq!(hurt(&mut game, player, 100), 0.0);
     let (mut game, player, piglin) = facing(2.0, GROWN);
+    // With gold in its hand, as one which admires has.
+    let held = game.entities.store.get_mut::<Mob>(piglin).unwrap();
+    held.set_offhand(Some(Stack::plain(Item::GOLD_INGOT, 1).entry()));
     game.entities
         .store
         .get_mut::<Mob>(piglin)
@@ -279,7 +292,7 @@ fn a_hit_by_a_gilded_player_angers_the_grown_ones_around_for_half_a_minute() {
     for (south, data) in [(6.0, GROWN), (18.0, GROWN), (22.0, GROWN)] {
         run(
             &mut game,
-            &format!("summon piglin {x} {y} {} {data}", z + south),
+            &format!("summon piglin {x} {y} {} {}", z + south, staying(data)),
         );
     }
     let ids: Vec<_> = game.mobs().iter().map(|one| one.id).collect();
@@ -596,6 +609,11 @@ fn it_is_heard_to_turn_angry_and_raises_its_arms_and_children_keep_out_of_it() {
 #[test]
 fn a_brute_keeps_its_anger_when_saved_and_is_worth_twenty_and_its_axe() {
     let (mut game, player, brute) = guarded(3.0);
+    // What it drops, it no longer holds when its experience is counted.
+    run(
+        &mut game,
+        "data merge entity @e[type=piglin_brute,limit=1] {drop_chances:{mainhand:0.0f}}",
+    );
     run(
         &mut game,
         "damage @e[type=piglin_brute,limit=1] 1 minecraft:player_attack by @p",
@@ -607,7 +625,308 @@ fn a_brute_keeps_its_anger_when_saved_and_is_worth_twenty_and_its_axe() {
         &mut game,
         "damage @e[type=piglin_brute,limit=1] 100 minecraft:player_attack by @p",
     );
-    let worth: i32 = game.orbs().iter().map(|orb| orb.value).sum();
+    // Two orbs of a value may have joined.
+    let worth: i32 = game.orbs().iter().map(|orb| orb.value * orb.count).sum();
     // One to three for what it holds (`Mob.getBaseExperienceReward`), unlike a piglin.
     assert!((21..=23).contains(&worth), "{worth}");
+}
+
+/// A piglin 2 blocks south of a player in gold, and `count` of `item` thrown down `south`
+/// blocks beyond it.
+fn strewn(data: &str, item: &str, count: i32, south: f64) -> (Game, i32, i32) {
+    let (mut game, player, piglin) = met(1, data);
+    let [x, y, z] = game.players[&player].player.position;
+    run(
+        &mut game,
+        &format!(
+            "summon item {x} {y} {} {{Item:{{id:\"{item}\",count:{count}}},PickupDelay:10s}}",
+            z + 2.0 + south
+        ),
+    );
+    (game, player, piglin)
+}
+
+fn lying(game: &Game) -> i32 {
+    game.items().iter().map(|item| item.stack.count).sum()
+}
+
+#[test]
+fn it_walks_to_gold_takes_one_ingot_and_pays_for_it() {
+    let (mut game, _, piglin) = strewn(GROWN, "minecraft:gold_ingot", 3, 5.0);
+    let mut took = None;
+    for tick in 0..200 {
+        game.tick();
+        if mob(&game, piglin).holds_currency() {
+            took = Some(tick);
+            break;
+        }
+    }
+    assert!(took.is_some_and(|tick| tick >= 5), "{took:?}");
+    assert_eq!(lying(&game), 2);
+    for _ in 0..125 {
+        game.tick();
+    }
+    // Something else lies there now: what it paid.
+    let paid = game
+        .items()
+        .iter()
+        .any(|item| item.stack.kind.item != Item::GOLD_INGOT);
+    assert!(paid);
+}
+
+#[test]
+fn what_is_not_wanted_is_left_lying() {
+    for (data, item, south, rule) in [
+        (
+            "{PersistenceRequired:1b,IsBaby:1b}",
+            "minecraft:gold_ingot",
+            0.0,
+            true,
+        ),
+        (GROWN, "minecraft:iron_ingot", 0.0, true),
+        (GROWN, "minecraft:gold_ingot", 12.0, true),
+        (GROWN, "minecraft:gold_ingot", 0.0, false),
+        (
+            "{PersistenceRequired:1b,CanPickUpLoot:0b}",
+            "minecraft:gold_ingot",
+            0.0,
+            true,
+        ),
+    ] {
+        let (mut game, _, piglin) = strewn(data, item, 3, south);
+        if !rule {
+            run(&mut game, "gamerule mob_griefing false");
+        }
+        // It would stroll nearer: held where it is.
+        let from = mob(&game, piglin).position;
+        for _ in 0..100 {
+            if south > 1.0 {
+                game.entities.store.get_mut::<Mob>(piglin).unwrap().position = from;
+            }
+            game.tick();
+            assert!(
+                !mob(&game, piglin).admiring(),
+                "{data} {item} {south} {rule}"
+            );
+        }
+        assert!(
+            !mob(&game, piglin).holds_in_offhand(),
+            "{data} {item} {south} {rule}"
+        );
+        assert_eq!(lying(&game), 3);
+    }
+}
+
+#[test]
+fn an_ingot_is_taken_once_it_may_be_and_all_are_shown_it() {
+    let (mut game, player, piglin) = strewn(GROWN, "minecraft:gold_ingot", 1, 0.0);
+    let item = game.items().iter().next().unwrap().id;
+    game.entities
+        .store
+        .get_mut::<ItemEntity>(item)
+        .unwrap()
+        .pickup_delay = 100;
+    for _ in 0..90 {
+        game.tick();
+    }
+    assert!(!mob(&game, piglin).holds_in_offhand());
+    received(&mut game, player);
+    for _ in 0..60 {
+        game.tick();
+    }
+    assert!(mob(&game, piglin).holds_currency());
+    // The last of the pile: nothing is left of it.
+    assert_eq!(game.items().iter().count(), 0);
+    assert!(
+        received(&mut game, player)
+            .join("\n")
+            .contains("TakeItemEntity")
+    );
+}
+
+#[test]
+fn one_a_player_has_hit_takes_no_gold_for_a_while() {
+    let (mut game, player, piglin) = strewn(GROWN, "minecraft:gold_ingot", 1, 0.0);
+    let generic = DAMAGE_TYPE.registry.id("minecraft:player_attack").unwrap();
+    assert!(game.hurt_mob(piglin, generic, 1.0, Some(player)));
+    for _ in 0..100 {
+        game.tick();
+        assert!(!mob(&game, piglin).holds_in_offhand());
+    }
+}
+
+#[test]
+fn one_which_cannot_reach_the_gold_gives_it_up() {
+    let (mut game, player, piglin) = strewn(GROWN, "minecraft:gold_ingot", 3, 5.0);
+    // Held where it is.
+    let [x, y, z] = game.players[&player].player.position;
+    let mut admired = 0;
+    for _ in 0..300 {
+        let held = game.entities.store.get_mut::<Mob>(piglin).unwrap();
+        held.position = [x, y, z + 2.0];
+        game.tick();
+        admired += u32::from(mob(&game, piglin).admiring());
+    }
+    assert!((150..=205).contains(&admired), "{admired}");
+    assert!(!mob(&game, piglin).may_seek());
+}
+
+#[test]
+fn the_ingot_it_holds_is_left_when_it_dies() {
+    for (rule, left) in [("true", 1), ("false", 0)] {
+        let (mut game, _, piglin) = met(0, GROWN);
+        run(&mut game, &format!("gamerule mob_drops {rule}"));
+        let held = game.entities.store.get_mut::<Mob>(piglin).unwrap();
+        held.hold_gold(Stack::plain(Item::GOLD_INGOT, 1).entry());
+        game.kill_mob(piglin);
+        let all = game.items();
+        let ingots = all
+            .iter()
+            .filter(|item| item.stack.kind.item == Item::GOLD_INGOT);
+        assert_eq!(ingots.count(), left, "mob_drops {rule}");
+    }
+}
+
+/// Whether the piglin goes after someone, two ticks on. The player wears gold throughout.
+fn after_it(game: &mut Game, piglin: i32) -> bool {
+    for _ in 0..2 {
+        game.tick();
+    }
+    mob(game, piglin).hunt.aggressive
+}
+
+/// The cell `south` of the player's feet, and the player's.
+fn beside(game: &Game, player: i32, east: i32, south: i32) -> BlockPos {
+    let at = game.players[&player].player.position;
+    let [x, y, z] = at.map(|c| c.floor() as i32);
+    BlockPos {
+        x: x + east,
+        y,
+        z: z + south,
+    }
+}
+
+fn place(game: &mut Game, at: BlockPos, block: Block) {
+    let state = block.default_state();
+    assert!(
+        game.chunks
+            .change_block([at.x, at.y, at.z], state, UPDATE_ALL)
+    );
+}
+
+#[test]
+fn mining_what_they_guard_turns_the_near_ones_seen_or_not() {
+    for (block, angry) in [
+        (Block::GOLD_BLOCK, true),
+        (Block::NETHER_GOLD_ORE, true),
+        (Block::GILDED_BLACKSTONE, true),
+        (Block::STONE, false),
+    ] {
+        let (mut game, player, piglin) = met(0, GROWN);
+        let at = beside(&game, player, -2, 0);
+        place(&mut game, at, block);
+        // Nothing of the player is to be seen.
+        for east in -3..=3 {
+            for up in 0..3 {
+                let mut wall = beside(&game, player, east, 1);
+                wall.y += up;
+                place(&mut game, wall, Block::STONE);
+            }
+        }
+        assert!(game.destroy(player, at));
+        assert_eq!(after_it(&mut game, piglin), angry, "{block:?}");
+    }
+}
+
+#[test]
+fn a_chest_opened_angers_those_who_see_it_and_a_furnace_none() {
+    for (block, walled, angry) in [
+        (Block::CHEST, false, true),
+        (Block::BARREL, false, true),
+        (Block::ENDER_CHEST, false, true),
+        (Block::FURNACE, false, false),
+        (Block::CHEST, true, false),
+    ] {
+        let (mut game, player, piglin) = met(0, GROWN);
+        let at = beside(&game, player, -2, 0);
+        place(&mut game, at, block);
+        if walled {
+            for east in -3..=3 {
+                for up in 0..3 {
+                    let mut wall = beside(&game, player, east, 1);
+                    wall.y += up;
+                    place(&mut game, wall, Block::STONE);
+                }
+            }
+        }
+        let state = block.default_state();
+        if block == Block::ENDER_CHEST {
+            game.open_ender_chest(player, at);
+        } else {
+            game.open_container(player, at, state);
+        }
+        assert_eq!(after_it(&mut game, piglin), angry, "{block:?} {walled}");
+    }
+}
+
+#[test]
+fn only_grown_or_young_piglins_near_with_nothing_else_to_do_take_offence() {
+    for (south, east, angry) in [(2.0, 0.0, true), (15.0, 0.0, true), (18.0, 0.0, false)] {
+        let (mut game, player, piglin) = met(0, GROWN);
+        let [x, y, z] = game.players[&player].player.position;
+        run(
+            &mut game,
+            &format!("tp @e[type=piglin] {} {y} {}", x + east, z + south),
+        );
+        game.anger_piglins(player, false);
+        assert_eq!(after_it(&mut game, piglin), angry, "{south}");
+    }
+    // One which admires its gold does not look up.
+    let (mut game, player, piglin) = met(0, GROWN);
+    let held = game.entities.store.get_mut::<Mob>(piglin).unwrap();
+    held.hold_gold(Stack::plain(Item::GOLD_INGOT, 1).entry());
+    held.admire(100);
+    game.tick();
+    game.anger_piglins(player, false);
+    game.entities
+        .store
+        .get_mut::<Mob>(piglin)
+        .unwrap()
+        .stop_admiring(false, 0);
+    assert!(!after_it(&mut game, piglin));
+    // Nor anyone one who cannot be attacked.
+    let (mut game, player, piglin) = met(0, GROWN);
+    run(&mut game, "gamemode creative @a");
+    game.anger_piglins(player, false);
+    run(&mut game, "gamemode survival @a");
+    assert!(!after_it(&mut game, piglin));
+}
+
+#[test]
+fn a_chest_boat_opened_or_broken_angers_them_and_a_boat_none() {
+    for (kind, broken, angry) in [
+        ("oak_chest_boat", false, true),
+        ("oak_chest_boat", true, true),
+        ("oak_boat", true, false),
+    ] {
+        let (mut game, player, piglin) = met(0, GROWN);
+        let [x, y, z] = game.players[&player].player.position;
+        run(&mut game, &format!("summon {kind} {} {y} {z}", x - 2.0));
+        game.tick();
+        let boat = game.boats().iter().next().unwrap().id;
+        if broken {
+            // Knocked to the edge of breaking, so that one blow of a hand ends it.
+            game.entities
+                .store
+                .get_mut::<Boat>(boat)
+                .unwrap()
+                .knock(4.0);
+            game.hit_boat(player, boat, None);
+            game.tick();
+            assert!(game.boats().iter().next().is_none(), "{kind}");
+        } else {
+            game.open_cargo(player, boat);
+        }
+        assert_eq!(after_it(&mut game, piglin), angry, "{kind} {broken}");
+    }
 }

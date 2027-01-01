@@ -118,6 +118,7 @@ packet_set! {
         SET_CURSOR_ITEM => SetCursorItem(SetCursorItem),
         COOKIE_REQUEST => CookieRequest(CookieRequest),
         MERCHANT_OFFERS => MerchantOffers(MerchantOffers),
+        OPEN_BOOK => OpenBook(OpenBook),
         OPEN_SCREEN => OpenScreen(OpenScreen<'a>),
         UPDATE_ADVANCEMENTS => UpdateAdvancements(UpdateAdvancements<'a>),
         CUSTOM_PAYLOAD => CustomPayload(common_out::CustomPayload<'a>),

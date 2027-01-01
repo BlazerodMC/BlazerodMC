@@ -1,7 +1,9 @@
 //! A player goes to the Nether by command, builds there, the server stops and starts again,
 //! they log in there, go back, and what they built and carry is where it was.
 
+use std::collections::VecDeque;
 use std::io::Write;
+use std::sync::PoisonError;
 use std::time::{Duration, Instant};
 
 use blazerod_protocol::common::KeepAlive;
@@ -15,7 +17,7 @@ use blazerod_text::english_message;
 use super::common::client::{
     Client, assert_finish, assert_start, assert_synchronized, client_information, known, packs,
 };
-use super::common::{self, Server};
+use super::common::{self, Server, Tail};
 
 const SETTINGS: &str = "server-ip=127.0.0.1\nserver-port=0\nonline-mode=false\nwhite-list=false\n\
      level-type=normal\nlevel-seed=1\nexperimental-noise-terrain=true\ngamemode=spectator\n\
@@ -45,10 +47,14 @@ fn enter(server: &Server) -> (Client, String) {
     }
     let finish = super::common::client::finish();
     client.send(finish);
-    let login = until(&mut client, |packet| match packet {
-        Clientbound::Login(login) => Some(login.spawn.dimension.as_str().to_owned()),
-        _ => None,
-    });
+    let login = until(
+        &mut client,
+        ("the login", &server.tail),
+        |packet| match packet {
+            Clientbound::Login(login) => Some(login.spawn.dimension.as_str().to_owned()),
+            _ => None,
+        },
+    );
     (client, login)
 }
 
@@ -57,15 +63,38 @@ fn play(client: &mut Client, packet: Serverbound) {
     client.stream.write_all(&bytes).unwrap();
 }
 
+/// What a wait which never ends says: what for, the last packets and the server's last lines.
+fn gave_up(what: &str, packets: &VecDeque<String>, tail: &Tail) -> ! {
+    let tail = tail.lock().unwrap_or_else(PoisonError::into_inner);
+    let lines: Vec<&str> = tail.iter().map(String::as_str).collect();
+    let packets: Vec<&str> = packets.iter().map(String::as_str).collect();
+    panic!(
+        "{what} never comes.\nThe last packets:\n{}\nThe server said:\n{}",
+        packets.join("\n"),
+        lines.join("\n")
+    );
+}
+
 /// Reads, answering what keeps the connection and its chunks coming, until `found` finds.
-fn until<T>(client: &mut Client, mut found: impl FnMut(&Clientbound) -> Option<T>) -> T {
+fn until<T>(
+    client: &mut Client,
+    (what, tail): (&str, &Tail),
+    mut found: impl FnMut(&Clientbound) -> Option<T>,
+) -> T {
     let deadline = Instant::now() + Duration::from_secs(180);
+    let mut last = VecDeque::new();
     loop {
-        assert!(Instant::now() < deadline, "what is waited for never comes");
+        if Instant::now() >= deadline {
+            gave_up(what, &last, tail);
+        }
         let body = client.packet();
         let Ok(packet) = Clientbound::decode(&body) else {
             continue;
         };
+        if last.len() == 12 {
+            last.pop_front();
+        }
+        last.push_back(format!("{packet:?}").chars().take(120).collect());
         match &packet {
             Clientbound::KeepAlive(alive) => {
                 let answer = KeepAlive { id: alive.id };
@@ -121,12 +150,13 @@ fn command(client: &mut Client, line: &str) {
 }
 
 /// Goes to `(8, y, 8)` of the dimension, and waits for the chunk there.
-fn go(client: &mut Client, dimension: &str, y: i32) {
+fn go(server: &Server, client: &mut Client, dimension: &str, y: i32) {
     command(
         client,
         &format!("execute in {dimension} run tp @s 8.5 {y} 8.5"),
     );
-    until(client, |packet| {
+    let what = format!("the respawn in {dimension}");
+    until(client, (&what, &server.tail), |packet| {
         matches!(packet, Clientbound::Respawn(_)).then_some(())
     });
     chunk_at_origin(client);
@@ -169,7 +199,7 @@ fn what_a_player_builds_and_carries_in_the_nether_is_kept_and_they_come_back() {
     assert_eq!(at, "minecraft:overworld");
     // Whose spawn may be anywhere: where they are sent is not waited for.
     command(&mut client, "give @s minecraft:diamond 5");
-    go(&mut client, "minecraft:the_nether", 100);
+    go(&first, &mut client, "minecraft:the_nether", 100);
     command(&mut client, "setblock 8 99 8 minecraft:gold_block");
     let placed = english_message("commands.setblock.success", &["8", "99", "8"]);
     first.read_until(|line| line.contains(&placed));
@@ -182,7 +212,7 @@ fn what_a_player_builds_and_carries_in_the_nether_is_kept_and_they_come_back() {
     let said = gold(&mut second, &mut client, "kept");
     assert!(said.contains("[Notch] kept"), "{said}");
     diamonds(&mut second, &mut client);
-    go(&mut client, "minecraft:overworld", 100);
+    go(&second, &mut client, "minecraft:overworld", 100);
     let said = gold(&mut second, &mut client, "astray");
     assert!(!said.contains("[Notch] astray"), "{said}");
     diamonds(&mut second, &mut client);
@@ -190,4 +220,109 @@ fn what_a_player_builds_and_carries_in_the_nether_is_kept_and_they_come_back() {
 
     let nether = second.dir.join("world/dimensions/minecraft/the_nether");
     assert!(nether.join("region/r.0.0.mca").exists());
+}
+
+/// The position told to the player by the next `player_position`.
+fn position(server: &Server, client: &mut Client) -> [f64; 3] {
+    until(
+        client,
+        ("a position", &server.tail),
+        |packet| match packet {
+            Clientbound::PlayerPosition(moved) => {
+                Some([moved.position.x, moved.position.y, moved.position.z])
+            }
+            _ => None,
+        },
+    )
+}
+
+/// Reads for `seconds`, for the server to get on.
+fn pass(server: &Server, client: &mut Client, seconds: u64) {
+    let started = Instant::now();
+    until(client, ("the next packet", &server.tail), |_| {
+        (started.elapsed() >= Duration::from_secs(seconds)).then_some(())
+    });
+}
+
+fn tp(server: &Server, client: &mut Client, [x, y, z]: [f64; 3]) -> [f64; 3] {
+    command(client, &format!("tp @s {x} {y} {z}"));
+    position(server, client)
+}
+
+/// Where the player is put once the portal they stand in has taken them to `dimension`.
+fn through(server: &Server, client: &mut Client, dimension: &str) -> [f64; 3] {
+    let what = format!("the portal to {dimension}");
+    until(client, (&what, &server.tail), |packet| match packet {
+        Clientbound::Respawn(respawn) => {
+            (respawn.spawn.dimension.as_str() == dimension).then_some(())
+        }
+        _ => None,
+    });
+    position(server, client)
+}
+
+/// Steps into the portal at `at` from beside it, and goes where it leads.
+fn step_in(server: &Server, client: &mut Client, at: [f64; 3], dimension: &str) -> [f64; 3] {
+    tp(server, client, [at[0], at[1], at[2] + 3.0]);
+    // Longer than the cooldown.
+    pass(server, client, 2);
+    command(client, &format!("tp @s {} {} {}", at[0], at[1], at[2]));
+    through(server, client, dimension)
+}
+
+fn near(found: [f64; 3], wanted: [f64; 3]) -> bool {
+    found.iter().zip(wanted).all(|(a, b)| (a - b).abs() < 1.5)
+}
+
+/// A player lights a portal and goes through; from the other side they come back to it, once
+/// after going far enough for its chunks to be unloaded and once after a restart, and are
+/// never given a second portal.
+#[test]
+fn through_a_portal_and_back_a_player_arrives_where_they_left() {
+    let _alone = common::alone();
+    let settings = SETTINGS.replace("gamemode=spectator", "gamemode=creative");
+    let dir = Server::directory("nether-portals", &settings);
+    std::fs::write(dir.join("server.properties"), &settings).unwrap();
+    let ops = r#"[{"uuid":"b50ad385-829d-3141-a216-7e7d7539ba7f","name":"Notch","level":4}]"#;
+    std::fs::write(dir.join("ops.json"), ops).unwrap();
+
+    let mut first = start(dir);
+    let (mut client, _) = enter(&first);
+    // In the air, far from the spawn: a second portal would be elsewhere, on the ground.
+    tp(&first, &mut client, [1000.5, 150.0, 1004.5]);
+    pass(&first, &mut client, 20);
+    command(&mut client, "fill 999 149 1000 1002 153 1000 obsidian");
+    command(&mut client, "fill 1000 150 1000 1001 152 1000 air");
+    command(&mut client, "setblock 1000 150 1000 fire");
+    let placed = english_message("commands.setblock.success", &["1000", "150", "1000"]);
+    first.read_until(|line| line.contains(&placed));
+    let overworld = [1001.0, 150.0, 1000.5];
+    command(&mut client, "tp @s 1001 150 1000.5");
+    let nether = through(&first, &mut client, "minecraft:the_nether");
+
+    // Far from it, until the ticket of the crossing has run out.
+    tp(
+        &first,
+        &mut client,
+        [nether[0] + 200.0, nether[1], nether[2]],
+    );
+    pass(&first, &mut client, 25);
+    let back = step_in(&first, &mut client, nether, "minecraft:overworld");
+    assert!(near(back, overworld), "{back:?}");
+
+    let again = step_in(&first, &mut client, overworld, "minecraft:the_nether");
+    assert!(near(again, nether), "{again:?}, not {nether:?}");
+    first.stop();
+    // As in a world made elsewhere: the Overworld's chunks with no record of their points.
+    let pois = first.dir.join("world/dimensions/minecraft/overworld/poi");
+    std::fs::remove_dir_all(pois).unwrap();
+
+    let mut second = start(first.dir.clone());
+    let (mut client, at) = enter(&second);
+    assert_eq!(at, "minecraft:the_nether");
+    position(&second, &mut client);
+    pass(&second, &mut client, 10);
+    let back = step_in(&second, &mut client, nether, "minecraft:overworld");
+    assert!(near(back, overworld), "{back:?}");
+    second.stop();
 }

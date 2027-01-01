@@ -15,10 +15,12 @@ use super::commands::kill::mob_name;
 use super::damage::{Placed, Through};
 use super::equipment::for_others;
 use super::explosion::{Interaction, Source};
+use crate::arrow::along_look;
 use crate::block::redstone::OTHER_ON_TARGET;
 use crate::collision::BlockView;
 use crate::fireball::Fireball;
 use crate::inventory::{Stack, wire_stack};
+use crate::mob::Mob;
 use crate::thrown::Struck;
 
 /// `Entity.DATA_SHARED_FLAGS_ID`, and its bit of one who burns.
@@ -33,6 +35,8 @@ const SPREAD: f64 = 0.114_850_000_000_000_01;
 /// What a small one and a large one do to who they fly into.
 const SMALL_DAMAGE: f32 = 5.0;
 const LARGE_DAMAGE: f32 = 6.0;
+/// What a large one sent back does to a ghast.
+const SENT_BACK: f32 = 1000.0;
 
 /// What the clients are told of a fireball: it burns as long as it flies.
 pub(super) fn data() -> Vec<(u8, EntityValue<'static>)> {
@@ -61,8 +65,6 @@ struct Due {
 impl Game {
     /// `SmallFireball` of the creature `owner_id` at `from`, towards `direction`, of which only
     /// the way counts.
-    // Called by the blaze, which comes with it.
-    #[cfg_attr(not(test), allow(dead_code))]
     pub(super) fn shoot_small_fireball(
         &mut self,
         owner_id: i32,
@@ -79,8 +81,6 @@ impl Game {
     }
 
     /// `LargeFireball` of the creature `owner_id`, whose explosion has `power`.
-    // Called by the ghast, which comes with it.
-    #[cfg_attr(not(test), allow(dead_code))]
     pub(super) fn shoot_large_fireball(
         &mut self,
         owner_id: i32,
@@ -225,6 +225,37 @@ impl Game {
         }
     }
 
+    /// A blow or a projectile of `owner` on the fireball `target`: a large one is sent the way
+    /// they look (`REDIRECTABLE_PROJECTILE`). Whether `target` is such a one.
+    pub(super) fn redirect_fireball(&mut self, target: i32, owner: Option<u128>) -> bool {
+        let large = |ball: &Fireball| ball.kind == EntityType::FIREBALL;
+        if !self
+            .entities
+            .store
+            .get::<Fireball>(target)
+            .is_some_and(large)
+        {
+            return false;
+        }
+        let player = owner.and_then(|owner| {
+            let mut players = self.players.iter();
+            players
+                .find(|(_, one)| one.uuid == owner)
+                .map(|(&id, one)| {
+                    let look = along_look([one.player.yaw, one.player.pitch]);
+                    (id, owner, look)
+                })
+        });
+        let by = player.or_else(|| {
+            let mob = self.mobs().iter().find(|mob| Some(mob.uuid) == owner)?;
+            Some((mob.id, mob.uuid, along_look([mob.yaw, mob.pitch])))
+        });
+        if let Some(ball) = self.entities.store.get_mut::<Fireball>(target) {
+            ball.redirect(by);
+        }
+        true
+    }
+
     /// `onHitEntity`: the small one sets alight and hurts, and takes the fire back if it does
     /// not; the large one hurts.
     fn hit_by_fireball(&mut self, ball: &Due, target: i32, player: Option<i32>, mob: Option<i32>) {
@@ -243,7 +274,14 @@ impl Game {
             Some((found.id, mob_name(found)))
         });
         let before = small.then(|| self.set_ablaze(target)).flatten();
-        let damage = if small { SMALL_DAMAGE } else { LARGE_DAMAGE };
+        // `Ghast.hurtServer`: its own kind of fireball, sent back by a player, ends it.
+        let sent_back =
+            !small && player.is_some() && self.mobs().get(target).is_some_and(Mob::is_ghast);
+        let damage = match (small, sent_back) {
+            (true, _) => SMALL_DAMAGE,
+            (false, false) => LARGE_DAMAGE,
+            (false, true) => SENT_BACK,
+        };
         let hurt = if self.players.contains_key(&target) {
             let through = Through {
                 id: ball.id,

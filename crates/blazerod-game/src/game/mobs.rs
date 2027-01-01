@@ -69,11 +69,15 @@ const USING_ITEM: u8 = 17;
 /// Whether a bogged has lost its mushrooms.
 const SHEARED: u8 = 16;
 const BLAZE_FLAGS: u8 = 16;
+/// `Ghast.DATA_IS_CHARGING`.
+const CHARGING: u8 = 16;
 /// `Strider.DATA_SUFFOCATING`, after the ticks of a boost.
 const SUFFOCATING: u8 = 19;
 const AGE_LOCKED: u8 = 17;
 /// `Hoglin.DATA_IMMUNE_TO_ZOMBIFICATION`: a hoglin which is not shakes outside the Nether.
 const IMMUNE: u8 = 18;
+/// `AbstractPiglin.DATA_IMMUNE_TO_ZOMBIFICATION`.
+const PIGLIN_IMMUNE: u8 = 16;
 /// `AbstractCubeMob.ID_SIZE`, after those two.
 const SIZE: u8 = 18;
 /// `DATA_UNHAPPY_COUNTER`, `DATA_VILLAGER_DATA` and whether it has been settled.
@@ -184,6 +188,10 @@ fn fields(mob: &Mob) -> impl Iterator<Item = Field> {
         // `Blaze.DATA_FLAGS_ID`, whose first bit says it is charged.
         mob.is_blaze()
             .then(|| (BLAZE_FLAGS, Byte(i8::from(mob.blaze.charged)), Byte(0))),
+        mob.is_ghast().then(|| {
+            let charging = Boolean(mob.ghast.charging);
+            (CHARGING, charging, Boolean(false))
+        }),
         mob.species
             .wool
             .then(|| (WOOL, Byte(mob.wool_byte()), Byte(0))),
@@ -204,9 +212,15 @@ fn fields(mob: &Mob) -> impl Iterator<Item = Field> {
         ages.then_some((AGE_LOCKED, Boolean(mob.age_locked), Boolean(false))),
         mob.is_strider()
             .then_some((SUFFOCATING, Boolean(mob.strider.cold), Boolean(false))),
-        (mob.species.kind == EntityType::HOGLIN).then(|| {
+        mob.zombified().map(|_| {
             let immune = mob.tag("IsImmuneToZombification").and_then(Tag::as_int);
-            (IMMUNE, Boolean(immune.unwrap_or(0) != 0), Boolean(false))
+            // `AbstractPiglin`'s comes before what its kinds add.
+            let field = if mob.piglin_kind() {
+                PIGLIN_IMMUNE
+            } else {
+                IMMUNE
+            };
+            (field, Boolean(immune.unwrap_or(0) != 0), Boolean(false))
         }),
         (mob.species.kind == EntityType::BOGGED).then_some((
             SHEARED,
@@ -398,9 +412,15 @@ impl Game {
         if species.kind == EntityType::HOGLIN && hoglin_young(random) {
             mob.set_age(BABY_AGE);
         }
-        if species.ages() && others > 0 && random.next_float() <= BABY_CHANCE {
+        // A strider makes its group anew, whose first is never young.
+        let grouped = species.ages() && species.kind != EntityType::STRIDER;
+        if grouped && others > 0 && random.next_float() <= BABY_CHANCE {
             mob.set_age(BABY_AGE);
         }
+        if species.kind == EntityType::STRIDER {
+            self.strider_jockey(&mut mob, position, pack);
+        }
+        let random = &mut self.entities.random;
         // `CaveSpider.finalizeSpawn` does not reach that of every creature.
         if species.kind != EntityType::CAVE_SPIDER {
             let bonus = FOLLOW_SPREAD * (random.next_double() - random.next_double());
@@ -434,6 +454,8 @@ pub(crate) fn biome_tagged(id: u16, tag: &str) -> bool {
         .any(|(name, ids)| *name == tag && ids.contains(&id))
 }
 
+mod jockey;
+
 #[cfg(test)]
 mod animal_tests;
 #[cfg(test)]
@@ -444,6 +466,8 @@ mod cube_tests;
 mod drowned_tests;
 #[cfg(test)]
 mod equipment_tests;
+#[cfg(test)]
+mod ghast_tests;
 #[cfg(test)]
 mod goals_tests;
 #[cfg(test)]
@@ -461,6 +485,8 @@ mod skeleton_kinds_tests;
 #[cfg(test)]
 mod spider_tests;
 #[cfg(test)]
+mod strider_tests;
+#[cfg(test)]
 pub(super) mod tests;
 #[cfg(test)]
 mod villager_tests;
@@ -468,5 +494,7 @@ mod villager_tests;
 mod voice_tests;
 #[cfg(test)]
 mod witch_tests;
+#[cfg(test)]
+mod wither_tests;
 #[cfg(test)]
 mod zoglin_tests;

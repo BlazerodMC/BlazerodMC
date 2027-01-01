@@ -25,6 +25,8 @@ pub(super) struct Travel {
     /// Where they are put, and their yaw and pitch. `None` for one who is dead and goes back
     /// to respawn: nothing is told of it.
     pub(super) place: Option<([f64; 3], [f32; 2])>,
+    /// Through a Nether portal, which turns them by so much.
+    pub(super) portal: Option<f32>,
 }
 
 /// Every player, those of the dimension in the fields first. A function of the two fields,
@@ -49,7 +51,9 @@ impl Game {
 
     /// The dimension of the player `id`, if it is not the one in the fields.
     pub(super) fn elsewhere(&self, id: i32) -> Option<usize> {
-        let level = self.others.iter().find(|l| l.players.contains_key(&id));
+        let level = self.others.iter().find(|level| {
+            level.players.contains_key(&id) || level.entities.store.index(id).is_some()
+        });
         level.map(|level| level.dimension)
     }
 
@@ -90,7 +94,9 @@ impl Game {
             let left = self.in_level(from, |game| game.depart(id)).flatten();
             let Some(playing) = left else { continue };
             // Who was asked to it is open: checked when asked, and nothing closes between.
-            self.in_level(travel.to, |game| game.arrive(id, playing, travel.place));
+            self.in_level(travel.to, |game| {
+                game.arrive(id, playing, travel.place, travel.portal);
+            });
         }
     }
 
@@ -123,11 +129,18 @@ impl Game {
 
     /// Puts into the dimension in the fields a player who left another (`ServerPlayer.
     /// teleport`).
-    fn arrive(&mut self, id: i32, mut playing: Playing, place: Option<([f64; 3], [f32; 2])>) {
+    fn arrive(
+        &mut self,
+        id: i32,
+        mut playing: Playing,
+        place: Option<([f64; 3], [f32; 2])>,
+        portal: Option<f32>,
+    ) {
         let name = blazerod_protocol::Identifier::parse(LEVELS[self.dimension]);
         if let Ok(name) = name {
             playing.player.dimension = name;
         }
+        playing.player.kept_place = None;
         let Some((position, [yaw, pitch])) = place else {
             // The dead have no chunk, no ticket and no body.
             self.players.insert(id, playing);
@@ -158,7 +171,10 @@ impl Game {
         }));
         self.send_difficulty(&mut playing);
         self.send_permissions(id, &mut playing);
-        playing.teleport();
+        match portal {
+            Some(turn) => playing.arrive_by_portal(turn),
+            None => playing.teleport(),
+        }
         playing.send_abilities();
         self.level_info(&mut playing);
         if let Ok((content, stripped)) = content {

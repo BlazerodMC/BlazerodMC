@@ -137,7 +137,11 @@ impl Game {
             list.push(Tag::String(name.into()));
         }
         let list = Tag::List(list);
-        if let Some(playing) = self.players.get_mut(&id) {
+        if self.elsewhere(id).is_some() {
+            let changed = self.at_player(id, |game| game.change_tag(id, name, add));
+            return changed == Some(true);
+        }
+        if let Some(playing) = self.player_mut(id) {
             playing.player.set_tags(list);
         } else if let Some(at) = self.entities.store.index(id) {
             self.entities.store.entry_mut(at).entity.set_tags(list);
@@ -147,7 +151,7 @@ impl Game {
 
     /// The `Tags` of a player or of another entity.
     fn entity_tags(&self, id: i32) -> Option<&Tag> {
-        if let Some(playing) = self.players.get(&id) {
+        if let Some(playing) = self.player(id) {
             return playing.player.tags();
         }
         self.stored(id)?.tag("Tags")

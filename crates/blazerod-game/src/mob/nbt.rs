@@ -81,6 +81,10 @@ pub(super) fn fresh(species: &Species) -> Compound {
     }
     data.insert("Fire", Tag::Short(0));
     data.insert("Air", Tag::Short(300));
+    // `AbstractPiglin` picks things up from the start.
+    if matches!(species.kind, EntityType::PIGLIN | EntityType::PIGLIN_BRUTE) {
+        data.insert("CanPickUpLoot", Tag::Byte(1));
+    }
     data
 }
 
@@ -171,6 +175,9 @@ impl Mob {
         if let Some(size) = self.cube_size() {
             put("Size", Tag::Int(i32::from(size) - 1));
             put("wasOnGround", Tag::Byte(self.cube.was_on_ground.into()));
+        }
+        if self.is_ghast() {
+            put("ExplosionPower", Tag::Byte(self.ghast.power));
         }
         if self.species.young_flag {
             put("IsBaby", Tag::Byte(self.baby().into()));
@@ -323,6 +330,10 @@ impl Mob {
         mob.no_ai = flag("NoAI");
         mob.no_gravity = flag("NoGravity");
         mob.cube.was_on_ground = flag("wasOnGround");
+        if mob.is_ghast() {
+            let power = data.get("ExplosionPower").and_then(Tag::as_int);
+            mob.ghast.power = power.map_or(1, |power| power as i8);
+        }
         if species.ages() {
             mob.age_locked = flag("AgeLocked");
             (mob.forced_age, mob.love) = (short("ForcedAge", 0), short("InLove", 0));

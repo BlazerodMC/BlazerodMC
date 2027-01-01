@@ -141,6 +141,11 @@ pub(crate) struct Brain {
     /// From which ticks a brute strolls to its home again, and about it.
     strolls_to: Option<u32>,
     strolls_by: Option<u32>,
+    /// The gold ingot a piglin has in sight, the ticks it has been walking to it, and whether
+    /// it leaves what lies about for a while.
+    pub(crate) wanted: Option<i32>,
+    pub(crate) reaching: u32,
+    walk_off: Memory<()>,
     /// A piglin's: it admires what it holds (`ADMIRING_ITEM`), and may not for now
     /// (`ADMIRING_DISABLED`).
     admiring: Memory<()>,
@@ -259,6 +264,7 @@ impl Mob {
         self.brain.hurt_by.forget();
         self.brain.woken.forget();
         self.brain.admiring.forget();
+        self.brain.walk_off.forget();
         self.brain.admiring_disabled.forget();
         self.brain.angry_at.forget();
         self.brain.sense_in.resize(kind.sensors.len(), None);

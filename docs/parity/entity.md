@@ -62,14 +62,14 @@
 | ENT-0058 | `frog` entity | reports/registries.json (entity_type) | #123 | todo | | |
 | ENT-0059 | `frostbite` entity | reports/registries.json (entity_type) | #123 | todo | | |
 | ENT-0060 | `furnace_minecart` entity | reports/registries.json (entity_type) | #123 | todo | | |
-| ENT-0061 | `ghast` entity | reports/registries.json (entity_type) | #123 | todo | | |
+| ENT-0061 | `ghast` entity | reports/registries.json (entity_type) | #123 | wip | | `game::mobs::ghast_tests` (lacks: a blow or an arrow which sends a fireball back, its way through fluids and its height over the ground are judged by air) |
 | ENT-0062 | `giant` entity | reports/registries.json (entity_type) | #123 | todo | | |
 | ENT-0063 | `glow_item_frame` entity | reports/registries.json (entity_type) | #123 | done | | `game::frames::tests` |
 | ENT-0064 | `glow_squid` entity | reports/registries.json (entity_type) | #123 | todo | | |
 | ENT-0065 | `goat` entity | reports/registries.json (entity_type) | #123 | todo | | |
 | ENT-0066 | `guardian` entity | reports/registries.json (entity_type) | #123 | todo | | |
 | ENT-0067 | `happy_ghast` entity | reports/registries.json (entity_type) | #123 | todo | | |
-| ENT-0068 | `hoglin` entity | reports/registries.json (entity_type) | #123 | wip | | `game::mobs::hoglin_tests` (lacks: fights, breeding, repellents, zombification, natural spawning) |
+| ENT-0068 | `hoglin` entity | reports/registries.json (entity_type) | #123 | wip | | `game::mobs::hoglin_tests` (lacks: breeding, its fights with piglins, retreat, calling other hoglins) |
 | ENT-0069 | `hopper_minecart` entity | reports/registries.json (entity_type) | #123 | todo | | |
 | ENT-0070 | `horse` entity | reports/registries.json (entity_type) | #123 | todo | | |
 | ENT-0071 | `husk` entity | reports/registries.json (entity_type) | #1187 | wip | no camel husk riders, no reinforcements | `its_bare_hand_makes_hungry`, `it_does_not_burn_in_the_sun` |
@@ -108,7 +108,7 @@
 | ENT-0104 | `parrot` entity | reports/registries.json (entity_type) | #125 | todo | | |
 | ENT-0105 | `phantom` entity | reports/registries.json (entity_type) | #125 | todo | | |
 | ENT-0106 | `pig` entity | reports/registries.json (entity_type) | #125 | wip | | `game::mobs::pig_tests::a_summoned_pig_is_shown_with_its_size_health_and_looks` (missing: not ridden or saddled) |
-| ENT-0107 | `piglin` entity | reports/registries.json (entity_type) | #125 | wip | #1262, #1278 | `game::mobs::piglin::tests::it_takes_one_ingot_admires_it_and_pays` (lacks: gold on the ground, hunting, zombification) |
+| ENT-0107 | `piglin` entity | reports/registries.json (entity_type) | #125 | wip | #1262, #1278, #1304 | `game::mobs::piglin::tests::it_takes_one_ingot_admires_it_and_pays` (lacks: hunting, zombification) |
 | ENT-0108 | `piglin_brute` entity | reports/registries.json (entity_type) | #125 | wip | #1285 | `game::mobs::piglin::tests::a_brute_attacks_whatever_the_player_wears` (lacks: zombification) |
 | ENT-0109 | `pillager` entity | reports/registries.json (entity_type) | #125 | todo | | |
 | ENT-0110 | `player` entity | reports/registries.json (entity_type) | #125 | wip |  | `game::visibility::tests::a_newcomer_appears_at_once_and_sees_the_others_once_its_chunks_are_sent` (lacks: not compared as a whole) |
@@ -138,7 +138,7 @@
 | ENT-0134 | `spruce_chest_boat` entity | reports/registries.json (entity_type) | #126 | wip | | `game::riding::cargo::who_sneaks_opens_the_chest_and_what_is_put_there_stays` (lacks: paddle sounds, pushing and picking up entities, bubble columns) |
 | ENT-0135 | `squid` entity | reports/registries.json (entity_type) | #126 | todo | | |
 | ENT-0136 | `stray` entity | reports/registries.json (entity_type) | #1192 | done | | `the_arrows_of_a_stray_slow_and_those_of_a_bogged_poison` |
-| ENT-0137 | `strider` entity | reports/registries.json (entity_type) | #126 | wip | (lacks: saddle, riding, jockeys) | `mob::strider::tests::a_strider_shivers_and_slows_out_of_all_that_is_warm` |
+| ENT-0137 | `strider` entity | reports/registries.json (entity_type) | #126 | wip | (lacks: saddle, riding) | `mob::strider::tests::a_strider_shivers_and_slows_out_of_all_that_is_warm` |
 | ENT-0138 | `sulfur_cube` entity | reports/registries.json (entity_type) | #126 | todo | | |
 | ENT-0139 | `tadpole` entity | reports/registries.json (entity_type) | #126 | todo | | |
 | ENT-0140 | `text_display` entity | reports/registries.json (entity_type) | #126 | todo | | |
@@ -156,7 +156,7 @@
 | ENT-0152 | `wind_charge` entity | reports/registries.json (entity_type) | #127 | done | #1200 | `game::wind::tests::a_charge_is_kept_with_its_chunk` |
 | ENT-0153 | `witch` entity | reports/registries.json (entity_type) | #127 | wip | #1137 | `game::mobs::witch_tests` (missing: healing raiders, the cat of the hut) |
 | ENT-0154 | `wither` entity | reports/registries.json (entity_type) | #127 | todo | | |
-| ENT-0155 | `wither_skeleton` entity | reports/registries.json (entity_type) | #127 | todo | | |
+| ENT-0155 | `wither_skeleton` entity | reports/registries.json (entity_type) | #127 | wip | #1310 | `game::mobs::wither_tests` (lacks: natural spawning in fortresses, turtles and iron golems to hunt) |
 | ENT-0156 | `wither_skull` entity | reports/registries.json (entity_type) | #127 | todo | | |
 | ENT-0157 | `wolf` entity | reports/registries.json (entity_type) | #127 | todo | | |
 | ENT-0158 | `zoglin` entity | reports/registries.json (entity_type) | #127 | wip | | `game::mobs::zoglin_tests` (lacks: brain, shields) |
@@ -243,7 +243,7 @@
 | ENT-0239 | Head rotation, velocity and metadata sent only when they change | server/level/ServerEntity.java sendChanges | #129 | wip |  | `mirror::tests::a_rotation_alone_does_not_move_the_base` (lacks: not every part has a test) |
 | ENT-0240 | Specific synchronization of the new minecarts by position path | server/level/ServerEntity.java handleMinecartPosRot | #129 | todo | | |
 | ENT-0241 | Explosion damage and knockback, knockback resistance, redirected projectiles | world/level/ServerExplosion.java hurtEntities | #141 | wip | | a_player_in_the_open_is_hurt_and_thrown, a_wall_shelters, a_creature_is_hurt_and_thrown_away (missing: redirected projectiles) |
-| ENT-0242 | Relative position and orientation kept through a portal | world/level/block/NetherPortalBlock.java createDimensionTransition | #141 | todo | | |
+| ENT-0242 | Relative position and orientation kept through a portal | world/level/block/NetherPortalBlock.java createDimensionTransition | #141 | wip | #1303 | `game::portals::tests::they_arrive_in_a_portal_keep_their_motion_and_hear_it_and_do_not_bounce` (lacks: players alone) |
 | ENT-0243 | Unique network ID per world (counter), random UUID per entity, equality on the id | world/entity/Entity.java Entity | #131 | wip |  | (lacks: no test) |
 | ENT-0244 | Command tags: 1024 maximum per entity, saved | world/entity/Entity.java addTag | #131 | done |  | `game::commands::tag::tests::an_entity_holds_no_more_than_1024_tags`, `game::commands::tag::tests::a_new_item_is_saved_whole_when_it_is_tagged` |
 | ENT-0245 | Base tick: boarding cooldown, dismount if vehicle removed, portal, fluids, swimming, fire, void, leash | world/entity/Entity.java baseTick | #131 | wip | | `game::breathing::tests::the_void_hurts_everyone` (missing: no riding, portals or leash) |
@@ -293,7 +293,7 @@
 | ENT-0289 | NBT load: positions clamped, motion > 10 cancelled, non-finite values rejected | world/entity/Entity.java load | #132 | wip |  | `mob::tests::a_hostile_entry_is_bounded_or_left_alone` (lacks: motion over 10 and clamps not all checked) |
 | ENT-0290 | Recursive save of passengers, vehicle of a single player not saved with the chunk | world/entity/Entity.java shouldBeSaved | #132 | wip |  | `game::riding::tests::a_rider_is_saved_on_top_of_their_boat` (lacks: only a player's boat) |
 | ENT-0291 | Removal reasons (destroy / save) and detachment of passengers | world/entity/Entity.java setRemoved | #132 | wip |  | `game::riding::tests::a_boat_which_breaks_and_a_command_put_their_riders_off` (lacks: boats only) |
-| ENT-0292 | Entity-side portals: cooldown, wait time, expiry outside the portal | world/entity/PortalProcessor.java processPortalTeleportation | #137 | todo | | |
+| ENT-0292 | Entity-side portals: cooldown, wait time, expiry outside the portal | world/entity/PortalProcessor.java processPortalTeleportation | #137 | wip | #1303 | `game::portals::tests::walking_out_gives_the_crossing_up_and_the_time_runs_back` (lacks: players alone) |
 | ENT-0293 | Same-dimension teleport: relative/absolute positions, passengers follow, packets | world/entity/Entity.java teleportSameDimension | #132 | todo | | |
 | ENT-0294 | Dimension change: entity recreation, passengers remounted, spectators follow | world/entity/Entity.java teleportCrossDimension | #133 | todo | | |
 | ENT-0295 | Return from the End blocked for a passenger without credits, portal gamerule | world/entity/Entity.java canTeleport | #133 | todo | | |
@@ -396,7 +396,7 @@
 | ENT-0392 | Projectiles: persistent owner, leaving the shooter's hitbox before being able to hit them | world/entity/projectile/Projectile.java checkLeftOwner | #177 | done | | `arrow::tests::the_nearest_on_the_way_is_met_and_the_shooter_only_once_left` |
 | ENT-0393 | Projectiles: shot with triangular spread and velocity inherited from the shooter | world/entity/projectile/Projectile.java shootFromRotation | #177 | done | | `arrow::tests::a_shot_is_spread_turned_and_carried_as_vanillas`, `game::arrows::tests::a_drawn_bow_spends_an_arrow_wears_and_shoots` |
 | ENT-0394 | Projectiles: deflection (reversed, aim, momentum) by entities and the world border | world/entity/projectile/ProjectileDeflection.java | #177 | wip |  | (lacks: deflection by entities) |
-| ENT-0395 | Projectiles: redirection on hit (fireballs, wind charges) | world/entity/projectile/Projectile.java onRedirectProjectile | #177 | todo | | |
+| ENT-0395 | Projectiles: redirection on hit (fireballs, wind charges) | world/entity/projectile/Projectile.java onRedirectProjectile | #177 | wip | #1306 | `game::fireballs::tests::a_blow_sends_a_large_fireball_the_way_one_looks`, `game::fireballs::tests::an_arrow_and_a_snowball_send_a_large_fireball_back` (lacks: wind charges) |
 | ENT-0396 | Projectiles: block breaking according to gamerule, adventure mode and can_break | world/entity/projectile/Projectile.java mayBreak | #177 | wip |  | `game::pots::tests::a_projectile_breaks_it_unless_the_rule_or_its_shooter_says_no` (lacks: adventure mode, can_break) |
 | ENT-0397 | Projectiles: PROJECTILE_SHOOT and PROJECTILE_LAND events, reaction of the hit block | world/entity/projectile/Projectile.java onHit | #177 | todo | | |
 | ENT-0398 | Movement raycast against blocks and entities with growing margin (0 to 0.3) | world/entity/projectile/ProjectileUtil.java getHitResult | #177 | done | | `arrow::tests::a_near_miss_counts_once_the_arrow_has_flown_a_while` |
@@ -579,7 +579,7 @@
 | ENT-0575 | Skeleton in powder snow converted into stray | world/entity/monster/skeleton/Skeleton.java startFreezeConversion | #1192 | done | | `a_skeleton_in_powder_snow_becomes_a_stray_with_its_bow` |
 | ENT-0576 | Shearable bogged (mushrooms) | world/entity/monster/skeleton/Bogged.java shear | #1192 | done | | `shears_take_the_mushrooms_of_a_bogged_once`, `a_dispenser_shears_a_bogged_too` |
 | ENT-0577 | Creeper: fuse, explosion (×2 when charged by lightning), flint and steel, cloud of its effects, mob heads | world/entity/monster/Creeper.java explodeCreeper | #139 | wip | #1048 | `game::mobs::attack::tests::creeper::a_creeper_comes_and_blows_up`, `game::mobs::attack::tests::creeper::a_lit_creeper_blows_up`, `game::mobs::attack::tests::creeper::lightning_charges_it` (lacks: the cloud of its effects, mob heads) |
-| ENT-0578 | Zombification of hoglins and piglins outside the Nether (delay, gamerule/attribute) | world/entity/monster/piglin/AbstractPiglin.java finishConversion | #139 | todo | | |
+| ENT-0578 | Zombification of hoglins and piglins outside the Nether (delay, gamerule/attribute) | world/entity/monster/piglin/AbstractPiglin.java finishConversion | #139 | done | | `game::mobs::hoglin_tests` |
 | ENT-0579 | Breeding: feeding puts in love (600 ticks), radiating hearts, cancelled if age is non-zero | world/entity/animal/Animal.java mobInteract/setInLove | #137 | done | | `game::mobs::interact::tests::wheat_from_either_hand_puts_a_cow_in_love`, `game::mobs::breed::tests::two_cows_in_love_come_together_and_have_one_calf` |
 | ENT-0580 | Birth: baby, 6000-tick cooldown, 1-7 XP (mob_drops), statistic and criterion | world/entity/animal/Animal.java finalizeSpawnChildFromBreeding | #137 | wip | | `game::mobs::breed::tests::two_cows_in_love_come_together_and_have_one_calf` (missing: no statistic or advancement) |
 | ENT-0581 | Persistence of InLove and love cause | world/entity/animal/Animal.java addAdditionalSaveData | #137 | done | | `mob::love::tests::love_and_the_forced_age_are_saved` |

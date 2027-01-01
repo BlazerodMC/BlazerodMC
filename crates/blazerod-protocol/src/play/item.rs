@@ -8,10 +8,159 @@ mod value;
 
 use blazerod_data::{BlockEntityType, DataComponentType, Item};
 
+use std::borrow::Cow;
+use std::sync::{Mutex, PoisonError};
+
+use crate::Uuid;
 use crate::nbt::RawNbt;
-use crate::{ByteArray, Decode, Encode, Error, Identifier, List, Reader, VarInt};
+use crate::profile::{GameProfile, PlayerName, Properties, Property};
+use crate::{
+    ByteArray, Decode, Encode, Error, Identifier, List, MAX_STRING_LENGTH, McString, Reader, VarInt,
+};
 pub use strict::{MAX_VALUE_DEPTH, Refusal};
 pub use value::Value;
+
+/// `WritableBookContent.MAX_PAGES` and `PAGE_EDIT_LENGTH`, `WrittenBookContent.TITLE_MAX_LENGTH`
+/// and `MAX_GENERATION`.
+pub const MAX_PAGES: usize = 100;
+/// The most pages of a written book. Vanilla sets no bound; the client writes 100 at most.
+pub const MAX_WRITTEN_PAGES: usize = 256;
+pub const PAGE_LENGTH: usize = 1024;
+pub const TITLE_LENGTH: usize = 32;
+pub const MAX_GENERATION: i32 = 3;
+
+/// `ResolvableProfile`: a whole profile, or what is known of one.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Owner {
+    Whole(GameProfile<'static>),
+    /// A client asks for the rest by the name or the id.
+    Part {
+        name: Option<String>,
+        id: Option<Uuid>,
+        properties: Properties<'static>,
+    },
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Profile {
+    pub owner: Owner,
+    /// `PlayerSkin.Patch`: textures of a resource pack, and whether the arms are slim.
+    pub texture: Option<Identifier>,
+    pub cape: Option<Identifier>,
+    pub elytra: Option<Identifier>,
+    pub slim: Option<bool>,
+}
+
+fn owned(properties: Properties<'_>) -> Properties<'static> {
+    let text = |text: Cow<'_, str>| Cow::Owned(text.into_owned());
+    let own = |property: Property<'_>| Property {
+        name: McString(text(property.name.0)),
+        value: McString(text(property.value.0)),
+        signature: property.signature.map(|one| McString(text(one.0))),
+    };
+    Properties(properties.0.into_iter().map(own).collect())
+}
+
+impl Encode for Profile {
+    fn encode(&self, out: &mut Vec<u8>) -> Result<(), Error> {
+        match &self.owner {
+            Owner::Whole(profile) => {
+                true.encode(out)?;
+                profile.encode(out)?;
+            }
+            Owner::Part {
+                name,
+                id,
+                properties,
+            } => {
+                false.encode(out)?;
+                name.is_some().encode(out)?;
+                if let Some(name) = name {
+                    PlayerName::encode(&McString(name.as_str().into()), out)?;
+                }
+                id.encode(out)?;
+                properties.encode(out)?;
+            }
+        }
+        self.texture.encode(out)?;
+        self.cape.encode(out)?;
+        self.elytra.encode(out)?;
+        self.slim.encode(out)
+    }
+}
+
+impl<'a> Decode<'a> for Profile {
+    fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
+        let owner = if bool::decode(reader)? {
+            let profile = GameProfile::decode(reader)?;
+            Owner::Whole(GameProfile {
+                id: profile.id,
+                name: McString(Cow::Owned(profile.name.0.into_owned())),
+                properties: owned(profile.properties),
+            })
+        } else {
+            let name = Option::<PlayerName>::decode(reader)?;
+            Owner::Part {
+                name: name.map(|name| name.0.into_owned()),
+                id: Decode::decode(reader)?,
+                properties: owned(Properties::decode(reader)?),
+            }
+        };
+        Ok(Self {
+            owner,
+            texture: Decode::decode(reader)?,
+            cape: Decode::decode(reader)?,
+            elytra: Decode::decode(reader)?,
+            slim: Decode::decode(reader)?,
+        })
+    }
+}
+
+/// `Filterable`: a text, and what stands for it to who has chat filtering.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Filterable<T> {
+    pub raw: T,
+    pub filtered: Option<T>,
+}
+
+/// `WrittenBookContent`; the pages are text components in network NBT.
+#[derive(Debug, Clone, PartialEq)]
+pub struct WrittenBook {
+    pub title: Filterable<String>,
+    pub author: String,
+    pub generation: i32,
+    pub pages: Vec<Filterable<Vec<u8>>>,
+    pub resolved: bool,
+}
+
+fn count(len: usize, max: usize) -> Result<VarInt, Error> {
+    if len > max {
+        return Err(Error::TooLong { len, max });
+    }
+    Ok(VarInt(len as i32))
+}
+
+fn encode_filtered<T>(
+    value: &Filterable<T>,
+    out: &mut Vec<u8>,
+    one: impl Fn(&T, &mut Vec<u8>) -> Result<(), Error>,
+) -> Result<(), Error> {
+    one(&value.raw, out)?;
+    value.filtered.is_some().encode(out)?;
+    match &value.filtered {
+        Some(filtered) => one(filtered, out),
+        None => Ok(()),
+    }
+}
+
+fn decode_filtered<'a, T>(
+    reader: &mut Reader<'a>,
+    one: impl Fn(&mut Reader<'a>) -> Result<T, Error>,
+) -> Result<Filterable<T>, Error> {
+    let raw = one(reader)?;
+    let filtered = bool::decode(reader)?.then(|| one(reader)).transpose()?;
+    Ok(Filterable { raw, filtered })
+}
 
 /// `ItemLore.MAX_LINES`.
 pub const MAX_LORE: usize = 256;
@@ -61,6 +210,11 @@ pub enum Component {
     ItemName(Vec<u8>),
     /// The lines under the name, each a text component in network NBT.
     Lore(Vec<Vec<u8>>),
+    /// The pages of a book and quill.
+    WritableBook(Vec<Filterable<String>>),
+    WrittenBook(Box<WrittenBook>),
+    /// Whose head it is, and the textures which it wears instead.
+    Profile(Box<Profile>),
     MaxStackSize(VarInt),
     MaxDamage(VarInt),
     Damage(VarInt),
@@ -88,6 +242,9 @@ impl Component {
             Self::CustomName(_) => DataComponentType::CUSTOM_NAME,
             Self::ItemName(_) => DataComponentType::ITEM_NAME,
             Self::Lore(_) => DataComponentType::LORE,
+            Self::WritableBook(_) => DataComponentType::WRITABLE_BOOK_CONTENT,
+            Self::WrittenBook(_) => DataComponentType::WRITTEN_BOOK_CONTENT,
+            Self::Profile(_) => DataComponentType::PROFILE,
             Self::MaxStackSize(_) => DataComponentType::MAX_STACK_SIZE,
             Self::MaxDamage(_) => DataComponentType::MAX_DAMAGE,
             Self::Damage(_) => DataComponentType::DAMAGE,
@@ -111,6 +268,29 @@ impl Encode for Component {
             Self::CustomData(nbt) | Self::CustomName(nbt) | Self::ItemName(nbt) => {
                 RawNbt::<COMPONENT_NBT_QUOTA>(nbt).encode(out)
             }
+            Self::WritableBook(pages) => {
+                count(pages.len(), MAX_PAGES)?.encode(out)?;
+                pages.iter().try_for_each(|page| {
+                    encode_filtered(page, out, |text, out| {
+                        McString::<PAGE_LENGTH>(text.as_str().into()).encode(out)
+                    })
+                })
+            }
+            Self::WrittenBook(book) => {
+                encode_filtered(&book.title, out, |title, out| {
+                    McString::<TITLE_LENGTH>(title.as_str().into()).encode(out)
+                })?;
+                McString::<MAX_STRING_LENGTH>(book.author.as_str().into()).encode(out)?;
+                VarInt(book.generation).encode(out)?;
+                count(book.pages.len(), MAX_WRITTEN_PAGES)?.encode(out)?;
+                for page in &book.pages {
+                    encode_filtered(page, out, |text, out| {
+                        RawNbt::<COMPONENT_NBT_QUOTA>(text).encode(out)
+                    })?;
+                }
+                book.resolved.encode(out)
+            }
+            Self::Profile(profile) => profile.encode(out),
             Self::Lore(lines) => {
                 if lines.len() > MAX_LORE {
                     return Err(Error::TooLong {
@@ -163,6 +343,9 @@ impl Component {
                 | Kind::CUSTOM_NAME
                 | Kind::ITEM_NAME
                 | Kind::LORE
+                | Kind::PROFILE
+                | Kind::WRITABLE_BOOK_CONTENT
+                | Kind::WRITTEN_BOOK_CONTENT
                 | Kind::MAX_STACK_SIZE
                 | Kind::MAX_DAMAGE
                 | Kind::DAMAGE
@@ -194,6 +377,40 @@ impl Component {
                 let nbt = RawNbt::<COMPONENT_NBT_QUOTA>::decode(reader)?;
                 Self::CustomName(nbt.0.to_vec())
             }
+            DataComponentType::WRITABLE_BOOK_CONTENT => {
+                let length = reader.length(MAX_PAGES)?;
+                let mut pages = Vec::new();
+                for _ in 0..length {
+                    pages.push(decode_filtered(reader, |reader| {
+                        Ok(McString::<PAGE_LENGTH>::decode(reader)?.0.into_owned())
+                    })?);
+                }
+                Self::WritableBook(pages)
+            }
+            DataComponentType::WRITTEN_BOOK_CONTENT => {
+                let title = decode_filtered(reader, |reader| {
+                    Ok(McString::<TITLE_LENGTH>::decode(reader)?.0.into_owned())
+                })?;
+                let author = McString::<MAX_STRING_LENGTH>::decode(reader)?
+                    .0
+                    .into_owned();
+                let generation = reader.var_int()?;
+                let length = reader.length(MAX_WRITTEN_PAGES)?;
+                let mut pages = Vec::new();
+                for _ in 0..length {
+                    pages.push(decode_filtered(reader, |reader| {
+                        Ok(RawNbt::<COMPONENT_NBT_QUOTA>::decode(reader)?.0.to_vec())
+                    })?);
+                }
+                Self::WrittenBook(Box::new(WrittenBook {
+                    title,
+                    author,
+                    generation,
+                    pages,
+                    resolved: bool::decode(reader)?,
+                }))
+            }
+            DataComponentType::PROFILE => Self::Profile(Box::new(Profile::decode(reader)?)),
             DataComponentType::LORE => {
                 let count = reader.length(MAX_LORE)?;
                 let mut lines = Vec::new();
@@ -365,16 +582,39 @@ impl ItemStack {
         self.encode_patch(out)
     }
 
+    /// A component which cannot be written is left out of this stack: it never costs the
+    /// packet, and the other stacks in it. [`Component::from_nbt`] reads none such.
     fn encode_patch(&self, out: &mut Vec<u8>) -> Result<(), Error> {
-        VarInt(self.added.len() as i32).encode(out)?;
-        VarInt(self.removed.len() as i32).encode(out)?;
-        for component in &self.added {
-            component.encode(out)?;
+        let start = out.len();
+        let mut left_out = Vec::new();
+        loop {
+            out.truncate(start);
+            VarInt((self.added.len() - left_out.len()) as i32).encode(out)?;
+            VarInt(self.removed.len() as i32).encode(out)?;
+            let kept = self.added.iter().enumerate();
+            let mut kept = kept.filter(|(at, _)| !left_out.contains(at));
+            let failed = kept.find_map(|(at, one)| one.encode(out).err().map(|error| (at, error)));
+            let Some((at, error)) = failed else {
+                break;
+            };
+            report(self.added[at].kind(), &error);
+            left_out.push(at);
         }
         for &kind in &self.removed {
             encode_kind(kind, out)?;
         }
         Ok(())
+    }
+}
+
+/// One line for each type of component: a stack is sent over and over.
+fn report(kind: DataComponentType, error: &Error) {
+    static SAID: Mutex<Vec<DataComponentType>> = Mutex::new(Vec::new());
+    let mut said = SAID.lock().unwrap_or_else(PoisonError::into_inner);
+    if !said.contains(&kind) {
+        said.push(kind);
+        let name = kind.name();
+        log::warn!("{name} cannot be written to a client ({error}): left out of its stack");
     }
 }
 

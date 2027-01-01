@@ -1,13 +1,16 @@
+use blazerod_data::SoundEvent;
 use blazerod_data::{Block, BlockState, EntityType, Item, properties};
 use blazerod_nbt::Compound;
+use blazerod_protocol::play::Clientbound;
 use blazerod_world::save::GameType;
 use blazerod_worldgen::random::LegacyRandom;
 
+use crate::bobber::Bobber;
 use crate::collision::BlockView;
 use crate::fireball::Fireball;
-use crate::game::Game;
 use crate::game::movement::View;
 use crate::game::movement::tests::{FLOOR, advance, packets, world};
+use crate::game::{Game, Input};
 use crate::inventory::Stack;
 
 /// A player on the floor in survival, and their position.
@@ -255,4 +258,156 @@ fn a_large_fireball_explodes_when_it_leaves_the_world_by_its_top() {
         let all: Vec<i32> = flying(&game).iter().map(|ball| ball.id).collect();
         game.remove_entities(&all);
     }
+}
+
+/// A large fireball of a pig, on its way to the player from three blocks before them.
+fn incoming() -> (Game, i32, i32) {
+    let (mut game, id, [x, y, z]) = target();
+    let pig = shooter(&mut game, [x, y, z]);
+    game.shoot_large_fireball(pig, [x, y + 1.0, z + 3.0], [0.0, 0.0, -1.0], 1);
+    let playing = game.players.get_mut(&id).unwrap();
+    (playing.player.yaw, playing.player.pitch) = (0.0, 0.0);
+    let ball = flying(&game)[0].id;
+    (game, id, ball)
+}
+
+#[test]
+fn a_blow_sends_a_large_fireball_the_way_one_looks() {
+    let (mut game, id, ball) = incoming();
+    packets(&mut game, id);
+    game.input(id, Input::Attack(ball)).unwrap();
+    game.tick();
+    let sound = i32::from(SoundEvent::ENTITY_PLAYER_ATTACK_NODAMAGE.id());
+    let heard = |packet: &Clientbound| match packet {
+        Clientbound::Sound(one) => one.sound.registered() == Some(sound),
+        _ => false,
+    };
+    assert!(packets(&mut game, id).iter().any(heard));
+    let uuid = game.players[&id].uuid;
+    let one = flying(&game)[0];
+    assert_eq!((one.owner, one.owner_id), (Some(uuid), id));
+    // A block a tick the way looked, and gathering speed again.
+    let speed = (1.0 + 0.1) * f64::from(0.95_f32);
+    assert!((one.velocity[2] - speed).abs() < 1e-6, "{:?}", one.velocity);
+    assert!(one.velocity[0].abs() < 1e-6 && one.velocity[1].abs() < 1e-6);
+}
+
+#[test]
+fn a_blow_on_a_small_fireball_only_sounds_and_expels_nobody() {
+    let (mut game, id, [x, y, z]) = target();
+    let pig = shooter(&mut game, [x, y, z]);
+    game.shoot_small_fireball(pig, [x, y + 1.0, z + 2.0], [0.0, 0.0, -1.0]);
+    let ball = flying(&game)[0].id;
+    let velocity = flying(&game)[0].velocity;
+    game.input(id, Input::Attack(ball)).unwrap();
+    assert_eq!(flying(&game)[0].velocity, velocity);
+    assert!(game.expelled.is_empty());
+    let sound = i32::from(SoundEvent::ENTITY_PLAYER_ATTACK_NODAMAGE.id());
+    let heard = |packet: &Clientbound| match packet {
+        Clientbound::Sound(one) => one.sound.registered() == Some(sound),
+        _ => false,
+    };
+    assert!(packets(&mut game, id).iter().any(heard));
+}
+
+#[test]
+fn whatever_flies_into_a_large_fireball_sends_it_back() {
+    for kind in [
+        "arrow",
+        "spectral_arrow",
+        "trident",
+        "snowball",
+        "egg",
+        "ender_pearl",
+        "splash_potion",
+        "lingering_potion",
+        "experience_bottle",
+        "firework_rocket",
+        "wind_charge",
+        "small_fireball",
+        "fireball",
+    ] {
+        let (mut game, _, [x, y, z]) = target();
+        let pig = shooter(&mut game, [x, y, z]);
+        game.shoot_large_fireball(pig, [x, y + 10.0, z + 8.0], [0.0, 0.0, -1.0], 1);
+        let (ball, uuid) = (flying(&game)[0].id, flying(&game)[0].owner);
+        let line = format!(
+            "summon {kind} {x:?} {:?} {:?} {{Motion:[0.0d,0.0d,1.0d],ShotAtAngle:1b,LifeTime:100}}",
+            y + 10.4,
+            z + 4.5
+        );
+        game.run_console(&line, false);
+        // Nobody threw it: the one met is nobody's from then on.
+        let turned = (0..8).any(|_| {
+            run(&mut game, 1);
+            let one = game.entities.store.get::<Fireball>(ball);
+            one.is_some_and(|one| one.owner.is_none())
+        });
+        assert!(uuid.is_some() && turned, "{kind}");
+    }
+}
+
+#[test]
+fn a_fishing_bobber_sends_a_large_fireball_back_once() {
+    let (mut game, id, [x, y, z]) = target();
+    let pig = shooter(&mut game, [x, y, z]);
+    game.shoot_large_fireball(pig, [x, y + 10.0, z + 8.0], [0.0, 0.0, -1.0], 1);
+    let ball = flying(&game)[0].id;
+    let uuid = game.players[&id].uuid;
+    // Held, so that the line stays.
+    let name = game.players[&id].name.clone();
+    game.run_console(&format!("give {name} fishing_rod"), false);
+    let at = [x, y + 10.5, z + 6.8];
+    let random = &mut game.entities.random;
+    let mut bobber = Bobber::cast(900, 900, (id, uuid), at, [0.0; 2], random);
+    bobber.position = at;
+    bobber.velocity = [0.0, 0.0, 1.0];
+    game.add_entity(bobber);
+    let owner = |game: &Game| game.entities.store.get::<Fireball>(ball).unwrap().owner;
+    run(&mut game, 1);
+    assert_eq!(owner(&game), Some(uuid));
+    // It hangs on to it: nothing is sent back a second time.
+    let one = game.entities.store.get_mut::<Fireball>(ball).unwrap();
+    one.owner = None;
+    run(&mut game, 1);
+    assert_eq!(owner(&game), None);
+    let hangs = |bobber: &Bobber| bobber.hooked == Some(ball);
+    assert!(game.entities.store.of::<Bobber>().iter().any(hangs));
+}
+
+#[test]
+fn a_creature_sends_a_large_fireball_the_way_it_looks() {
+    let (mut game, _, ball) = incoming();
+    let [x, y, z] = game.players.values().next().unwrap().player.position;
+    let line = format!(
+        "summon pig {x:?} {y:?} {:?} {{NoAI:1b,Rotation:[90f,0f]}}",
+        z + 9.0
+    );
+    game.run_console(&line, false);
+    let pig = game.mobs().iter().last().unwrap();
+    let (uuid, id) = (pig.uuid, pig.id);
+    assert!(game.redirect_fireball(ball, Some(uuid)));
+    let one = flying(&game)[0];
+    assert_eq!((one.owner, one.owner_id), (Some(uuid), id));
+    // West.
+    assert!(one.velocity[0] < -0.99, "{:?}", one.velocity);
+}
+
+#[test]
+fn of_two_large_fireballs_which_meet_one_explodes_and_the_other_turns() {
+    let (mut game, _, [x, y, z]) = target();
+    let pig = shooter(&mut game, [x, y, z]);
+    let at = |south: f64| [x, y + 10.0, z + south];
+    // Near enough to meet in their first tick, a block a tick each.
+    game.shoot_large_fireball(pig, at(8.0), [0.0, 0.0, 1.0], 1);
+    game.shoot_large_fireball(pig, at(9.3), [0.0, 0.0, -1.0], 1);
+    let ids: Vec<i32> = flying(&game).iter().map(|ball| ball.id).collect();
+    for (&id, south) in ids.iter().zip([1.0, -1.0]) {
+        let one = game.entities.store.get_mut::<Fireball>(id).unwrap();
+        one.velocity = [0.0, 0.0, south];
+    }
+    run(&mut game, 1);
+    // The one which flew first meets the other and is gone; the other flies on.
+    let left: Vec<i32> = flying(&game).iter().map(|ball| ball.id).collect();
+    assert_eq!(left, [ids[1]]);
 }

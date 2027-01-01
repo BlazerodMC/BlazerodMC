@@ -358,22 +358,28 @@ fn in_a_swamp_hut_in_the_dark_witches_appear_and_nothing_else() {
     assert!(witches, "{inside:?}");
 }
 
-/// How often [`Game::dark_enough`] agrees, in 1000 draws.
+/// How often [`Game::dark_enough`] is asked by [`dark`].
+const DRAWS: usize = 10_000;
+
+/// How often [`Game::dark_enough`] agrees, in [`DRAWS`] draws.
 fn dark(game: &mut Game) -> usize {
-    (0..1000).filter(|_| game.dark_enough([30, -60, 0])).count()
+    (0..DRAWS)
+        .filter(|_| game.dark_enough([30, -60, 0]))
+        .count()
 }
 
 #[test]
 fn a_monster_wants_the_dark_of_vanillas_draws() {
     let (mut game, _) = on(Block::STONE);
     under(&mut game, 0);
-    assert_eq!(dark(&mut game), 1000);
+    assert_eq!(dark(&mut game), DRAWS);
     under(&mut game, 15);
     assert_eq!(dark(&mut game), 0);
-    // At midnight the open sky leaves a light of 4: 17 in 32 pass the sky, then 4 in 8.
+    // At midnight the open sky leaves a light of 4: 17 in 32 pass the sky, then 4 in 8. That is
+    // 2656 on average, give or take six standard deviations of 44.
     game.set_day_time(MIDNIGHT);
     let night = dark(&mut game);
-    assert!((220..=310).contains(&night), "{night}");
+    assert!((2391..=2921).contains(&night), "{night}");
     // A torch is enough: the overworld lets no light of blocks in.
     game.chunks
         .change_block([30, -60, 0], Block::TORCH.default_state(), UPDATE_ALL);
@@ -396,9 +402,10 @@ fn a_thunderstorm_darkens_the_day_for_the_monsters() {
     for _ in 0..150 {
         game.tick();
     }
-    // A light of 5 under the open sky: 17 in 32, then 3 in 8.
+    // A light of 5 under the open sky: 17 in 32, then 3 in 8. That is 1992 on average, give or
+    // take six standard deviations of 40.
     let storm = dark(&mut game);
-    assert!((150..=250).contains(&storm), "{storm}");
+    assert!((1753..=2232).contains(&storm), "{storm}");
 }
 
 #[test]

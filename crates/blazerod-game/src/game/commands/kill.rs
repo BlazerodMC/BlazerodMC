@@ -1,6 +1,8 @@
 //! `KillCommand`: `Entity.kill` of players, items on the ground and creatures. A creature goes at
 //! once: it cannot die yet.
 
+use std::collections::BTreeMap;
+
 use blazerod_text::{Entity, HoverEvent, Text};
 use blazerod_world::save::hyphenated;
 
@@ -90,25 +92,30 @@ impl Game {
         // Only a single victim is named.
         let alone = victims.len() == 1;
         let mut name = None;
-        let mut gone = Vec::new();
+        // Those discarded, by dimension: each one's go together, or the store is gone
+        // over once for each.
+        let mut gone: BTreeMap<usize, Vec<i32>> = BTreeMap::new();
         for &id in &victims {
-            if let Some(playing) = self.players.get(&id) {
+            if let Some(playing) = self.player(id) {
                 name = alone.then(|| decorated_name(playing));
                 // `LivingEntity.kill`. It does nothing to the dead, nor to a client not
                 // loaded yet.
-                self.hurt(id, "minecraft:generic_kill", f32::MAX);
+                self.at_player(id, |game| game.hurt(id, "minecraft:generic_kill", f32::MAX));
             } else if let Some(entity) = self.stored(id) {
                 name = alone.then(|| stored_display_name(entity));
                 if matches!(entity, Stored::Mob(_)) {
                     // `LivingEntity.kill`: it dies like from any hit.
-                    self.kill_mob(id);
+                    self.at_player(id, |game| game.kill_mob(id));
                 } else {
                     // `Entity.kill`: it is discarded.
-                    gone.push(id);
+                    let level = self.elsewhere(id).unwrap_or_else(|| self.rank());
+                    gone.entry(level).or_default().push(id);
                 }
             }
         }
-        self.remove_entities(&gone);
+        for (level, ids) in gone {
+            self.in_level(level, |game| game.remove_entities(&ids));
+        }
         let message = match (victims.len(), name) {
             (1, Some(name)) => Text::translatable("commands.kill.success.single").arg(name),
             (count, _) => {

@@ -2,8 +2,8 @@
 
 use super::super::movement::{View, cell};
 use crate::game::entities::ticks;
-use blazerod_data::SoundEvent;
 use blazerod_data::synced::DAMAGE_TYPE;
+use blazerod_data::{EntityType, MobEffect, SoundEvent};
 use blazerod_nbt::Tag;
 use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::clientbound::EntityEvent;
@@ -11,6 +11,7 @@ use blazerod_worldgen::random::RandomSource;
 
 use super::super::Game;
 use super::super::damage::{fall_amount, fall_on};
+use crate::effect::Instance;
 use crate::mob::harm::Harm;
 use crate::mob::{Category, Mob};
 
@@ -100,6 +101,7 @@ impl Game {
                     }
                     Harm::Attributes => self.send_mob_attributes(id),
                     Harm::Convert(at) => self.convert_mob(id, at),
+                    Harm::Zombify => self.zombify_mob(id),
                 }
             }
             // The list keeps its room for the next tick.
@@ -135,6 +137,40 @@ impl Game {
         }
     }
 
+    /// `finishConversion` of a piglin or a hoglin: a zombie of its kind takes its place, sick.
+    fn zombify_mob(&mut self, id: i32) {
+        let uuid = self.random_uuid();
+        let next = self.last_entity_id + 1;
+        let Some(mob) = self.mobs().get(id).filter(|mob| !mob.dead()) else {
+            return;
+        };
+        let Some(into) = mob.zombified() else {
+            return;
+        };
+        let sound = match mob.species.kind {
+            EntityType::HOGLIN => SoundEvent::ENTITY_HOGLIN_CONVERTED_TO_ZOMBIFIED,
+            EntityType::PIGLIN_BRUTE => SoundEvent::ENTITY_PIGLIN_BRUTE_CONVERTED_TO_ZOMBIFIED,
+            _ => SoundEvent::ENTITY_PIGLIN_CONVERTED_TO_ZOMBIFIED,
+        };
+        // `PiglinAi.cancelAdmiring`: a piglin drops what it holds in its other hand; a brute,
+        // which admires nothing, keeps it.
+        let mut old = mob.clone();
+        let held = old.piglin().then(|| old.offhand()).flatten();
+        if held.is_some() {
+            old.set_offhand(None);
+        }
+        let new = old.converted(into, next, uuid);
+        let (at, source) = (mob.position, mob.species.category.sound_source());
+        self.creature_sound(id, at, i32::from(sound.id()), source, (1.0, 1.0));
+        self.last_entity_id = next;
+        self.add_entity(new);
+        self.remove_entities(&[id]);
+        if let Some(stack) = held {
+            self.spawn_item(at, stack);
+        }
+        self.add_mob_effect(next, MobEffect::NAUSEA, Instance::new(200, 0));
+    }
+
     /// Where the creature `id` is heard from, and as what.
     fn heard_from(&self, id: i32) -> Option<([f64; 3], Category)> {
         let mobs = self.mobs();
@@ -159,7 +195,11 @@ impl Game {
             self.creature_sound(id, at, sound, source, (1.0, 1.0));
         }
         let immune = |mob: &Mob| {
-            mob.species.lays.is_some() || mob.is_breeze() || mob.is_blaze() || mob.magma()
+            mob.species.lays.is_some()
+                || mob.is_breeze()
+                || mob.is_blaze()
+                || mob.is_ghast()
+                || mob.magma()
         };
         if self.mobs().get(id).is_some_and(immune) {
             return;
