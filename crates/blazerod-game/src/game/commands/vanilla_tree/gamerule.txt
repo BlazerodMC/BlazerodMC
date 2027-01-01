@@ -1,13 +1,11 @@
 help gamerule (advance_time|advance_weather|allow_entering_nether_using_portals|block_drops|block_explosion_drop_decay|drowning_damage|ender_pearls_vanish_on_death|entity_drops|fall_damage|fire_damage|fire_spread_radius_around_player|freeze_damage|global_sound_events|lava_source_conversion|max_block_modifications|max_snow_accumulation_height|minecraft:advance_time|minecraft:advance_weather|minecraft:allow_entering_nether_using_portals|minecraft:block_drops|minecraft:block_explosion_drop_decay|minecraft:drowning_damage|minecraft:ender_pearls_vanish_on_death|minecraft:entity_drops|minecraft:fall_damage|minecraft:fire_damage|minecraft:fire_spread_radius_around_player|minecraft:freeze_damage|minecraft:global_sound_events|minecraft:lava_source_conversion|minecraft:max_block_modifications|minecraft:max_snow_accumulation_height|minecraft:mob_drops|minecraft:mob_explosion_drop_decay|minecraft:mob_griefing|minecraft:natural_health_regeneration|minecraft:player_movement_check|minecraft:players_nether_portal_creative_delay|minecraft:players_nether_portal_default_delay|minecraft:players_sleeping_percentage|minecraft:projectiles_can_break_blocks|minecraft:pvp|minecraft:random_tick_speed|minecraft:spawn_mobs|minecraft:spawn_monsters|minecraft:spawner_blocks_work|minecraft:spread_vines|minecraft:tnt_explodes|minecraft:tnt_explosion_drop_decay|minecraft:water_source_conversion|mob_drops|mob_explosion_drop_decay|mob_griefing|natural_health_regeneration|player_movement_check|players_nether_portal_creative_delay|players_nether_portal_default_delay|players_sleeping_percentage|projectiles_can_break_blocks|pvp|random_tick_speed|spawn_mobs|spawn_monsters|spawner_blocks_work|spread_vines|tnt_explodes|tnt_explosion_drop_decay|water_source_conversion)
-2 gamerule allow_entering_nether_using_portals <value> run Plain(CommandArgumentType(4))
-2 gamerule allow_entering_nether_using_portals run
-2 gamerule players_nether_portal_creative_delay <value> run Integer(Bounds { min: Some(0), max: None })
-2 gamerule players_nether_portal_creative_delay run
 2 gamerule restricted
 2 gamerule advance_time <value> run Plain(CommandArgumentType(4))
 2 gamerule advance_time run
 2 gamerule advance_weather <value> run Plain(CommandArgumentType(4))
 2 gamerule advance_weather run
+2 gamerule allow_entering_nether_using_portals <value> run Plain(CommandArgumentType(4))
+2 gamerule allow_entering_nether_using_portals run
 2 gamerule block_drops <value> run Plain(CommandArgumentType(4))
 2 gamerule block_drops run
 2 gamerule block_explosion_drop_decay <value> run Plain(CommandArgumentType(4))
@@ -112,6 +110,8 @@ help gamerule (advance_time|advance_weather|allow_entering_nether_using_portals|
 2 gamerule natural_health_regeneration run
 2 gamerule player_movement_check <value> run Plain(CommandArgumentType(4))
 2 gamerule player_movement_check run
+2 gamerule players_nether_portal_creative_delay <value> run Integer(Bounds { min: Some(0), max: None })
+2 gamerule players_nether_portal_creative_delay run
 2 gamerule players_nether_portal_default_delay <value> run Integer(Bounds { min: Some(0), max: None })
 2 gamerule players_nether_portal_default_delay run
 2 gamerule players_sleeping_percentage <value> run Integer(Bounds { min: Some(0), max: None })
