@@ -41,6 +41,18 @@ const MAX_RULES: usize = 256;
 const MAX_PROCESSORS: usize = 16;
 /// The most templates a `list_pool_element` may hold.
 const MAX_LISTED: usize = 16;
+/// Templates which a pool of vanilla names and vanilla does not have: it loads an empty one,
+/// which joins nothing, but its turns are drawn like those of any other.
+const ABSENT: [&str; 1] = ["minecraft:ancient_city/walls/intact_horizontal_wall_stairs_5"];
+static EMPTY: Template = Template {
+    size: [0; 3],
+    palettes: &[],
+    blocks: &[],
+    held: &[],
+    data: &[],
+    jigsaws: &[],
+    entities: &[],
+};
 /// The most pools which one start may lead to.
 const MAX_POOLS: usize = 1024;
 
@@ -635,7 +647,10 @@ fn element(
         });
     }
     let name = json["location"].as_str().map(qualified);
-    let found = name.and_then(|name| Some((template::by_name(&name)?, name)));
+    let found = name.and_then(|name| {
+        let absent = || ABSENT.contains(&name.as_str()).then_some(&EMPTY);
+        Some((template::by_name(&name).or_else(absent)?, name))
+    });
     let Some((template, name)) = found else {
         return invalid(format!("unknown template {}", json["location"]));
     };

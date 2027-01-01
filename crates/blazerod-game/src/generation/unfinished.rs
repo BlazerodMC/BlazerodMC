@@ -100,7 +100,8 @@ pub fn keep(saved: &mut SavedChunk, proto: ProtoChunk, decorated: bool) {
 }
 
 /// The entry of a new block entity of `block` as vanilla saves it: with its components,
-/// which are none, and a campfire with the times of what cooks on it.
+/// which are none, a campfire with the times of what cooks on it, and sculk with what it
+/// has heard and holds, which is nothing.
 fn new_entry(block: Block, pos: [i32; 3]) -> Option<Compound> {
     let mut entry = fresh_entry(block, pos)?;
     entry.insert("components", Tag::Compound(Compound::new()));
@@ -109,7 +110,34 @@ fn new_entry(block: Block, pos: [i32; 3]) -> Option<Compound> {
             entry.insert(key, Tag::IntArray(vec![0; 4]));
         }
     }
+    add_sculk(&mut entry);
     Some(entry)
+}
+
+/// `saveAdditional` of the three sculk block entities.
+fn add_sculk(entry: &mut Compound) {
+    let Some(Tag::String(id)) = entry.get("id") else {
+        return;
+    };
+    let mut listener = Compound::new();
+    let mut selector = Compound::new();
+    selector.insert("tick", Tag::Long(-1));
+    listener.insert("selector", Tag::Compound(selector));
+    listener.insert("event_delay", Tag::Int(0));
+    match id.to_string_lossy().as_str() {
+        "minecraft:sculk_catalyst" => {
+            entry.insert("cursors", Tag::List(Vec::new()));
+        }
+        "minecraft:sculk_sensor" => {
+            entry.insert("last_vibration_frequency", Tag::Int(0));
+            entry.insert("listener", Tag::Compound(listener));
+        }
+        "minecraft:sculk_shrieker" => {
+            entry.insert("warning_level", Tag::Int(0));
+            entry.insert("listener", Tag::Compound(listener));
+        }
+        _ => {}
+    }
 }
 
 /// `EntityBlock.newBlockEntity`.
