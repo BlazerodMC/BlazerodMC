@@ -13,11 +13,11 @@ use blazerod_game::game::{
     OVERWORLD, Rules, chunk_of,
 };
 use blazerod_game::loaded_chunks::LoadedChunk;
-use blazerod_game::loaded_chunks::poi::locate_stored;
+use blazerod_game::loaded_chunks::poi::{Found, locate_stored};
 use blazerod_game::loot::RandomSequences;
 use blazerod_game::map::COUNTER;
 use blazerod_game::player::Player;
-use blazerod_nbt::Tag;
+use blazerod_nbt::{Compound, Tag};
 use blazerod_protocol::Identifier;
 use blazerod_protocol::Uuid;
 use blazerod_protocol::status::PlayerSample;
@@ -136,6 +136,7 @@ pub struct Players {
     pub game: Game,
     /// Where `/locate` searches.
     locator: Locator,
+    nether_files: NetherFiles,
     portal_reads: portal_records::PortalReads,
     requests: mpsc::Receiver<Request>,
     /// Where the chunks come from.
@@ -246,53 +247,82 @@ fn sequences(dir: &WorldDir) -> io::Result<RandomSequences> {
     Ok(RandomSequences::default())
 }
 
-/// The search of `/locate`: that of the noise terrain, or in a flat world, which has no
-/// structure here, its one biome at the first block vanilla looks at.
-fn locator(world: &World, source: &Arc<Source>) -> io::Result<Locator> {
+/// The files of the nether, once it has been opened: what `/locate` reads of its chunks.
+type NetherFiles = Arc<Mutex<Option<Arc<Source>>>>;
+
+/// The search of `/locate`: that of the noise terrain of the dimension asked, or in a flat
+/// world, which has no structure here, its one biome at the first block vanilla looks at.
+fn locator(world: &World, source: &Arc<Source>, nether: &NetherFiles) -> io::Result<Locator> {
     let stored = source.stored_structures();
     let points = source.stored_points();
     let noise = world.noise.clone();
+    let (nether_noise, nether) = (world.nether.clone(), Arc::clone(nether));
     let flat = match &world.terrain {
         Terrain::Flat(flat) => Some(flat.biome),
         Terrain::Unavailable(_) => None,
     };
-    Locator::start(move |job| match &job.wanted {
-        Wanted::Biomes(wanted) => Answer::Place(match flat {
-            None => noise
-                .as_ref()
-                .and_then(|noise| noise.closest_biome(job.origin, wanted)),
-            Some(biome) => {
-                let [x, y, z] = job.origin;
-                let y = y.clamp(world::MIN_Y + 1, world::MIN_Y + i32::from(world::HEIGHT));
-                let names = &blazerod_data::synced::WORLDGEN_BIOME.registry.entries;
-                let name = names.get(usize::from(biome));
-                name.filter(|_| wanted.contains(&biome))
-                    .map(|name| ([x, y, z], *name))
-            }
-        }),
-        Wanted::Structures(wanted) => Answer::Place(
-            noise
-                .as_ref()
+    Locator::start(move |job| {
+        let there = job.dimension == "minecraft:the_nether";
+        let files = nether
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone();
+        // Before its files are there nothing of the nether is saved to be read.
+        let files = files.filter(|_| there);
+        let noise = if there { &nether_noise } else { &noise };
+        let flat = flat.filter(|_| !there);
+        match &job.wanted {
+            Wanted::Biomes(wanted) => Answer::Place(match flat {
+                None => noise
+                    .as_ref()
+                    .and_then(|noise| noise.closest_biome(job.origin, wanted)),
+                Some(biome) => {
+                    let [x, y, z] = job.origin;
+                    let y = y.clamp(world::MIN_Y + 1, world::MIN_Y + i32::from(world::HEIGHT));
+                    let names = &blazerod_data::synced::WORLDGEN_BIOME.registry.entries;
+                    let name = names.get(usize::from(biome));
+                    name.filter(|_| wanted.contains(&biome))
+                        .map(|name| ([x, y, z], *name))
+                }
+            }),
+            Wanted::Structures(wanted) => {
+                let in_nether = files.as_ref().map(Source::stored_structures);
+                let none = |_| None;
+                let saved: &dyn Fn(ChunkPos) -> Option<Compound> = match (&in_nether, there) {
+                    (Some(saved), _) => saved,
+                    (None, true) => &none,
+                    (None, false) => &stored,
+                };
                 // As far as `/locate` looks: 100 squares of each grid.
-                .and_then(|noise| noise.closest_structure_within(job.origin, wanted, 100, &stored)),
-        ),
-        Wanted::Points {
-            kinds,
-            loaded_closest,
-            loaded,
-        } => {
-            let found = locate_stored(job.origin, kinds, *loaded_closest, loaded, &points);
-            Answer::Place(found.map(|(at, record)| (at, record.kind.name)))
+                Answer::Place(noise.as_ref().and_then(|noise| {
+                    noise.closest_structure_within(job.origin, wanted, 100, saved)
+                }))
+            }
+            Wanted::Points {
+                kinds,
+                loaded_closest,
+                loaded,
+            } => {
+                let in_nether = files.as_ref().map(Source::stored_points);
+                let none = |_| Vec::new();
+                let saved: &dyn Fn(ChunkPos) -> Vec<Found> = match (&in_nether, there) {
+                    (Some(saved), _) => saved,
+                    (None, true) => &none,
+                    (None, false) => &points,
+                };
+                let found = locate_stored(job.origin, kinds, *loaded_closest, loaded, saved);
+                Answer::Place(found.map(|(at, record)| (at, record.kind.name)))
+            }
+            Wanted::Chart(chart) => Answer::Chart(noise.as_ref().and_then(|noise| {
+                let (at, _) = noise.closest_structure_within(
+                    job.origin,
+                    chart.structures,
+                    chart.radius,
+                    &|pos| (!there).then(|| stored(pos)).flatten(),
+                )?;
+                Some((at, noise.preview_map([at[0], at[2]], chart.scale)))
+            })),
         }
-        Wanted::Chart(chart) => Answer::Chart(noise.as_ref().and_then(|noise| {
-            let (at, _) = noise.closest_structure_within(
-                job.origin,
-                chart.structures,
-                chart.radius,
-                &stored,
-            )?;
-            Some((at, noise.preview_map([at[0], at[2]], chart.scale)))
-        })),
     })
 }
 
@@ -344,10 +374,12 @@ pub fn open(config: &Config, world: &World, lists: Lists) -> io::Result<(Gate, O
     if let Some(noise) = &world.noise {
         source.start_generation(noise.clone(), Some(saver.handle()))?;
     }
-    let locator = locator(world, &source)?;
+    let nether_files = NetherFiles::default();
+    let locator = locator(world, &source, &nether_files)?;
     let players = Players {
         game: Game::new(rules, level.time),
         locator,
+        nether_files,
         portal_reads: Default::default(),
         light: Light::start(&source)?,
         saver,

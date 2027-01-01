@@ -15,6 +15,7 @@ use super::commands::kill::mob_name;
 use super::damage::{Placed, Through};
 use super::equipment::for_others;
 use super::explosion::{Interaction, Source};
+use crate::arrow::along_look;
 use crate::block::redstone::OTHER_ON_TARGET;
 use crate::collision::BlockView;
 use crate::fireball::Fireball;
@@ -222,6 +223,37 @@ impl Game {
             let power = f32::from(ball.power).max(0.0);
             self.explode_from(ball.position, power, Interaction::Mob, &source);
         }
+    }
+
+    /// A blow or a projectile of `owner` on the fireball `target`: a large one is sent the way
+    /// they look (`REDIRECTABLE_PROJECTILE`). Whether `target` is such a one.
+    pub(super) fn redirect_fireball(&mut self, target: i32, owner: Option<u128>) -> bool {
+        let large = |ball: &Fireball| ball.kind == EntityType::FIREBALL;
+        if !self
+            .entities
+            .store
+            .get::<Fireball>(target)
+            .is_some_and(large)
+        {
+            return false;
+        }
+        let player = owner.and_then(|owner| {
+            let mut players = self.players.iter();
+            players
+                .find(|(_, one)| one.uuid == owner)
+                .map(|(&id, one)| {
+                    let look = along_look([one.player.yaw, one.player.pitch]);
+                    (id, owner, look)
+                })
+        });
+        let by = player.or_else(|| {
+            let mob = self.mobs().iter().find(|mob| Some(mob.uuid) == owner)?;
+            Some((mob.id, mob.uuid, along_look([mob.yaw, mob.pitch])))
+        });
+        if let Some(ball) = self.entities.store.get_mut::<Fireball>(target) {
+            ball.redirect(by);
+        }
+        true
     }
 
     /// `onHitEntity`: the small one sets alight and hurts, and takes the fire back if it does
