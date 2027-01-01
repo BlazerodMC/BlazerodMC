@@ -165,6 +165,8 @@ pub struct Player {
     pub safe_fall_distance: f64,
     /// `Attributes.SCALE`, kept beside the attributes like the ones around it.
     pub scale: f32,
+    /// `Attributes.MOVEMENT_EFFICIENCY`, read at every movement.
+    pub movement_efficiency: f32,
     /// `remainingFireTicks`: burning above 0, the immunity left below.
     pub fire_ticks: i32,
     /// `airSupply`: the breaths left under water.
@@ -395,6 +397,7 @@ impl Player {
             max_health,
             safe_fall_distance: attribute("minecraft:safe_fall_distance", SAFE_FALL_DISTANCE),
             scale: attribute("minecraft:scale", SCALE) as f32,
+            movement_efficiency: attribute("minecraft:movement_efficiency", (0.0, 0.0, 1.0)) as f32,
             fall_damage_multiplier: attribute(
                 "minecraft:fall_damage_multiplier",
                 FALL_DAMAGE_MULTIPLIER,
@@ -438,6 +441,7 @@ impl Player {
         self.absorption = 0.0;
         self.safe_fall_distance = of("minecraft:safe_fall_distance", SAFE_FALL_DISTANCE);
         self.scale = of("minecraft:scale", SCALE) as f32;
+        self.movement_efficiency = of("minecraft:movement_efficiency", (0.0, 0.0, 1.0)) as f32;
         self.fall_damage_multiplier =
             of("minecraft:fall_damage_multiplier", FALL_DAMAGE_MULTIPLIER);
         self.oxygen_bonus = of("minecraft:oxygen_bonus", OXYGEN_BONUS);

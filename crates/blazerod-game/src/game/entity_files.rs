@@ -222,7 +222,7 @@ impl Game {
                 }
                 if leaving {
                     gone.push(entity.id());
-                    gone.extend(sitters::mob_riders(store, entity));
+                    gone.extend(sitters::all_riders(store, entity));
                 }
             }
             let chunk = if leaving {
