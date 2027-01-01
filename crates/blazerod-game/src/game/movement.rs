@@ -1131,18 +1131,21 @@ impl Playing {
         if here == 1.0 { below } else { here }
     }
 
-    fn speed_factor(&self, chunks: &LoadedChunks) -> f32 {
+    pub(super) fn speed_factor(&self, chunks: &LoadedChunks) -> f32 {
         if self.player.abilities.flying || self.gliding() {
             return 1.0;
         }
         let [here, below] = self.here_and_below(chunks);
         let factor = here.block().speed_factor();
         let keeps = matches!(here.block(), Block::WATER | Block::BUBBLE_COLUMN);
-        if keeps || factor != 1.0 {
+        let factor = if keeps || factor != 1.0 {
             factor
         } else {
             below.block().speed_factor()
-        }
+        };
+        // `getBlockSpeedFactor`: `movement_efficiency` makes up what a block takes.
+        let made_up = self.player.movement_efficiency;
+        factor + made_up * (1.0 - factor)
     }
 
     /// `doTick` skips a spectator against a chunk that is not there.
