@@ -179,18 +179,28 @@ impl Inventory {
 
     /// `Slot.onTake`, once what was taken from `slot` is where it goes: only a result, then
     /// empty, costs anything.
-    pub(super) fn after_take(&mut self, slot: usize, who: Clicker) {
+    pub(super) fn after_take(&mut self, slot: usize, taken: Option<(Item, i32)>, who: Clicker) {
         if let Some(grid) = grid_of(slot)
             && self.slots[slot] == Slot::Empty
         {
-            self.use_ingredients(grid, who);
+            self.use_ingredients(grid, taken, who);
         }
     }
 
     /// `ResultSlot.onTake`: one item of each grid slot is used up, and what it leaves behind takes
     /// its place, otherwise goes into the inventory (`Inventory.add`, which consumes what finds no
     /// room with infinite materials), otherwise is thrown.
-    pub(super) fn use_ingredients(&mut self, grid: &Grid, who: Clicker) {
+    pub(super) fn use_ingredients(
+        &mut self,
+        grid: &Grid,
+        taken: Option<(Item, i32)>,
+        who: Clicker,
+    ) {
+        // `onCraftedBy`, which the results of a loom, a grindstone and an anvil do not call.
+        let crafts = [OWN, TABLE, CUTTER, SMITHY, CARTOGRAPHY, TRADE];
+        if crafts.iter().any(|&one| GRIDS[one].result == grid.result) {
+            self.crafted.extend(taken);
+        }
         if grid.result == GRIDS[CUTTER].result {
             return self.cut();
         }
@@ -255,8 +265,9 @@ impl Inventory {
             let result = result.clone();
             let item = result.kind.item;
             self.set(grid.result, None);
+            let taken = Some((item, result.count));
             dropped.push(result);
-            self.use_ingredients(grid, who);
+            self.use_ingredients(grid, taken, who);
             let again =
                 matches!(&self.slots[grid.result], Slot::Stack(next) if next.kind.item == item);
             if !(all && again) {

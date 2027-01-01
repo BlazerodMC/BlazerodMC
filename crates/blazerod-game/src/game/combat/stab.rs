@@ -1,7 +1,7 @@
 //! The jab of a piercing weapon (`PiercingWeapon.attack`, `Player.stabAttack`): everyone along
 //! the look is hit at once. Also the swing an item gives its holder (`attack_animation`).
 
-use blazerod_data::{DataComponentType, EntityType, SoundEvent};
+use blazerod_data::{DataComponentType, EntityType, SoundEvent, StatType};
 use blazerod_nbt::Tag;
 use blazerod_protocol::play::entity::{Hand, SwingKind};
 use blazerod_world::save::GameType;
@@ -296,7 +296,10 @@ impl Game {
         if !hurt && !blow.knocks {
             return false;
         }
-        if let Some(amount) = weapon.as_ref().and_then(weapon_damage) {
+        if let Some((held, amount)) = weapon.as_ref().zip(weapon.as_ref().and_then(weapon_damage)) {
+            if let Some(playing) = self.players.get_mut(&id) {
+                playing.count_entry(StatType::USED, held.kind.item.id(), 1);
+            }
             self.damage_item(id, slot, amount);
         }
         if magic > 0.0 {

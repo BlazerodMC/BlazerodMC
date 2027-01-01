@@ -6,7 +6,7 @@
 
 use blazerod_data::EntityType;
 use blazerod_data::synced::DAMAGE_TYPE;
-use blazerod_data::{AttackRange, DataComponentType, Item, MobEffect, SoundEvent};
+use blazerod_data::{AttackRange, DataComponentType, Item, MobEffect, SoundEvent, StatType};
 use blazerod_nbt::Tag;
 use blazerod_protocol::VarInt;
 use blazerod_protocol::play::Clientbound;
@@ -520,7 +520,11 @@ impl Game {
         if smashes {
             self.smash(id, target);
         }
-        if let Some(amount) = weapon.and_then(weapon_damage) {
+        // `ItemStack.hurtEnemy`: what has the `weapon` component is used, then wears.
+        if let Some((weapon, amount)) = weapon.zip(weapon.and_then(weapon_damage)) {
+            if let Some(playing) = self.players.get_mut(&id) {
+                playing.count_entry(StatType::USED, weapon.kind.item.id(), 1);
+            }
             self.damage_item(id, slot, amount);
         }
         self.after_blow(target, weapon);
