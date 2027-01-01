@@ -207,29 +207,3 @@ fn one_in_five_of_those_made_is_young() {
     }
     assert!((8..=36).contains(&young), "{young}");
 }
-
-#[test]
-fn it_takes_the_nearest_whether_player_or_creature() {
-    for (cow, first) in [(1.5, true), (9.0, false)] {
-        let (mut game, id) = hard(GameType::Survival);
-        let at = game.players[&id].player.position;
-        let line = format!("zoglin {} {Y} {} {{IsBaby:0b}}", at[0] + 6.0, at[2]);
-        let zoglin = summon(&mut game, &line);
-        // East of the zoglin by `cow - 6`, or beyond.
-        let line = format!(
-            "cow {} {Y} {} {{NoAI:1b,IsBaby:0b}}",
-            at[0] + 6.0 + cow,
-            at[2]
-        );
-        let cow_id = summon(&mut game, &line);
-        let mut wanted = None;
-        for _ in 0..200 {
-            game.tick();
-            wanted = mob(&game, zoglin).hunt.target;
-            if wanted.is_some() {
-                break;
-            }
-        }
-        assert_eq!(wanted, Some(if first { cow_id } else { id }), "{cow}");
-    }
-}

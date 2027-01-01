@@ -47,6 +47,8 @@ pub(crate) struct Hunt {
     pub(super) asked: Option<u32>,
     pub(super) recalc: i32,
     pub(super) cooldown: i32,
+    /// The tick from which a zoglin may strike again.
+    rested_at: u32,
     pub(crate) pathed: Option<[f64; 3]>,
     pub(super) raising: u32,
     /// Its arms are raised (`Mob.isAggressive`).
@@ -233,14 +235,6 @@ impl Mob {
         } else {
             seen.players
         };
-        // A zoglin takes the nearest, player or not.
-        let all: Vec<Follower>;
-        let players = if self.species.kind == EntityType::ZOGLIN {
-            all = players.iter().chain(seen.others).copied().collect();
-            &all[..]
-        } else {
-            players
-        };
         let found = self.pick(seen, players).or_else(|| {
             // Villagers are asked for after players, with a chance of their own.
             let free = self.hunt.target.is_none() && !seen.others.is_empty();
@@ -328,13 +322,19 @@ impl Mob {
             }
         }
         self.hunt.cooldown = (self.hunt.cooldown - 1).max(0);
-        if self.hunt.cooldown == 0 && self.within_reach(&player) && sees {
-            // `MeleeAttack.create`: a zoglin waits twice as long as a goal, a young one less.
-            self.hunt.cooldown = match self.species.kind {
-                EntityType::ZOGLIN if self.baby() => 15,
-                EntityType::ZOGLIN => 40,
-                _ => 20,
-            };
+        // A zoglin's rest is a memory of its brain (`ATTACK_COOLING_DOWN`): it runs out also
+        // while it is not at the attack, and no new start ends it.
+        let zoglin = self.species.kind == EntityType::ZOGLIN;
+        let rested = match zoglin {
+            true => self.ticks >= self.hunt.rested_at,
+            false => self.hunt.cooldown == 0,
+        };
+        if rested && self.within_reach(&player) && sees {
+            self.hunt.cooldown = 20;
+            // `MeleeAttack.create`: a grown one waits 40 ticks, a young one 15.
+            if zoglin {
+                self.hunt.rested_at = self.ticks + if self.baby() { 15 } else { 40 };
+            }
             self.hunt.blow = Some(player.id);
         }
         if relentless {
