@@ -29,6 +29,7 @@ use blazerod_data::synced::{TAGS, WORLDGEN_BIOME};
 
 pub use choice::{Attempt, Chosen};
 pub use entities::sheep_color;
+pub use piece::fortress::{Part as FortressPart, fortress};
 pub use piece::igloo::Igloo;
 pub use piece::mineshaft::{Shaft, mineshaft};
 pub use piece::nether_fossil::Fossil;
@@ -126,6 +127,7 @@ impl StructureType {
                 | Self::OceanRuin
                 | Self::Igloo
                 | Self::Stronghold
+                | Self::Fortress
         )
     }
 
@@ -151,7 +153,7 @@ pub enum TerrainAdjustment {
 
 /// The structures whose pieces are read, and which start nowhere until a comparison with
 /// vanilla has been made.
-const NOT_COMPARED: [&str; 1] = ["minecraft:bastion_remnant"];
+const NOT_COMPARED: [&str; 2] = ["minecraft:bastion_remnant", "minecraft:fortress"];
 
 /// A `VerticalAnchor`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
