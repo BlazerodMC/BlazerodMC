@@ -220,7 +220,9 @@ impl Players {
 
     /// Takes the files of one dimension, by whichever way it was opened: `/locate` reads those
     /// of the nether too.
-    fn attach(&mut self, files: Files) {
+    fn attach(&mut self, mut files: Files) {
+        // One opened after `save-off` holds what it is given too.
+        files.saver.hold(!self.game.saves_world());
         if files.dimension == NETHER {
             let nether = self.nether_files.lock();
             *nether.unwrap_or_else(PoisonError::into_inner) = Some(files.source.clone());
