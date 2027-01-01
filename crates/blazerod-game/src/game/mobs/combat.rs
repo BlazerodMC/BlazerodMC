@@ -94,7 +94,8 @@ impl Game {
         // A breeze is not hurt by what a breeze sends.
         let kin = mob.is_breeze() && from_breeze;
         let resisted = mob.effects.get(MobEffect::FIRE_RESISTANCE).is_some();
-        if spared || kin || (resisted && tagged(kind, "minecraft:is_fire")) {
+        let fireproof = resisted || mob.species.fire_immune();
+        if spared || kin || (fireproof && tagged(kind, "minecraft:is_fire")) {
             return false;
         }
         // The silverfish listens before the cooldown is judged.

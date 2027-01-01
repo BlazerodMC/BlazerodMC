@@ -83,9 +83,26 @@ impl Mob {
         self.cube.size == 1
     }
 
+    /// Whether it is a magma cube.
+    pub(crate) fn magma(&self) -> bool {
+        self.species.kind == EntityType::MAGMA_CUBE
+    }
+
+    /// `jumpFromGround` and `jumpInLiquid` of a magma cube: the speed upwards it leaves with,
+    /// from the ground or from lava.
+    pub(super) fn magma_leap(&self, ground: f64, in_lava: bool) -> f64 {
+        let size = f32::from(self.cube.size);
+        if in_lava {
+            f64::from(0.22_f32 + size * 0.05)
+        } else {
+            ground + f64::from(size * 0.1)
+        }
+    }
+
     /// `setSize`, at the full health of that size.
     pub(crate) fn set_size(&mut self, size: i32) {
-        if self.species.kind != EntityType::SLIME {
+        let kind = self.species.kind;
+        if kind != EntityType::SLIME && kind != EntityType::MAGMA_CUBE {
             return;
         }
         let size = size.clamp(1, MOST);
@@ -94,6 +111,9 @@ impl Mob {
         let speed = 0.2_f32 + 0.1_f32 * size as f32;
         self.set_base("minecraft:movement_speed", f64::from(speed));
         self.set_base("minecraft:attack_damage", f64::from(size));
+        if kind == EntityType::MAGMA_CUBE {
+            self.set_base("minecraft:armor", f64::from(size * 3));
+        }
         self.refit();
         self.health = self.max_health();
     }
@@ -150,6 +170,9 @@ impl Mob {
         self.cube.wait -= 1;
         if waited {
             self.cube.wait = self.ai.random.next_int_bounded(20) + 10;
+            if self.magma() {
+                self.cube.wait *= 4;
+            }
             if self.cube.hurried {
                 self.cube.wait /= 3;
             }
@@ -223,7 +246,8 @@ impl Mob {
             self.cube.news.push(CubeNews::Landed(pitch));
         }
         self.cube.was_on_ground = self.on_ground;
-        if self.tiny() || self.no_ai || self.dead() {
+        // Even the smallest magma cube burns by its blow (`canDealDamage`).
+        if (self.tiny() && !self.magma()) || self.no_ai || self.dead() {
             return;
         }
         let touched = |player: &&Follower| {

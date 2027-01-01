@@ -253,6 +253,7 @@ impl Game {
                         .is_some_and(|c| sees_sky(c, [x, y, z]))
             }
             Some(SpawnRule::Slime) => self.slime_rule([x, y, z]),
+            Some(SpawnRule::MagmaCube) => true,
             Some(SpawnRule::ColdMonster) => {
                 self.dark_enough([x, y, z])
                     && below.is_some_and(BlockState::valid_spawn)
@@ -396,10 +397,13 @@ pub(in crate::game) fn spawn_bounds(species: &Species, position: [f64; 3]) -> Bo
 
 /// `getSpawnAABB`: the room among the blocks which one asks for where it appears.
 fn room_bounds(species: &Species, position: [f64; 3]) -> Bounds {
-    // A slime appears only where four times the smallest one would fit
+    // A slime or magma cube appears only where four times the smallest one would fit
     // (`spawnDimensionsScale`).
-    let slime = species.kind == blazerod_data::EntityType::SLIME;
-    grown_bounds(species, position, if slime { 4.0 } else { 1.0 })
+    let cube = matches!(
+        species.kind,
+        blazerod_data::EntityType::SLIME | blazerod_data::EntityType::MAGMA_CUBE
+    );
+    grown_bounds(species, position, if cube { 4.0 } else { 1.0 })
 }
 
 /// The box of one of `species` standing at `position`, `times` over.
