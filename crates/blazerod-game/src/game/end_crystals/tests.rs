@@ -120,16 +120,14 @@ fn a_blow_blows_it_up_and_a_blast_only_takes_it() {
 #[test]
 fn a_hand_an_arrow_a_snowball_and_a_tnt_reach_it() {
     for line in [
-        "summon arrow 3.5 -59 2.5 {Motion:[0.0,0.0,-1.0]}",
-        "summon snowball 3.5 -59 2.5 {Motion:[0.0,0.0,-1.0]}",
+        "summon arrow 3.5 -59 3.2 {Motion:[0.0,0.0,-1.0]}",
+        "summon snowball 3.5 -59 3.2 {Motion:[0.0,0.0,-1.0]}",
         "summon tnt 3.5 -60 2.5 {fuse:1s}",
     ] {
         let (mut game, id) = holding(GameType::Creative, Block::OBSIDIAN);
         use_block(&mut game, id, AT, false);
         run(&mut game, line);
         for _ in 0..10 {
-            let a: Vec<_> = game.arrows().iter().map(|a| (a.position, a.velocity)).collect();
-            eprintln!("DBG {a:?} {} {:?}", crystals(&game).len(), game.entities.store.any_within(crystals(&game).first().map_or(crate::collision::Bounds { min: [0.0; 3], max: [0.0; 3] }, |c| c.bounds())));
             game.tick();
         }
         assert!(crystals(&game).is_empty(), "{line}");
