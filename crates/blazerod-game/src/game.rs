@@ -57,6 +57,7 @@ mod breathing;
 mod brushing;
 mod buckets;
 mod campfires;
+mod carts;
 mod cauldrons;
 mod chat;
 mod clock;
@@ -846,7 +847,7 @@ fn around_spawn(center: ChunkPos) -> impl Iterator<Item = ChunkPos> {
 }
 
 /// `Mth.wrapDegrees`.
-fn wrap_degrees(angle: f32) -> f32 {
+pub(crate) fn wrap_degrees(angle: f32) -> f32 {
     let angle = angle % 360.0;
     if angle >= 180.0 {
         angle - 360.0

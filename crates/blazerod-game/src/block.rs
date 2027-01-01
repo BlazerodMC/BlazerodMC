@@ -36,7 +36,7 @@ mod multiface;
 pub(crate) mod note;
 pub(crate) mod piston;
 pub(crate) mod portal;
-mod rail;
+pub(crate) mod rail;
 mod random;
 pub(crate) mod redstone;
 pub(crate) use redstone::is_lightning_rod;

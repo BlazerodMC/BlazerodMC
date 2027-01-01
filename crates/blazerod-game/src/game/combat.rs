@@ -335,6 +335,7 @@ impl Game {
             return;
         }
         let vehicle = self.boats().get(target).is_some();
+        let cart = self.minecarts().get(target).is_some();
         let Some(playing) = self.players.get_mut(&id) else {
             return;
         };
@@ -361,6 +362,8 @@ impl Game {
             (orb.body.bounds(), orb.body.position, false)
         } else if let Some(boat) = self.boats().get(target) {
             (boat.body.bounds(), boat.body.position, false)
+        } else if let Some(cart) = self.minecarts().get(target) {
+            (cart.body.bounds(), cart.body.position, false)
         } else if let Some(mob) = self.mobs().get(target) {
             (mob.body.bounds(), mob.body.position, true)
         } else {
@@ -380,6 +383,10 @@ impl Game {
         let pierces =
             |stack: &Stack| has(stack, "piercing_weapon", DataComponentType::PIERCING_WEAPON);
         if !playing.reaches(weapon.as_ref(), &bounds) || weapon.as_ref().is_some_and(pierces) {
+            return;
+        }
+        if cart {
+            self.hit_cart(id, target, weapon.as_ref());
             return;
         }
         if vehicle {

@@ -137,7 +137,11 @@ impl Game {
         let entity = &store.entry(at).entity;
         // `VehicleEntity.ignoreExplosion`, `BlockAttachedEntity.hurtServer`.
         let spares = source.creature && !self.game_rules.values.mob_griefing;
-        if matches!(entity, Entity::Boat(_) | Entity::Frame(_)) && spares {
+        if matches!(
+            entity,
+            Entity::Boat(_) | Entity::Minecart(_) | Entity::Frame(_)
+        ) && spares
+        {
             return;
         }
         let body = entity.body();
@@ -175,7 +179,7 @@ impl Game {
         let push = reach.push(resistance).map(|by| by * knockback(source));
         let entity = &mut store.entry_mut(at).entity;
         let still = by_flight!(&*entity, one => !one.blown(), {
-            Entity::Cloud(_) | Entity::Bolt(_) | Entity::Boat(_) | Entity::OminousItem(_) => true,
+            Entity::Cloud(_) | Entity::Bolt(_) | Entity::Boat(_) | Entity::Minecart(_) | Entity::OminousItem(_) => true,
             Entity::Item(_) | Entity::Orb(_) | Entity::Mob(_) => false,
             Entity::Falling(_) | Entity::Tnt(_) => false,
             Entity::Frame(_) => true,
@@ -191,7 +195,7 @@ impl Game {
             Entity::Mob(mob) => mob.needs_sync = true,
             Entity::Falling(block) => block.needs_sync = true,
             Entity::Tnt(tnt) => tnt.needs_sync = true,
-            Entity::Cloud(_) | Entity::Bolt(_) | Entity::Boat(_) => {},
+            Entity::Cloud(_) | Entity::Bolt(_) | Entity::Boat(_) | Entity::Minecart(_) => {},
             Entity::OminousItem(_) | Entity::Frame(_) => {},
         })
     }
@@ -214,6 +218,7 @@ impl Game {
         let mut broken = false;
         match entity {
             Entity::Boat(boat) if !spared => broken = boat.knock(damage) || creative,
+            Entity::Minecart(cart) if !spared => broken = cart.knock(damage) || creative,
             Entity::Item(item) if !spared && !resists(&item.stack, kind) => {
                 if item.hurt(damage) {
                     spilt = Some((item.position, contents(&item.stack)));
@@ -235,6 +240,7 @@ impl Game {
         }
         if broken {
             self.break_boat(id, !creative);
+            self.break_cart(id, !creative);
         }
     }
 

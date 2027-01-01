@@ -359,7 +359,11 @@ impl Game {
         let stops = |_, entity: &Entity| {
             let building = matches!(
                 entity,
-                Entity::Mob(_) | Entity::Falling(_) | Entity::Tnt(_) | Entity::Boat(_)
+                Entity::Mob(_)
+                    | Entity::Falling(_)
+                    | Entity::Tnt(_)
+                    | Entity::Boat(_)
+                    | Entity::Minecart(_)
             );
             building && !entity.removed()
         };
@@ -615,6 +619,9 @@ impl Game {
                 | blazerod_data::Item::PAINTING
         ) {
             return self.hang_frame(id, click, slot, &heights);
+        }
+        if item == blazerod_data::Item::MINECART {
+            return self.cart_on_rail(id, click, slot);
         }
         if super::spawn_eggs::is_egg(item) {
             // The client swings by itself.

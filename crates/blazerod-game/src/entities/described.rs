@@ -19,6 +19,7 @@ impl Entity {
             Self::Falling(_) => EntityType::FALLING_BLOCK.name(),
             Self::Tnt(_) => EntityType::TNT.name(),
             Self::Boat(boat) => boat.kind.name(),
+            Self::Minecart(_) => EntityType::MINECART.name(),
             Self::Bolt(_) => EntityType::LIGHTNING_BOLT.name(),
             Self::OminousItem(_) => EntityType::OMINOUS_ITEM_SPAWNER.name(),
             Self::Frame(frame) => frame.kind().name(),
@@ -47,6 +48,7 @@ impl Entity {
             Self::Mob(mob) => [mob.pitch, mob.yaw],
             Self::Cloud(_) | Self::Falling(_) | Self::Tnt(_) | Self::Bolt(_) | Self::OminousItem(_) | Self::Frame(_) => [0.0; 2],
             Self::Boat(boat) => [0.0, boat.yaw],
+            Self::Minecart(cart) => [0.0, cart.yaw],
         })
     }
 
@@ -65,6 +67,7 @@ impl Entity {
                 Self::Mob(mob) => (mob.pitch, mob.yaw) = (pitch, yaw),
                 Self::Cloud(_) | Self::Falling(_) | Self::Tnt(_) | Self::Bolt(_) | Self::OminousItem(_) | Self::Frame(_) => {},
                 Self::Boat(boat) => boat.yaw = yaw,
+                Self::Minecart(cart) => cart.yaw = yaw,
             }
         )
     }
@@ -81,6 +84,7 @@ impl Entity {
             // `eyeHeight`: its whole height.
             Self::Boat(_) => f64::from(height),
             Self::Orb(_)
+            | Self::Minecart(_)
             | Self::Thrown(_)
             | Self::Cloud(_)
             | Self::Falling(_)
