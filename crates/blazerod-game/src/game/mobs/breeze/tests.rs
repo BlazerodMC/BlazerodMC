@@ -485,6 +485,7 @@ fn flies(entity: &Entity) -> bool {
         | Entity::Falling(_)
         | Entity::Tnt(_)
         | Entity::Boat(_)
+        | Entity::Minecart(_)
         | Entity::Bolt(_)
         | Entity::OminousItem(_)
         | Entity::Frame(_)
