@@ -247,6 +247,8 @@ fn hurt_with(effect: &str, damage: f32) -> [i32; 3] {
 #[test]
 fn damage_is_counted_in_tenths_by_what_became_of_it() {
     assert_eq!(hurt_with("", 5.0), [0, 0, 50]);
+    // A half of a tenth counts, as `Math.round` of a `float`.
+    assert_eq!(hurt_with("", 0.45), [0, 0, 5]);
     assert_eq!(hurt_with("minecraft:resistance", 5.0), [10, 0, 40]);
     assert_eq!(hurt_with("minecraft:absorption", 5.0), [0, 40, 10]);
 }
@@ -292,7 +294,8 @@ fn a_player_who_kills_another_is_counted_on_both_sides() {
     let human = EntityType::PLAYER.id();
     assert_eq!(count(&game, id, CustomStat::PLAYER_KILLS), 1);
     assert_eq!(count(&game, id, CustomStat::MOB_KILLS), 0);
-    assert_eq!(entry(&game, id, StatType::KILLED, human), 1);
+    // `killedEntity` is not told of a player.
+    assert_eq!(entry(&game, id, StatType::KILLED, human), 0);
     assert_eq!(entry(&game, friend, StatType::KILLED_BY, human), 1);
     assert_eq!(count(&game, friend, CustomStat::DEATHS), 1);
 }
@@ -365,4 +368,52 @@ fn who_joins_is_told_all_their_statistics_at_the_first_request() {
         assert_eq!(told_jumps.map(|one| one.count.0), Some(1), "{told:?}");
         game.leave(id);
     }
+}
+
+#[test]
+fn a_creature_which_has_died_since_is_not_named() {
+    let (mut game, id) = player();
+    let [x, y, z] = game.players[&id].player.position;
+    let line = format!("summon zombie {x:?} {y:?} {:?}", z + 1.5);
+    game.run_console("time set midnight", false);
+    game.run_console(&line, false);
+    let health = game.players[&id].player.health;
+    for _ in 0..100 {
+        run(&mut game, 1);
+        if game.players[&id].player.health < health {
+            break;
+        }
+    }
+    assert!(game.players[&id].damage.slayer.is_some());
+    game.run_console("kill @e[type=zombie]", false);
+    game.run_console("kill @a", false);
+    assert_eq!(count(&game, id, CustomStat::DEATHS), 1);
+    let zombie = EntityType::ZOMBIE.id();
+    assert_eq!(entry(&game, id, StatType::KILLED_BY, zombie), 0);
+}
+
+#[test]
+fn who_kills_themselves_is_no_player_kill() {
+    let (mut game, id) = player();
+    let generic = blazerod_data::synced::DAMAGE_TYPE
+        .registry
+        .id("minecraft:player_explosion")
+        .unwrap();
+    game.damaged(id, generic, 100.0, Some(id));
+    let human = EntityType::PLAYER.id();
+    assert_eq!(entry(&game, id, StatType::KILLED_BY, human), 1);
+    assert_eq!(count(&game, id, CustomStat::PLAYER_KILLS), 0);
+}
+
+#[test]
+fn what_falls_from_the_dead_is_not_dropped_by_them() {
+    let (mut game, id) = player();
+    let playing = game.players.get_mut(&id).unwrap();
+    let slot = playing.hand_slot(false);
+    let sticks = Stack::new(Item::STICK, 3, Compound::new());
+    playing.player.inventory_mut().slots[slot] = Slot::Stack(sticks);
+    game.run_console("kill @a", false);
+    run(&mut game, 2);
+    assert_eq!(count(&game, id, CustomStat::DROP), 0);
+    assert_eq!(entry(&game, id, StatType::DROPPED, Item::STICK.id()), 0);
 }

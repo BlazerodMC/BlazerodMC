@@ -17,13 +17,20 @@ impl Playing {
         Arc::make_mut(&mut self.player.statistics).add(Stat::custom(stat), by);
     }
 
-    /// Counts `amount` of damage or of distance, in the tenths or the hundredths which the
-    /// statistic holds.
+    /// Counts `amount` of distance in the hundredths which the statistic holds.
     pub(super) fn count_scaled(&mut self, stat: CustomStat, amount: f64, unit: f64) {
         // `Math.round`; a count of nothing is not entered.
         let scaled = (amount * unit + 0.5).floor();
         if scaled > 0.0 {
             self.count(stat, scaled as i32);
+        }
+    }
+
+    /// Counts `amount` of damage in tenths, rounded as a `float` is (`Math.round`).
+    pub(super) fn count_damage(&mut self, stat: CustomStat, amount: f32) {
+        let tenths = (amount * 10.0 + 0.5).floor();
+        if tenths > 0.0 {
+            self.count(stat, tenths as i32);
         }
     }
 
@@ -69,19 +76,14 @@ impl Playing {
 }
 
 impl Game {
-    /// The kill of one of `kind` by the player `id` (`Player.killedEntity`,
+    /// The kill of a creature of `kind` by the player `id` (`Player.killedEntity`,
     /// `ServerPlayer.awardKillScore`).
     pub(super) fn count_slain(&mut self, id: i32, kind: EntityType) {
         let Some(playing) = self.players.get_mut(&id) else {
             return;
         };
         playing.count_entry(StatType::KILLED, kind.id(), 1);
-        let score = if kind == EntityType::PLAYER {
-            CustomStat::PLAYER_KILLS
-        } else {
-            CustomStat::MOB_KILLS
-        };
-        playing.count(score, 1);
+        playing.count(CustomStat::MOB_KILLS, 1);
     }
 
     /// What the death of the player `id` counts (`ServerPlayer.die`): `killer` is the player
@@ -91,10 +93,18 @@ impl Game {
             return;
         };
         let by = killer.filter(|by| self.players.contains_key(by));
-        let mob = playing.damage.slayer.map(|(kind, _)| kind);
+        // A creature which has died since is forgotten (`LivingEntity.baseTick`).
+        let mob = playing.damage.slayer.filter(|&(mob, ..)| {
+            let found = self.mobs().get(mob);
+            found.is_some_and(|mob| !mob.dead())
+        });
+        let mob = mob.map(|(_, kind, _)| kind);
         let kind = by.map(|_| EntityType::PLAYER).or(mob);
-        if let Some(by) = by.filter(|&by| by != id) {
-            self.count_slain(by, EntityType::PLAYER);
+        // Only the score of the one who kills a player: `killedEntity` is not told.
+        if let Some(by) = by.filter(|&by| by != id)
+            && let Some(them) = self.players.get_mut(&by)
+        {
+            them.count(CustomStat::PLAYER_KILLS, 1);
         }
         let Some(playing) = self.players.get_mut(&id) else {
             return;

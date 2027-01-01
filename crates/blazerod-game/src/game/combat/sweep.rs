@@ -136,7 +136,7 @@ impl Game {
         };
         let lost = before - health;
         if let Some(playing) = self.players.get_mut(&id) {
-            playing.count_scaled(CustomStat::DAMAGE_DEALT, lost.into(), 10.0);
+            playing.count_damage(CustomStat::DAMAGE_DEALT, lost);
         }
         if lost <= 2.0 {
             return;
