@@ -15,6 +15,7 @@ use crate::collision::{BlockView, Collider};
 use crate::entities::Store;
 use crate::fireball::Fireball;
 use crate::rocket::Rocket;
+use crate::thrown::Struck;
 use crate::thrown::Thrown;
 use crate::wind_charge::WindCharge;
 
@@ -60,6 +61,10 @@ pub(crate) trait Flying: DerefMut<Target = Body> {
     fn blown(&self) -> bool {
         true
     }
+
+    /// Whom it has met in the tick just flown, and whose it is: what it meets may be a
+    /// projectile which is sent back. `stops` is what `fly` said.
+    fn met(&self, stops: bool) -> (Option<u128>, Vec<i32>);
 
     /// The players have been told of it.
     fn told(&mut self) {
@@ -120,6 +125,10 @@ impl Flying for Arrow {
         (self.needs_sync, self.dirty) = (false, false);
     }
 
+    fn met(&self, _: bool) -> (Option<u128>, Vec<i32>) {
+        (self.owner, self.met.iter().map(|&(id, _)| id).collect())
+    }
+
     fn fly(
         &mut self,
         world: &impl BlockView,
@@ -144,6 +153,14 @@ impl Flying for Thrown {
         Some(self.next_movement())
     }
 
+    fn met(&self, _: bool) -> (Option<u128>, Vec<i32>) {
+        let met = match self.struck {
+            Some(Struck::Entity(target)) => vec![target],
+            _ => Vec::new(),
+        };
+        (self.owner, met)
+    }
+
     fn fly(
         &mut self,
         world: &impl BlockView,
@@ -166,6 +183,14 @@ impl Flying for Rocket {
 
     fn aim(&self) -> Option<[f64; 3]> {
         Some(self.next_movement())
+    }
+
+    fn met(&self, _: bool) -> (Option<u128>, Vec<i32>) {
+        let met = match self.struck {
+            Some(Struck::Entity(target)) => vec![target],
+            _ => Vec::new(),
+        };
+        (self.owner, met)
     }
 
     fn fly(
@@ -196,6 +221,14 @@ impl Flying for WindCharge {
         false
     }
 
+    fn met(&self, _: bool) -> (Option<u128>, Vec<i32>) {
+        let met = match self.struck {
+            Some(Struck::Entity(target)) => vec![target],
+            _ => Vec::new(),
+        };
+        (self.owner, met)
+    }
+
     fn fly(
         &mut self,
         world: &impl BlockView,
@@ -223,6 +256,14 @@ impl Flying for Fireball {
     // A blast does not turn what flies by itself.
     fn blown(&self) -> bool {
         false
+    }
+
+    fn met(&self, _: bool) -> (Option<u128>, Vec<i32>) {
+        let met = match self.struck {
+            Some(Struck::Entity(target)) => vec![target],
+            _ => Vec::new(),
+        };
+        (self.owner, met)
     }
 
     fn fly(
@@ -255,6 +296,12 @@ impl Flying for Bobber {
 
     fn told(&mut self) {
         (self.needs_sync, self.dirty) = (false, false);
+    }
+
+    // It stays on what it took hold of: met only in the tick it did.
+    fn met(&self, stops: bool) -> (Option<u128>, Vec<i32>) {
+        let hooked = self.hooked.filter(|_| stops);
+        (Some(self.owner), hooked.into_iter().collect())
     }
 
     fn fly(

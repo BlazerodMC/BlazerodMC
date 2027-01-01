@@ -403,11 +403,10 @@ impl Game {
             return;
         }
         if is_ball {
-            // A small one is attackable and nothing comes of it.
             let owner = Some(playing.uuid);
-            if self.redirect_fireball(target, owner) {
-                self.attack_sound(id, SoundEvent::ENTITY_PLAYER_ATTACK_NODAMAGE);
-            }
+            // A small one is sent nowhere, and the blow sounds all the same.
+            self.redirect_fireball(target, owner);
+            self.attack_sound(id, SoundEvent::ENTITY_PLAYER_ATTACK_NODAMAGE);
             return;
         }
         if !living || target == id {

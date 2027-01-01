@@ -5,6 +5,7 @@ use blazerod_protocol::play::Clientbound;
 use blazerod_world::save::GameType;
 use blazerod_worldgen::random::LegacyRandom;
 
+use crate::bobber::Bobber;
 use crate::collision::BlockView;
 use crate::fireball::Fireball;
 use crate::game::movement::View;
@@ -292,7 +293,7 @@ fn a_blow_sends_a_large_fireball_the_way_one_looks() {
 }
 
 #[test]
-fn a_blow_on_a_small_fireball_does_nothing_and_expels_nobody() {
+fn a_blow_on_a_small_fireball_only_sounds_and_expels_nobody() {
     let (mut game, id, [x, y, z]) = target();
     let pig = shooter(&mut game, [x, y, z]);
     game.shoot_small_fireball(pig, [x, y + 1.0, z + 2.0], [0.0, 0.0, -1.0]);
@@ -301,26 +302,77 @@ fn a_blow_on_a_small_fireball_does_nothing_and_expels_nobody() {
     game.input(id, Input::Attack(ball)).unwrap();
     assert_eq!(flying(&game)[0].velocity, velocity);
     assert!(game.expelled.is_empty());
+    let sound = i32::from(SoundEvent::ENTITY_PLAYER_ATTACK_NODAMAGE.id());
+    let heard = |packet: &Clientbound| match packet {
+        Clientbound::Sound(one) => one.sound.registered() == Some(sound),
+        _ => false,
+    };
+    assert!(packets(&mut game, id).iter().any(heard));
 }
 
 #[test]
-fn an_arrow_and_a_snowball_send_a_large_fireball_back() {
-    for kind in ["arrow", "snowball"] {
+fn whatever_flies_into_a_large_fireball_sends_it_back() {
+    for kind in [
+        "arrow",
+        "spectral_arrow",
+        "trident",
+        "snowball",
+        "egg",
+        "ender_pearl",
+        "splash_potion",
+        "lingering_potion",
+        "experience_bottle",
+        "firework_rocket",
+        "wind_charge",
+        "small_fireball",
+        "fireball",
+    ] {
         let (mut game, _, [x, y, z]) = target();
         let pig = shooter(&mut game, [x, y, z]);
         game.shoot_large_fireball(pig, [x, y + 10.0, z + 8.0], [0.0, 0.0, -1.0], 1);
-        let uuid = flying(&game)[0].owner;
+        let (ball, uuid) = (flying(&game)[0].id, flying(&game)[0].owner);
         let line = format!(
-            "summon {kind} {x:?} {:?} {:?} {{Motion:[0.0d,0.0d,1.0d]}}",
+            "summon {kind} {x:?} {:?} {:?} {{Motion:[0.0d,0.0d,1.0d],ShotAtAngle:1b,LifeTime:100}}",
             y + 10.4,
             z + 4.5
         );
         game.run_console(&line, false);
-        run(&mut game, 8);
-        let one = flying(&game)[0];
-        // Nobody threw it: it is nobody's.
-        assert!(uuid.is_some() && one.owner.is_none(), "{kind}");
+        // Nobody threw it: the one met is nobody's from then on.
+        let turned = (0..8).any(|_| {
+            run(&mut game, 1);
+            let one = game.entities.store.get::<Fireball>(ball);
+            one.is_some_and(|one| one.owner.is_none())
+        });
+        assert!(uuid.is_some() && turned, "{kind}");
     }
+}
+
+#[test]
+fn a_fishing_bobber_sends_a_large_fireball_back_once() {
+    let (mut game, id, [x, y, z]) = target();
+    let pig = shooter(&mut game, [x, y, z]);
+    game.shoot_large_fireball(pig, [x, y + 10.0, z + 8.0], [0.0, 0.0, -1.0], 1);
+    let ball = flying(&game)[0].id;
+    let uuid = game.players[&id].uuid;
+    // Held, so that the line stays.
+    let name = game.players[&id].name.clone();
+    game.run_console(&format!("give {name} fishing_rod"), false);
+    let at = [x, y + 10.5, z + 6.8];
+    let random = &mut game.entities.random;
+    let mut bobber = Bobber::cast(900, 900, (id, uuid), at, [0.0; 2], random);
+    bobber.position = at;
+    bobber.velocity = [0.0, 0.0, 1.0];
+    game.add_entity(bobber);
+    let owner = |game: &Game| game.entities.store.get::<Fireball>(ball).unwrap().owner;
+    run(&mut game, 1);
+    assert_eq!(owner(&game), Some(uuid));
+    // It hangs on to it: nothing is sent back a second time.
+    let one = game.entities.store.get_mut::<Fireball>(ball).unwrap();
+    one.owner = None;
+    run(&mut game, 1);
+    assert_eq!(owner(&game), None);
+    let hangs = |bobber: &Bobber| bobber.hooked == Some(ball);
+    assert!(game.entities.store.of::<Bobber>().iter().any(hangs));
 }
 
 #[test]

@@ -27,6 +27,7 @@ use crate::collision::Bounds;
 use crate::entities::flying::{Flying, any_flying, by_flight};
 use crate::entities::{Entity, Of, section};
 use crate::entity_data::ARROW_COUNT;
+use crate::fireball::Fireball;
 use crate::inventory::{Slot, Stack};
 use crate::mob::Mob;
 use crate::tool;
@@ -429,10 +430,10 @@ impl Game {
                 }
                 return;
             }
-            // A large fireball is sent back, and the arrow falls off what it could not hurt.
+            // The arrow falls off a large fireball, which it could not hurt.
             let arrow = self.entities.store.get::<Arrow>(arrow_id);
-            if let Some((owner, pickup)) = arrow.map(|arrow| (arrow.owner, arrow.pickup))
-                && self.redirect_fireball(target, owner)
+            if let Some(pickup) = arrow.map(|arrow| arrow.pickup)
+                && self.entities.store.get::<Fireball>(target).is_some()
             {
                 return self.bounce(arrow_id, at, pickup);
             }
