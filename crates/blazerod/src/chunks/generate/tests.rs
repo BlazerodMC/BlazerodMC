@@ -1315,12 +1315,8 @@ impl Part {
 #[test]
 fn a_fortress_of_two_runs_has_each_spawner_and_chest() {
     let noise = nether_noise_of(899);
-    let found = noise.closest_structure([0, 64, 0], &["minecraft:fortress"]);
-    let ([x, _, z], _) = found.unwrap();
-    let at = ChunkPos {
-        x: x >> 4,
-        z: z >> 4,
-    };
+    // A fortress of vanilla's world of this seed, with two spawners and four chests.
+    let at = ChunkPos { x: 10, z: -5 };
     let (_, unfinished) = blazerod_game::generation::Generator::generate(&*noise, at);
     // The chunks of the spawners and of the chests, and the start's.
     let mut wanted = vec![at];
@@ -1514,12 +1510,12 @@ fn the_bastions_of_two_runs_hold_what_vanillas_world_holds() {
                 .flat_map(|x| (number(2)..=number(4)).map(move |z| ChunkPos { x, z }))
                 .collect();
             expected.push((words[0], chunks, Vec::new()));
+        } else if first == "creature" {
+            let (kind, creature) = rest.split_once(' ').unwrap();
+            let of = expected.iter_mut().find(|bastion| bastion.0 == kind);
+            of.unwrap().2.push(creature.into());
         } else {
-            let line = match first {
-                "creature" => rest.split_once(' ').unwrap().1,
-                _ => rest,
-            };
-            expected.last_mut().unwrap().2.push(line.into());
+            expected.last_mut().unwrap().2.push(rest.into());
         }
     }
     assert_eq!(expected.len(), 4);

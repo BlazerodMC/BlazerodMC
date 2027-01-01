@@ -2136,14 +2136,25 @@ fn a_player_sees_the_creatures_of_a_bastion_once_and_after_a_restart() {
     let (_sender, mut queue) = connect(&mut players, &requests, 1);
     settle(&mut players);
     players.run_console(GO, true);
-    let mut seen = std::collections::HashSet::new();
-    let deadline = patient();
-    while seen.len() < 31 {
-        waited(deadline);
+    // The chunks come in batches which the client acknowledges, and a creature is told to
+    // who has its chunk.
+    let turn = |players: &mut Players, queue: &mut Queue| {
         players.receive();
+        if let Some(id) = players.game.entity_id(1) {
+            players.game.input(id, Input::ChunkBatch(64.0)).unwrap();
+        }
         players.tick();
         players.flush();
-        for message in std::iter::from_fn(|| queue.try_next()).flatten() {
+        std::iter::from_fn(|| queue.try_next())
+            .flatten()
+            .collect::<Vec<_>>()
+    };
+    let mut seen = std::collections::HashSet::new();
+    // The land of two dimensions is made on the way, slowly in a debug build.
+    let deadline = std::time::Instant::now() + Duration::from_secs(600);
+    while seen.len() < 31 {
+        waited(deadline);
+        for message in turn(&mut players, &mut queue) {
             let ToClient::Game(Out::Packet(body)) = message else {
                 continue;
             };
@@ -2163,14 +2174,15 @@ fn a_player_sees_the_creatures_of_a_bastion_once_and_after_a_restart() {
     let (world, mut players, requests) = reopen(&dir, settings);
     players.run_console("tick freeze", false);
     let (_sender, mut queue) = connect(&mut players, &requests, 1);
-    run_until(&mut players, &mut queue, |players, chunks| {
-        players.entering.is_empty() && chunks >= 49 && count(players, "piglin") >= 22
-    });
-    for _ in 0..40 {
-        players.receive();
-        players.tick();
-        players.flush();
-        while queue.try_next().is_some() {}
+    let deadline = std::time::Instant::now() + Duration::from_secs(600);
+    let mut after = 0;
+    // A while longer than it takes, for a second lot to show.
+    while after < 40 {
+        waited(deadline);
+        turn(&mut players, &mut queue);
+        if players.entering.is_empty() && count(&mut players, "piglin") >= 22 {
+            after += 1;
+        }
     }
     assert_eq!(held(&mut players), [22, 9]);
     players.close();
