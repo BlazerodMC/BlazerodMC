@@ -5,7 +5,7 @@ use blazerod_nbt::{Compound, Tag, snbt};
 use blazerod_protocol::play::item::{Component, ItemStack, Value};
 use blazerod_protocol::{Decode, Reader};
 
-use super::settle;
+use super::{Verdict, settle, verdict};
 use crate::inventory::{Stack, wire_stack};
 
 /// A stack of a file, as the server holds it.
@@ -72,7 +72,7 @@ fn held_in_order(value: &mut Value) {
 #[test]
 fn a_named_stack_is_sent_as_vanilla_sends_it() {
     let vectors = include_str!("vectors.txt");
-    assert_eq!(vectors.lines().count(), 20);
+    assert_eq!(vectors.lines().count(), 16);
     for line in vectors.lines() {
         let (file, hex) = line.split_once('\t').expect(line);
         let bytes: Vec<u8> = (0..hex.len())
@@ -93,7 +93,7 @@ fn a_named_stack_is_sent_as_vanilla_sends_it() {
         // The stacks which a stack holds, once both are written the same way.
         if texts(&ours).is_empty() {
             let mut theirs_settled = theirs.clone();
-            assert!(settle(&mut theirs_settled), "{file}");
+            assert_eq!(settle(&mut theirs_settled), Verdict::Text, "{file}");
             assert_eq!(ours, theirs_settled, "{file}");
         }
     }
@@ -107,6 +107,11 @@ fn what_is_no_text_is_not_sent() {
         "{text:\"a\",color:\"no such\"}",
         "[]",
         "{translate:5}",
+        // A fault behind a form which is not read.
+        "[{selector:\"@a\"},{translate:5}]",
+        "{selector:\"@a\",color:\"no such\"}",
+        "{selector:\"@a\"}",
+        "{text:\"a\",hover_event:{action:\"show_item\",id:\"minecraft:stone\"}}",
     ] {
         let file =
             format!("{{id:\"minecraft:stick\",components:{{\"minecraft:custom_name\":{bad}}}}}");
@@ -121,7 +126,11 @@ fn what_is_no_text_is_not_sent() {
              {{id:\"minecraft:stick\",components:{{\"minecraft:custom_name\":{bad}}}}}]}}}}"
         );
         let mut wire = wire_stack(&stack(&file));
-        assert!(settle(&mut wire), "{bad}: left in a held stack");
+        assert_eq!(
+            settle(&mut wire),
+            Verdict::Text,
+            "{bad}: left in a held stack"
+        );
     }
 }
 
@@ -135,4 +144,40 @@ fn lore_holds_256_lines_at_most() {
         wire_stack(&stack(&file)).added.len()
     };
     assert_eq!((lore(256), lore(257)), (1, 0));
+}
+
+/// Three thousand texts of every form, sound and broken and nested, with whether vanilla's
+/// decoder takes each (`xtask/java/TextVerdicts.java`): none of those which it refuses is ever
+/// sent.
+#[test]
+fn what_is_sent_is_what_vanilla_reads() {
+    let (mut sent, mut refused) = (0, 0);
+    for line in include_str!("verdicts.txt").lines() {
+        let (reads, text) = line.split_once('\t').expect(line);
+        let units: Vec<u16> = text.encode_utf16().collect();
+        let Ok((value, _)) = snbt::parse_argument(&units, 0) else {
+            panic!("not SNBT: {text}");
+        };
+        let mut raw = Compound::new();
+        raw.insert("id", Tag::String("minecraft:stick".into()));
+        let mut components = Compound::new();
+        components.insert("minecraft:custom_name", value.clone());
+        raw.insert("components", Tag::Compound(components));
+        let wire = wire_stack(&Stack::new(Item::STICK, 1, raw));
+        refused += usize::from(reads == "0");
+        if wire.added.is_empty() {
+            // One which vanilla reads is only held back for a form which is not read here, and
+            // none which it reads is taken for one which ends a connection.
+            if reads == "1" {
+                assert_ne!(verdict(&value), Verdict::NoText, "{text}");
+            }
+        } else {
+            sent += 1;
+            assert_eq!(reads, "1", "{text}");
+        }
+    }
+    assert!(
+        sent > 200 && refused > 200,
+        "{sent} sent, {refused} refused"
+    );
 }

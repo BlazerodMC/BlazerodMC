@@ -1,6 +1,7 @@
 //! The stack a creative client puts in its inventory (`set_creative_mode_slot`): read in full
 //! from its bytes, then written as the NBT of a player file, which is what the inventory keeps.
 
+use super::texts::Verdict;
 use std::sync::atomic::AtomicUsize;
 use std::sync::{Arc, LazyLock};
 
@@ -46,7 +47,9 @@ pub enum Refusal {
 pub fn creative_stack(stack: &UntrustedStack) -> Result<Creative, Error> {
     let read = match stack.values()? {
         // A text which vanilla cannot read: it disconnects for one.
-        Ok(read) if !super::texts::settle(&mut read.clone()) => return Err(Error::MissingNbt),
+        Ok(read) if super::texts::settle(&mut read.clone()) == Verdict::NoText => {
+            return Err(Error::MissingNbt);
+        }
         Ok(read) => read,
         Err(kind) => return Ok(Creative::Refused(Refusal::Component(kind))),
     };

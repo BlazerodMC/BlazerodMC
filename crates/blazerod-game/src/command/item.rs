@@ -9,7 +9,7 @@ use blazerod_protocol::play::item::{Component, MAX_VALUE_DEPTH, Refusal};
 
 use super::reader::{Reader, SyntaxError};
 use crate::block_data;
-use crate::inventory::texts::is_text;
+use crate::inventory::texts::{Verdict, verdict};
 
 /// `ItemInput`.
 #[derive(Debug, Clone, PartialEq)]
@@ -228,19 +228,23 @@ fn value(reader: &mut Reader, kind: DataComponentType) -> Result<Component, Synt
         SyntaxError::new(key, start).arg(kind.name().to_owned())
     };
     let parsed = Component::parse(kind, &tag);
-    // The protocol only sees the shape of a text: `/give` refuses one which says nothing.
+    // The protocol only sees the shape of a text: `/give` refuses one which says nothing, and
+    // one which could not be sent.
     let texts = match (kind, &tag) {
-        (DataComponentType::CUSTOM_NAME | DataComponentType::ITEM_NAME, _) => is_text(&tag),
-        (DataComponentType::LORE, Tag::List(lines)) => lines.iter().all(is_text),
-        _ => true,
+        (DataComponentType::CUSTOM_NAME | DataComponentType::ITEM_NAME, _) => verdict(&tag),
+        (DataComponentType::LORE, Tag::List(lines)) => {
+            lines.iter().map(verdict).max().unwrap_or(Verdict::Text)
+        }
+        _ => Verdict::Text,
     };
-    if parsed.is_ok() && !texts {
+    if parsed.is_ok() && texts != Verdict::Text {
         reader.cursor = start;
-        return Err(
-            SyntaxError::new("arguments.item.component.malformed", start)
+        return Err(match texts {
+            Verdict::NotReadHere => unsupported(),
+            _ => SyntaxError::new("arguments.item.component.malformed", start)
                 .arg(kind.name().to_owned())
                 .arg("Not a text component".to_owned()),
-        );
+        });
     }
     // The data of a block entity which this server does not read would be lost.
     if let Ok(Component::BlockEntityData(..)) = &parsed

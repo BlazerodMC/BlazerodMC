@@ -8,10 +8,6 @@
 {id:"minecraft:stick",count:1,components:{"minecraft:custom_name":{translate:"item.minecraft.stick",fallback:"Stick",with:["a",5,{text:"b",color:"red"}]}}}	01bb080100060a090004776974680a00000003080000000161000300000000000500080005636f6c6f720003726564080004746578740001620008000866616c6c6261636b0005537469636b0800097472616e736c61746500146974656d2e6d696e6563726166742e737469636b00
 {id:"minecraft:stick",count:1,components:{"minecraft:custom_name":{keybind:"key.jump",extra:["x",{text:"y",extra:["z"]}]}}}	01bb080100060a0800076b657962696e6400086b65792e6a756d7009000565787472610a00000002080000000178000900056578747261080000000100017a080004746578740001790000
 {id:"minecraft:stick",count:1,components:{"minecraft:custom_name":{score:{name:"@p",objective:"o"}}}}	01bb080100060a0a000573636f72650800046e616d65000240700800096f626a65637469766500016f0000
-{id:"minecraft:stick",count:1,components:{"minecraft:custom_name":{selector:"@a",separator:", "}}}	01bb080100060a08000873656c6563746f7200024061080009736570617261746f7200022c2000
-{id:"minecraft:stick",count:1,components:{"minecraft:custom_name":{nbt:"Items",entity:"@p",interpret:true,separator:"-"}}}	01bb080100060a0800036e627400054974656d73010009696e7465727072657401080009736570617261746f7200012d080006656e746974790002407000
-{id:"minecraft:stick",count:1,components:{"minecraft:custom_name":{nbt:"Items",block:"1 2 3"}}}	01bb080100060a0800036e627400054974656d73080005626c6f636b0005312032203300
-{id:"minecraft:stick",count:1,components:{"minecraft:custom_name":{nbt:"a",storage:"minecraft:s"}}}	01bb080100060a0800036e627400016108000773746f72616765000b6d696e6563726166743a7300
 {id:"minecraft:stick",count:1,components:{"minecraft:custom_name":["a",{text:"b",bold:true},"c"]}}	01bb080100060a09000565787472610a0000000208000474657874000162010004626f6c640100080000000163000800047465787400016100
 {id:"minecraft:stick",count:1,components:{"minecraft:custom_name":""}}	01bb08010006080000
 {id:"minecraft:diamond_sword",count:1,components:{"minecraft:lore":["one",{text:"two",italic:false},{translate:"x.y"}]}}	01b10801000b030800036f6e650a08000474657874000374776f0100066974616c696300000a0800097472616e736c6174650003782e7900
