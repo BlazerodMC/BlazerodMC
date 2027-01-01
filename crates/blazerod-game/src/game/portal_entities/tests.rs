@@ -397,10 +397,11 @@ fn a_marker_off_the_grid_and_the_dead_do_not_go() {
         true,
     );
     game.run_console(&format!("summon cow 3.0 {FLOOR} 0.5 {{Health:0.0f}}"), true);
-    serve_for(&mut game, 30);
+    // Before its death is over.
+    serve_for(&mut game, 5);
     let stands = held(&mut game, |e| matches!(e, Entity::ArmorStand(_)));
     assert_eq!(stands, [1, 0]);
-    assert_eq!(held(&mut game, |e| matches!(e, Entity::Mob(_)))[1], 0);
+    assert_eq!(held(&mut game, |e| matches!(e, Entity::Mob(_))), [1, 0]);
 }
 
 #[test]
@@ -458,4 +459,25 @@ fn between_portals_which_lie_differently_the_motion_turns_with_them() {
     }
     let [x, _, z] = motion.flatten().unwrap();
     assert!(z > 0.1 && x.abs() < 0.05, "{x} {z}");
+}
+
+#[test]
+fn what_flies_past_in_its_first_tick_is_held_where_it_was_then_and_crosses() {
+    let mut game = portal();
+    let summon = format!("summon arrow 2.5 {Y} -1.5 {{NoGravity:1b,Motion:[0.0d,0.0d,3.0d]}}");
+    game.run_console(&summon, true);
+    let body = |game: &mut Game| {
+        let live = game.entities.store.live_mut().next().unwrap();
+        (live.entity.body().position, live.entity.body().held)
+    };
+    // Nothing is answered: it waits, clear past the portal, and does not move.
+    game.tick();
+    let (position, held_by) = body(&mut game);
+    assert!(position[2] > 1.25 && held_by.is_some(), "{position:?}");
+    for _ in 0..5 {
+        game.tick();
+    }
+    assert_eq!(body(&mut game).0, position);
+    serve_for(&mut game, 5);
+    assert_eq!(held(&mut game, |e| matches!(e, Entity::Arrow(_))), [0, 1]);
 }
