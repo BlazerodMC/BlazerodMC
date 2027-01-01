@@ -148,6 +148,12 @@ impl Game {
         arguments: &[(&str, Value)],
         output: &mut ConsoleOutput,
     ) -> Vec<Source> {
+        // Selectors and conditions look where the source is.
+        let there = source.dimension.filter(|&there| there != self.rank());
+        if let Some(there) = there {
+            let made = self.in_level(there, |game| game.step(source, step, arguments, output));
+            return made.unwrap_or_default();
+        }
         if let Step::If(condition, expected) = step {
             // `if` forks: an error is told to nobody.
             return match self.holds(source, condition, arguments) {
@@ -205,8 +211,8 @@ impl Game {
                     made.name = turned.name;
                 }
                 Step::At => {
-                    // The level of the entity, which is one of this one's.
-                    made.dimension = None;
+                    // The level of the entity.
+                    made.dimension = Some(self.elsewhere(id).unwrap_or_else(|| self.rank()));
                     made.at = Some(turned.position);
                     made.looking = turned.rotation;
                 }

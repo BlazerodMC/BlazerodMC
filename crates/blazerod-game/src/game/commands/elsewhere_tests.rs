@@ -119,3 +119,26 @@ fn a_teleport_brings_a_player_from_another_dimension() {
     let at = game.player(here).unwrap().player.position;
     assert_eq!([at[0], at[2]], [3.5, 4.5]);
 }
+
+#[test]
+fn after_execute_in_a_command_acts_in_that_dimension() {
+    let (mut game, here, there) = apart();
+    // Conditions, selectors by distance and the command itself look there.
+    let line = "execute in the_nether run give @a[distance=..1000000] minecraft:stick";
+    assert_eq!(run(&mut game, line).1, Some(1), "{line}");
+    assert_eq!(held(&game, there, Item::STICK), 1);
+    assert_eq!(held(&game, here, Item::STICK), 0);
+    // `at` takes the dimension of the entity, not the one run in.
+    let line = "execute at p8 run give @a[distance=..1000000] minecraft:stick";
+    assert_eq!(run(&mut game, line).1, Some(1), "{line}");
+    assert_eq!(held(&game, there, Item::STICK), 2);
+    let line = "execute in the_nether at p7 run give @a[distance=..1000000] minecraft:stick";
+    assert_eq!(run(&mut game, line).1, Some(1), "{line}");
+    assert_eq!(held(&game, here, Item::STICK), 1);
+    // A selector of a step searches where the source is.
+    let line = "execute in the_nether as @a[distance=..1000000] run tag @s add far";
+    assert_eq!(run(&mut game, line).1, Some(1), "{line}");
+    assert_eq!(run(&mut game, "tag p8 list").1, Some(1));
+    assert_eq!(run(&mut game, "tag p7 list").1, Some(0));
+    assert_eq!(game.dimension(), "minecraft:overworld");
+}

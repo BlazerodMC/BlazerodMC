@@ -762,6 +762,15 @@ impl Game {
         command: &str,
         output: &mut ConsoleOutput,
     ) {
+        // After `execute in`, what follows happens there, what it stores too.
+        let there = source.dimension.filter(|&there| there != self.rank());
+        // A search does not say its dimension yet.
+        if let Some(there) = there.filter(|_| !matches!(stage.command, Some(Action::Locate))) {
+            self.in_level(there, |game| {
+                game.run_stage(source, stage, command, output);
+            });
+            return;
+        }
         // Each source of a line has its own result, and none until it succeeds.
         output.result = None;
         self.run_action(source, stage, command, output);
@@ -782,11 +791,7 @@ impl Game {
             Some((_, Value::String(text))) => text.as_str(),
             _ => "",
         };
-        // Of the other commands, `execute in` is followed by none yet: they would act here.
-        let elsewhere = source.dimension.filter(|&there| there != self.rank());
-        if let Some(there) = elsewhere
-            && !matches!(stage.command, Some(Action::Teleport))
-        {
+        if let Some(there) = source.dimension.filter(|&there| there != self.rank()) {
             let name = super::LEVELS[there];
             let refused = Text::translatable("argument.dimension.invalid").arg(name);
             return self.fail(source, refused, output);
