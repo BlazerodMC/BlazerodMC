@@ -152,9 +152,10 @@ impl Game {
             EntityType::PIGLIN_BRUTE => SoundEvent::ENTITY_PIGLIN_BRUTE_CONVERTED_TO_ZOMBIFIED,
             _ => SoundEvent::ENTITY_PIGLIN_CONVERTED_TO_ZOMBIFIED,
         };
-        // `PiglinAi.cancelAdmiring`: what a piglin holds in its other hand is dropped.
+        // `PiglinAi.cancelAdmiring`: a piglin drops what it holds in its other hand; a brute,
+        // which admires nothing, keeps it.
         let mut old = mob.clone();
-        let held = old.piglin_kind().then(|| old.offhand()).flatten();
+        let held = old.piglin().then(|| old.offhand()).flatten();
         if held.is_some() {
             old.set_offhand(None);
         }
