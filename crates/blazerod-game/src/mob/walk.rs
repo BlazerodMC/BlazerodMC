@@ -147,7 +147,9 @@ impl Mob {
             let stable = if self.amphibious() {
                 !under.air()
             } else {
+                // `StriderPathNavigation` also stops in lava.
                 under.solid_render()
+                    || self.is_strider() && state_at(seen.world, at).block() == Block::LAVA
             };
             if y < seen.min_y || !stable {
                 continue;
@@ -171,7 +173,15 @@ impl Mob {
             let [x, y, z] = at;
             let light = f32::from(light_now(seen.world, at, self.darken)) / 15.0;
             let light = light / (4.0 - 3.0 * light) - 0.5;
-            let worth = if self.species.category == Category::Monster {
+            // `Strider.getWalkTargetValue`: lava, and from lava nothing else.
+            let molten = state_at(seen.world, at).fluid().name().ends_with("lava");
+            let worth = if self.is_strider() {
+                match (molten, seen.fluids.1 > 0.0) {
+                    (true, _) => 10.0,
+                    (false, true) => f32::NEG_INFINITY,
+                    (false, false) => 0.0,
+                }
+            } else if self.species.category == Category::Monster {
                 -light
             } else if state_at(seen.world, [x, y - 1, z]).block() == Block::GRASS_BLOCK {
                 10.0

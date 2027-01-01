@@ -3,9 +3,11 @@
 
 mod buried_treasure;
 pub(super) mod desert_pyramid;
+pub mod fortress;
 pub(super) mod igloo;
 pub(super) mod jungle_temple;
 pub(super) mod mineshaft;
+pub(super) mod nether_fossil;
 pub(super) mod ocean_ruin;
 pub(super) mod ruined_portal;
 pub(super) mod shipwreck;
@@ -147,6 +149,8 @@ pub enum PieceKind {
     JungleTemple(jungle_temple::Made),
     /// A part of a mineshaft, `mesa` for the dark wood one of badlands.
     Mineshaft { mesa: bool, part: Shaft },
+    /// `nefos`.
+    NetherFossil(nether_fossil::Fossil),
     /// `shipwreck`.
     Shipwreck(shipwreck::Wreck),
     /// `orp`.
@@ -159,6 +163,8 @@ pub enum PieceKind {
     Jigsaw(Box<jigsaw::Part>),
     /// A part of a stronghold.
     Stronghold(stronghold::Room),
+    /// `Ne...`, one part of a nether fortress.
+    Fortress(fortress::Part),
 }
 
 /// One piece of a structure.
@@ -291,6 +297,11 @@ impl Piece {
                 ruined_portal::place(self, &portal, placing);
                 None
             }
+            PieceKind::NetherFossil(fossil) => {
+                let fossil = *fossil;
+                nether_fossil::place(self, &fossil, placing);
+                None
+            }
             PieceKind::Shipwreck(wreck) => {
                 let mut wreck = *wreck;
                 shipwreck::place(self, &mut wreck, placing);
@@ -305,6 +316,12 @@ impl Piece {
             }
             PieceKind::Jigsaw(part) => {
                 jigsaw::place(part, placing);
+                None
+            }
+            PieceKind::Fortress(part) => {
+                let mut part = *part;
+                fortress::place(self, &mut part, placing);
+                self.kind = PieceKind::Fortress(part);
                 None
             }
             PieceKind::Stronghold(room) => {

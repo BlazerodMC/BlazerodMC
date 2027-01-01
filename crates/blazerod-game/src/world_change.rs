@@ -160,14 +160,19 @@ impl BlockView for LoadedChunks {
             x: x >> 4,
             z: z >> 4,
         };
+        // Where nothing is loaded there is the light of the sky alone, if there is one.
+        let unloaded = if self.no_sky { 0 } else { 15 };
         let Some(chunk) = self.get(pos) else {
-            return 15;
+            return unloaded;
         };
         let Ok(section) = usize::try_from(((y - chunk.chunk.min_y()) >> 4) + 1) else {
-            return 15;
+            return unloaded;
         };
-        let cell = (y & 15) << 8 | (z & 15) << 4 | (x & 15);
-        chunk.light.brightness(section, cell as usize)
+        let cell = ((y & 15) << 8 | (z & 15) << 4 | (x & 15)) as usize;
+        if self.no_sky {
+            return chunk.light.block_brightness(section, cell);
+        }
+        chunk.light.brightness(section, cell)
     }
 
     fn water_evaporates(&self) -> bool {
@@ -192,8 +197,11 @@ impl BlockView for LoadedChunks {
 
 impl LoadedChunks {
     /// The light of the sky alone at a position, not darkened by the hour: 15 outside the
-    /// loaded chunks.
+    /// loaded chunks, and nothing anywhere in a dimension without a sky.
     pub(crate) fn sky_light(&self, x: i32, y: i32, z: i32) -> u8 {
+        if self.no_sky {
+            return 0;
+        }
         let pos = ChunkPos {
             x: x >> 4,
             z: z >> 4,

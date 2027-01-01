@@ -466,6 +466,9 @@ pub struct LoadedChunks {
     pub(crate) fluid_ticks: LevelTicks<Fluid>,
     /// The game rules and the dimension's attribute fluids follow.
     pub(crate) fluid_rules: FluidRules,
+    /// The type of the dimension has no `has_skylight`: it has no light of the sky, and what
+    /// asks for it reads none (`LevelLightEngine` without a `skyEngine`).
+    pub(crate) no_sky: bool,
     /// The level events of blocks as they were written: where, which and their data.
     pub(crate) level_events: Vec<([i32; 3], i32, i32)>,
     /// The sounds blocks make on their own, to be told: where, and the sound event.

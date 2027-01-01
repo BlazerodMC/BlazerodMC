@@ -1214,8 +1214,7 @@ fn a_creature_in_a_boat_is_put_back_in_its_seat() {
     let boat = found.next().expect("the boat").id();
     let pig = found.next().expect("the pig").id();
     drop(found);
-    let held = game.entities.store.get_mut::<crate::boat::Boat>(boat);
-    held.expect("a boat").riders.push(pig);
+    // The boat takes up who touches it.
     ticks(&mut game, 2);
     packets(&mut game, viewer);
     run(

@@ -1,6 +1,7 @@
 //! The damage of the world to creatures: what their tick noted, and the void.
 
 use super::super::movement::{View, cell};
+use crate::game::entities::ticks;
 use blazerod_data::SoundEvent;
 use blazerod_data::synced::DAMAGE_TYPE;
 use blazerod_nbt::Tag;
@@ -28,6 +29,10 @@ impl Game {
             .mobs()
             .iter()
             .filter(|mob| mob.is_strider() && !mob.dead())
+            .filter(|mob| {
+                let [x, _, z] = mob.position.map(|c| (c.floor() as i32) >> 4);
+                ticks(&self.chunks, &self.tickets, [x, z])
+            })
             .filter(|mob| {
                 let [x, y, z] = mob.position;
                 let top = mob.body.bounds().max[1];

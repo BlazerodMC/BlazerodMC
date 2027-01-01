@@ -156,3 +156,28 @@ fn a_strider_is_heard_stepping_loud_and_another_way_on_lava() {
         );
     }
 }
+
+#[test]
+fn a_strider_in_its_lava_does_not_stroll_out_of_it() {
+    let mut shore = world(Block::AIR, 0);
+    for z in -8..=8 {
+        for x in -8..=0 {
+            shore.0.insert([x, 0, z], Block::LAVA.default_state());
+        }
+        for x in 1..=8 {
+            shore.0.insert([x, 0, z], Block::STONE.default_state());
+        }
+    }
+    let mut mob = strider([-2.5, 0.5, 0.5]);
+    let mut collider = Collider::default();
+    let mut walked: f64 = 0.0;
+    for _ in 0..6000 {
+        // As with a player near: one long left alone strolls no more.
+        mob.idle = 0;
+        let from = mob.position;
+        mob.tick(&shore, &mut collider, &[], -64);
+        walked += (mob.position[0] - from[0]).hypot(mob.position[2] - from[2]);
+        assert!(mob.position[0] < 1.0, "{:?}", mob.position);
+    }
+    assert!(walked > 10.0, "{walked}");
+}
