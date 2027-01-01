@@ -687,11 +687,10 @@ impl Game {
         self.tell_all(&[id], message);
     }
 
-    /// What says that a command does not work in the dimension in the fields yet: the
-    /// search of `/locate` knows the overworld alone, and so do respawning and joining.
+    /// What says that a command does not work in the dimension in the fields yet:
+    /// respawning and joining know the overworld alone.
     fn not_there(&self, command: Option<&Action>) -> Option<Text> {
         let name = match command {
-            Some(Action::Locate) => "locate",
             Some(Action::SpawnPoint) => "spawnpoint",
             Some(Action::WorldSpawn) => "setworldspawn",
             _ => return None,

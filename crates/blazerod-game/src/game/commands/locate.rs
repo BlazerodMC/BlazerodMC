@@ -23,6 +23,8 @@ const WAITING: usize = 8;
 pub struct LocateJob {
     /// To give back to [`Game::located`].
     pub request: u64,
+    /// The dimension searched, by name.
+    pub dimension: &'static str,
     pub origin: [i32; 3],
     /// What is looked for, by name: for the log.
     pub asked: String,
@@ -144,6 +146,7 @@ impl Game {
         self.locating.waiting.insert(request, waiting);
         self.locating.jobs.push(LocateJob {
             request,
+            dimension: self.dimension(),
             origin,
             asked: asked.clone(),
             wanted,

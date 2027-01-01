@@ -112,6 +112,20 @@ impl Fireball {
         self.needs_sync = true;
     }
 
+    /// `ProjectileDeflection.AIM_DEFLECT` by a blow or a projectile: it goes the way `by` looks
+    /// at a block a tick, is theirs, and gathers speed as a new one does.
+    pub(crate) fn redirect(&mut self, by: Option<(i32, u128, [f64; 3])>) {
+        if let Some((id, owner, look)) = by {
+            self.velocity = look;
+            (self.owner, self.owner_id) = (Some(owner), id);
+        } else {
+            (self.owner, self.owner_id) = (None, 0);
+        }
+        self.acceleration = ACCELERATION;
+        self.struck = None;
+        self.needs_sync = true;
+    }
+
     /// One tick. `min_y` is the lowest height of the dimension.
     pub(crate) fn tick(&mut self, world: &impl BlockView, min_y: i32, targets: &[Target]) {
         self.ticks = self.ticks.saturating_add(1);
