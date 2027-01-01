@@ -63,6 +63,11 @@ impl Shape {
         height: 256,
         sky_light: false,
     };
+    pub const END: Self = Self {
+        min_y: 0,
+        height: 256,
+        sky_light: true,
+    };
 }
 
 /// Makes the chunks of a world. A chunk depends on its position only, so that any thread
@@ -298,6 +303,7 @@ impl NoiseGenerator {
         let shape = match kind.as_str() {
             "minecraft:overworld" => Shape::OVERWORLD,
             "minecraft:the_nether" => Shape::NETHER,
+            "minecraft:the_end" => Shape::END,
             _ => return Err(format!("dimension type {kind:?} is not supported")),
         };
         if (min_y, height) != (shape.min_y, shape.height) {
@@ -995,13 +1001,37 @@ mod tests {
         assert!(lava > 0);
     }
 
+    /// The End's land is made from its stem, and says what it still lacks.
+    #[test]
+    fn the_end_is_made_and_says_what_it_lacks() {
+        let text = |value: &str| Tag::String(value.into());
+        let source = compound([("type", text("minecraft:the_end"))]);
+        let generator = compound([
+            ("type", text("minecraft:noise")),
+            ("settings", text("minecraft:end")),
+            ("biome_source", Tag::Compound(source)),
+        ]);
+        let stem = compound([
+            ("type", text("minecraft:the_end")),
+            ("generator", Tag::Compound(generator)),
+        ]);
+        let generator = NoiseGenerator::new(&stem, 1, 0, 256).unwrap();
+        assert_eq!(generator.shape(), Shape::END);
+        let (chunk, _) = generator.generate(ChunkPos { x: 0, z: 0 });
+        assert_eq!((chunk.min_y(), chunk.sections().len()), (0, 16));
+        let stone =
+            (0..128).filter(|&y| chunk.block(8, y, 8).block() == blazerod_data::Block::END_STONE);
+        assert!(stone.count() > 0);
+        assert!(!generator.missing().is_empty());
+    }
+
     #[test]
     fn a_dimension_of_another_type_or_height_is_refused() {
         let refused = |kind: &str, min_y, height| {
             let stem = stem(kind, "minecraft:nether");
             NoiseGenerator::new(&stem, 1, min_y, height).err().unwrap()
         };
-        assert!(refused("minecraft:the_end", 0, 256).contains("not supported"));
+        assert!(refused("minecraft:overworld_caves", -64, 384).contains("not supported"));
         for (min_y, height) in [(-64, 384), (0, 128), (16, 256)] {
             let error = refused("minecraft:the_nether", min_y, height);
             assert!(error.contains("blocks from"), "{error}");
