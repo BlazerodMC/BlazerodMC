@@ -28,17 +28,16 @@ fn the_shake_and_the_knocks_die_down() {
 }
 
 #[test]
-fn boats_and_rafts_are_boats_and_those_with_a_chest_are_not_yet() {
-    for name in ["minecraft:oak_boat", "minecraft:bamboo_raft"] {
-        assert!(is_boat(name), "{name}");
-    }
-    for name in [
-        "minecraft:oak_chest_boat",
-        "minecraft:bamboo_chest_raft",
-        "minecraft:minecart",
+fn boats_and_rafts_are_boats_some_with_a_chest() {
+    for (name, chest) in [
+        ("minecraft:oak_boat", false),
+        ("minecraft:bamboo_raft", false),
+        ("minecraft:oak_chest_boat", true),
+        ("minecraft:bamboo_chest_raft", true),
     ] {
-        assert!(!is_boat(name), "{name}");
+        assert_eq!((is_boat(name), has_chest(name)), (true, chest), "{name}");
     }
+    assert!(!is_boat("minecraft:minecart"));
 }
 
 #[test]
