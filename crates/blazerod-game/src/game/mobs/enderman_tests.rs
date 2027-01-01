@@ -283,20 +283,14 @@ fn it_teleports_only_where_it_may_stand_and_never_into_water() {
     assert!(game.teleport_enderman(one, [x + 3.0, y + 20.0, z]));
     assert_eq!(mob(&game, one).position, [x + 3.0, y, z]);
     assert!(mob(&game, one).walk.done());
-    for (name, block) in [(1, "bedrock"), (2, "water"), (3, "lava")] {
+    // Apart, so that the water and the lava do not meet.
+    for (name, block) in [(2, "bedrock"), (4, "water"), (7, "lava")] {
         run(
             &mut game,
             &format!("setblock {bx} {} {} {block}", by - 1, bz + name),
         );
         let to = [x, y + 2.0, z + f64::from(name)];
-        let went = game.teleport_enderman(one, to);
-        let view = crate::game::movement::View::new(&game.chunks);
-        let under = view.state([bx, by - 1, bz + name]);
-        assert!(
-            !went,
-            "{block} {:?} {under:?} {at:?}",
-            mob(&game, one).position
-        );
+        assert!(!game.teleport_enderman(one, to), "{block}");
     }
     // No room under a low ceiling, nor in water which the box reaches.
     run(
