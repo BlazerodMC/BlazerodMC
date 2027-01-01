@@ -262,7 +262,9 @@ impl Writer {
             self.write_pois(chunk, true);
         }
         let mut unsaved = self.source.unsaved();
+        let mut written = Vec::with_capacity(entries.len());
         for (pos, (chunk, ..)) in entries {
+            written.push(pos);
             chunk.mark_saved();
             self.failed.remove(&pos);
             if self.told.remove(&pos) {
@@ -275,6 +277,10 @@ impl Writer {
             {
                 unsaved.remove(&pos);
             }
+        }
+        drop(unsaved);
+        for pos in written {
+            self.write_made(pos);
         }
     }
 
@@ -291,7 +297,13 @@ impl Writer {
             .collect();
         let mut chunks = Vec::with_capacity(entries.len());
         let mut packed = Vec::with_capacity(entries.len());
-        let encoded = encode::all(self.compression, &self.source.dimension, &changed);
+        let generator = &*self.source.generator;
+        let encoded = encode::all(
+            self.compression,
+            &self.source.dimension,
+            &changed,
+            generator,
+        );
         for ((pos, (chunk, ..)), encoded) in entries.iter().zip(encoded) {
             if let Some(Encoded { nbt, record }) = encoded {
                 self.make_way(chunk)?;

@@ -102,7 +102,7 @@ impl Game {
 
     /// Takes the player `id` out of the dimension in the fields, as they are to enter
     /// another: nobody there sees them any more.
-    fn depart(&mut self, id: i32) -> Option<Playing> {
+    pub(super) fn depart(&mut self, id: i32) -> Option<Playing> {
         if self.players.get(&id)?.player.health <= 0.0 {
             // A dead body is buried where it fell.
             if !self.players.get(&id)?.death.buried {
@@ -130,7 +130,7 @@ impl Game {
 
     /// Puts into the dimension in the fields a player who left another (`ServerPlayer.
     /// teleport`).
-    fn arrive(
+    pub(super) fn arrive(
         &mut self,
         id: i32,
         mut playing: Playing,
