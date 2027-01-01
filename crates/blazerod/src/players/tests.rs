@@ -2188,7 +2188,7 @@ fn a_dimension_whose_files_cannot_be_opened_is_not_opened() {
 /// as its file says, and not with the default one.
 #[test]
 fn who_arrives_is_told_the_border_of_the_dimension() {
-    let (dir, world, mut players, _requests) = flat("dimension-border", "");
+    let (dir, world, players, _requests) = flat("dimension-border", "");
     players.close();
     let numbers = [
         ("center_x", 0.0),
@@ -2200,11 +2200,11 @@ fn who_arrives_is_told_the_border_of_the_dimension() {
     ];
     let mut border = blazerod_nbt::Compound::new();
     for (key, value) in numbers {
-        border.insert(key.into(), Tag::Double(value));
+        border.insert(key, Tag::Double(value));
     }
-    border.insert("warning_blocks".into(), Tag::Int(5));
-    border.insert("warning_time".into(), Tag::Int(300));
-    border.insert("lerp_time".into(), Tag::Long(0));
+    border.insert("warning_blocks", Tag::Int(5));
+    border.insert("warning_time", Tag::Int(300));
+    border.insert("lerp_time", Tag::Long(0));
     let id = crate::storage::WORLD_BORDER;
     world
         .dir
@@ -2215,7 +2215,10 @@ fn who_arrives_is_told_the_border_of_the_dimension() {
     let (world, mut players, requests) = reopen(&dir, "");
     offering(&mut players);
     let (_sender, mut queue) = connect(&mut players, &requests, 1);
-    settle(&mut players);
+    // The join, with the overworld's border, is over.
+    run_until(&mut players, &mut queue, |players, chunks| {
+        players.entering.is_empty() && chunks > 0
+    });
     while queue.try_next().is_some() {}
     players.run_console(GO, true);
     players.flush();
