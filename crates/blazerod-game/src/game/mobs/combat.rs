@@ -364,6 +364,7 @@ impl Game {
                     self.drop_star(at);
                 }
                 self.drop_equipment(id, players_doing, &enchantments, at);
+                self.drop_carried_block(id, at);
             }
             if players_doing && mobs_drop {
                 // A cube is worth its size.

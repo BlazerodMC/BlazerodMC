@@ -1,5 +1,5 @@
-//! The warped fungus on a stick (`FoodOnAStickItem.use`): a boost for the strider steered with
-//! it, which wears it down to a fishing rod.
+//! A stick with food on it (`FoodOnAStickItem.use`): a boost for the creature steered with it,
+//! which wears it down to a fishing rod.
 
 use blazerod_data::Item;
 use blazerod_nbt::{Compound, Tag};
@@ -37,7 +37,10 @@ impl Game {
         let Some(stick) = playing.held(offhand) else {
             return;
         };
-        if stick.kind.item != Item::WARPED_FUNGUS_ON_A_STICK {
+        let Some(taken) = self.mobs().get(mount).and_then(Mob::saddle) else {
+            return;
+        };
+        if stick.kind.item != taken.stick {
             return;
         }
         if !self
@@ -48,7 +51,7 @@ impl Game {
         {
             return;
         }
-        self.damage_item(id, slot, 1);
+        self.damage_item(id, slot, taken.wear);
         if let Some(playing) = self.players.get_mut(&id)
             && matches!(playing.player.inventory().slots[slot], Slot::Empty)
         {

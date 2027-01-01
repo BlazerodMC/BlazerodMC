@@ -1,6 +1,6 @@
 //! What an enderman keeps between ticks: who it is turning on, and how it is looked at.
 
-use blazerod_data::EntityType;
+use blazerod_data::{BlockState, EntityType};
 
 use super::Mob;
 
@@ -17,6 +17,8 @@ pub(crate) struct Enderman {
     /// The target of the last check, and the tick at which it changed (`targetChangeTime`).
     pub(crate) target: Option<i32>,
     pub(crate) since: u32,
+    /// The block it carries (`carriedBlockState`).
+    pub(crate) carried: Option<BlockState>,
 }
 
 impl Mob {

@@ -47,7 +47,7 @@
 | ENT-0043 | `end_crystal` entity | reports/registries.json (entity_type) | #122 | todo | | |
 | ENT-0044 | `ender_dragon` entity | reports/registries.json (entity_type) | #122 | todo | | |
 | ENT-0045 | `ender_pearl` entity | reports/registries.json (entity_type) | #122 | wip | | `game::thrown::tests::a_pearl_brings_its_thrower_where_it_fell_and_hurts_them` (missing: no endermite) |
-| ENT-0046 | `enderman` entity | reports/registries.json (entity_type) | #122 | wip | #1326 | `game::mobs::enderman_tests::one_who_looks_at_its_eyes_is_turned_on_after_a_moment` (lacks: the blocks it carries) |
+| ENT-0046 | `enderman` entity | reports/registries.json (entity_type) | #122 | wip | #1326, #1352 | `game::mobs::enderman_tests::one_who_looks_at_its_eyes_is_turned_on_after_a_moment` (lacks: splash bottles of water, boats and shulkers in its way) |
 | ENT-0047 | `endermite` entity | reports/registries.json (entity_type) | #123 | todo | | |
 | ENT-0048 | `evoker` entity | reports/registries.json (entity_type) | #123 | todo | | |
 | ENT-0049 | `evoker_fangs` entity | reports/registries.json (entity_type) | #123 | todo | | |
@@ -107,7 +107,7 @@
 | ENT-0103 | `parched` entity | reports/registries.json (entity_type) | #125 | todo | | |
 | ENT-0104 | `parrot` entity | reports/registries.json (entity_type) | #125 | todo | | |
 | ENT-0105 | `phantom` entity | reports/registries.json (entity_type) | #125 | todo | | |
-| ENT-0106 | `pig` entity | reports/registries.json (entity_type) | #125 | wip | | `game::mobs::pig_tests::a_summoned_pig_is_shown_with_its_size_health_and_looks` (missing: not ridden or saddled) |
+| ENT-0106 | `pig` entity | reports/registries.json (entity_type) | #125 | wip | | `game::mobs::pig_tests::a_summoned_pig_is_shown_with_its_size_health_and_looks` (lacks: lightning turning it into a zombified piglin; block effects and step sounds while steered) |
 | ENT-0107 | `piglin` entity | reports/registries.json (entity_type) | #125 | wip | #1262, #1278, #1304, #1328 | `game::mobs::piglin::tests::it_takes_one_ingot_admires_it_and_pays`, `game::mobs::crossbow::tests::a_piglin_draws_loads_waits_and_shoots` (lacks: hunting, zombification) |
 | ENT-0108 | `piglin_brute` entity | reports/registries.json (entity_type) | #125 | wip | #1285 | `game::mobs::piglin::tests::a_brute_attacks_whatever_the_player_wears` (lacks: zombification) |
 | ENT-0109 | `pillager` entity | reports/registries.json (entity_type) | #125 | todo | | |

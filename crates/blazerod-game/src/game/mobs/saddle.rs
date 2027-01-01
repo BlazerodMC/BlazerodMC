@@ -1,4 +1,4 @@
-//! The saddle of a strider (`Strider.mobInteract`, `Equippable.equipOnTarget`,
+//! The saddle of a pig or a strider (`mobInteract` of both, `Equippable.equipOnTarget`,
 //! `Mob.attemptToShearEquipment`): put on, sat on, and taken off with shears.
 
 use blazerod_data::{Item, SoundEvent};
@@ -34,7 +34,11 @@ impl Game {
         offhand: bool,
         stack: Option<&Stack>,
     ) -> bool {
-        let Some(mob) = self.mobs().get(target).filter(|mob| mob.is_strider()) else {
+        let Some((mob, taken)) = self
+            .mobs()
+            .get(target)
+            .and_then(|mob| Some((mob, mob.saddle()?)))
+        else {
             return false;
         };
         let (saddled, ridden, baby) = (mob.saddled(), !mob.riders.is_empty(), mob.baby());
@@ -44,7 +48,8 @@ impl Game {
         let sneaks = playing.body.data.flag(SHIFT);
         let slot = playing.hand_slot(offhand);
         let item = stack.map(|stack| stack.kind.item);
-        let food = item.is_some_and(|item| item_tagged(item, "minecraft:strider_food"));
+        let food = item.zip(mob.species.food);
+        let food = food.is_some_and(|(item, tag)| item_tagged(item, tag));
         // `Entity.interact`, before what the strider itself does: not for who sneaks.
         if !sneaks
             && item == Some(Item::SHEARS)
@@ -64,13 +69,13 @@ impl Game {
         if stack.kind.item != Item::SADDLE || saddled || baby {
             return false;
         }
-        self.saddle(target, stack);
+        self.put_saddle(target, stack, taken.sound);
         self.use_up(id, slot);
         self.swing_arm_of_all(id, offhand);
         true
     }
 
-    fn saddle(&mut self, target: i32, stack: &Stack) {
+    fn put_saddle(&mut self, target: i32, stack: &Stack, sound: SoundEvent) {
         let Some(mob) = self.entities.store.get_mut::<Mob>(target) else {
             return;
         };
@@ -84,7 +89,7 @@ impl Game {
         chances.insert("saddle", Tag::Float(GUARANTEED));
         mob.set_tag("drop_chances", Tag::Compound(chances));
         self.show_saddle(target, Some(stack));
-        self.saddle_sound(target, SoundEvent::ENTITY_STRIDER_SADDLE);
+        self.saddle_sound(target, sound);
     }
 
     /// `shearItem`. One which is cursed to stay only comes off in creative.
@@ -108,7 +113,7 @@ impl Game {
         mob.set_equipped("saddle", None);
         let [x, y, z] = mob.position;
         // Where a rider sits.
-        let at = [x, y + mob.body.height(), z];
+        let at = [x, y + mob.seat_height(), z];
         self.damage_item(id, slot, 1);
         let mut item = self.new_item(at, saddle);
         item.pickup_delay = DEFAULT_PICKUP_DELAY;

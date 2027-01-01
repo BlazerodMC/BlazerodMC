@@ -38,6 +38,7 @@ mod panic;
 mod path;
 pub(crate) mod silverfish;
 mod species;
+mod steering;
 mod strider;
 mod swim;
 mod target;
@@ -126,6 +127,8 @@ pub struct Mob {
     pub(crate) brain: brain::Brain,
     /// What a strider alone keeps.
     pub(crate) strider: strider::Strider,
+    /// Who steers it and its boost.
+    pub(crate) steering: steering::Steering,
     /// The time of the day, as last ticked.
     pub(crate) day_time: i64,
     /// The rank in `LEVELS` of the dimension it is in, as of its last tick.
@@ -374,6 +377,7 @@ impl Mob {
             others: Vec::new(),
             brain: brain::Brain::default(),
             strider: strider::Strider::default(),
+            steering: steering::Steering::default(),
             day_time: 0,
             dimension: 0,
             pacified: 0,
@@ -893,9 +897,11 @@ impl Mob {
         if !self.dead() {
             self.speak();
         }
+        if !self.dead() {
+            self.tick_steering();
+        }
         if self.is_strider() && !self.dead() {
             self.warble();
-            self.tick_steering();
             if !self.no_ai {
                 self.feel_cold(world, lava);
             }
@@ -973,7 +979,7 @@ impl Mob {
             self.walk.forward = 0.0;
         }
         // Who sits goes nowhere by itself, and one a player steers is moved by their client.
-        if self.vehicle.is_some() || self.strider.steered {
+        if self.vehicle.is_some() || self.steering.steered {
             self.body.velocity = [0.0; 3];
             self.body.fall_distance = 0.0;
         } else if !self.no_ai {
