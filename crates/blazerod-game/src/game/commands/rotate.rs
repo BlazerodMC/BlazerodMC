@@ -86,7 +86,7 @@ impl Stance {
 
 impl Game {
     pub(super) fn turned(&self, id: i32) -> Option<Turned> {
-        if let Some(playing) = self.players.get(&id) {
+        if let Some(playing) = self.player(id) {
             return Some(Turned {
                 name: decorated_name(playing),
                 position: playing.player.position,
@@ -111,7 +111,7 @@ impl Game {
                 *to = value;
             }
         };
-        if let Some(playing) = self.players.get_mut(&id) {
+        if let Some(playing) = self.player_mut(id) {
             set(&mut playing.player.pitch, pitch);
             set(&mut playing.player.yaw, yaw);
         } else if let Some(at) = self.entities.store.index(id) {
@@ -129,7 +129,7 @@ impl Game {
     }
 
     fn turn_packet(&mut self, id: i32, packet: &Clientbound) {
-        if let Some(playing) = self.players.get_mut(&id) {
+        if let Some(playing) = self.player_mut(id) {
             playing.send(packet);
         }
     }
@@ -160,8 +160,7 @@ impl Game {
             position,
             rotation,
             anchor: [position[0], position[1] + eyes, position[2]],
-            // The only one which is served.
-            dimension: crate::game::OVERWORLD,
+            dimension: crate::game::LEVELS[source.dimension],
         }
     }
 

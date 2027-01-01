@@ -133,6 +133,8 @@ fn the_toss_goes_away_from_it_turned_by_the_angle_drawn() {
 /// The ticks between the blows of a zoglin on a player who stays.
 fn waits(kind: &str, tags: &str) -> Vec<usize> {
     let (mut game, id) = hard(GameType::Survival);
+    // By day a zombie burns and may set the player alight, which hurts between its blows.
+    game.run_console("time set midnight", true);
     let at = game.players[&id].player.position;
     let line = format!("{kind} {} {Y} {} {tags}", at[0] + 1.0, at[2]);
     let zoglin = summon(&mut game, &line);
@@ -166,11 +168,13 @@ fn a_grown_one_waits_40_ticks_between_blows_and_a_young_one_15() {
         young.iter().all(|&wait| (15..40).contains(&wait)),
         "{young:?}"
     );
-    // A zombie rests as before: a goal of 20 ticks.
+    // A zombie rests as before: 20 ticks, unless its goal starts anew, which ends the rest
+    // (`MeleeAttackGoal.start`); who was hurt is spared for 10.
     let zombie = waits("zombie", "{IsBaby:0b}");
     assert_eq!(zombie.len(), 3);
+    assert!(zombie.iter().all(|&wait| wait >= 10), "{zombie:?}");
     assert!(
-        zombie.iter().all(|&wait| (20..40).contains(&wait)),
+        zombie.iter().any(|&wait| (20..40).contains(&wait)),
         "{zombie:?}"
     );
 }

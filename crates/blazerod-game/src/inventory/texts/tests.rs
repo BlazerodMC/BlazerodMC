@@ -8,6 +8,11 @@ use blazerod_protocol::{Decode, Reader};
 use super::{Verdict, settle, verdict};
 use crate::inventory::{Stack, wire_stack};
 
+thread_local! {
+    /// The texts read on this thread.
+    pub(super) static READ: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
 /// A stack of a file, as the server holds it.
 fn stack(text: &str) -> Stack {
     let units: Vec<u16> = text.encode_utf16().collect();
@@ -43,6 +48,12 @@ fn texts(stack: &ItemStack) -> Vec<Tag> {
         match component {
             Component::CustomName(bytes) | Component::ItemName(bytes) => found.push(tag(bytes)),
             Component::Lore(lines) => found.extend(lines.iter().map(|line| tag(line))),
+            Component::WrittenBook(book) => {
+                for page in &book.pages {
+                    found.push(tag(&page.raw));
+                    found.extend(page.filtered.iter().map(|page| tag(page)));
+                }
+            }
             _ => {}
         }
     }
@@ -72,7 +83,7 @@ fn held_in_order(value: &mut Value) {
 #[test]
 fn a_named_stack_is_sent_as_vanilla_sends_it() {
     let vectors = include_str!("vectors.txt");
-    assert_eq!(vectors.lines().count(), 16);
+    assert_eq!(vectors.lines().count(), 22);
     for line in vectors.lines() {
         let (file, hex) = line.split_once('\t').expect(line);
         let bytes: Vec<u8> = (0..hex.len())
@@ -90,6 +101,20 @@ fn a_named_stack_is_sent_as_vanilla_sends_it() {
         let kinds = |stack: &ItemStack| stack.added.iter().map(Component::kind).collect::<Vec<_>>();
         assert_eq!(kinds(&ours), kinds(&theirs), "{file}");
         assert_eq!(texts(&ours), texts(&theirs), "{file}");
+        // The books, but for their pages which are compared above.
+        for (a, b) in ours.added.iter().zip(&theirs.added) {
+            match (a, b) {
+                (Component::WrittenBook(a), Component::WrittenBook(b)) => assert_eq!(
+                    (&a.title, &a.author, a.generation, a.resolved),
+                    (&b.title, &b.author, b.generation, b.resolved),
+                    "{file}"
+                ),
+                (Component::WritableBook(a), Component::WritableBook(b)) => {
+                    assert_eq!(a, b, "{file}");
+                }
+                _ => {}
+            }
+        }
         // The stacks which a stack holds, once both are written the same way.
         if texts(&ours).is_empty() {
             let mut theirs_settled = theirs.clone();
@@ -146,6 +171,35 @@ fn lore_holds_256_lines_at_most() {
     assert_eq!((lore(256), lore(257)), (1, 0));
 }
 
+/// The bounds of the two books: a hundred pages of 1,024, a title of 32, a generation of 3.
+#[test]
+fn a_book_past_its_bounds_is_not_sent() {
+    let sent = |kind: &str, content: String| {
+        let file = format!(
+            "{{id:\"minecraft:{kind}_book\",components:{{\"minecraft:{kind}_book_content\":{content}}}}}"
+        );
+        !wire_stack(&stack(&file)).added.is_empty()
+    };
+    let pages = |count: usize| vec!["\"p\""; count].join(",");
+    let long = |length: usize| "a".repeat(length);
+    for (count, fits) in [(100, true), (101, false)] {
+        let content = format!("{{pages:[{}]}}", pages(count));
+        assert_eq!(sent("writable", content), fits, "{count} pages");
+    }
+    for (length, fits) in [(1024, true), (1025, false)] {
+        let content = format!("{{pages:[\"{}\"]}}", long(length));
+        assert_eq!(sent("writable", content), fits, "a page of {length}");
+    }
+    for (length, generation, fits) in [(32, 3, true), (33, 0, false), (1, 4, false), (1, -1, false)]
+    {
+        let content = format!(
+            "{{title:\"{}\",author:\"a\",generation:{generation}}}",
+            long(length)
+        );
+        assert_eq!(sent("written", content), fits, "{length} {generation}");
+    }
+}
+
 /// Three thousand texts of every form, sound and broken and nested, with whether vanilla's
 /// decoder takes each (`xtask/java/TextVerdicts.java`): none of those which it refuses is ever
 /// sent.
@@ -180,4 +234,39 @@ fn what_is_sent_is_what_vanilla_reads() {
         sent > 200 && refused > 200,
         "{sent} sent, {refused} refused"
     );
+}
+
+/// Ten sends of a menu with a book of 256 pages read each page once.
+#[test]
+fn a_text_is_read_once_however_often_it_is_sent() {
+    let pages = vec!["\"p\""; 256].join(",");
+    let book = stack(&format!(
+        "{{id:\"minecraft:written_book\",components:{{\"minecraft:written_book_content\":\
+         {{title:\"t\",author:\"a\",pages:[{pages}]}}}}}}"
+    ));
+    let before = READ.get();
+    for _ in 0..10 {
+        assert_eq!(wire_stack(&book).added.len(), 1);
+        // A copy with another count is the same kind of stack.
+        assert_eq!(wire_stack(&book.with_count(1)).added.len(), 1);
+    }
+    assert_eq!(READ.get() - before, 256);
+}
+
+/// 256 pages at most, each of 32,767 characters of JSON at most.
+#[test]
+fn a_page_and_their_number_are_bounded() {
+    let sent = |pages: String| {
+        let file = format!(
+            "{{id:\"minecraft:written_book\",components:{{\"minecraft:written_book_content\":\
+             {{title:\"t\",author:\"a\",pages:[{pages}]}}}}}}"
+        );
+        !wire_stack(&stack(&file)).added.is_empty()
+    };
+    let pages = |count: usize| vec!["\"p\""; count].join(",");
+    assert!(sent(pages(256)));
+    assert!(!sent(pages(257)));
+    // A string of JSON stands between two quotes.
+    assert!(sent(format!("\"{}\"", "a".repeat(32_765))));
+    assert!(!sent(format!("\"{}\"", "a".repeat(32_766))));
 }

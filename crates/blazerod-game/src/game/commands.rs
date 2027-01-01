@@ -35,6 +35,8 @@ mod clone;
 mod damage;
 mod data;
 mod effect;
+#[cfg(test)]
+mod elsewhere_tests;
 mod enchant;
 mod execute;
 mod experience;
@@ -147,8 +149,8 @@ struct Source {
     chat: Option<SignedChat>,
     /// Where `execute store` puts what comes of the command.
     stores: Vec<Arc<execute::Store>>,
-    /// The dimension `execute in` gave it, if any.
-    dimension: Option<usize>,
+    /// The dimension its place is in: the two change together, and a command runs there.
+    dimension: usize,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -508,7 +510,7 @@ impl Game {
             anchored: false,
             forked: false,
             stores: Vec::new(),
-            dimension: None,
+            dimension: self.rank(),
         };
         let mut output = ConsoleOutput::default();
         self.run(&source, command, &mut output);
@@ -533,7 +535,7 @@ impl Game {
             anchored: false,
             forked: false,
             stores: Vec::new(),
-            dimension: None,
+            dimension: self.rank(),
         };
         let mut output = ConsoleOutput {
             reply: Some(String::new()),
@@ -564,7 +566,7 @@ impl Game {
             anchored: false,
             forked: false,
             stores: Vec::new(),
-            dimension: None,
+            dimension: self.rank(),
         };
         let command = command.strip_prefix('/').unwrap_or(command);
         self.run(&source, command, &mut ConsoleOutput::default());
@@ -583,10 +585,11 @@ impl Game {
         };
         playing.acted();
         let uuid = playing.uuid;
+        let name = decorated_name(playing);
         let source = Source {
             level: self.commands.level(uuid),
             player: Some(id),
-            name: decorated_name(playing),
+            name,
             informs_admins: true,
             signed,
             chat: chat.cloned(),
@@ -597,7 +600,7 @@ impl Game {
             anchored: false,
             forked: false,
             stores: Vec::new(),
-            dimension: None,
+            dimension: self.rank(),
         };
         let mut output = ConsoleOutput::default();
         self.run(&source, command, &mut output);
@@ -684,6 +687,46 @@ impl Game {
         self.tell_all(&[id], message);
     }
 
+    /// What says that a command does not work in the dimension in the fields yet:
+    /// respawning and joining know the overworld alone.
+    fn not_there(&self, command: Option<&Action>) -> Option<Text> {
+        let name = match command {
+            Some(Action::SpawnPoint) => "spawnpoint",
+            Some(Action::WorldSpawn) => "setworldspawn",
+            _ => return None,
+        };
+        let there = super::LEVELS[self.rank()];
+        (there != super::OVERWORLD).then(|| {
+            Text::literal(format!(
+                "/{name} does not work in {there} on this server yet"
+            ))
+        })
+    }
+
+    /// The player `id`, in whichever dimension.
+    fn player(&self, id: i32) -> Option<&Playing> {
+        let others = self.others.iter();
+        let elsewhere = || others.filter_map(|level| level.players.get(&id)).next();
+        self.players.get(&id).or_else(elsewhere)
+    }
+
+    fn player_mut(&mut self, id: i32) -> Option<&mut Playing> {
+        match self.players.get_mut(&id) {
+            Some(playing) => Some(playing),
+            None => {
+                let mut others = self.others.iter_mut();
+                others.find_map(|level| level.players.get_mut(&id))
+            }
+        }
+    }
+
+    /// Runs `run` in the dimension of the player `id`: what a command does to them happens
+    /// there. In this one for who is no player.
+    fn at_player<T>(&mut self, id: i32, run: impl FnOnce(&mut Game) -> T) -> Option<T> {
+        let there = self.elsewhere(id).unwrap_or_else(|| self.rank());
+        self.in_level(there, run)
+    }
+
     /// The same message to several players, written once.
     fn tell_all(&mut self, ids: &[i32], message: &Text) {
         let Ok(packet) = system_chat(message).or_else(|_| not_delivered(message)) else {
@@ -736,6 +779,13 @@ impl Game {
         command: &str,
         output: &mut ConsoleOutput,
     ) {
+        // A command runs where its place is.
+        if source.dimension != self.rank() {
+            self.in_level(source.dimension, |game| {
+                game.run_stage(source, stage, command, output);
+            });
+            return;
+        }
         // Each source of a line has its own result, and none until it succeeds.
         output.result = None;
         self.run_action(source, stage, command, output);
@@ -756,13 +806,7 @@ impl Game {
             Some((_, Value::String(text))) => text.as_str(),
             _ => "",
         };
-        // Of the other commands, `execute in` is followed by none yet: they would act here.
-        let elsewhere = source.dimension.filter(|&there| there != self.rank());
-        if let Some(there) = elsewhere
-            && !matches!(stage.command, Some(Action::Teleport))
-        {
-            let name = super::LEVELS[there];
-            let refused = Text::translatable("argument.dimension.invalid").arg(name);
+        if let Some(refused) = self.not_there(stage.command) {
             return self.fail(source, refused, output);
         }
         match stage.command {
@@ -1066,7 +1110,7 @@ impl Game {
         warn_of_selectors(message);
         output.result = Some(admin::count(targets.len()));
         for id in targets {
-            let Some(target) = self.players.get(&id).map(decorated_name) else {
+            let Some(target) = self.player(id).map(decorated_name) else {
                 continue;
             };
             let outgoing = Bound {
@@ -1075,7 +1119,7 @@ impl Game {
                 target: Some(&target),
             };
             // `CommandSourceStack.sendChatMessage`: whom it runs as, if a player.
-            if let Some(sender) = source.entity.filter(|id| self.players.contains_key(id)) {
+            if let Some(sender) = source.entity.filter(|&id| self.player(id).is_some()) {
                 self.send_message(source, &outgoing, message, Some(sender));
             } else {
                 // `msg_command_outgoing`, decorated by who is no player.
@@ -1100,7 +1144,7 @@ impl Game {
     /// (`SignedMessageChain.Decoder.unsigned`); any other is one of the server, disguised.
     fn send_message(&mut self, source: &Source, bound: &Bound, message: &str, to: Option<i32>) {
         if let Some(sender) = source.player.filter(|_| source.signed) {
-            if let Some(sender) = self.players.get(&sender).map(|p| p.uuid) {
+            if let Some(sender) = self.player(sender).map(|p| p.uuid) {
                 let chat = source.chat.as_ref();
                 self.send_player_chat(bound, sender, message, chat, to);
             }
