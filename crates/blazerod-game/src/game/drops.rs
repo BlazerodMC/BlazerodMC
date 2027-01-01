@@ -4,7 +4,7 @@
 use std::collections::{HashMap, VecDeque};
 use std::sync::LazyLock;
 
-use blazerod_data::{Block, BlockState, Item, SoundEvent};
+use blazerod_data::{Block, BlockState, Item, SoundEvent, StatType};
 use blazerod_nbt::{Compound, Tag};
 use blazerod_protocol::BlockPos;
 use blazerod_worldgen::random::{LegacyRandom, RandomSource};
@@ -302,6 +302,7 @@ impl Game {
         let correct_tool = !state.requires_tool() || against.correct;
         // `Block.playerDestroy`, which only what can be harvested reaches.
         if correct_tool && let Some(playing) = self.players.get_mut(&id) {
+            playing.count_entry(StatType::MINED, state.block().id(), 1);
             playing.player.exhaust(0.005);
         }
         // The tool as it was before the block wore it out.
@@ -376,13 +377,22 @@ impl Game {
 
     /// `Item.mineBlock` and `ItemStack.hurtAndBreak`, outside creative mode.
     fn wear(&mut self, id: i32, state: BlockState, against: Against) {
-        if !against.is_tool || against.damage_per_block <= 0 {
+        if !against.is_tool {
             return;
         }
         let Some(playing) = self.players.get_mut(&id) else {
             return;
         };
         let selected = usize::from(playing.player.selected_slot);
+        let Slot::Stack(stack) = &playing.player.inventory_mut().slots[selected] else {
+            return;
+        };
+        let held = stack.kind.item;
+        // `Item.mineBlock` answers for a tool whatever it wears.
+        playing.count_entry(StatType::USED, held.id(), 1);
+        if against.damage_per_block <= 0 {
+            return;
+        }
         let Slot::Stack(stack) = &playing.player.inventory_mut().slots[selected] else {
             return;
         };

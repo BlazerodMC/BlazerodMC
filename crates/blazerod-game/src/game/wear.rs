@@ -1,7 +1,7 @@
 //! How items wear out (`ItemStack.hurtAndBreak`): the tools used, and the armor hit
 //! (`LivingEntity.doHurtEquipment`).
 
-use blazerod_data::Item;
+use blazerod_data::{Item, StatType};
 use blazerod_protocol::Identifier;
 use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::clientbound::EntityEvent;
@@ -138,6 +138,7 @@ impl Game {
         // `onEquippedItemBroken`, before the slot is sent: the client takes the particles from
         // the stack it still has. The modifiers go at once, before the rest of the hit.
         if let Some(broken) = before {
+            playing.count_entry(StatType::BROKEN, broken.kind.item.id(), 1);
             playing.lose_modifiers(slot, &broken);
             let packet = Clientbound::EntityEvent(EntityEvent {
                 entity_id: id,

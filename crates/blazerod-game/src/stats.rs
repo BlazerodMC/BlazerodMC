@@ -54,6 +54,8 @@ struct Count {
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Statistics {
     counts: HashMap<Stat, Count>,
+    /// Those which changed since they were last sent, each once: a request does not walk all.
+    changed: Vec<Stat>,
     /// The file could not be read: it is left as it is.
     unreadable: bool,
 }
@@ -93,6 +95,7 @@ impl Statistics {
         }
         Self {
             counts,
+            changed: Vec::new(),
             unreadable: false,
         }
     }
@@ -136,15 +139,17 @@ impl Statistics {
     pub fn add(&mut self, stat: Stat, by: i32) {
         let count = self.counts.entry(stat).or_default();
         count.value = count.value.saturating_add(by);
-        count.changed = true;
+        if !std::mem::replace(&mut count.changed, true) {
+            self.changed.push(stat);
+        }
     }
 
     pub fn reset(&mut self, stat: Stat) {
         let count = self.counts.entry(stat).or_default();
-        *count = Count {
-            value: 0,
-            changed: true,
-        };
+        count.value = 0;
+        if !std::mem::replace(&mut count.changed, true) {
+            self.changed.push(stat);
+        }
     }
 
     /// Has them all sent at the next request, as for who joins (`markAllDirty`).
@@ -152,18 +157,19 @@ impl Statistics {
         for count in self.counts.values_mut() {
             count.changed = true;
         }
+        self.changed = self.counts.keys().copied().collect();
     }
 
     /// Those which changed since they were last taken, in order.
     pub fn take_changed(&mut self) -> Vec<(Stat, i32)> {
-        let mut changed = Vec::new();
-        for (&stat, count) in &mut self.counts {
-            if std::mem::take(&mut count.changed) {
-                changed.push((stat, count.value));
-            }
-        }
-        changed.sort_unstable_by_key(|(stat, _)| (stat.kind, stat.value));
-        changed
+        let mut stats = std::mem::take(&mut self.changed);
+        stats.sort_unstable_by_key(|stat| (stat.kind, stat.value));
+        let sent = stats.into_iter().filter_map(|stat| {
+            let count = self.counts.get_mut(&stat)?;
+            count.changed = false;
+            Some((stat, count.value))
+        });
+        sent.collect()
     }
 }
 
