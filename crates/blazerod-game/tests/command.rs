@@ -75,6 +75,7 @@ fn value(value: &Value) -> String {
         Value::Selector(v) => format!("e{v:?}"),
         Value::ItemPredicate(v) => format!("j{v:?}"),
         Value::Item(v) => format!("t{v:?}"),
+        Value::Advancement(v) => format!("a{v}"),
         Value::Effect(v) => format!("m{}", v.name()),
         Value::Vec2(v) => format!("v{v:?}"),
         // No tree of the vectors has a range.

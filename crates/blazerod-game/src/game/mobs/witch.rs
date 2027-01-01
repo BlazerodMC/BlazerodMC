@@ -43,12 +43,17 @@ impl Game {
     }
 
     /// Tells those who see `id` what its main hand holds now.
-    fn show_hand(&mut self, id: i32) {
+    pub(super) fn show_hand(&mut self, id: i32) {
+        self.show_worn(id, "mainhand", EquipmentSlot::MainHand);
+    }
+
+    /// Tells those who see `id` what it holds at `name`, which is their `slot`.
+    pub(super) fn show_worn(&mut self, id: i32, name: &str, slot: EquipmentSlot) {
         let Some(mob) = self.mobs().get(id) else {
             return;
         };
         let held = match mob.tag("equipment") {
-            Some(Tag::Compound(worn)) => worn.get("mainhand").map(read_slot),
+            Some(Tag::Compound(worn)) => worn.get(name).map(read_slot),
             _ => None,
         };
         let shown = match held {
@@ -60,7 +65,7 @@ impl Game {
         };
         let packet = Clientbound::SetEquipment(SetEquipment {
             entity_id: VarInt(id),
-            slots: vec![(EquipmentSlot::MainHand, shown)],
+            slots: vec![(slot, shown)],
         });
         self.send_to_viewers(id, &packet);
     }

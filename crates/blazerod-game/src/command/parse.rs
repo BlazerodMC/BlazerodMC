@@ -26,6 +26,14 @@ pub(super) struct Entry {
 }
 
 impl Entry {
+    /// The advancement this step named.
+    pub(super) fn advancement(&self) -> Option<&str> {
+        match &self.value {
+            Some(Raw::Value(Value::Advancement(name))) => Some(name),
+            _ => None,
+        }
+    }
+
     /// The rank of the world clock this step named.
     pub(super) fn clock(&self) -> Option<usize> {
         match self.value {
