@@ -15,6 +15,7 @@ use super::commands::kill::mob_name;
 use super::damage::{Placed, Through};
 use super::equipment::for_others;
 use super::explosion::{Interaction, Source};
+use crate::collision::BlockView;
 use crate::fireball::Fireball;
 use crate::inventory::{Stack, wire_stack};
 use crate::thrown::Struck;
@@ -59,6 +60,8 @@ struct Due {
 impl Game {
     /// `SmallFireball` of the creature `owner_id` at `from`, towards `direction`, of which only
     /// the way counts.
+    // Called by the blaze, which comes with it.
+    #[cfg_attr(not(test), allow(dead_code))]
     pub(super) fn shoot_small_fireball(
         &mut self,
         owner_id: i32,
@@ -75,6 +78,8 @@ impl Game {
     }
 
     /// `LargeFireball` of the creature `owner_id`, whose explosion has `power`.
+    // Called by the ghast, which comes with it.
+    #[cfg_attr(not(test), allow(dead_code))]
     pub(super) fn shoot_large_fireball(
         &mut self,
         owner_id: i32,
@@ -153,6 +158,16 @@ impl Game {
             }
         }
         for ball in due {
+            // Sent back by a breeze, it goes on whole (`hitTargetOrDeflectSelf`).
+            if let Some(Struck::Entity(target)) = ball.struck
+                && self.deflects(target)
+            {
+                let random = &mut self.entities.random;
+                if let Some(one) = self.entities.store.get_mut::<Fireball>(ball.id) {
+                    one.turn_back(random);
+                }
+                continue;
+            }
             self.strike_with_fireball(&ball);
         }
     }

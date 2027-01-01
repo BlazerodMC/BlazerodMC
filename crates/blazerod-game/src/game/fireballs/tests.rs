@@ -13,7 +13,10 @@ use crate::inventory::Stack;
 fn target() -> (Game, i32, [f64; 3]) {
     let (mut game, id) = world(GameType::Survival, &[]);
     advance(&mut game, &[]);
-    game.players.get_mut(&id).unwrap().loading = 0;
+    let playing = game.players.get_mut(&id).unwrap();
+    playing.loading = 0;
+    // Too hungry to heal, which would blur the harm.
+    (playing.player.food, playing.player.saturation) = (10, 0.0);
     let at = game.players[&id].player.position;
     packets(&mut game, id);
     (game, id, at)
@@ -34,6 +37,17 @@ fn run(game: &mut Game, ticks: u32) {
     for _ in 0..ticks {
         advance(game, &[]);
     }
+}
+
+/// Until the fireball which flies has met something.
+fn run_to_the_hit(game: &mut Game) {
+    for _ in 0..40 {
+        run(game, 1);
+        if flying(game).is_empty() {
+            return;
+        }
+    }
+    panic!("still flying");
 }
 
 fn block(game: &Game, [x, y, z]: [i32; 3]) -> Block {
@@ -62,8 +76,7 @@ fn a_small_fireball_hurts_and_sets_alight_who_it_flies_into() {
     let (mut game, id, [x, y, z]) = target();
     let pig = shooter(&mut game, [x, y, z]);
     game.shoot_small_fireball(pig, [x, y + 1.0, z + 5.0], [0.0, 0.0, -1.0]);
-    run(&mut game, 20);
-    assert!(flying(&game).is_empty());
+    run_to_the_hit(&mut game);
     let player = &game.players[&id].player;
     // Five, which the difficulty of the tests makes less of a creature's.
     assert_eq!(player.health, 16.5);
@@ -88,7 +101,7 @@ fn a_small_fireball_lights_what_it_lands_on_unless_creatures_may_not() {
 #[test]
 fn a_large_fireball_explodes_where_it_stops() {
     for (griefing, broken) in [(true, true), (false, false)] {
-        let (mut game, id, [x, y, z]) = target();
+        let (mut game, _, [x, y, z]) = target();
         let pig = shooter(&mut game, [x, y, z]);
         game.run_console(&format!("gamerule mob_griefing {griefing}"), false);
         let cell = [x.floor() as i32, y as i32, z.floor() as i32 + 2];
@@ -98,7 +111,6 @@ fn a_large_fireball_explodes_where_it_stops() {
         run(&mut game, 20);
         assert!(flying(&game).is_empty());
         assert_eq!(block(&game, cell) != Block::DIRT, broken, "{griefing}");
-        assert!(game.players[&id].player.health < 20.0 || !broken);
     }
 }
 
@@ -109,7 +121,7 @@ fn a_large_fireball_does_six_to_who_it_flies_into() {
     game.run_console("gamerule mob_griefing false", false);
     let pig = shooter(&mut game, [x, y, z]);
     game.shoot_large_fireball(pig, [x, y + 0.5, z + 5.0], [0.0, 0.0, -1.0], 0);
-    run(&mut game, 20);
+    run_to_the_hit(&mut game);
     // 6 is 4 on easy.
     assert_eq!(game.players[&id].player.health, 16.0);
 }

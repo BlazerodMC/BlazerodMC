@@ -16,6 +16,7 @@ use crate::cloud::Cloud;
 use crate::entities::{Entity, KINDS};
 use crate::experience_orb::ExperienceOrb;
 use crate::falling::FallingBlock;
+use crate::fireball::Fireball;
 use crate::game::dispensers::tests::stack;
 use crate::game::explosion::Interaction;
 use crate::game::mobs::tests::{ready, run};
@@ -241,6 +242,7 @@ fn one_of_each(game: &mut Game) -> Vec<Entity> {
         WindCharge::new(14, 14, AT).into(),
         ArmorStand::new(15, 15, AT).into(),
         Minecart::new(16, 16, AT).into(),
+        Fireball::new(17, 17, EntityType::SMALL_FIREBALL, AT).into(),
     ];
     // The creature, as the world makes one.
     run(game, "summon cow 5.5 -60 5.5");
