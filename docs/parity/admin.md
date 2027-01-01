@@ -28,7 +28,7 @@
 | ADM-0024 | Game rule `max_block_modifications` | reports/registries.json (game_rule) | #218 | done | | `game::commands::fill::tests::the_volume_is_bounded_by_the_game_rule` |
 | ADM-0025 | Game rule `max_command_forks` | reports/registries.json (game_rule) | #218 | wip |  | `game::commands::execute::tests::a_line_which_would_make_too_many_sources_stops_in_silence` (lacks: fixed at the default: not read nor set; execute only) |
 | ADM-0026 | Game rule `max_command_sequence_length` | reports/registries.json (game_rule) | #218 | wip |  | (lacks: fixed at the default: not read nor set, no test) |
-| ADM-0027 | Game rule `max_entity_cramming` | reports/registries.json (game_rule) | #218 | todo | | |
+| ADM-0027 | Game rule `max_entity_cramming` | reports/registries.json (game_rule) | #218 | wip | | `game::mobs::pushing_tests::the_rule_of_cramming_is_read_and_hurts` (lacks: players and vehicles are neither counted nor hurt) |
 | ADM-0028 | Game rule `max_minecart_speed` | reports/registries.json (game_rule) | #218 | todo | | |
 | ADM-0029 | Game rule `max_snow_accumulation_height` | reports/registries.json (game_rule) | #218 | done |  | `game::precipitation::tests::snow_falls_and_piles_up_to_the_height_of_the_game_rule` |
 | ADM-0030 | Game rule `mob_drops` | reports/registries.json (game_rule) | #218 | done | #1288 | `game::mobs::equipment_tests` |

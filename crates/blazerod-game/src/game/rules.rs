@@ -37,6 +37,7 @@ pub(super) struct GameRules {
     pub(super) players_sleeping_percentage: i32,
     pub(super) pvp: bool,
     pub(super) random_tick_speed: i32,
+    pub(super) max_entity_cramming: i32,
     pub(super) mob_drops: bool,
     pub(super) show_advancement_messages: bool,
     pub(super) spawn_mobs: bool,
@@ -77,6 +78,7 @@ impl Default for GameRules {
             players_sleeping_percentage: 100,
             pvp: true,
             random_tick_speed: 3,
+            max_entity_cramming: 24,
             mob_drops: true,
             show_advancement_messages: true,
             spawn_mobs: true,
@@ -179,6 +181,10 @@ impl GameRules {
         visit(
             "minecraft:random_tick_speed",
             Integer(&mut self.random_tick_speed, 0..=ANY),
+        );
+        visit(
+            "minecraft:max_entity_cramming",
+            Integer(&mut self.max_entity_cramming, 0..=ANY),
         );
         visit("minecraft:mob_drops", Boolean(&mut self.mob_drops));
         visit(
