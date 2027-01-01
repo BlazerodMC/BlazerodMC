@@ -57,7 +57,7 @@
 | GEN-0053 | `coral_claw` feature | reports/registries.json (worldgen/feature_type) | #196 | done | | `corals_match_vanilla` |
 | GEN-0054 | `coral_tree` feature | reports/registries.json (worldgen/feature_type) | #196 | done | | `corals_match_vanilla` |
 | GEN-0055 | `crevasse` feature | reports/registries.json (worldgen/feature_type) | #196 | done | | `tree::crevasses_match_vanilla`, `tree::hostile_crevasses_are_refused`, `tree::a_crevasse_counts_the_work_of_its_widest_cracks` |
-| GEN-0056 | `delta_feature` feature | reports/registries.json (worldgen/feature_type) | #196 | todo | | |
+| GEN-0056 | `delta_feature` feature | reports/registries.json (worldgen/feature_type) | #196 | done | | `the_features_of_the_nether_write_what_vanillas_do`, `hostile_features_of_the_nether_are_refused` |
 | GEN-0057 | `disk` feature | reports/registries.json (worldgen/feature_type) | #196 | done | | `disks_match_vanilla` |
 | GEN-0058 | `end_gateway` feature | reports/registries.json (worldgen/feature_type) | #196 | todo | | |
 | GEN-0059 | `end_island` feature | reports/registries.json (worldgen/feature_type) | #196 | todo | | |
@@ -70,20 +70,20 @@
 | GEN-0066 | `freeze_top_layer` feature | reports/registries.json (worldgen/feature_type) | #196 | done | | `freezing_matches_vanilla` |
 | GEN-0067 | `geode` feature | reports/registries.json (worldgen/feature_type) | #196 | done | | `geodes_match_vanilla` |
 | GEN-0068 | `huge_brown_mushroom` feature | reports/registries.json (worldgen/feature_type) | #196 | done | | `tree::huge_mushrooms_match_vanilla`, `tree::hostile_mushrooms_are_refused`, `tree::a_huge_mushroom_counts_the_work_of_its_widest_cap` |
-| GEN-0069 | `huge_fungus` feature | reports/registries.json (worldgen/feature_type) | #197 | todo | | |
+| GEN-0069 | `huge_fungus` feature | reports/registries.json (worldgen/feature_type) | #197 | wip | | `the_features_of_the_nether_write_what_vanillas_do`, `hostile_features_of_the_nether_are_refused` (lacks: the planted one, which bone meal grows) |
 | GEN-0070 | `huge_red_mushroom` feature | reports/registries.json (worldgen/feature_type) | #197 | done | | `tree::huge_mushrooms_match_vanilla`, `tree::hostile_mushrooms_are_refused`, `tree::a_huge_mushroom_counts_the_work_of_its_widest_cap` |
 | GEN-0071 | `iceberg` feature | reports/registries.json (worldgen/feature_type) | #197 | done | | `icebergs_and_blue_ice_match_vanilla` |
 | GEN-0072 | `lake` feature | reports/registries.json (worldgen/feature_type) | #197 | done | | `lakes_match_vanilla` |
 | GEN-0073 | `large_speleothem` feature | reports/registries.json (worldgen/feature_type) | #197 | done | | `large_speleothems_match_vanilla` |
 | GEN-0074 | `monster_room` feature | reports/registries.json (worldgen/feature_type) | #197 | done | | `monster_rooms_match_vanilla` |
 | GEN-0075 | `multiface_growth` feature | reports/registries.json (worldgen/feature_type) | #197 | done | | `multiface_growths_match_vanilla` |
-| GEN-0076 | `netherrack_replace_blobs` feature | reports/registries.json (worldgen/feature_type) | #197 | todo | | |
+| GEN-0076 | `netherrack_replace_blobs` feature | reports/registries.json (worldgen/feature_type) | #197 | done | | `the_features_of_the_nether_write_what_vanillas_do`, `hostile_features_of_the_nether_are_refused` |
 | GEN-0077 | `no_op` feature | reports/registries.json (worldgen/feature_type) | #197 | done | #598 | `ores_match_vanilla` |
 | GEN-0078 | `ore` feature | reports/registries.json (worldgen/feature_type) | #197 | done | #598 | `ores_match_vanilla` |
 | GEN-0079 | `overlay` feature | reports/registries.json (worldgen/feature_type) | #197 | done | #629 | `plants_match_vanilla` |
 | GEN-0080 | `projected_random_patchy_square` feature | reports/registries.json (worldgen/feature_type) | #197 | todo | | |
 | GEN-0081 | `random_boolean_selector` feature | reports/registries.json (worldgen/feature_type) | #197 | done | #629 | `plants_match_vanilla` |
-| GEN-0082 | `random_neighbor_spread` feature | reports/registries.json (worldgen/feature_type) | #197 | todo | | |
+| GEN-0082 | `random_neighbor_spread` feature | reports/registries.json (worldgen/feature_type) | #197 | done | | `the_features_of_the_nether_write_what_vanillas_do`, `hostile_features_of_the_nether_are_refused` |
 | GEN-0083 | `random_selector` feature | reports/registries.json (worldgen/feature_type) | #197 | done | #629 | `plants_match_vanilla` |
 | GEN-0084 | `replace_single_block` feature | reports/registries.json (worldgen/feature_type) | #197 | todo | | |
 | GEN-0085 | `root_system` feature | reports/registries.json (worldgen/feature_type) | #197 | done | | `azaleas_match_vanilla` |

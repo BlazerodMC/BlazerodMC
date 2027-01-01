@@ -24,6 +24,7 @@ mod large_speleothem;
 mod magma;
 mod multiface;
 mod mushroom;
+mod nether;
 mod order;
 mod ore;
 mod patch;
@@ -192,6 +193,12 @@ pub enum Kind {
     SculkPatch(Box<sculk::SculkPatch>),
     Selector(select::Selector),
     BlockPile(Box<pile::BlockPile>),
+    /// `netherrack_replace_blobs`.
+    ReplaceBlobs(Box<nether::ReplaceBlobs>),
+    Delta(Box<nether::Delta>),
+    /// `random_neighbor_spread`.
+    NeighborSpread(Box<nether::NeighborSpread>),
+    HugeFungus(Box<nether::HugeFungus>),
     /// A kind of vanilla which is not written: nothing.
     Unwritten(&'static str),
 }
@@ -239,6 +246,10 @@ impl Kind {
             Self::SculkPatch(patch) => patch.place(region, random, origin),
             Self::Selector(selector) => selector.place(region, random, origin),
             Self::BlockPile(pile) => pile.place(region, random, origin),
+            Self::ReplaceBlobs(blobs) => blobs.place(region, random, origin),
+            Self::Delta(delta) => delta.place(region, random, origin),
+            Self::NeighborSpread(spread) => spread.place(region, random, origin),
+            Self::HugeFungus(fungus) => fungus.place(region, random, origin),
             Self::Unwritten(_) => false,
         }
     }
@@ -287,6 +298,10 @@ impl Kind {
             Self::SculkPatch(patch) => patch.cost(),
             Self::Selector(selector) => selector.cost(),
             Self::BlockPile(pile) => pile.cost(),
+            Self::ReplaceBlobs(blobs) => blobs.cost(),
+            Self::Delta(delta) => delta.cost(),
+            Self::NeighborSpread(spread) => spread.cost(),
+            Self::HugeFungus(fungus) => fungus.cost(),
             Self::NoOp | Self::Unwritten(_) => 0,
         }
     }
@@ -409,6 +424,17 @@ impl Kind {
             "minecraft:block_pile" => {
                 Self::BlockPile(Box::new(pile::BlockPile::from_json(json, loader)?))
             }
+            "minecraft:netherrack_replace_blobs" => {
+                Self::ReplaceBlobs(Box::new(nether::ReplaceBlobs::from_json(json, loader)?))
+            }
+            "minecraft:delta_feature" => Self::Delta(Box::new(nether::Delta::from_json(json)?)),
+            "minecraft:random_neighbor_spread" => {
+                Self::NeighborSpread(Box::new(nether::NeighborSpread::from_json(json, loader)?))
+            }
+            "minecraft:huge_fungus" => match nether::HugeFungus::from_json(json, loader)? {
+                Some(fungus) => Self::HugeFungus(Box::new(fungus)),
+                None => Self::Unwritten("minecraft:huge_fungus"),
+            },
             name => Self::Unwritten(name),
         })
     }
