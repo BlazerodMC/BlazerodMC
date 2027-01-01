@@ -142,7 +142,11 @@ impl Game {
         let entity = &store.entry(at).entity;
         // `VehicleEntity.ignoreExplosion`, `BlockAttachedEntity.hurtServer`.
         let spares = source.creature && !self.game_rules.values.mob_griefing;
-        if matches!(entity, Entity::Boat(_) | Entity::Frame(_)) && spares {
+        if matches!(
+            entity,
+            Entity::Boat(_) | Entity::Minecart(_) | Entity::Frame(_)
+        ) && spares
+        {
             return;
         }
         let body = entity.body();
@@ -186,12 +190,26 @@ impl Game {
         let push = reach.push(resistance).map(|by| by * knockback(source));
         let entity = &mut store.entry_mut(at).entity;
         let still = by_flight!(&*entity, one => !one.blown(), {
-            Entity::Cloud(_) | Entity::Bolt(_) | Entity::Boat(_) | Entity::OminousItem(_) => true,
+            Entity::Cloud(_) | Entity::Bolt(_) | Entity::OminousItem(_) => true,
             Entity::Item(_) | Entity::Orb(_) | Entity::Mob(_) => false,
+            Entity::Boat(_) | Entity::Minecart(_) => false,
             Entity::Falling(_) | Entity::Tnt(_) => false,
             Entity::Frame(_) | Entity::ArmorStand(_) => true,
         });
         if still || entity.removed() || !push.iter().all(|by| by.is_finite()) {
+            return;
+        }
+        // A boat with somebody at the oars is moved by their client, which is told the push of
+        // the boat (`getControllingPassengerOrSelf`): the server does not move it.
+        if let Entity::Boat(boat) = &*entity
+            && let Some(steerer) = boat.riders.first()
+            && let Some(playing) = self.players.get_mut(steerer)
+        {
+            let motion = AddEntityMotion {
+                entity_id: VarInt(id),
+                impulse: lp(push),
+            };
+            playing.send(&Clientbound::AddEntityMotion(motion));
             return;
         }
         let body = entity.body_mut();
@@ -202,7 +220,9 @@ impl Game {
             Entity::Mob(mob) => mob.needs_sync = true,
             Entity::Falling(block) => block.needs_sync = true,
             Entity::Tnt(tnt) => tnt.needs_sync = true,
-            Entity::Cloud(_) | Entity::Bolt(_) | Entity::Boat(_) => {},
+            Entity::Boat(boat) => boat.needs_sync = true,
+            Entity::Minecart(cart) => cart.needs_sync = true,
+            Entity::Cloud(_) | Entity::Bolt(_) => {},
             Entity::OminousItem(_) | Entity::Frame(_) | Entity::ArmorStand(_) => {},
         })
     }
@@ -225,6 +245,7 @@ impl Game {
         let mut broken = false;
         match entity {
             Entity::Boat(boat) if !spared => broken = boat.knock(damage) || creative,
+            Entity::Minecart(cart) if !spared => broken = cart.knock(damage) || creative,
             Entity::Item(item) if !spared && !resists(&item.stack, kind) => {
                 if item.hurt(damage) {
                     spilt = Some((item.position, contents(&item.stack)));
@@ -246,6 +267,7 @@ impl Game {
         }
         if broken {
             self.break_boat(id, !creative);
+            self.break_cart(id, !creative);
         }
     }
 
@@ -309,7 +331,9 @@ fn knockback(source: &Source) -> f64 {
 /// The damage type of the explosion, and what stands behind it.
 fn blame(center: [f64; 3], source: &Source) -> (Option<u16>, Option<Through>, Placed) {
     let meant = source.direct.is_some() && (source.owner.is_some() || source.creature);
-    let kind = if meant {
+    let kind = if let Some(kind) = source.kind {
+        kind
+    } else if meant {
         "minecraft:player_explosion"
     } else {
         "minecraft:explosion"

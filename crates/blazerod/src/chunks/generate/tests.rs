@@ -43,6 +43,24 @@ fn noise_of(seed: i64) -> Arc<NoiseGenerator> {
     Arc::new(NoiseGenerator::new(&stem, seed, MIN_Y, HEIGHT).unwrap())
 }
 
+fn nether_of(seed: i64) -> Arc<NoiseGenerator> {
+    let text = |text: &str| Tag::String(text.into());
+    let source = compound([
+        ("type", text("minecraft:multi_noise")),
+        ("preset", text("minecraft:nether")),
+    ]);
+    let generator = compound([
+        ("type", text("minecraft:noise")),
+        ("settings", text("minecraft:nether")),
+        ("biome_source", Tag::Compound(source)),
+    ]);
+    let stem = compound([
+        ("type", text("minecraft:the_nether")),
+        ("generator", Tag::Compound(generator)),
+    ]);
+    Arc::new(NoiseGenerator::new(&stem, seed, 0, 256).unwrap())
+}
+
 /// A server's chunks, without the server: a source, its writer and its generation.
 struct Server {
     source: Arc<Source>,
@@ -55,8 +73,20 @@ impl Server {
     }
 
     fn with(noise: Arc<NoiseGenerator>, dir: &std::path::Path, workers: usize) -> Self {
+        Self::of("minecraft:overworld", noise, dir, workers)
+    }
+
+    /// The chunks of one dimension.
+    fn of(
+        dimension: &str,
+        noise: Arc<NoiseGenerator>,
+        dir: &std::path::Path,
+        workers: usize,
+    ) -> Self {
         let world = WorldDir::open(dir).unwrap();
-        let source = Arc::new(Source::new(&world, noise.clone()).unwrap());
+        let disk = Arc::new(super::super::Disk::new(world.root().to_owned()));
+        let source = Source::of_dimension(&world, dimension, noise.clone(), disk);
+        let source = Arc::new(source.unwrap());
         fs::create_dir_all(&source.folder).unwrap();
         let saver = Saver::start(&source, Compression::Deflate, false).unwrap();
         let generation = Generation::start(noise, &source, Some(saver.handle()), workers);
@@ -81,14 +111,16 @@ impl Server {
             }
             thread::park_timeout(Duration::from_millis(10));
         }
+        let shape = &self.source.dimension;
+        let (min_y, height) = (shape.min_y, i32::from(shape.height));
         let blocks = |pos: &ChunkPos| {
             let chunk = &got[pos].chunk;
             let block = |i: i32| {
                 let [x, z, y] = [i & 15, i >> 4 & 15, i >> 8];
-                let y = y + MIN_Y;
+                let y = y + min_y;
                 chunk.block(pos.x * 16 + x, y, pos.z * 16 + z).id()
             };
-            (0..16 * 16 * i32::from(HEIGHT)).map(block).collect()
+            (0..16 * 16 * height).map(block).collect()
         };
         positions.iter().map(blocks).collect()
     }
@@ -97,7 +129,7 @@ impl Server {
     fn saved(&self, pos: ChunkPos) -> Option<SavedChunk> {
         let mut regions = self.source.regions();
         let nbt = regions.regions.read(pos).unwrap()?;
-        Some(super::super::decode(&nbt, pos).unwrap())
+        Some(super::super::decode(&nbt, pos, &self.source.dimension).unwrap())
     }
 
     fn status(&self, pos: ChunkPos) -> Option<ChunkStatus> {
@@ -745,6 +777,52 @@ fn an_igloo_reaches_the_chunk_north_of_its_start() {
     server.close();
 }
 
+/// The fossil of the chunk [-2, -8] of the Nether of seed 899, as a 26.4.1 server saved
+/// it: its start, its bones and the dried ghast beside them.
+#[test]
+fn a_new_nether_has_its_fossils_with_their_dried_ghasts() {
+    let dir = test_dir("generate-nether-fossil");
+    let chunk = ChunkPos { x: -2, z: -8 };
+    let around: Vec<ChunkPos> = (0..9)
+        .map(|i| ChunkPos {
+            x: chunk.x + i % 3 - 1,
+            z: chunk.z + i / 3 - 1,
+        })
+        .collect();
+    let nether = "minecraft:the_nether";
+    let server = Server::of(nether, nether_of(899), &dir, 3);
+    server.blocks(&around);
+    server.close();
+
+    let server = Server::of(nether, nether_of(899), &dir, 1);
+    let saved: Vec<_> = around
+        .iter()
+        .map(|&pos| server.saved(pos).unwrap())
+        .collect();
+    let piece = piece(&saved[4], "minecraft:nether_fossil");
+    let template = Tag::String("minecraft:nether_fossils/fossil_11".into());
+    assert_eq!(piece.get("Template"), Some(&template));
+    assert_eq!(piece.get("Rot"), Some(&Tag::String("NONE".into())));
+    for (key, at) in [("TPX", -31), ("TPY", 33), ("TPZ", -126), ("O", 2)] {
+        assert_eq!(piece.get(key), Some(&Tag::Int(at)), "{key}");
+    }
+    let state = |x: i32, y: i32, z: i32| {
+        let of = saved.iter().find(|saved| {
+            let pos = saved.chunk().pos();
+            (pos.x, pos.z) == (x >> 4, z >> 4)
+        });
+        of.expect("a chunk around").chunk().block(x, y, z)
+    };
+    let cells = (33..=37)
+        .flat_map(|y| (-126..=-120).flat_map(move |z| (-31..=-27).map(move |x| [x, y, z])));
+    let bones = cells.filter(|&[x, y, z]| state(x, y, z).block() == Block::BONE_BLOCK);
+    assert_eq!(bones.count(), 24);
+    let ghast = Block::DRIED_GHAST.default_state();
+    let ghast = ghast.with_property("facing", "west").unwrap();
+    assert_eq!(state(-29, 33, -125), ghast);
+    server.close();
+}
+
 /// Three ruined portals of a new world, on the grass, in the desert and on the floor of the
 /// sea, where vanilla 26.4.1 starts them: their obsidian, their netherrack and their chest.
 /// The one of the sea, mirrored, lies wholly beside the chunk it starts in.
@@ -795,6 +873,69 @@ fn a_new_world_has_its_ruined_portals() {
         assert_eq!(chests.len(), 1, "{name}");
         assert_eq!(chests[0].id, "minecraft:chest");
     }
+    server.close();
+}
+
+/// The ruined portal which vanilla 26.4.1 built around the chunk [-36, -39] of the Nether
+/// of seed 899: every block of its box, by a digest of their names taken from vanilla's
+/// region file, and its chest with its seed.
+#[test]
+fn a_new_nether_has_its_ruined_portals() {
+    let text = |text: &str| Tag::String(text.into());
+    let source = compound([
+        ("type", text("minecraft:multi_noise")),
+        ("preset", text("minecraft:nether")),
+    ]);
+    let generator = compound([
+        ("type", text("minecraft:noise")),
+        ("settings", text("minecraft:nether")),
+        ("biome_source", Tag::Compound(source)),
+    ]);
+    let stem = compound([
+        ("type", text("minecraft:the_nether")),
+        ("generator", Tag::Compound(generator)),
+    ]);
+    let noise = Arc::new(NoiseGenerator::new(&stem, 899, 0, 256).unwrap());
+    let dir = test_dir("generate-nether-ruined-portal");
+    let server = Server::with(noise.clone(), &dir, 3);
+    let around: Vec<ChunkPos> = (0..9)
+        .map(|i| ChunkPos {
+            x: -37 + i % 3,
+            z: -40 + i / 3,
+        })
+        .collect();
+    server.blocks(&around);
+    server.close();
+
+    let server = Server::with(noise, &dir, 1);
+    let saved: Vec<_> = around
+        .iter()
+        .map(|&pos| server.saved(pos).unwrap())
+        .collect();
+    let mut digest = 0xcbf2_9ce4_8422_2325_u64;
+    for y in 27..=33 {
+        for z in -627..=-623_i32 {
+            for x in -577..=-571_i32 {
+                let holds = |pos: &&ChunkPos| (pos.x, pos.z) == (x >> 4, z >> 4);
+                let at = around.iter().position(|pos| holds(&pos)).unwrap();
+                let name = saved[at].chunk().block(x, y, z).block().name();
+                let name = name.trim_start_matches("minecraft:");
+                for byte in name.bytes().chain(*b"\n") {
+                    digest = (digest ^ u64::from(byte)).wrapping_mul(0x100_0000_01b3);
+                }
+            }
+        }
+    }
+    assert_eq!(format!("{digest:016x}"), "cf5df024ece41841");
+    let chests: Vec<_> = saved.iter().flat_map(loot).collect();
+    let [chest] = &chests[..] else {
+        panic!("{chests:?}");
+    };
+    assert_eq!(chest.table, "minecraft:chests/ruined_portal");
+    assert_eq!(
+        (chest.pos, chest.seed),
+        ([-575, 28, -624], -3_648_496_856_645_456_908)
+    );
     server.close();
 }
 
@@ -1106,4 +1247,157 @@ fn a_village_is_not_built_beside_land_saved_without_it() {
     let at = village().iter().position(|&pos| pos.x == 42 && pos.z == 51);
     assert_eq!(paths(&cut[at.unwrap()]), 0);
     assert!(cut.iter().any(|chunk| paths(chunk) > 0));
+}
+
+/// A part of a fortress as a file holds it.
+struct Part {
+    id: String,
+    bounds: Vec<i32>,
+    turned: i32,
+    spawner: bool,
+    needs_chest: bool,
+}
+
+impl Part {
+    fn read(structures: &Compound) -> Vec<Self> {
+        let compound = |of: &Compound, key: &str| match of.get(key) {
+            Some(Tag::Compound(found)) => found.clone(),
+            _ => panic!("no {key}"),
+        };
+        let start = compound(&compound(structures, "starts"), "minecraft:fortress");
+        let Some(Tag::List(children)) = start.get("Children") else {
+            panic!("no parts");
+        };
+        let part = |child: &Tag| {
+            let Tag::Compound(child) = child else {
+                panic!("no part");
+            };
+            let Some(Tag::String(id)) = child.get("id") else {
+                panic!("no id");
+            };
+            let Some(Tag::IntArray(bounds)) = child.get("BB") else {
+                panic!("no box");
+            };
+            let Some(&Tag::Int(turned)) = child.get("O") else {
+                panic!("no way");
+            };
+            let flag = |key: &str| matches!(child.get(key), Some(Tag::Byte(1)));
+            Part {
+                id: id.to_string_lossy().to_string(),
+                bounds: bounds.clone(),
+                turned,
+                spawner: flag("Mob"),
+                needs_chest: flag("Chest"),
+            }
+        };
+        children.iter().map(part).collect()
+    }
+
+    /// `StructurePiece.getWorldPos`, by the way it is turned.
+    fn at(&self, [x, y, z]: [i32; 3]) -> [i32; 3] {
+        let [x0, y0, z0, x1, _, z1] = self.bounds[..] else {
+            panic!("no box");
+        };
+        let [x, z] = match self.turned {
+            0 => [x0 + x, z0 + z],
+            1 => [x1 - z, z0 + x],
+            2 => [x0 + x, z1 - z],
+            _ => [x0 + z, z0 + x],
+        };
+        [x, y0 + y, z]
+    }
+}
+
+/// A fortress built in two runs of a server, half of its chunks in each: every spawner and
+/// every chest of its parts is there, once as a part has one place for it, and the file of
+/// the chunk of its start says so for the parts next to it (further ones are not written
+/// back).
+#[test]
+fn a_fortress_of_two_runs_has_each_spawner_and_chest() {
+    let text = |text: &str| Tag::String(text.into());
+    let source = compound([
+        ("type", text("minecraft:multi_noise")),
+        ("preset", text("minecraft:nether")),
+    ]);
+    let generator = compound([
+        ("type", text("minecraft:noise")),
+        ("settings", text("minecraft:nether")),
+        ("biome_source", Tag::Compound(source)),
+    ]);
+    let stem = compound([
+        ("type", text("minecraft:the_nether")),
+        ("generator", Tag::Compound(generator)),
+    ]);
+    let noise = Arc::new(NoiseGenerator::new(&stem, 899, 0, 256).unwrap());
+    let found = noise.closest_structure([0, 64, 0], &["minecraft:fortress"]);
+    let ([x, _, z], _) = found.unwrap();
+    let at = ChunkPos {
+        x: x >> 4,
+        z: z >> 4,
+    };
+    let (_, unfinished) = blazerod_game::generation::Generator::generate(&*noise, at);
+    // The chunks of the spawners and of the chests, and the start's.
+    let mut wanted = vec![at];
+    let mut places = Vec::new();
+    for part in Part::read(&unfinished.unwrap().structures) {
+        let (block, local) = match part.id.as_str() {
+            "minecraft:nemt" => (Block::SPAWNER, [3, 5, 5]),
+            "minecraft:nesclt" if part.needs_chest => (Block::CHEST, [3, 2, 3]),
+            "minecraft:nescrt" if part.needs_chest => (Block::CHEST, [1, 2, 3]),
+            _ => continue,
+        };
+        let pos = part.at(local);
+        let chunk = ChunkPos {
+            x: pos[0] >> 4,
+            z: pos[2] >> 4,
+        };
+        places.push((block, pos, chunk, part.bounds));
+        if !wanted.contains(&chunk) {
+            wanted.push(chunk);
+        }
+    }
+    assert!(places.iter().any(|place| place.0 == Block::SPAWNER));
+    assert!(places.iter().any(|place| place.0 == Block::CHEST));
+
+    let dir = test_dir("generate-fortress");
+    let build = |chunks: &[ChunkPos]| {
+        let server = Server::with(noise.clone(), &dir, 4);
+        let mut loader = super::super::Loader::start(&server.source).unwrap();
+        let changes = chunks.iter().map(|&pos| (pos, true)).collect();
+        loader.request(changes, vec![at]);
+        let mut got = 0;
+        while got < chunks.len() {
+            got += loader.arrived().count();
+            thread::park_timeout(Duration::from_millis(10));
+        }
+        server.close();
+    };
+    build(&wanted[..wanted.len().div_ceil(2)]);
+    build(&wanted);
+
+    let server = Server::with(noise.clone(), &dir, 1);
+    let dimension = super::super::dimension_of(blazerod_game::generation::Shape::NETHER);
+    let saved = |pos: ChunkPos| {
+        let nbt = server.source.regions().regions.read(pos).unwrap().unwrap();
+        super::super::decode(&nbt, pos, &dimension).unwrap()
+    };
+    let kept = Part::read(saved(at).structures().unwrap());
+    let mut near_ones = 0;
+    for (block, [x, y, z], chunk, bounds) in places {
+        let found = saved(chunk).chunk().block(x & 15, y, z & 15).block();
+        assert_eq!(found, block, "{bounds:?}");
+        if (chunk.x - at.x).abs() > 1 || (chunk.z - at.z).abs() > 1 {
+            continue;
+        }
+        near_ones += 1;
+        let part = kept.iter().find(|part| part.bounds == bounds).unwrap();
+        let made = if block == Block::SPAWNER {
+            part.spawner
+        } else {
+            !part.needs_chest
+        };
+        assert!(made, "{bounds:?}");
+    }
+    server.close();
+    assert!(near_ones > 0);
 }

@@ -3,7 +3,8 @@
 
 use std::sync::LazyLock;
 
-use blazerod_data::WORLDGEN;
+use crate::collision::BlockView;
+use blazerod_data::{Block, WORLDGEN};
 use blazerod_worldgen::structure::nbt;
 use serde_json::Value;
 
@@ -62,11 +63,28 @@ impl Game {
     /// What may appear at `at`: the list of a structure which is there and has one for
     /// the category, or else that of the biome. None where nothing is loaded.
     pub(super) fn mobs_at(&self, category: Category, at: [i32; 3]) -> Option<&'static [Listed]> {
-        self.structure_list(category, at)
+        self.on_fortress_bricks(category, at)
+            .or_else(|| self.structure_list(category, at, None))
             .or_else(|| Some(lists::list(self.biome_at(at)?, category)))
     }
 
-    fn structure_list(&self, category: Category, at: [i32; 3]) -> Option<&'static [Listed]> {
+    /// `isInNetherFortressBounds`: a monster over nether bricks anywhere within a fortress
+    /// is one of its own, in a piece or not.
+    fn on_fortress_bricks(&self, category: Category, at: [i32; 3]) -> Option<&'static [Listed]> {
+        let below = self.chunks.block_state(at[0], at[1] - 1, at[2])?;
+        if category != Category::Monster || below.block() != Block::NETHER_BRICKS {
+            return None;
+        }
+        self.structure_list(category, at, Some("minecraft:fortress"))
+    }
+
+    /// The list of a structure which covers `at`: of `only`, anywhere in its box.
+    fn structure_list(
+        &self,
+        category: Category,
+        at: [i32; 3],
+        only: Option<&str>,
+    ) -> Option<&'static [Listed]> {
         let (x, z) = chunk_of([f64::from(at[0]), 0.0, f64::from(at[2])]);
         let held = |x, z| {
             let chunk = self.chunks.get(blazerod_world::ChunkPos { x, z })?;
@@ -79,11 +97,12 @@ impl Game {
             return None;
         }
         let own = OWN.iter().filter(|own| own.category == category);
+        let own = own.filter(|own| only.is_none_or(|only| own.structure == only));
         for own in own {
             let name = &own.structure;
             let found = nbt::references(here, name, [x, z]).iter().any(|&[sx, sz]| {
                 held(sx, sz).is_some_and(|source| {
-                    nbt::start_covers(source, name, at, own.by_piece, own.margin)
+                    nbt::start_covers(source, name, at, own.by_piece && only.is_none(), own.margin)
                 })
             });
             if found {

@@ -7,7 +7,7 @@ use blazerod_protocol::play::clientbound::{self as packets, GameEventKind};
 use blazerod_protocol::play::entity::{PlayerInfoUpdate, player_info};
 use blazerod_protocol::play::{Clientbound, GlobalPos};
 use blazerod_protocol::{BlockPos, List, RawNbt, VarInt};
-use blazerod_text::Text;
+use blazerod_text::{ClickEvent, HoverEvent, Text};
 use blazerod_world::ChunkPos;
 use blazerod_world::save::GameType;
 
@@ -143,7 +143,7 @@ fn hardest_off_a_climb(entries: &[Entry]) -> Option<Entry> {
 
 /// `getDeathMessage`: what is said, with the players it names after the victim. `credit` is the
 /// name of the player still credited for a death without an attacker, `held` the named item of an
-/// attacker. The messages with a link (`intentional_game_design`) are not there.
+/// attacker.
 fn death_message(
     entries: &[Entry],
     victim: Text,
@@ -168,6 +168,10 @@ fn death_message(
         }
     };
     let variants = type_field(killing.kind, "death_message_type");
+    if variants.as_deref() == Some("intentional_game_design") {
+        let id = type_field(killing.kind, "message_id").unwrap_or_default();
+        return intentional_design(&id, victim);
+    }
     if variants.as_deref() == Some("fall_variants")
         && let Some(fall) = most_significant_fall(entries)
     {
@@ -197,6 +201,19 @@ fn death_message(
             .arg(credit),
         (None, None) => Text::translatable(key).arg(victim),
     }
+}
+
+/// The message of a death by a block which blows up where it must not be used, with its link.
+fn intentional_design(id: &str, victim: Text) -> Text {
+    let word = Text::translatable(format!("death.attack.{id}.link"));
+    let mut link = Text::translatable("chat.square_brackets").arg(word);
+    let style = link.style_mut();
+    let bug = "https://bugs.mojang.com/browse/MCPE-28723";
+    style.click = Some(ClickEvent::OpenUrl(bug.into()));
+    style.hover = Some(HoverEvent::ShowText(Box::new(Text::literal("MCPE-28723"))));
+    Text::translatable(format!("death.attack.{id}.message"))
+        .arg(victim)
+        .arg(link)
 }
 
 impl Playing {
@@ -267,6 +284,7 @@ impl Game {
                 event: DEATH_EVENT,
             }),
         );
+        self.forgive(id);
     }
 
     /// Ages the dead, and brings back those who asked for it.
@@ -490,4 +508,4 @@ impl Game {
 }
 
 #[cfg(test)]
-mod tests;
+pub(super) mod tests;

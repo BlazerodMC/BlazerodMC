@@ -17,7 +17,8 @@ use blazerod_protocol::play::entity::{
 };
 use blazerod_protocol::play::item::HashedStack;
 use blazerod_protocol::play::serverbound::{
-    ContainerInput, Direction, PlayerActionKind, PlayerCommandAction, RecipeBookType,
+    ContainerInput, Direction, Input as PlayerKeys, PlayerActionKind, PlayerCommandAction,
+    RecipeBookType,
 };
 use blazerod_protocol::play::{Clientbound, GlobalPos};
 use blazerod_protocol::profile::Properties;
@@ -40,9 +41,11 @@ use crate::player_chunks::PlayerChunks;
 use crate::tracker::Tracker;
 
 pub mod access;
+mod advancement_screen;
 mod command_storage;
 mod scoreboard;
 pub(crate) use scoreboard::{CRITERIA, SLOTS};
+mod anchors;
 mod armor_stands;
 mod arrows;
 pub(crate) mod beacons;
@@ -59,6 +62,7 @@ mod breathing;
 mod brushing;
 mod buckets;
 mod campfires;
+mod carts;
 mod cauldrons;
 mod chat;
 mod clock;
@@ -94,6 +98,7 @@ mod fishing;
 mod gliding;
 mod lectern;
 mod level;
+mod sitters;
 pub use explosion::Interaction;
 mod experience;
 mod falling;
@@ -127,6 +132,9 @@ pub(crate) mod mobs;
 mod movement;
 #[cfg(test)]
 mod nether_frame_tests;
+mod nether_growth;
+#[cfg(test)]
+mod nether_rules_tests;
 mod night;
 mod orbs;
 #[cfg(test)]
@@ -134,6 +142,8 @@ mod piston_tests;
 mod pistons;
 mod place;
 mod plates;
+mod portal_exit;
+mod portal_records;
 mod posture;
 pub(crate) mod potions;
 mod pots;
@@ -159,6 +169,7 @@ mod traversal;
 mod trials;
 mod vaults;
 
+mod fireballs;
 mod visibility;
 pub(crate) mod wear;
 mod weather;
@@ -176,6 +187,7 @@ use expel::Watch;
 pub use expel::is_action;
 pub(crate) use movement::{CLIMBABLE, DOORS, FENCES, WALLS_AND_GATES, tagged as block_tagged};
 use movement::{Terrain, Travel, creative_price};
+pub use portal_records::PortalSearch;
 use prediction::Predictions;
 use visibility::Body;
 
@@ -272,6 +284,8 @@ pub enum Input {
     Flying(bool),
     /// The sneak key of `player_input`.
     Sneak(bool),
+    /// `player_input`: every key held.
+    Keys(PlayerKeys),
     Command(PlayerCommandAction),
     /// Arm swing at empty air.
     Punch,
@@ -407,6 +421,8 @@ pub struct InvalidMovement;
 
 #[derive(Debug)]
 struct Playing {
+    /// The client has its advancements screen.
+    advancements_sent: bool,
     uuid: u128,
     name: String,
     properties: Properties<'static>,
@@ -426,6 +442,8 @@ struct Playing {
     moved_this_tick: bool,
     /// What they sit in ([`Playing::riding`]).
     vehicle: Option<i32>,
+    /// The keys held (`lastClientInput`).
+    keys: PlayerKeys,
     /// `lastKnownClientMovement`: how far the latest accepted movement went, nothing after a tick
     /// without one.
     known_movement: [f64; 3],
@@ -508,6 +526,7 @@ pub struct Game {
     noise_sea_level: Option<i32>,
     commands: CommandRules,
     locating: commands::Locating,
+    portal_searches: portal_records::PortalSearches,
     /// A player ran `/stop`.
     stop_requested: bool,
     pub rules: Rules,
@@ -517,6 +536,9 @@ pub struct Game {
     /// the others which are open (see [`level`]).
     dimension: usize,
     others: Vec<level::Level>,
+    /// The dimensions the server can open once one is needed, each by its rank with the sea
+    /// level of its noise terrain.
+    openable: Vec<(usize, Option<i32>)>,
     /// The changes of dimension asked for and not made yet.
     travels: Vec<travel::Travel>,
     /// Those of the dimension.
@@ -680,6 +702,14 @@ impl Playing {
             } => self.accept_teleport(terrain, id, position, rotation)?,
             Input::Flying(flying) => {
                 self.player.abilities.flying = flying && self.player.abilities.may_fly;
+            }
+            Input::Keys(keys) => {
+                // Held whether or not the client is loaded (`setLastClientInput`).
+                self.keys = keys;
+                if self.client_loaded() {
+                    self.body.data.set_flag(SHIFT, keys.shift);
+                    self.acted();
+                }
             }
             Input::Sneak(shift) => {
                 if self.client_loaded() {
@@ -860,7 +890,7 @@ fn around_spawn(center: ChunkPos) -> impl Iterator<Item = ChunkPos> {
 }
 
 /// `Mth.wrapDegrees`.
-fn wrap_degrees(angle: f32) -> f32 {
+pub(crate) fn wrap_degrees(angle: f32) -> f32 {
     let angle = angle % 360.0;
     if angle >= 180.0 {
         angle - 360.0
@@ -925,6 +955,7 @@ impl Game {
             tickets,
             dimension: 0,
             others: Vec::new(),
+            openable: Vec::new(),
             travels: Vec::new(),
             players: BTreeMap::new(),
             natural_strikes: true,
@@ -932,6 +963,7 @@ impl Game {
             listed: Vec::new(),
             commands: CommandRules::default(),
             locating: commands::Locating::default(),
+            portal_searches: Default::default(),
             stop_requested: false,
             tracker: Tracker::default(),
             collider: Collider::default(),
@@ -1019,8 +1051,7 @@ impl Game {
         self.players
             .iter_mut()
             .map(move |(id, playing)| {
-                // Saved `Motion`: the velocity the server keeps.
-                playing.player.motion = playing.body.velocity;
+                playing.settle_for_file();
                 let mut player = playing.player.clone();
                 if let Some(&at) = ashore.get(id) {
                     player.position = at;
@@ -1186,6 +1217,17 @@ impl Game {
     ///
     /// If a value of the player does not fit in a packet: the player has then not joined.
     pub fn join(&mut self, mut arrival: Arrival) -> Result<i32, Error> {
+        // One who was saved in another dimension enters it.
+        let there = self.reach_rank(arrival.player.dimension.as_str());
+        let back = self.rank();
+        if let Some(there) = there.filter(|&there| there != back)
+            && self.bring(there).is_some()
+        {
+            let joined = self.join(arrival);
+            // It is among the others since the first exchange.
+            let _ = self.bring(back);
+            return joined;
+        }
         // `ServerPlayer.readAdditionalSaveData`: nobody comes back asleep.
         let player = &mut arrival.player;
         if let Some(bed) = player.sleeping.take() {
@@ -1198,7 +1240,9 @@ impl Game {
         let inventory = arrival.player.inventory();
         let body = Body::new(id, &arrival.player, &arrival.client, &inventory);
         let travel = Travel::new(arrival.player.position);
+        let damage = damage::Damage::kept(&arrival.player);
         let mut playing = Playing {
+            advancements_sent: false,
             uuid: arrival.uuid,
             name: arrival.name,
             properties: arrival.properties,
@@ -1225,6 +1269,7 @@ impl Game {
             cooldowns: eating::Cooldowns::new(),
             moved_this_tick: false,
             vehicle: None,
+            keys: PlayerKeys::default(),
             known_movement: [0.0; 3],
             tosses: Vec::new(),
             equip_sounds: Vec::new(),
@@ -1232,7 +1277,7 @@ impl Game {
             experience_sent: None,
             take_xp_delay: 0,
             level_up_at: 0,
-            damage: damage::Damage::default(),
+            damage,
             looked: None,
             counted: Default::default(),
             charge: combat::Charge::default(),
@@ -1797,6 +1842,7 @@ impl Game {
         self.tend_bobbers();
         // Before the entities are announced, with who sits in them.
         self.seat_riders();
+        self.seat_creatures();
         self.tick_entities();
         self.press_plates();
         self.press_buttons();
@@ -1890,8 +1936,7 @@ impl Game {
         self.drop_carried(&mut playing);
         self.leave_containers(&mut playing);
         playing.count(blazerod_data::CustomStat::LEAVE_GAME, 1);
-        // Saved `Motion`: the velocity the server keeps.
-        playing.player.motion = playing.body.velocity;
+        playing.settle_for_file();
         let removed = encoded(&Clientbound::PlayerInfoRemove(PlayerInfoRemove {
             players: List(vec![Uuid(playing.uuid)]),
         }));
@@ -1917,6 +1962,8 @@ mod container_tests;
 mod crafting_tests;
 #[cfg(test)]
 mod despawn_tests;
+#[cfg(test)]
+mod names_tests;
 #[cfg(test)]
 mod removal_tests;
 #[cfg(test)]

@@ -51,6 +51,10 @@ pub struct Follower {
     pub hands: [Item; 2],
     /// The sneak key is held (`isDiscrete`), whatever the pose.
     pub crouching: bool,
+    /// Something it wears keeps piglins friendly (`piglin_safe_armor`).
+    pub gilded: bool,
+    /// Who it is, for what remembers somebody.
+    pub uuid: u128,
 }
 
 #[cfg(test)]
@@ -63,6 +67,7 @@ impl Surroundings<'_> {
             max_y: 319,
             game_time: 0,
             darken: 0,
+            sea_level: 63,
             griefing: true,
             peaceful: false,
             difficulty: 2,
@@ -91,6 +96,7 @@ pub struct Surroundings<'a> {
     pub targets: &'a crate::arrow::Targets,
     /// `getSkyDarken`, which creatures weigh the light with.
     pub darken: u8,
+    pub(crate) sea_level: i32,
     /// The game rule `mob_griefing`.
     pub griefing: bool,
     /// Whether the difficulty is peaceful.

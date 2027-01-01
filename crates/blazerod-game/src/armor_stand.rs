@@ -5,12 +5,14 @@ mod nbt;
 
 use std::ops::{Deref, DerefMut};
 
-use blazerod_data::EntityType;
+use blazerod_data::{Block, BlockState, EntityType, properties};
 use blazerod_nbt::{Compound, Tag};
 
 use crate::body::Body;
 use crate::collision::{BlockView, Collider};
+use crate::fluid::current;
 use crate::inventory::Stack;
+use crate::mob::met_water;
 
 pub(crate) const WIDTH: f64 = 0.5;
 pub(crate) const HEIGHT: f64 = 1.975;
@@ -22,6 +24,27 @@ const FALLING_DRAG: f64 = 0.98;
 const FRICTION: f64 = 0.6;
 /// What is too slow to count as moving.
 const STILL: f64 = 0.003;
+/// What a stand can take (`MAX_HEALTH` of a living thing): at half a point it breaks.
+pub(crate) const HEALTH: f32 = 20.0;
+const BROKEN: f32 = 0.5;
+/// What a tick in a fire takes, and a second of burning (`causeDamage`).
+const SINGED: f32 = 0.15;
+const BURNT: f32 = 4.0;
+/// The ticks one burns after a fire, a campfire and lava.
+const FIRE_BLOCK: i32 = 160;
+const CAMPFIRE: i32 = 100;
+const LAVA: i32 = 300;
+/// What is kept of the speed in water.
+const WATER: f64 = 0.8;
+
+/// How one which came to rest stood: while this holds it has nothing to move.
+#[derive(Debug, Clone, PartialEq)]
+struct Rest {
+    position: [f64; 3],
+    velocity: [f64; 3],
+    /// The blocks of the cells it fills and of those under them.
+    around: Vec<Option<BlockState>>,
+}
 
 /// The places of what it wears and holds.
 pub const HEAD: usize = 0;
@@ -63,10 +86,18 @@ pub struct ArmorStand {
     /// The tick of the last blow which did not break it.
     pub(crate) last_hit: Option<i64>,
     pub(crate) needs_sync: bool,
+    /// The ticks it still burns, and what is left of it.
+    pub(crate) fire: i32,
+    pub(crate) health: f32,
+    /// A fire has left nothing of it: the game breaks it.
+    pub(crate) burned: bool,
+    /// What it shows has changed.
+    pub(crate) dirty: bool,
     /// The places whose stack changed since those who see it were told, as bits.
     pub(crate) changed: u8,
     pub(crate) removed: bool,
     saved: Option<Box<Compound>>,
+    rest: Option<Box<Rest>>,
 }
 
 impl Deref for ArmorStand {
@@ -103,9 +134,14 @@ impl ArmorStand {
             equipment: Default::default(),
             last_hit: None,
             needs_sync: false,
+            fire: 0,
+            health: HEALTH,
+            burned: false,
+            dirty: false,
             changed: 0,
             removed: false,
             saved: None,
+            rest: None,
         }
     }
 
@@ -129,24 +165,160 @@ impl ArmorStand {
         self.tag("Invulnerable").and_then(Tag::as_int).unwrap_or(0) != 0
     }
 
-    /// It falls, unless it is a marker or has no gravity.
-    pub(crate) fn tick(&mut self, world: &impl BlockView, collider: &mut Collider, min_y: i32) {
-        // `checkBelowWorld`: far under the world it is gone, with all it wore.
-        self.removed |= self.position[1] < f64::from(min_y - 64);
-        if self.marker || self.no_gravity {
+    fn around<'a, W: BlockView>(
+        &self,
+        world: &'a W,
+    ) -> impl Iterator<Item = Option<BlockState>> + use<'a, W> {
+        let bounds = self.body.bounds();
+        let from = bounds.min.map(|c| c.floor() as i32);
+        let to = bounds.max.map(|c| (c - 1.0e-7).floor() as i32);
+        (from[0]..=to[0]).flat_map(move |x| {
+            (from[1] - 1..=to[1])
+                .flat_map(move |y| (from[2]..=to[2]).map(move |z| world.block_state(x, y, z)))
+        })
+    }
+
+    /// Whether it is where it came to rest, with the same around it.
+    fn rests(&self, world: &impl BlockView) -> bool {
+        self.rest.as_ref().is_some_and(|rest| {
+            rest.position == self.position
+                && rest.velocity == self.velocity
+                && rest.around.iter().copied().eq(self.around(world))
+        })
+    }
+
+    /// What the cells it fills do to it (`entityInside`, `lavaIgnite`, `baseTick`). Marked,
+    /// invisible and invulnerable ones take no harm.
+    fn burn(&mut self, world: &impl BlockView) {
+        if self.invisible || self.invulnerable() {
             return;
         }
-        for v in &mut self.body.velocity {
+        let bounds = self.body.bounds();
+        let from = bounds.min.map(|c| (c + 1.0e-5).floor() as i32);
+        let to = bounds.max.map(|c| (c - 1.0e-5).floor() as i32);
+        let (mut fire, mut campfire, mut lava) = (false, false, false);
+        for x in from[0]..=to[0] {
+            for y in from[1]..=to[1] {
+                for z in from[2]..=to[2] {
+                    let Some(state) = world.block_state(x, y, z) else {
+                        continue;
+                    };
+                    match state.block() {
+                        Block::FIRE | Block::SOUL_FIRE => fire = true,
+                        Block::CAMPFIRE | Block::SOUL_CAMPFIRE => {
+                            campfire |= state.get(properties::LIT) == Some(true);
+                        }
+                        _ => lava |= state.fluid().name().ends_with("lava"),
+                    }
+                }
+            }
+        }
+        let burnt = self.fire > 0;
+        if met_water(world, &self.body, self.position) {
+            self.fire = 0;
+        }
+        if self.fire > 0 {
+            // `on_fire` hurts one which has more than half a point.
+            if self.fire % 20 == 0 && !lava && self.health > BROKEN {
+                self.harm(BURNT);
+            }
+            self.fire -= 1;
+        }
+        if lava {
+            self.fire = self.fire.max(LAVA);
+        }
+        if fire {
+            self.fire = self.fire.max(FIRE_BLOCK);
+            self.harm(SINGED);
+        }
+        if campfire {
+            // One which does not burn yet only catches fire.
+            if self.fire > 0 {
+                self.harm(SINGED);
+            } else {
+                self.fire = CAMPFIRE;
+            }
+        }
+        self.dirty |= burnt != (self.fire > 0);
+    }
+
+    fn harm(&mut self, damage: f32) {
+        self.health -= damage;
+        self.burned |= self.health <= BROKEN;
+    }
+
+    /// Whether what is in `around` can set it on fire.
+    fn hazard(around: &[Option<BlockState>]) -> bool {
+        around.iter().flatten().any(|state| {
+            matches!(
+                state.block(),
+                Block::FIRE | Block::SOUL_FIRE | Block::CAMPFIRE | Block::SOUL_CAMPFIRE
+            ) || state.fluid().name().ends_with("lava")
+        })
+    }
+
+    /// Remembers how it stands, if nothing there can harm it.
+    fn settle(&mut self, world: &impl BlockView, still: bool) {
+        self.rest = None;
+        if !still || self.fire > 0 {
+            return;
+        }
+        let around: Vec<_> = self.around(world).collect();
+        if !Self::hazard(&around) {
+            self.rest = Some(Box::new(Rest {
+                position: self.position,
+                velocity: self.velocity,
+                around,
+            }));
+        }
+    }
+
+    /// It burns, falls, and running water carries it; a marker does nothing, and one without
+    /// gravity does not move. Returns whether it was moved through the world, which one at rest
+    /// is not.
+    pub(crate) fn tick(
+        &mut self,
+        world: &impl BlockView,
+        collider: &mut Collider,
+        min_y: i32,
+    ) -> bool {
+        // `checkBelowWorld`: far under the world it is gone, with all it wore.
+        self.removed |= self.position[1] < f64::from(min_y - 64);
+        if self.marker || self.rests(world) {
+            return false;
+        }
+        self.burn(world);
+        if self.no_gravity {
+            self.settle(world, true);
+            return false;
+        }
+        let push = current(world, self.body.bounds());
+        for (v, push) in self.body.velocity.iter_mut().zip(push) {
+            *v += push;
             if v.abs() < STILL {
                 *v = 0.0;
             }
         }
-        let friction = if self.on_ground { FRICTION * AIR } else { AIR };
+        let wet = met_water(world, &self.body, self.position);
+        let friction = match (wet, self.on_ground) {
+            (true, _) => WATER,
+            (false, true) => FRICTION * AIR,
+            (false, false) => AIR,
+        };
         let before = self.position;
         self.body.travel(world, collider, false, GRAVITY);
         let [x, y, z] = self.velocity;
-        self.velocity = [x * friction, (y - GRAVITY) * FALLING_DRAG, z * friction];
-        self.needs_sync |= self.position != before;
+        // `travelInWater`: it sinks a sixteenth as fast.
+        let y = match wet {
+            true => y * WATER - GRAVITY / 16.0,
+            false => (y - GRAVITY) * FALLING_DRAG,
+        };
+        self.velocity = [x * friction, y, z * friction];
+        let moved = self.position != before;
+        self.needs_sync |= moved;
+        let still = !moved && !wet && self.on_ground && x == 0.0 && z == 0.0;
+        self.settle(world, still);
+        true
     }
 }
 

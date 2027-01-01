@@ -53,6 +53,7 @@ fn tick(scenario: &mut Scenario, random: &mut LegacyRandom) {
         game_time: 0,
         targets: &Default::default(),
         darken: 0,
+        sea_level: 63,
         griefing: true,
         peaceful: false,
         difficulty: 2,
@@ -133,6 +134,8 @@ fn orbs_move_follow_and_merge_as_in_vanilla() {
                 visibility: 1.0,
                 hands: [blazerod_data::Item::AIR; 2],
                 crouching: false,
+                gilded: false,
+                uuid: 0,
             }),
             "tick" => {
                 while scenario.ticked <= number(words[1]) {
@@ -257,6 +260,8 @@ fn a_dead_player_who_is_nearest_keeps_the_others_from_being_followed() {
             visibility: 1.0,
             hands: [blazerod_data::Item::AIR; 2],
             crouching: false,
+            gilded: false,
+            uuid: 0,
         })
         .to_vec();
     tick(&mut scenario, &mut LegacyRandom::new(1));
@@ -437,6 +442,7 @@ fn what_an_area_touches_is_what_a_walk_of_all_orbs_finds() {
             game_time: step,
             targets: &Default::default(),
             darken: 0,
+            sea_level: 63,
             griefing: true,
             peaceful: false,
             difficulty: 2,

@@ -309,6 +309,7 @@ impl Game {
             || self.use_flower_pot(id, click)
             || self.use_composter(id, click)
             || self.use_snack(id, click)
+            || self.use_anchor(id, click)
             || self.use_hive(id, click)
             || self.use_campfire(id, click)
             || self.use_vault(id, click)
@@ -364,7 +365,11 @@ impl Game {
         let stops = |_, entity: &Entity| {
             let building = matches!(
                 entity,
-                Entity::Mob(_) | Entity::Falling(_) | Entity::Tnt(_) | Entity::Boat(_)
+                Entity::Mob(_)
+                    | Entity::Falling(_)
+                    | Entity::Tnt(_)
+                    | Entity::Boat(_)
+                    | Entity::Minecart(_)
             ) || matches!(entity, Entity::ArmorStand(stand) if !stand.marker);
             building && !entity.removed()
         };
@@ -626,6 +631,9 @@ impl Game {
                 | blazerod_data::Item::PAINTING
         ) {
             return self.hang_frame(id, click, slot, &heights);
+        }
+        if item == blazerod_data::Item::MINECART {
+            return self.cart_on_rail(id, click, slot);
         }
         if super::spawn_eggs::is_egg(item) {
             // The client swings by itself.

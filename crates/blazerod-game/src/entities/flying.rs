@@ -13,6 +13,7 @@ use crate::bobber::Bobber;
 use crate::body::Body;
 use crate::collision::{BlockView, Collider};
 use crate::entities::Store;
+use crate::fireball::Fireball;
 use crate::rocket::Rocket;
 use crate::thrown::Thrown;
 use crate::wind_charge::WindCharge;
@@ -38,7 +39,7 @@ macro_rules! flying_kinds {
         }
     };
 }
-flying_kinds!($ Arrow, Thrown, Rocket, Bobber, WindCharge);
+flying_kinds!($ Arrow, Thrown, Rocket, Bobber, WindCharge, Fireball);
 pub(crate) use by_flight;
 
 pub(crate) trait Flying: DerefMut<Target = Body> {
@@ -208,6 +209,35 @@ impl Flying for WindCharge {
     }
 }
 
+impl Flying for Fireball {
+    fields!();
+
+    fn flown_type(&self) -> EntityType {
+        self.kind
+    }
+
+    fn aim(&self) -> Option<[f64; 3]> {
+        Some(self.velocity)
+    }
+
+    // A blast does not turn what flies by itself.
+    fn blown(&self) -> bool {
+        false
+    }
+
+    fn fly(
+        &mut self,
+        world: &impl BlockView,
+        _: &mut Collider,
+        _: &mut LegacyRandom,
+        min_y: i32,
+        targets: &[Target],
+    ) -> bool {
+        self.tick(world, min_y, targets);
+        false
+    }
+}
+
 impl Flying for Bobber {
     fields!();
 
@@ -235,7 +265,9 @@ impl Flying for Bobber {
         min_y: i32,
         targets: &[Target],
     ) -> bool {
+        let free = self.hooked.is_none();
         self.tick(world, collider, random, min_y, targets);
-        false
+        // The game is asked when it takes hold of something.
+        free && self.hooked.is_some()
     }
 }

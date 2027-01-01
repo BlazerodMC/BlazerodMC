@@ -134,6 +134,18 @@ fn refuse(kind: Kind, tag: &Tag) -> Result<(), Refusal> {
         Kind::UNBREAKABLE => map(tag).map(drop).map_err(invalid),
         Kind::ENCHANTMENT_GLINT_OVERRIDE => number(boolean(tag)).map_err(invalid),
         Kind::ITEM_MODEL => identifier(tag).map(drop).map_err(invalid),
+        // What is in a text is for the caller, which knows text components.
+        Kind::CUSTOM_NAME | Kind::ITEM_NAME => text_shape(tag).map_err(invalid),
+        Kind::LORE => {
+            let lines = super::value::elements(tag).ok_or_else(|| "Not a list".to_owned());
+            let lines: Vec<_> = lines.map_err(invalid)?.collect();
+            if lines.len() > super::MAX_LORE {
+                let message = format!("List is too long: {}, expected range [0-256]", lines.len());
+                return Err(invalid(message));
+            }
+            let mut lines = lines.iter();
+            lines.try_for_each(|line| text_shape(line)).map_err(invalid)
+        }
         Kind::ENCHANTMENTS | Kind::STORED_ENCHANTMENTS => enchantments(tag).map_err(invalid),
         Kind::POTION_CONTENTS => potion_contents(tag),
         Kind::SUSPICIOUS_STEW_EFFECTS => stew_effects(tag),
@@ -155,6 +167,14 @@ fn refuse(kind: Kind, tag: &Tag) -> Result<(), Refusal> {
             Schema::NbtUnit | Schema::Record([]) => map(tag).map(drop).map_err(invalid),
             _ => Err(Refusal::Unsupported),
         },
+    }
+}
+
+/// A string, a record or a list of them.
+fn text_shape(tag: &Tag) -> Result<(), String> {
+    match tag {
+        Tag::String(_) | Tag::Compound(_) | Tag::List(_) => Ok(()),
+        _ => Err("Not a string".to_owned()),
     }
 }
 

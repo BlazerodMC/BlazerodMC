@@ -47,12 +47,19 @@ static DAMP: LazyLock<HashSet<u16>> = LazyLock::new(|| {
 
 impl FireWorld for LoadedChunks {
     fn set(&mut self, pos: [i32; 3], state: BlockState, flags: u16) {
+        let asked = std::mem::replace(&mut self.fire_asks, true);
         self.change_block(pos, state, flags);
+        self.fire_asks = asked;
     }
 
     fn raining_at(&self, pos: [i32; 3]) -> bool {
         let sea = self.raining_over;
         sea.is_some_and(|sea| falls_at(self, sea, pos) == Some(Precipitation::Rain))
+    }
+
+    // The End is the dimension with no portal of the Nether.
+    fn bedrock_burns(&self) -> bool {
+        self.no_portals
     }
 
     fn prime(&mut self, pos: [i32; 3]) {

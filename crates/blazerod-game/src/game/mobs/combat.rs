@@ -11,6 +11,7 @@ use blazerod_worldgen::random::RandomSource;
 
 use super::super::Game;
 use super::super::damage::{Placed, tagged};
+use super::super::drops::DEFAULT_PICKUP_DELAY;
 use crate::loot::{Context, Tool};
 use crate::mob::gossip::Kind;
 use crate::mob::{DEATH_TICKS, Mob};
@@ -34,6 +35,9 @@ const SKELETONS: [EntityType; 6] = [
 
 /// `VILLAGER_HURT`: what a blow adds to the bad name of a player.
 const HURT_GOSSIP: i32 = 25;
+
+/// What a piglin brute is worth.
+const BRUTE_EXPERIENCE: i32 = 20;
 
 impl Game {
     /// The hit of the damage type `kind` on the creature `id`, from the player `attacker`;
@@ -94,6 +98,7 @@ impl Game {
         // A breeze is not hurt by what a breeze sends.
         let kin = mob.is_breeze() && from_breeze;
         let resisted = mob.effects.get(MobEffect::FIRE_RESISTANCE).is_some();
+        let resisted = resisted || mob.species.fire_immune();
         if spared || kin || (resisted && tagged(kind, "minecraft:is_fire")) {
             return false;
         }
@@ -110,6 +115,7 @@ impl Game {
         let Some(full) = mob.hurt(damage, forced, pierces, weapon, share) else {
             return false;
         };
+        mob.hurt_felt();
         mob.witch.scorched = tagged(kind, "minecraft:is_fire").then_some(mob.ticks);
         // The hurt sound stands in for the next of its own.
         if full {
@@ -123,6 +129,13 @@ impl Game {
                 mob.remember(uuid, Kind::MINOR_NEGATIVE, HURT_GOSSIP);
             }
         }
+        // `wasHurtBy`: of a living attacker alone.
+        if attacker.is_some() {
+            self.hurt_piglin(id, by.map(|by| by.0));
+        }
+        let Some(mob) = self.entities.store.get_mut::<Mob>(id) else {
+            return false;
+        };
         // A hit wakes a sleeper (`LivingEntity.hurtServer`).
         if let Some(bed) = mob.asleep {
             self.raise_mob(id, bed);
@@ -197,6 +210,22 @@ impl Game {
     }
 
     /// `LivingEntity.die`: what it drops, the experience for a player, then the fall on its side.
+    /// What falls of what the creature `id` held and wore.
+    fn drop_equipment(&mut self, id: i32, by_player: bool, weapon: &[(&str, i32)], at: [f64; 3]) {
+        let looting = weapon
+            .iter()
+            .find(|(name, _)| *name == "minecraft:looting")
+            .map_or(0, |(_, level)| *level);
+        let Some(mob) = self.entities.store.get_mut::<Mob>(id) else {
+            return;
+        };
+        for stack in mob.fallen_equipment(by_player, looting) {
+            let mut item = self.new_item(at, stack);
+            item.pickup_delay = DEFAULT_PICKUP_DELAY;
+            self.add_item(item);
+        }
+    }
+
     fn die_mob(
         &mut self,
         id: i32,
@@ -210,12 +239,18 @@ impl Game {
         };
         let (at, baby, table) = (mob.position, mob.baby(), mob.species.loot);
         let (category, size) = (mob.species.category, mob.cube_size());
-        let young = mob.species.young_flag && baby;
+        let ages = mob.species.ages();
+        let hoglin = mob.species.kind == EntityType::HOGLIN;
+        // A piglin's child is worth no more.
+        let zoglin = mob.species.kind == EntityType::ZOGLIN;
+        let young = mob.species.young_flag && baby && !mob.piglin() && !zoglin;
+        // `PiglinBrute.xpReward`, where the other monsters give their kind's.
+        let reward = mob.brute().then_some(BRUTE_EXPERIENCE);
         let on_fire = mob.fire > 0;
         let coat = mob.species.wool && !mob.shorn();
         let wool = coat.then(|| crate::sign::COLORS[usize::from(mob.color())]);
         let players_doing = mob.player_kill();
-        let breeze = mob.is_breeze();
+        let (breeze, blaze) = (mob.is_breeze(), mob.is_blaze());
         if let Some(killer) = killer {
             self.count_kill(killer, false);
             if let Some(kind) = self.kind_of(id) {
@@ -223,7 +258,7 @@ impl Game {
             }
         }
         // A baby animal drops nothing and gives no experience.
-        if !(baby && category.ages()) {
+        if !(baby && ages) {
             let playing = killer.and_then(|by| self.players.get(&by));
             let held = playing.and_then(|playing| playing.held_stack());
             let enchantments = tool::enchantments(held.as_ref());
@@ -245,22 +280,38 @@ impl Game {
                 unfound_map: false,
                 ..Context::default()
             };
-            self.drop_entity_loot(table, &context, at);
-            if players_doing {
+            let mobs_drop = self.game_rules.values.mob_drops;
+            if mobs_drop {
+                self.drop_entity_loot(table, &context, at);
+                self.drop_equipment(id, players_doing, &enchantments, at);
+            }
+            if players_doing && mobs_drop {
                 // A cube is worth its size.
-                let mut points = match size {
-                    Some(size) => i32::from(size),
+                let mut points = match size.map(i32::from).or(reward) {
+                    Some(points) => points,
                     None => category.experience(&mut self.entities.random),
                 };
-                if breeze {
+                if breeze || blaze {
                     points = 10;
                 }
                 if young {
                     // Two and a half times, the half cut off.
                     points = points * 5 / 2;
                 }
+                // Then what it wears (`Zombie` raises its own before `Mob` adds to it); a
+                // piglin's worth is its own alone (`Piglin.getBaseExperienceReward`).
+                if category == crate::mob::Category::Monster
+                    && size.is_none()
+                    && let Some(mob) = self.entities.store.get_mut::<Mob>(id)
+                    && !mob.piglin()
+                {
+                    points += mob.worn_experience();
+                }
                 self.award_experience(at, [0.0; 3], points);
             }
+        } else if hoglin && players_doing && self.game_rules.values.mob_drops {
+            // `Hoglin.shouldDropExperience`: a young one too, which gives 3.
+            self.award_experience(at, [0.0; 3], 3);
         }
         let event = EntityEvent {
             entity_id: id,

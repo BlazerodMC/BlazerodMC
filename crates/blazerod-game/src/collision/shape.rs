@@ -46,6 +46,17 @@ pub trait BlockView {
         self.beds(at, 0, false).contains(&at)
     }
 
+    /// The job sites nobody has claimed within `radius` blocks of `center`, the closest first:
+    /// those of the profession `of`, or of any.
+    fn job_sites(&self, _center: [i32; 3], _radius: i32, _of: Option<&str>) -> Vec<[i32; 3]> {
+        Vec::new()
+    }
+
+    /// The name of the point of interest at `at`.
+    fn site_at(&self, _at: [i32; 3]) -> Option<&'static str> {
+        None
+    }
+
     fn sees_sky(&self, _pos: [i32; 3]) -> bool {
         true
     }

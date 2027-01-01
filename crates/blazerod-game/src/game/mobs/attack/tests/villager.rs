@@ -1,7 +1,8 @@
 //! Zombies and villagers in a game.
 
 use super::*;
-use crate::mob::BedAsk;
+use crate::collision::BlockView;
+use crate::mob::Ask;
 use crate::world_change::UPDATE_CLIENTS;
 use blazerod_data::{Block, properties};
 use blazerod_nbt::{Compound, Tag};
@@ -681,14 +682,111 @@ fn a_bed_somebody_sleeps_in_keeps_its_claim_and_takes_no_second() {
         .take_point(head, 0, |_| true, |_, at| at == head);
     let other = villager(&mut game, player, [1.0, 0.0, 6.0], STILL);
     assert_eq!(taken, Some(head));
-    game.mob_bed(other, BedAsk::Lie(head));
+    game.mob_bed(other, Ask::Lie(head));
     assert!(mob(&game, other).asleep.is_none());
     assert_eq!(mob(&game, sleeper).asleep, Some(head));
     // Another gives it up: it stays claimed while somebody sleeps there.
-    game.mob_bed(other, BedAsk::Forsake(head));
+    game.mob_bed(other, Ask::Forsake(head));
     assert_eq!(claimed(&game, head), Some(true));
     assert!(game.kick_sleeper(head));
     assert!(!game.kick_sleeper(head));
-    game.mob_bed(other, BedAsk::Forsake(head));
+    game.mob_bed(other, Ask::Forsake(head));
     assert_eq!(claimed(&game, head), Some(false));
+}
+
+fn job_of(game: &Game, id: i32) -> &'static str {
+    mob(game, id).profession()
+}
+
+#[test]
+fn a_villager_takes_the_job_of_a_block_and_loses_it_with_the_block() {
+    let (mut game, player) = unwatched();
+    run(&mut game, "time set 1000");
+    let [x, y, z] = game.players[&player]
+        .player
+        .position
+        .map(|c| c.floor() as i32);
+    let site = [x + 3, y, z + 6];
+    let block = format!("setblock {} {y} {} composter", site[0], site[2]);
+    run(&mut game, &block);
+    let id = villager(&mut game, player, [-2.0, 0.0, 6.0], AWAKE);
+    let mut heard = Vec::new();
+    for _ in 0..400 {
+        game.tick();
+        heard.extend(packets(&mut game, player));
+        if mob(&game, id).brain.job.is_some() {
+            break;
+        }
+    }
+    assert_eq!(mob(&game, id).brain.job, Some(site));
+    assert_eq!(job_of(&game, id), "farmer");
+    assert_eq!(claimed(&game, site), Some(true));
+    let happy = |one: &&String| one.contains("EntityEvent") && one.contains("event: 14");
+    assert_eq!(heard.iter().filter(happy).count(), 1, "{heard:?}");
+    // Saved with it.
+    let back = Mob::load(99, &mob(&game, id).save(), 1).unwrap();
+    assert_eq!(back.brain.job, Some(site));
+    assert_eq!(back.profession(), "farmer");
+    // A claimed site is not offered, nor given to one who asks all the same.
+    let free = crate::game::movement::View::new(&game.chunks).job_sites(site, 4, None);
+    assert!(free.is_empty(), "{free:?}");
+    let late = villager(&mut game, player, [0.0, 0.0, 9.0], STILL);
+    game.mob_bed(late, Ask::ClaimJob(site));
+    assert_eq!(mob(&game, late).brain.potential, None);
+    // Nobody else takes the site.
+    let other = villager(&mut game, player, [-2.0, 0.0, 8.0], AWAKE);
+    ticks(&mut game, 100);
+    assert_eq!(job_of(&game, other), "none");
+    run(
+        &mut game,
+        &format!("setblock {} {y} {} air", site[0], site[2]),
+    );
+    ticks(&mut game, 10);
+    assert_eq!(mob(&game, id).brain.job, None);
+    assert_eq!(job_of(&game, id), "none");
+}
+
+#[test]
+fn the_job_site_of_a_dead_villager_is_free_for_another() {
+    let (mut game, player) = unwatched();
+    run(&mut game, "time set 1000");
+    let [x, y, z] = game.players[&player]
+        .player
+        .position
+        .map(|c| c.floor() as i32);
+    let site = [x + 2, y, z + 6];
+    run(
+        &mut game,
+        &format!("setblock {} {y} {} lectern", site[0], site[2]),
+    );
+    let id = villager(&mut game, player, [0.0, 0.0, 6.0], AWAKE);
+    for _ in 0..400 {
+        game.tick();
+        if mob(&game, id).brain.job.is_some() {
+            break;
+        }
+    }
+    assert_eq!(job_of(&game, id), "librarian");
+    game.mob_bed(id, Ask::Release(site));
+    assert_eq!(claimed(&game, site), Some(false));
+    game.mob_bed(id, Ask::ClaimJob(site));
+    assert_eq!(claimed(&game, site), Some(true));
+    run(&mut game, "kill @e[type=villager]");
+    assert_eq!(claimed(&game, site), Some(false));
+}
+
+#[test]
+fn a_dead_villager_frees_no_bed_which_stands_where_its_job_was() {
+    let (mut game, player) = unwatched();
+    run(&mut game, "time set 1000");
+    let head = bed(&mut game, player, 3);
+    let taken = game
+        .chunks
+        .take_point(head, 0, |_| true, |_, at| at == head);
+    assert_eq!(taken, Some(head));
+    let id = villager(&mut game, player, [0.0, 0.0, 9.0], STILL);
+    let dead = game.entities.store.get_mut::<Mob>(id).unwrap();
+    (dead.brain.job, dead.brain.potential) = (Some(head), Some(head));
+    run(&mut game, "kill @e[type=villager]");
+    assert_eq!(claimed(&game, head), Some(true));
 }

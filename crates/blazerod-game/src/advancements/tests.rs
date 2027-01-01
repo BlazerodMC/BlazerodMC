@@ -91,3 +91,30 @@ fn every_advancement_names_its_recipe() {
             .all(|name| name.starts_with("minecraft:recipes/"))
     );
 }
+
+/// The dates of the file, to the millisecond, with their zones; what is not one is none.
+#[test]
+fn a_date_of_the_file_is_read() {
+    let read = |date: &str| {
+        let file = format!(r#"{{"a":{{"criteria":{{"c":"{date}"}}}}}}"#);
+        Advancements::read(&file, 1).met("a", "c")
+    };
+    assert_eq!(read("1970-01-01 00:00:00 +0000"), Some(0));
+    assert_eq!(read("2000-03-01 00:00:00 +0000"), Some(951_868_800_000));
+    assert_eq!(read("2000-02-29 23:59:59 +0000"), Some(951_868_799_000));
+    assert_eq!(read("2026-01-02 03:04:05 +0100"), Some(1_767_319_445_000));
+    assert_eq!(read("2026-01-02 03:04:05 -0230"), Some(1_767_332_045_000));
+    for bad in [
+        "2026-13-01 00:00:00 +0000",
+        "2026-00-01 00:00:00 +0000",
+        "2026-01-01 24:00:00 +0000",
+        "2026-01-01 00:00:00",
+        "2026-01-01 00:00:00 0000",
+        "2026-01-01 00:00:00 +00",
+        "2026-01-01 00:00:00 +0000 x",
+        "yesterday",
+        "",
+    ] {
+        assert_eq!(read(bad), None, "{bad}");
+    }
+}

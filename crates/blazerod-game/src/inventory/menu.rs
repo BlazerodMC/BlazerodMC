@@ -110,6 +110,11 @@ enum Action {
     Gather(i32),
 }
 
+/// What a stack which is taken counts as made.
+fn made(stack: &Stack) -> (Item, i32) {
+    (stack.kind.item, stack.count)
+}
+
 /// The slot of [`Inventory::slots`] shown by menu slot `menu`.
 pub(crate) fn index(menu: usize) -> Option<usize> {
     match menu {
@@ -574,7 +579,8 @@ impl Inventory {
             Action::Take(amount) => {
                 self.draw_up_result(slot);
                 self.cursor = self.remove(slot, amount, i32::MAX, who);
-                self.after_take(slot, who);
+                let taken = self.cursor.as_ref().map(made);
+                self.after_take(slot, taken, who);
             }
             Action::Swap => {
                 if let Some(there) = self.movable(slot).cloned() {
@@ -590,7 +596,7 @@ impl Inventory {
                 if let Some(taken) = self.remove(slot, amount, room, who) {
                     held.count += taken.count;
                     self.cursor = Some(held);
-                    self.after_take(slot, who);
+                    self.after_take(slot, Some(made(&taken)), who);
                 }
             }
         }
@@ -826,7 +832,18 @@ impl Inventory {
         if let Some(grid) = grid {
             // What did not fit of a crafted stack is thrown.
             self.set(slot, None);
-            self.use_ingredients(grid, who);
+            // What moved counts as made. A stonecutter and a smithing table count, as vanilla
+            // does, what is left of the stack: nothing when all of it moved.
+            let left = [crafting::CUTTER, crafting::SMITHY]
+                .iter()
+                .any(|&one| GRIDS[one].result == grid.result);
+            let counted = if left {
+                moving.count
+            } else {
+                count - moving.count
+            };
+            let taken = (counted > 0).then_some((item, counted));
+            self.use_ingredients(grid, taken, who);
             if moving.count > 0 {
                 self.thrown.push(moving);
             }
@@ -943,7 +960,8 @@ impl Inventory {
             (None, Some(_)) if self.may_pickup(target, who) => {
                 self.draw_up_result(target);
                 self.slots.swap(source, target);
-                self.after_take(target, who);
+                let taken = self.movable(source).map(made);
+                self.after_take(target, taken, who);
             }
             (Some(from), there) if self.may_place(target, &from) => {
                 if there.is_some() && !self.may_pickup(target, who) {
@@ -1011,7 +1029,7 @@ impl Inventory {
                 let count = there.count;
                 if let Some(taken) = self.remove(slot, count, max - carried.count, who) {
                     carried.count += taken.count;
-                    self.after_take(slot, who);
+                    self.after_take(slot, Some(made(&taken)), who);
                     // `Container.setChanged`: the next slot of the walk may be the result,
                     // which must not be that of inputs which have gone.
                     if let Some(grid) = GRIDS.iter().find(|grid| grid.cells.contains(&slot)) {

@@ -11,10 +11,14 @@ use crate::effect::Effects;
 use crate::game::LEVELS;
 use crate::item_entity::nbt::{FARTHEST, motion, numbers, rotation, uuid, words};
 
+/// The memory of whom a piglin is angry at.
+const ANGRY: &str = "minecraft:angry_at";
 /// The modifier `finalizeSpawn` draws on the follow range.
 const SPAWN_BONUS: &str = "minecraft:random_spawn_bonus";
-/// The memory of the bed.
+/// The memories of the points a villager holds.
 const HOME: &str = "minecraft:home";
+const JOB: &str = "minecraft:job_site";
+const POTENTIAL: &str = "minecraft:potential_job_site";
 
 fn compound(tag: Option<&Tag>) -> Compound {
     match tag {
@@ -30,10 +34,10 @@ fn position_of(tag: &Tag) -> Option<[i32; 3]> {
     }
 }
 
-/// The bed, and the rank in `LEVELS` of its dimension.
-fn home(data: &Compound) -> Option<([i32; 3], usize)> {
+/// The point of the memory `key`, and the rank in `LEVELS` of its dimension.
+fn memory(data: &Compound, key: &str) -> Option<([i32; 3], usize)> {
     let memories = compound(compound(data.get("Brain")).get("memories"));
-    let at = compound(compound(memories.get(HOME)).get("value"));
+    let at = compound(compound(memories.get(key)).get("value"));
     let Some(Tag::String(name)) = at.get("dimension") else {
         return None;
     };
@@ -117,11 +121,23 @@ impl Mob {
         put("Health", Tag::Float(self.health));
         let held = |n: i32| i16::try_from(n).unwrap_or(if n < 0 { i16::MIN } else { i16::MAX });
         put("Air", Tag::Short(held(self.air)));
+        // What a hoglin always writes; the values read are kept.
+        if self.species.kind == EntityType::HOGLIN {
+            for (key, tag) in [
+                ("IsImmuneToZombification", Tag::Byte(0)),
+                ("TimeInOverworld", Tag::Int(0)),
+                ("CannotBeHunted", Tag::Byte(0)),
+            ] {
+                if self.tag(key).is_none() {
+                    put(key, tag);
+                }
+            }
+        }
         put("Fire", Tag::Short(held(self.fire)));
         let short = |ticks: u32| Tag::Short(i16::try_from(ticks).unwrap_or(i16::MAX));
         put("HurtTime", short(self.hurt_time));
         put("DeathTime", short(self.death_time));
-        if self.species.category.ages() {
+        if self.species.ages() {
             put("Age", Tag::Int(self.age));
             put("AgeLocked", Tag::Byte(self.age_locked.into()));
             put("ForcedAge", Tag::Int(self.forced_age));
@@ -137,6 +153,17 @@ impl Mob {
         if self.species.wool {
             put("Color", Tag::Byte(self.color() as i8));
             put("Sheared", Tag::Byte(self.shorn().into()));
+        }
+        if self.neutral() {
+            let end = if self.anger.end > 0 {
+                self.anger.end
+            } else {
+                -1
+            };
+            put("anger_end_time", Tag::Long(end));
+            if let Some(at) = self.anger.at {
+                put("angry_at", words(at));
+            }
         }
         if self.species.kind == EntityType::BOGGED {
             put("sheared", Tag::Byte(self.shorn().into()));
@@ -166,16 +193,20 @@ impl Mob {
                 data.insert(key, Tag::String(name.into()));
             }
         }
+        if self.piglin_kind() {
+            self.save_anger(&mut data);
+        }
         if let Some(effects) = self.effects.write() {
             data.insert("active_effects", effects);
         }
-        if self.villager() {
+        // A villager's bed, job and home, and a brute's home.
+        if self.villager() || self.brute() {
             self.save_bed(&mut data);
         }
         data
     }
 
-    /// `sleeping_pos` and the home memory, as they are now.
+    /// `sleeping_pos` and the memories of what it holds, as they are now.
     fn save_bed(&self, data: &mut Compound) {
         let mut kept = Compound::new();
         for (name, value) in data.iter() {
@@ -190,18 +221,45 @@ impl Mob {
         let mut brain = compound(data.get("Brain"));
         let old = compound(brain.get("memories"));
         let mut memories = Compound::new();
+        let held = [
+            (HOME, self.brain.home, self.brain.home_in),
+            (JOB, self.brain.job, self.brain.job_in),
+            (POTENTIAL, self.brain.potential, self.brain.potential_in),
+        ];
         for (name, value) in old.iter() {
-            if name.as_bytes() != HOME.as_bytes() {
+            if !held.iter().any(|one| name.as_bytes() == one.0.as_bytes()) {
                 memories.insert(name.clone(), value.clone());
             }
         }
-        if let Some(bed) = self.brain.home {
+        for (key, point, dimension) in held {
+            let Some(point) = point else {
+                continue;
+            };
             let mut at = Compound::new();
-            at.insert("dimension", Tag::String(LEVELS[self.brain.home_in].into()));
-            at.insert("pos", Tag::IntArray(bed.to_vec()));
+            at.insert("dimension", Tag::String(LEVELS[dimension].into()));
+            at.insert("pos", Tag::IntArray(point.to_vec()));
             let mut memory = Compound::new();
             memory.insert("value", Tag::Compound(at));
-            memories.insert(HOME, Tag::Compound(memory));
+            memories.insert(key, Tag::Compound(memory));
+        }
+        brain.insert("memories", Tag::Compound(memories));
+        data.insert("Brain", Tag::Compound(brain));
+    }
+
+    /// The `angry_at` memory of a piglin of either kind, with the ticks it has left.
+    fn save_anger(&self, data: &mut Compound) {
+        let mut brain = compound(data.get("Brain"));
+        let mut memories = Compound::new();
+        for (name, value) in compound(brain.get("memories")).iter() {
+            if name.as_bytes() != ANGRY.as_bytes() {
+                memories.insert(name.clone(), value.clone());
+            }
+        }
+        if let (Some(at), Some(left)) = (self.brain.angry_at.get(), self.brain.angry_at.left()) {
+            let mut memory = Compound::new();
+            memory.insert("value", words(at));
+            memory.insert("ttl", Tag::Long(left.into()));
+            memories.insert(ANGRY, Tag::Compound(memory));
         }
         brain.insert("memories", Tag::Compound(memories));
         data.insert("Brain", Tag::Compound(brain));
@@ -265,7 +323,7 @@ impl Mob {
         mob.no_ai = flag("NoAI");
         mob.no_gravity = flag("NoGravity");
         mob.cube.was_on_ground = flag("wasOnGround");
-        if species.category.ages() {
+        if species.ages() {
             mob.age_locked = flag("AgeLocked");
             (mob.forced_age, mob.love) = (short("ForcedAge", 0), short("InLove", 0));
             mob.love_cause = uuid(data.get("LoveCause"));
@@ -290,13 +348,35 @@ impl Mob {
             mob.set_color(u8::try_from(color).ok().filter(|&c| c < 16).unwrap_or(0));
             mob.set_shorn(flag("Sheared"));
         }
+        if mob.neutral() {
+            mob.anger.end = match data.get("anger_end_time") {
+                Some(&Tag::Long(end)) => end,
+                _ => -1,
+            };
+            mob.anger.at = uuid(data.get("angry_at"));
+        }
         if species.kind == EntityType::BOGGED {
             mob.set_shorn(flag("sheared"));
         }
-        if mob.villager() {
+        if mob.villager() || mob.brute() {
             mob.asleep = data.get("sleeping_pos").and_then(position_of);
-            if let Some((bed, dimension)) = home(data) {
+            if let Some((bed, dimension)) = memory(data, HOME) {
                 (mob.brain.home, mob.brain.home_in) = (Some(bed), dimension);
+            }
+            if let Some((site, dimension)) = memory(data, JOB) {
+                (mob.brain.job, mob.brain.job_in) = (Some(site), dimension);
+            }
+            if let Some((site, dimension)) = memory(data, POTENTIAL) {
+                (mob.brain.potential, mob.brain.potential_in) = (Some(site), dimension);
+            }
+        }
+        if mob.piglin_kind() {
+            let memories = compound(compound(data.get("Brain")).get("memories"));
+            let angry = compound(memories.get(ANGRY));
+            let left = angry.get("ttl").and_then(Tag::as_int);
+            let left = left.and_then(|left| u32::try_from(left).ok());
+            if let (Some(at), Some(left)) = (uuid(angry.get("value")), left) {
+                mob.brain.angry_at.set_for(at, left);
             }
         }
         mob.refit();
@@ -321,6 +401,17 @@ impl Mob {
     /// Puts `value` in what the file of the creature keeps.
     pub(crate) fn set_tag(&mut self, key: &str, value: Tag) {
         self.data.insert(key, value);
+    }
+
+    /// Takes `key` out of what the file of the creature keeps.
+    pub(crate) fn remove_tag(&mut self, key: &str) {
+        let mut kept = Compound::new();
+        for (name, value) in self.data.iter() {
+            if name.as_bytes() != key.as_bytes() {
+                kept.insert(name.clone(), value.clone());
+            }
+        }
+        *self.data = kept;
     }
 
     /// The entry of the attribute `name` among those the file keeps, made with `base` if it is

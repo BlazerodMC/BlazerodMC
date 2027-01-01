@@ -47,6 +47,8 @@ pub(crate) struct Hunt {
     pub(super) asked: Option<u32>,
     pub(super) recalc: i32,
     pub(super) cooldown: i32,
+    /// The tick from which a zoglin may strike again.
+    rested_at: u32,
     pub(crate) pathed: Option<[f64; 3]>,
     pub(super) raising: u32,
     /// Its arms are raised (`Mob.isAggressive`).
@@ -77,6 +79,7 @@ impl Mob {
                         | Goal::Bow(_)
                         | Goal::Throw(_)
                         | Goal::CubeAttack
+                        | Goal::Blaze
                 )
             })
     }
@@ -125,6 +128,12 @@ impl Mob {
         let id = self.hunt.target?;
         let mut players = seen.players.iter().chain(seen.others).copied();
         players.find(|player| player.id == id && player.attackable)
+    }
+
+    /// `stopBeingAngry`: no target, and the hit which made it angry is answered.
+    pub(crate) fn forget_target(&mut self) {
+        self.forget();
+        self.hunt.attacker = None;
     }
 
     pub(super) fn forget(&mut self) {
@@ -193,7 +202,11 @@ impl Mob {
             self.hunt.answered = Some(at);
             self.hunt.unseen = 0;
             // Zombies and silverfish call the others (`setAlertOthers`).
-            if self.species.is_zombie() || self.species.kind == EntityType::SILVERFISH {
+            if self.species.is_zombie()
+                || self.neutral()
+                || self.is_blaze()
+                || self.species.kind == EntityType::SILVERFISH
+            {
                 self.hunt.alarm = Some(id);
             }
         }
@@ -210,7 +223,13 @@ impl Mob {
             return;
         }
         let dared: Vec<Follower>;
-        let players = if self.species.kind == EntityType::DROWNED {
+        let players = if self.neutral() {
+            // Only whom it is angry at, while it is.
+            let sore = self.anger.id.filter(|_| self.anger.angry);
+            let at = seen.players.iter().filter(|one| Some(one.id) == sore);
+            dared = at.copied().collect();
+            &dared[..]
+        } else if self.species.kind == EntityType::DROWNED {
             // `okTarget`: nobody who is on land while it is light.
             let dared_ones = seen.players.iter().filter(|one| self.dares(one, seen));
             dared = dared_ones.copied().collect();
@@ -305,8 +324,19 @@ impl Mob {
             }
         }
         self.hunt.cooldown = (self.hunt.cooldown - 1).max(0);
-        if self.hunt.cooldown == 0 && self.within_reach(&player) && sees {
+        // A zoglin's rest is a memory of its brain (`ATTACK_COOLING_DOWN`): it runs out also
+        // while it is not at the attack, and no new start ends it.
+        let zoglin = self.species.kind == EntityType::ZOGLIN;
+        let rested = match zoglin {
+            true => self.ticks >= self.hunt.rested_at,
+            false => self.hunt.cooldown == 0,
+        };
+        if rested && self.within_reach(&player) && sees {
             self.hunt.cooldown = 20;
+            // `MeleeAttack.create`: a grown one waits 40 ticks, a young one 15.
+            if zoglin {
+                self.hunt.rested_at = self.ticks + if self.baby() { 15 } else { 40 };
+            }
             self.hunt.blow = Some(player.id);
         }
         if relentless {
@@ -314,7 +344,7 @@ impl Mob {
         }
         // `ZombieAttackGoal`: the arms go up half way to the next blow.
         self.hunt.raising += 1;
-        let zombie = self.species.is_zombie();
+        let zombie = self.species.is_zombie() || self.neutral();
         if zombie {
             self.hunt.aggressive = self.hunt.raising >= 5 && self.hunt.cooldown < 10;
         }

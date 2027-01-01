@@ -1,10 +1,12 @@
 use std::net::{IpAddr, Ipv4Addr};
 use std::path::PathBuf;
+use std::sync::Arc;
 use std::sync::atomic::Ordering;
 
 use blazerod_data::synced::WORLDGEN_BIOME;
 use blazerod_data::{Block, BlockState};
 use blazerod_game::game::{CommandRules, Input, Out};
+use blazerod_game::generation::NoiseGenerator;
 use blazerod_game::loaded_chunks::LoadedChunk;
 use blazerod_game::map::{COUNTER, file_id};
 use blazerod_nbt::read_named;
@@ -16,6 +18,7 @@ use blazerod_protocol::common::serverbound::{
 use blazerod_protocol::play::Clientbound;
 use blazerod_text::Text;
 use blazerod_world::flat::{FlatGenerator, FlatSettings, Layer};
+use blazerod_world::light::SectionLight;
 use blazerod_world::region::RegionStorage;
 use blazerod_world::save::WorldDir;
 use blazerod_world::saved_chunk::{self, Dimension};
@@ -1389,6 +1392,118 @@ fn netherrack() -> FlatGenerator {
     world::flat_generator(&settings)
 }
 
+/// A Nether of noise, as a world opens it.
+fn nether_of_noise() -> Arc<NoiseGenerator> {
+    let settings = "level-type=minecraft:normal\nexperimental-noise-terrain=true\nlevel-seed=1";
+    let (path, world, players, _requests) = flat("nether-generator", settings);
+    let nether = world.nether.clone().unwrap();
+    drop((players, world));
+    std::fs::remove_dir_all(path).unwrap();
+    nether
+}
+
+/// The chunk of [`HELD`] of the Nether, as its file has it.
+fn nether_chunk(dir: &WorldDir) -> blazerod_world::saved_chunk::SavedChunk {
+    let folder = dir.dimension_dir(NETHER).unwrap();
+    let read = RegionStorage::read_only(folder.join("region")).read(HELD);
+    let (root, _) = read_named(&read.unwrap().unwrap(), u64::MAX).unwrap();
+    let shape = Dimension {
+        min_y: 0,
+        height: 256,
+        // Read with a sky, to see that none was written.
+        sky_light: true,
+        biomes: &WORLDGEN_BIOME.registry,
+    };
+    saved_chunk::read(&root, HELD, &shape).unwrap()
+}
+
+/// Who goes to a Nether of noise is told its sea of lava, and not that it is flat.
+#[test]
+fn the_nether_tells_its_sea_level() {
+    let noise = nether_of_noise();
+    let (dir, world, mut players, requests) = flat("nether-sea", "");
+    let (_sender, mut queue) = connect(&mut players, &requests, 1);
+    settle(&mut players);
+    let name = within(&mut players, OVERWORLD, |game| {
+        let (_, name, _) = game.players().next().unwrap();
+        name.to_string()
+    });
+    // Closed as soon as nothing is in it: the player goes at once.
+    players.open_noise_dimension(NETHER, noise).unwrap();
+    let command = format!("execute in {NETHER} run tp {name} 8 100 8");
+    players.run_console(&command, true);
+    let deadline = patient();
+    let spawn = loop {
+        waited(deadline);
+        players.receive();
+        players.flush();
+        let sent = std::iter::from_fn(|| queue.try_next()).flatten();
+        let mut sent = sent.filter_map(|message| match message {
+            ToClient::Game(Out::Packet(body)) => match Clientbound::decode(&body) {
+                Ok(Clientbound::Respawn(respawn)) => Some(respawn.spawn),
+                _ => None,
+            },
+            _ => None,
+        });
+        if let Some(spawn) = sent.next() {
+            break spawn;
+        }
+    };
+    assert_eq!(spawn.dimension.as_str(), NETHER);
+    assert_eq!((spawn.sea_level.0, spawn.is_flat), (32, false));
+    players.close();
+    drop(world);
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+/// The chunks of a Nether of noise are made, lit without a sky, saved 256 high from 0 and
+/// read back.
+#[test]
+fn a_nether_of_noise_is_lit_saved_and_read_back() {
+    let noise = nether_of_noise();
+    let (dir, world, mut players, _requests) = flat("nether-noise", "");
+    let source = Source::of_dimension(&world.dir, NETHER, noise.clone(), players.disk.clone());
+    assert!(!source.unwrap().has_sky());
+    players.open_noise_dimension(NETHER, noise.clone()).unwrap();
+    hold_in(&mut players, NETHER);
+    // The floor of bedrock, and a light put in the land.
+    let set = |players: &mut Players, y: i32, block: Block| {
+        let state = block.default_state();
+        let was = within(players, NETHER, |game| {
+            game.set_block(HELD, (0, y, 0), state)
+        });
+        was.map(BlockState::block)
+    };
+    assert_eq!(
+        set(&mut players, 0, Block::GOLD_BLOCK),
+        Some(Block::BEDROCK)
+    );
+    assert!(set(&mut players, 100, Block::GLOWSTONE).is_some());
+    players.close();
+
+    let saved = nether_chunk(&world.dir);
+    let chunk = saved.chunk();
+    assert_eq!((chunk.min_y(), chunk.sections().len()), (0, 16));
+    assert_eq!(chunk.block(0, 0, 0).block(), Block::GOLD_BLOCK);
+    assert_eq!(chunk.block(0, 127, 0).block(), Block::BEDROCK);
+    assert!(saved.light.sky.iter().all(|s| *s == SectionLight::Absent));
+    // Decorated and lit: by the glowstone, if by nothing else.
+    assert!(saved.light_correct);
+    assert!(saved.light.block.iter().any(|s| *s != SectionLight::Absent));
+    drop(world);
+
+    let (world, mut players, _requests) = reopen(&dir, "");
+    players.open_noise_dimension(NETHER, noise).unwrap();
+    hold_in(&mut players, NETHER);
+    let was = within(&mut players, NETHER, |game| {
+        game.set_block(HELD, (0, 0, 0), Block::GLASS.default_state())
+    });
+    assert_eq!(was.map(BlockState::block), Some(Block::GOLD_BLOCK));
+    players.close();
+    drop(world);
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
 /// Runs `run` with the dimension of this name in the fields of the game.
 fn within<T>(players: &mut Players, name: &str, run: impl FnOnce(&mut Game) -> T) -> T {
     players.game.in_dimension(name, run).expect("open")
@@ -1810,5 +1925,187 @@ fn a_stop_writes_what_a_dimension_still_waits_for() {
     assert_eq!(items_back(&mut players), 1);
     assert_eq!(border_size(&mut players, NETHER), narrowed);
     players.close();
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+/// A server which can open the nether, made of netherrack.
+fn offering(players: &mut Players) {
+    players.offer_nether(None);
+    players.flat_nether = Some(FlatSettings {
+        layers: vec![Layer {
+            height: 4,
+            block: Block::NETHERRACK,
+        }],
+        biome: 0,
+    });
+}
+
+/// Ticks, taking what is sent, until `done` says so; returns the chunks received.
+fn run_until(
+    players: &mut Players,
+    queue: &mut Queue,
+    mut done: impl FnMut(&mut Players, usize) -> bool,
+) {
+    let deadline = patient();
+    let mut chunks = 0;
+    loop {
+        players.receive();
+        players.tick();
+        players.flush();
+        while let Some(batch) = queue.try_next() {
+            let sent = batch
+                .iter()
+                .filter(|to| matches!(to, ToClient::Game(Out::Chunk(_))));
+            chunks += sent.count();
+        }
+        if done(players, chunks) {
+            return;
+        }
+        waited(deadline);
+    }
+}
+
+const GO: &str = "execute in minecraft:the_nether run tp p1 8 5 8";
+
+/// The nether is opened for who goes there, who is sent its chunks; they are saved there, and
+/// enter there again.
+#[test]
+fn a_dimension_is_opened_for_who_goes_there_and_who_was_saved_there() {
+    let (dir, world, mut players, requests) = flat("dimension-on-demand", "");
+    offering(&mut players);
+    let (_sender, mut queue) = connect(&mut players, &requests, 1);
+    settle(&mut players);
+    players.flush();
+    while queue.try_next().is_some() {}
+    assert!(players.dimensions.is_empty());
+    players.run_console(GO, true);
+    let mut before = None;
+    run_until(&mut players, &mut queue, |players, chunks| {
+        let from = *before.get_or_insert(chunks);
+        let loaded = players
+            .game
+            .in_dimension(NETHER, |nether| nether.has_chunk(ChunkPos { x: 0, z: 0 }));
+        loaded == Some(true) && chunks > from
+    });
+    assert_eq!(players.dimensions.len(), 1);
+    players.close();
+    drop(world);
+
+    let (world, mut players, requests) = reopen(&dir, "");
+    offering(&mut players);
+    let (_sender, mut queue) = connect(&mut players, &requests, 1);
+    run_until(&mut players, &mut queue, |players, chunks| {
+        players.entering.is_empty() && chunks > 0
+    });
+    let at = players.game.in_dimension(NETHER, |nether| {
+        (
+            nether.entity_id(1).is_some(),
+            nether.has_chunk(ChunkPos { x: 0, z: 0 }),
+        )
+    });
+    assert_eq!(at, Some((true, true)));
+    // Back in the overworld, the nether is left and closed.
+    // Selectors find the players of the dimension they run in.
+    players.game.in_dimension(NETHER, |nether| {
+        nether.run_console("execute in minecraft:overworld run tp p1 8 5 8", true);
+    });
+    assert_eq!(players.game.open_dimensions(), [NETHER], "until it is idle");
+    run_until(&mut players, &mut queue, |players, _| {
+        players.dimensions.is_empty()
+    });
+    players.close();
+    drop(world);
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+/// While the nether is not open, nobody goes there. Who was saved there is set down at the
+/// spawn and is of the overworld from then on: opening it brings nobody back by itself.
+#[test]
+fn a_closed_dimension_takes_nobody_and_who_was_there_is_of_the_overworld() {
+    let (dir, world, mut players, requests) = flat("dimension-closed", "");
+    offering(&mut players);
+    let (_sender, mut queue) = connect(&mut players, &requests, 1);
+    settle(&mut players);
+    players.run_console(GO, true);
+    run_until(&mut players, &mut queue, |players, chunks| {
+        players.dimensions.len() == 1 && chunks > 0
+    });
+    players.close();
+    let saved = |world: &World| world.dir.load_player(1).unwrap().value.unwrap();
+    let dimension = |world: &World| saved(world).get("Dimension").cloned();
+    assert_eq!(dimension(&world), Some(Tag::String(NETHER.into())));
+    drop(world);
+
+    let mut left = None;
+    for login in 0..2 {
+        let (world, mut players, requests) = reopen(&dir, "");
+        let (_sender, mut queue) = connect(&mut players, &requests, 1);
+        run_until(&mut players, &mut queue, |players, chunks| {
+            players.entering.is_empty() && chunks > 0
+        });
+        let id = players.game.entity_id(1).unwrap();
+        assert!(players.game.open_dimensions().is_empty());
+        if login == 0 {
+            let told = format!("{:?}", players.run_console(GO, true).lines);
+            assert!(told.contains("not open on this server yet"), "{told}");
+            // They dig, die and come back.
+            let dug = ChunkPos { x: 0, z: 0 };
+            players
+                .game
+                .set_block(dug, (0, -61, 0), Block::AIR.default_state());
+            players.run_console("kill p1", true);
+            run_until(&mut players, &mut queue, |players, _| {
+                let input = Input::ClientCommand(0);
+                players.game.input(id, input).unwrap();
+                let file = players.game.save_players().next().unwrap().2;
+                file.health > 0.0
+            });
+        } else {
+            // Where they left from, not set down again.
+            let at = players.game.save_players().next().unwrap().2;
+            assert_eq!(Some(at.position), left);
+        }
+        left = Some(players.game.save_players().next().unwrap().2.position);
+        players.close();
+        assert_eq!(dimension(&world), Some(Tag::String(OVERWORLD.into())));
+        drop(world);
+    }
+
+    let (world, mut players, requests) = reopen(&dir, "");
+    offering(&mut players);
+    let (_sender, mut queue) = connect(&mut players, &requests, 1);
+    run_until(&mut players, &mut queue, |players, chunks| {
+        players.entering.is_empty() && chunks > 0
+    });
+    assert!(players.game.entity_id(1).is_some());
+    let at = players.game.save_players().next().unwrap().2;
+    assert_eq!(at.dimension.as_str(), OVERWORLD);
+    assert_eq!(Some(at.position), left);
+    players.close();
+    drop(world);
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn the_nether_is_open_only_when_its_land_lacks_nothing() {
+    assert!(super::dimensions::nether_is_open(&[]));
+    assert!(!super::dimensions::nether_is_open(&[
+        "minecraft:fortress".to_owned()
+    ]));
+}
+
+/// The server's own Nether: every structure of vanilla which may start in it does, or is said
+/// to be missing, so that it cannot open with one switched off.
+#[test]
+fn nothing_of_the_servers_nether_is_switched_off_without_saying_so() {
+    let dir = test_dir("nether-unaccounted");
+    let settings = "level-type=minecraft:normal\nexperimental-noise-terrain=true\nlevel-seed=1";
+    let properties = format!("view-distance=2\n{settings}");
+    let config = Config::load(&mut Properties::parse(&properties).unwrap()).unwrap();
+    let world = world::open(&config, &dir).unwrap().unwrap();
+    let nether = world.nether.as_ref().expect("a nether");
+    assert_eq!(nether.unaccounted(), Vec::<String>::new());
+    assert_eq!(nether.missing(), ["minecraft:bastion_remnant"]);
+    drop(world);
     std::fs::remove_dir_all(dir).unwrap();
 }

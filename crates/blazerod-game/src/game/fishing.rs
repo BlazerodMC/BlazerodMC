@@ -97,6 +97,24 @@ impl Game {
         bobbers.find(|one| one.owner == owner).map(|one| one.id)
     }
 
+    /// `hitTargetOrDeflectSelf`, right after the tick in which the bobber at `at` met
+    /// something: a breeze sends it back.
+    pub(super) fn bobber_event(&mut self, at: usize) -> bool {
+        let Some(bobber) = self.entities.store.at_mut::<Bobber>(at) else {
+            return false;
+        };
+        let (id, hooked) = (bobber.id, bobber.hooked);
+        if let Some(target) = hooked
+            && self.deflects(target)
+        {
+            let random = &mut self.entities.random;
+            if let Some(bobber) = self.entities.store.get_mut::<Bobber>(id) {
+                bobber.turn_back(target, random);
+            }
+        }
+        true
+    }
+
     /// `FishingHook.retrieve` for the player `angler` with the rod in this hand: what the rod
     /// wears by.
     fn reel(&mut self, id: i32, angler: i32, offhand: bool) -> i32 {
@@ -194,7 +212,7 @@ impl Game {
             z: z >> 4,
         };
         let chunk = self.chunks.get(pos);
-        let open_sky = chunk.is_some_and(|chunk| sees_sky(chunk, above));
+        let open_sky = chunk.is_some_and(|chunk| sees_sky(&self.chunks, chunk, above));
         let Some(bobber) = self.entities.store.get_mut::<Bobber>(id) else {
             return;
         };

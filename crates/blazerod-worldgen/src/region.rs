@@ -437,6 +437,12 @@ impl<'a> Region<'a> {
     }
 }
 
+impl crate::feature::Writer for Region<'_> {
+    fn set_block(&mut self, pos: [i32; 3], state: BlockState, flags: u32) -> bool {
+        Region::set_block(self, pos, state, flags)
+    }
+}
+
 impl Level for Region<'_> {
     fn raw_brightness(&self, pos: [i32; 3]) -> u8 {
         self.light.as_ref().map_or(0, |light| (light.0)(pos))

@@ -71,6 +71,13 @@ pub(in super::super) enum Behaviour {
     WalkHome,
     CheckHome,
     SleepInBed,
+    /// `AcquirePoi` of a job site, `GoToPotentialJobSite`, `AssignProfessionFromJobSite`,
+    /// `ResetProfession` and `ValidateNearbyPoi`.
+    ClaimJob,
+    ApproachJob,
+    TakeJob,
+    LoseJob,
+    CheckJob,
 }
 
 const fn of(behaviour: Behaviour) -> Frame {
@@ -115,12 +122,14 @@ pub(super) const KIND: Kind = Kind {
         (0, Activity::Core, Frame::InteractWithDoor),
         (0, Activity::Core, Frame::LookAtTarget),
         (0, Activity::Core, of(Behaviour::Frighten)),
+        (0, Activity::Core, of(Behaviour::CheckJob)),
         (0, Activity::Panic, of(Behaviour::CalmDown)),
         (0, Activity::Play, Frame::MoveToTarget(80, 120)),
         (1, Activity::Core, Frame::MoveToTarget(150, 250)),
         (1, Activity::Panic, of(Behaviour::Flee)),
         (2, Activity::Idle, IDLE),
         (2, Activity::Rest, of(Behaviour::WalkHome)),
+        (3, Activity::Core, Frame::FollowCustomer),
         (3, Activity::Rest, of(Behaviour::CheckHome)),
         (3, Activity::Rest, of(Behaviour::SleepInBed)),
         (5, Activity::Idle, LOOK),
@@ -129,7 +138,11 @@ pub(super) const KIND: Kind = Kind {
         (5, Activity::Rest, GLANCE),
         (5, Activity::Play, LOOK),
         (5, Activity::Play, PLAY),
+        (6, Activity::Core, of(Behaviour::ClaimJob)),
+        (7, Activity::Core, of(Behaviour::ApproachJob)),
         (10, Activity::Core, of(Behaviour::ClaimBed)),
+        (10, Activity::Core, of(Behaviour::TakeJob)),
+        (10, Activity::Core, of(Behaviour::LoseJob)),
         (99, Activity::Core, of(Behaviour::Schedule)),
     ],
 };
@@ -199,6 +212,8 @@ impl Mob {
 
     pub(super) fn read<V: BlockView>(&mut self, sense: Sense, seen: &Seen<V>) {
         match sense {
+            // No villager looks for gold.
+            Sense::Bare => {}
             Sense::Hostiles => {
                 let close = seen.others.iter().any(|one| {
                     squared(self.position, one.position) <= NEAR * NEAR && self.sees(one, seen)
@@ -313,6 +328,14 @@ impl Mob {
             Behaviour::WalkHome => self.walk_home(STROLL),
             Behaviour::CheckHome => self.check_home(seen),
             Behaviour::SleepInBed => self.lie_in_bed(seen),
+            Behaviour::ClaimJob => {
+                self.claim_job(seen, collider);
+                true
+            }
+            Behaviour::ApproachJob => self.approach_job(),
+            Behaviour::TakeJob => self.take_job(seen),
+            Behaviour::LoseJob => self.lose_job(),
+            Behaviour::CheckJob => self.check_job(seen),
             Behaviour::Flee => {
                 let spot = (!walking).then(|| self.flight(seen)).flatten();
                 spot.map(|at| self.walk_at(Aim::Spot(at), PANIC, 0))

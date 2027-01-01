@@ -13,6 +13,9 @@ use crate::{ByteArray, Decode, Encode, Error, Identifier, List, Reader, VarInt};
 pub use strict::{MAX_VALUE_DEPTH, Refusal};
 pub use value::Value;
 
+/// `ItemLore.MAX_LINES`.
+pub const MAX_LORE: usize = 256;
+
 /// `NbtAccounter.DEFAULT_NBT_QUOTA`: what the client accepts to read of an NBT value.
 pub const COMPONENT_NBT_QUOTA: u64 = 2 * 1024 * 1024;
 
@@ -53,6 +56,11 @@ impl Budget {
 pub enum Component {
     /// A network NBT compound.
     CustomData(Vec<u8>),
+    /// `custom_name` and `item_name`: a text component each, in network NBT.
+    CustomName(Vec<u8>),
+    ItemName(Vec<u8>),
+    /// The lines under the name, each a text component in network NBT.
+    Lore(Vec<Vec<u8>>),
     MaxStackSize(VarInt),
     MaxDamage(VarInt),
     Damage(VarInt),
@@ -77,6 +85,9 @@ impl Component {
     pub fn kind(&self) -> DataComponentType {
         match self {
             Self::CustomData(_) => DataComponentType::CUSTOM_DATA,
+            Self::CustomName(_) => DataComponentType::CUSTOM_NAME,
+            Self::ItemName(_) => DataComponentType::ITEM_NAME,
+            Self::Lore(_) => DataComponentType::LORE,
             Self::MaxStackSize(_) => DataComponentType::MAX_STACK_SIZE,
             Self::MaxDamage(_) => DataComponentType::MAX_DAMAGE,
             Self::Damage(_) => DataComponentType::DAMAGE,
@@ -97,7 +108,20 @@ impl Encode for Component {
     fn encode(&self, out: &mut Vec<u8>) -> Result<(), Error> {
         encode_kind(self.kind(), out)?;
         match self {
-            Self::CustomData(nbt) => RawNbt::<COMPONENT_NBT_QUOTA>(nbt).encode(out),
+            Self::CustomData(nbt) | Self::CustomName(nbt) | Self::ItemName(nbt) => {
+                RawNbt::<COMPONENT_NBT_QUOTA>(nbt).encode(out)
+            }
+            Self::Lore(lines) => {
+                if lines.len() > MAX_LORE {
+                    return Err(Error::TooLong {
+                        len: lines.len(),
+                        max: MAX_LORE,
+                    });
+                }
+                VarInt(lines.len() as i32).encode(out)?;
+                let mut lines = lines.iter();
+                lines.try_for_each(|line| RawNbt::<COMPONENT_NBT_QUOTA>(line).encode(out))
+            }
             Self::MaxStackSize(value)
             | Self::MaxDamage(value)
             | Self::Damage(value)
@@ -130,12 +154,15 @@ impl Component {
         Self::decode_value(kind, reader, budget)
     }
 
-    /// Whether the value of this type can be read.
-    fn readable(kind: DataComponentType) -> bool {
+    /// Whether the value of this type can be read, and so sent.
+    pub fn readable(kind: DataComponentType) -> bool {
         use DataComponentType as Kind;
         matches!(
             kind,
             Kind::CUSTOM_DATA
+                | Kind::CUSTOM_NAME
+                | Kind::ITEM_NAME
+                | Kind::LORE
                 | Kind::MAX_STACK_SIZE
                 | Kind::MAX_DAMAGE
                 | Kind::DAMAGE
@@ -162,6 +189,23 @@ impl Component {
             DataComponentType::CUSTOM_DATA => {
                 let nbt = RawNbt::<COMPONENT_NBT_QUOTA>::decode(reader)?;
                 Self::CustomData(nbt.0.to_vec())
+            }
+            DataComponentType::CUSTOM_NAME => {
+                let nbt = RawNbt::<COMPONENT_NBT_QUOTA>::decode(reader)?;
+                Self::CustomName(nbt.0.to_vec())
+            }
+            DataComponentType::LORE => {
+                let count = reader.length(MAX_LORE)?;
+                let mut lines = Vec::new();
+                for _ in 0..count {
+                    let nbt = RawNbt::<COMPONENT_NBT_QUOTA>::decode(reader)?;
+                    lines.push(nbt.0.to_vec());
+                }
+                Self::Lore(lines)
+            }
+            DataComponentType::ITEM_NAME => {
+                let nbt = RawNbt::<COMPONENT_NBT_QUOTA>::decode(reader)?;
+                Self::ItemName(nbt.0.to_vec())
             }
             DataComponentType::MAX_STACK_SIZE => Self::MaxStackSize(Decode::decode(reader)?),
             DataComponentType::MAX_DAMAGE => Self::MaxDamage(Decode::decode(reader)?),
@@ -400,6 +444,29 @@ pub(crate) fn decode_item(reader: &mut Reader) -> Result<Item, Error> {
         .ok()
         .and_then(Item::from_id)
         .ok_or(Error::UnknownVariant(id))
+}
+
+/// `ItemStackTemplate`: a stack which is always there, its item written before its count.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ItemTemplate(pub ItemStack);
+
+impl Encode for ItemTemplate {
+    fn encode(&self, out: &mut Vec<u8>) -> Result<(), Error> {
+        VarInt(self.0.item.id().into()).encode(out)?;
+        VarInt(self.0.count).encode(out)?;
+        self.0.encode_patch(out)
+    }
+}
+
+impl<'a> Decode<'a> for ItemTemplate {
+    fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
+        let item = decode_item(reader)?;
+        let count = reader.var_int()?;
+        let added = reader.length(reader.remaining())?;
+        let removed = reader.length(reader.remaining())?;
+        let mut budget = Budget::new();
+        ItemStack::read_patch(item, count, added, removed, reader, &mut budget).map(Self)
+    }
 }
 
 /// `HashedStack.ActualItem`: what a click says about a stack, with the components reduced to

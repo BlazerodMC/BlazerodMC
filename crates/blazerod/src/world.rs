@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use blazerod_data::synced::WORLDGEN_BIOME;
-use blazerod_game::generation::NoiseGenerator;
+use blazerod_game::generation::{NoiseGenerator, Shape};
 use blazerod_game::loaded_chunks::LoadedChunk;
 use blazerod_game::spawn::{initial_spawn, noise_spawn};
 use blazerod_nbt::{Compound, Tag};
@@ -37,6 +37,9 @@ pub struct World {
     pub terrain: Terrain,
     /// The generator of an overworld of type normal, with `experimental-noise-terrain`.
     pub noise: Option<Arc<NoiseGenerator>>,
+    /// The generator of `minecraft:the_nether`, where the overworld has `noise`: what a
+    /// server opens that dimension with.
+    pub nether: Option<Arc<NoiseGenerator>>,
     /// The seed of `world_gen_settings.dat`.
     pub seed: i64,
     /// `level.dat`, as written at this start, or as read when nothing is written.
@@ -98,7 +101,8 @@ pub fn open(config: &Config, root: &Path) -> Result<Option<World>, Box<dyn Error
         Terrain::Unavailable(generator)
             if generator == "minecraft:noise" && config.experimental_noise_terrain =>
         {
-            let noise = noise_generator(&dir, &datapacks).map_err(|reason| {
+            let overworld = (generator::OVERWORLD, Shape::OVERWORLD);
+            let noise = noise_generator(&dir, &datapacks, overworld).map_err(|reason| {
                 format!(
                     "{}: experimental-noise-terrain cannot be used: {reason}",
                     gen_file.display()
@@ -163,10 +167,19 @@ pub fn open(config: &Config, root: &Path) -> Result<Option<World>, Box<dyn Error
         Ok(Some(Tag::Compound(data))) => generator::number(&data, "seed"),
         _ => None,
     };
+    // A world whose Nether cannot be made opens all the same: nothing goes there yet.
+    let nether = noise.as_ref().and_then(|_| {
+        let nether = ("minecraft:the_nether", Shape::NETHER);
+        let made = noise_generator(&dir, &datapacks, nether);
+        made.map_err(|reason| log::warn!("The Nether cannot be made: {reason}"))
+            .ok()
+            .map(Arc::new)
+    });
     Ok(Some(World {
         dir: Arc::new(dir),
         terrain,
         noise,
+        nether,
         // Both ways of opening a world have checked or written it.
         seed: seed.unwrap_or_default(),
         level,
@@ -179,8 +192,12 @@ fn load_or_generate(source: &Source, pos: ChunkPos) -> Arc<LoadedChunk> {
     chunk.unwrap_or_else(|_| Arc::new(source.generate(pos)))
 }
 
-/// The noise generator of the overworld, from `world_gen_settings.dat`.
-fn noise_generator(dir: &WorldDir, datapacks: &Path) -> Result<NoiseGenerator, String> {
+/// The noise generator of a dimension, from `world_gen_settings.dat`.
+fn noise_generator(
+    dir: &WorldDir,
+    datapacks: &Path,
+    (dimension, shape): (&str, Shape),
+) -> Result<NoiseGenerator, String> {
     // What a datapack would change of the generation is not read.
     let entries = std::fs::read_dir(datapacks).map_err(|error| error.to_string())?;
     if entries.count() > 0 {
@@ -193,14 +210,14 @@ fn noise_generator(dir: &WorldDir, datapacks: &Path) -> Result<NoiseGenerator, S
         _ => return Err("no settings".into()),
     };
     let stem = match data.get("dimensions") {
-        Some(Tag::Compound(dimensions)) => dimensions.get(generator::OVERWORLD),
+        Some(Tag::Compound(dimensions)) => dimensions.get(dimension),
         _ => None,
     };
     let Some(Tag::Compound(stem)) = stem else {
-        return Err("no overworld".into());
+        return Err(format!("no {dimension}"));
     };
     let seed = generator::number(data, "seed").ok_or("no seed")?;
-    let generator = NoiseGenerator::new(stem, seed, MIN_Y, HEIGHT)?;
+    let generator = NoiseGenerator::new(stem, seed, shape.min_y, shape.height)?;
     // As vanilla reads it, on if the file does not say.
     Ok(match data.get("generate_structures") {
         Some(Tag::Byte(0)) => generator.without_structures(),

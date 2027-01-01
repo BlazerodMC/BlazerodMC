@@ -1,6 +1,6 @@
 //! `Drowned`: a zombie of the water. It goes for nobody who is on land by day.
 
-use blazerod_data::{EntityType, SoundEvent};
+use blazerod_data::{EntityType, Item, SoundEvent};
 use blazerod_nbt::{Compound, Tag};
 use blazerod_worldgen::random::{LegacyRandom, RandomSource};
 
@@ -25,7 +25,10 @@ pub static DROWNED: Species = Species {
     loot: "minecraft:entities/drowned",
     spawn: Some(spawn),
     goals: &[
+        (1, Goal::ToWater(1.0)),
         (2, Goal::Attack(1.0)),
+        (5, Goal::ToBeach(1.0)),
+        (6, Goal::SwimUp(1.0)),
         (7, Goal::Stroll(1.0)),
         (8, Goal::LookAtPlayer(8.0)),
         (8, Goal::LookAround),
@@ -53,7 +56,7 @@ fn stack(item: &str) -> Tag {
 /// those with a trident is not there, and neither are their enchantments.
 fn spawn(mob: &mut Mob, random: &mut LegacyRandom, special: f32, pack: &mut Pack) {
     let mut held = Compound::new();
-    zombie::spawn_armed(mob, random, special, pack, |_, random| {
+    zombie::spawn_armed(mob, random, special, pack, |mob, random| {
         // `populateDefaultEquipmentSlots`, then the draw of an enchantment on what it holds.
         if f64::from(random.next_float()) > 0.9 {
             let trident = random.next_int_bounded(16) < 10;
@@ -63,10 +66,17 @@ fn spawn(mob: &mut Mob, random: &mut LegacyRandom, special: f32, pack: &mut Pack
                 "minecraft:fishing_rod"
             };
             held.insert("mainhand", stack(item));
-            random.next_float();
+            mob.set_tag("equipment", Tag::Compound(held.clone()));
         }
     });
-    let trident = held.get("mainhand") == Some(&stack("minecraft:trident"));
+    // What it holds may have been enchanted since.
+    let mut held = match mob.tag("equipment") {
+        Some(Tag::Compound(worn)) => worn.clone(),
+        _ => held,
+    };
+    let trident = mob
+        .equipped("mainhand")
+        .is_some_and(|stack| stack.kind.item == Item::TRIDENT);
     if random.next_float() < 0.03 {
         held.insert("offhand", stack("minecraft:nautilus_shell"));
         // `setGuaranteedDrop`.

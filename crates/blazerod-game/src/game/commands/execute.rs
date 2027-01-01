@@ -9,7 +9,7 @@ use crate::game::level::coordinate_scale;
 use blazerod_protocol::commands::EntityFlags;
 use blazerod_text::Text;
 pub(super) use condition::Condition;
-pub(super) use store::Store;
+pub(super) use store::{Number, Store};
 
 mod condition;
 mod store;
@@ -40,6 +40,11 @@ pub(super) enum Step {
     /// `store result`, or `store success`.
     Store {
         success: bool,
+    },
+    /// `store ... entity|block|storage`.
+    StoreData {
+        success: bool,
+        kind: Number,
     },
 }
 
@@ -159,6 +164,15 @@ impl Game {
                 }
             };
         }
+        if let Step::StoreData { success, kind } = step {
+            return match self.storing_data(source, success, kind, arguments) {
+                Ok(made) => vec![made],
+                Err(error) => {
+                    self.fail(source, error, output);
+                    Vec::new()
+                }
+            };
+        }
         // Where `source` stands is pinned before the entity which it took it from changes.
         let stance = self.stance(source);
         let pinned = Source {
@@ -212,7 +226,7 @@ impl Game {
 
     /// The one source which a step without targets makes of `source`.
     fn moved(
-        &self,
+        &mut self,
         mut source: Source,
         stance: &Stance,
         step: Step,
@@ -251,7 +265,10 @@ impl Game {
             (Step::In, Some(Value::Dimension(id))) => {
                 // `withLevel`: the position follows the scales of the two dimensions.
                 let from = source.dimension.unwrap_or_else(|| self.rank());
-                let Some(to) = self.open_rank(id) else {
+                let Some(to) = self.reach_rank(id) else {
+                    if id == "minecraft:the_nether" {
+                        return Err(Text::literal("The Nether is not open on this server yet"));
+                    }
                     return Err(Text::translatable("argument.dimension.invalid").arg(id.clone()));
                 };
                 let scale = coordinate_scale(from) / coordinate_scale(to);
@@ -267,6 +284,8 @@ impl Game {
     }
 }
 
+#[cfg(test)]
+mod data_tests;
 #[cfg(test)]
 mod tests;
 

@@ -31,7 +31,7 @@ use blazerod_worldgen::biome::{
 };
 use blazerod_worldgen::density::{Function, Registries};
 use blazerod_worldgen::feature::Features;
-use blazerod_worldgen::structure::{Placement, StructureState, Structures, nbt};
+use blazerod_worldgen::structure::{Placement, Structure, StructureState, Structures, nbt};
 use blazerod_worldgen::terrain::{Biome, Carvers, ChunkBlocks, Rules, Terrain};
 use serde_json::{Map, Value};
 
@@ -42,11 +42,38 @@ use crate::map::{MapData, PIXELS};
 /// How many chunks of noise biomes are kept: the chunks around a chunk need them too.
 const KEPT_BIOMES: usize = 4096;
 
+/// The heights of a dimension and whether it has a sky: what its chunks are lit, saved
+/// and read back with (`dimension_type`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Shape {
+    pub min_y: i32,
+    pub height: u16,
+    pub sky_light: bool,
+}
+
+impl Shape {
+    pub const OVERWORLD: Self = Self {
+        min_y: -64,
+        height: 384,
+        sky_light: true,
+    };
+    pub const NETHER: Self = Self {
+        min_y: 0,
+        height: 256,
+        sky_light: false,
+    };
+}
+
 /// Makes the chunks of a world. A chunk depends on its position only, so that any thread
 /// may generate chunks in any order.
 pub trait Generator: Send + Sync {
     /// The chunk, and what its file holds besides if it is not finished.
     fn generate(&self, pos: ChunkPos) -> (Chunk, Option<Arc<Unfinished>>);
+
+    /// The shape of the dimension these chunks are of.
+    fn shape(&self) -> Shape {
+        Shape::OVERWORLD
+    }
 
     /// [`Self::generate`] in a world part of which is saved already.
     fn generate_beside(&self, pos: ChunkPos, _: Stored<'_>) -> (Chunk, Option<Arc<Unfinished>>) {
@@ -75,6 +102,10 @@ impl<G: Generator> Generator for Arc<G> {
     ) -> (Chunk, Option<Arc<Unfinished>>) {
         G::generate_beside(self, pos, stored)
     }
+
+    fn shape(&self) -> Shape {
+        G::shape(self)
+    }
 }
 
 /// The biomes drawn as water by the outlines of a map, by id.
@@ -91,8 +122,12 @@ fn water_on_map_outlines() -> &'static [u16] {
         .map_or(&[], |tag| tag.1)
 }
 
-/// The `minecraft:noise` generator of an overworld.
+/// The `minecraft:noise` generator of an overworld or of a Nether.
 pub struct NoiseGenerator {
+    /// See [`NoiseGenerator::missing`].
+    missing: Vec<String>,
+    /// Those of `missing` which are structures.
+    missing_structures: Vec<String>,
     seed: i64,
     features: Features,
     terrain: Terrain,
@@ -103,6 +138,7 @@ pub struct NoiseGenerator {
     source: BiomeSource,
     min_y: i32,
     height: u16,
+    sky_light: bool,
     biomes: Mutex<HashMap<[i32; 2], Arc<NoiseBiomes>>>,
     /// What the carvers ask of the chunks around.
     climates: SourceClimates,
@@ -125,10 +161,71 @@ impl std::fmt::Debug for NoiseGenerator {
     }
 }
 
+/// What the land of these biomes lacks: the feature types which build nothing for want of
+/// being written, and the structures which may start in them and start nowhere. Each by name,
+/// sorted.
+fn missing(
+    features: &Features,
+    structures: &Structures,
+    biomes: &[u16],
+) -> (Vec<String>, Vec<String>) {
+    let here = |structure: &&Structure| {
+        let may = |biome: &u16| structure.biomes.binary_search(biome).is_ok();
+        !structure.written && biomes.iter().any(may)
+    };
+    let absent = structures.structures.iter().filter(here);
+    let absent: Vec<String> = absent.map(|s| s.name.clone()).collect();
+    let unwritten = features.unwritten().into_iter().map(str::to_owned);
+    let mut missing: Vec<String> = unwritten.chain(absent.iter().cloned()).collect();
+    missing.sort_unstable();
+    missing.dedup();
+    (missing, absent)
+}
+
 impl NoiseGenerator {
-    /// From the entry of `minecraft:overworld` in the dimensions of a world, whose seed is
-    /// `seed`, in a dimension of `height` blocks from `min_y`. An error says what the
-    /// entry holds which cannot be used.
+    /// What this dimension's land does not have yet. Empty: it is whole, and may be given to
+    /// players, since a chunk carries no mark of what it lacks and is never finished later.
+    #[must_use]
+    pub fn missing(&self) -> &[String] {
+        &self.missing
+    }
+
+    /// The structures of vanilla which may start in the biomes of this generator and neither
+    /// do nor are said to be [`Self::missing`]: none, unless something switches them off
+    /// without saying so.
+    ///
+    /// # Panics
+    ///
+    /// If the registries of vanilla cannot be read.
+    #[must_use]
+    pub fn unaccounted(&self) -> Vec<String> {
+        let registries = registries().expect("registries");
+        let biomes = biomes().expect("biomes");
+        let all = Structures::load(&registries, &biomes).expect("structures");
+        let here = self.source.possible_biomes();
+        let starts = |name: &str| {
+            let Some(state) = &self.structures else {
+                return false;
+            };
+            let structures = state.structures();
+            let sets = state.possible_sets().iter();
+            let mut entries = sets.flat_map(|&set| &structures.sets[set].entries);
+            entries.any(|entry| {
+                let structure = &structures.structures[entry.structure];
+                structure.name == name && structure.written
+            })
+        };
+        let entries = all.sets.iter().flat_map(|set| &set.entries);
+        let may = entries.map(|entry| &all.structures[entry.structure]);
+        may.filter(|structure| structure.biomes.iter().any(|b| here.contains(b)))
+            .map(|structure| structure.name.clone())
+            .filter(|name| !self.missing.contains(name) && !starts(name))
+            .collect()
+    }
+
+    /// From the entry of a dimension of the overworld's or the Nether's type in a world
+    /// whose seed is `seed`, the dimension having `height` blocks from `min_y`. An error
+    /// says what the entry holds which cannot be used.
     pub fn new(stem: &Compound, seed: i64, min_y: i32, height: u16) -> Result<Self, String> {
         Self::adjusted(stem, seed, min_y, height, |_| {})
     }
@@ -146,8 +243,13 @@ impl NoiseGenerator {
             return Err("dimension types written in the world are not supported".into());
         }
         let kind = string(stem, "type").unwrap_or_default();
-        if kind != "minecraft:overworld" {
-            return Err(format!("dimension type {kind:?} is not supported"));
+        let shape = match kind.as_str() {
+            "minecraft:overworld" => Shape::OVERWORLD,
+            "minecraft:the_nether" => Shape::NETHER,
+            _ => return Err(format!("dimension type {kind:?} is not supported")),
+        };
+        if (min_y, height) != (shape.min_y, shape.height) {
+            return Err(format!("{kind} is not {height} blocks from {min_y}"));
         }
         let Some(Tag::Compound(generator)) = stem.get("generator") else {
             return Err("no generator".into());
@@ -184,7 +286,11 @@ impl NoiseGenerator {
         let pooled = structures.pools.features();
         let features = terrain.features_with(&registries, &biomes, &source, &pooled);
         let features = features.map_err(failed)?;
+        let (missing, missing_structures) =
+            missing(&features, &structures, &source.possible_biomes());
         let mut generator = Self {
+            missing,
+            missing_structures,
             seed,
             features,
             spawn_target,
@@ -195,6 +301,7 @@ impl NoiseGenerator {
             source,
             min_y,
             height,
+            sky_light: shape.sky_light,
             biomes: Mutex::default(),
             climates: SourceClimates::default(),
             structures: None,
@@ -217,6 +324,9 @@ impl NoiseGenerator {
     #[must_use]
     pub fn without_structures(mut self) -> Self {
         self.structures = None;
+        // A world made without them does not lack them.
+        let absent = std::mem::take(&mut self.missing_structures);
+        self.missing.retain(|name| !absent.contains(name));
         self
     }
 
@@ -512,6 +622,14 @@ impl NoiseGenerator {
 }
 
 impl Generator for NoiseGenerator {
+    fn shape(&self) -> Shape {
+        Shape {
+            min_y: self.min_y,
+            height: self.height,
+            sky_light: self.sky_light,
+        }
+    }
+
     fn generate(&self, pos: ChunkPos) -> (Chunk, Option<Arc<Unfinished>>) {
         self.generate_beside(pos, &|_| None)
     }
@@ -703,7 +821,112 @@ fn square(radius: i32) -> impl Iterator<Item = [i32; 2]> {
 
 #[cfg(test)]
 mod tests {
-    use super::closest;
+    use blazerod_nbt::{Compound, Tag};
+    use blazerod_world::ChunkPos;
+
+    use super::{Generator, NoiseGenerator, Shape, Structures, biomes, closest, registries};
+
+    fn compound<const N: usize>(entries: [(&str, Tag); N]) -> Compound {
+        let mut compound = Compound::new();
+        for (key, value) in entries {
+            compound.insert(key, value);
+        }
+        compound
+    }
+
+    /// The entry of a dimension of this type, of noise.
+    fn stem(kind: &str, settings: &str) -> Compound {
+        let text = |text: &str| Tag::String(text.into());
+        let source = compound([
+            ("type", text("minecraft:multi_noise")),
+            ("preset", text("minecraft:nether")),
+        ]);
+        let generator = compound([
+            ("type", text("minecraft:noise")),
+            ("settings", text(settings)),
+            ("biome_source", Tag::Compound(source)),
+        ]);
+        compound([
+            ("type", text(kind)),
+            ("generator", Tag::Compound(generator)),
+        ])
+    }
+
+    /// Every structure of vanilla which may start in the Nether is there or is said to be
+    /// missing, and so is every feature type which is not written.
+    #[test]
+    fn what_the_land_of_the_nether_lacks_is_said() {
+        let nether = stem("minecraft:the_nether", "minecraft:nether");
+        let generator = NoiseGenerator::new(&nether, 1, 0, 256).unwrap();
+        let biomes = biomes().unwrap();
+        let structures = Structures::load(&registries().unwrap(), &biomes).unwrap();
+        let here = generator.source.possible_biomes();
+        let mut found = Vec::new();
+        for set in &structures.sets {
+            for entry in &set.entries {
+                let structure = &structures.structures[entry.structure];
+                if !structure.biomes.iter().any(|b| here.contains(b)) {
+                    continue;
+                }
+                found.push(structure.name.as_str());
+                let said = generator.missing().contains(&structure.name);
+                assert_eq!(said, !structure.written, "{}", structure.name);
+            }
+        }
+        found.sort_unstable();
+        let nether_s = [
+            "minecraft:bastion_remnant",
+            "minecraft:fortress",
+            "minecraft:nether_fossil",
+            "minecraft:ruined_portal_nether",
+        ];
+        assert_eq!(found, nether_s);
+        for unwritten in generator.features.unwritten() {
+            assert!(
+                generator.missing().iter().any(|m| m == unwritten),
+                "{unwritten}"
+            );
+        }
+    }
+
+    /// The Nether's chunks are 256 high from 0, without a sky: bedrock under and over 128
+    /// blocks of land with a sea of lava, air above.
+    #[test]
+    fn a_nether_is_made_with_its_shape() {
+        let nether = stem("minecraft:the_nether", "minecraft:nether");
+        let generator = NoiseGenerator::new(&nether, 1, 0, 256).unwrap();
+        assert_eq!(generator.shape(), Shape::NETHER);
+        let (chunk, unfinished) = generator.generate(ChunkPos { x: 3, z: -5 });
+        assert_eq!((chunk.min_y(), chunk.sections().len()), (0, 16));
+        assert!(unfinished.is_some());
+        let mut lava = 0;
+        for x in 0..16 {
+            for z in 0..16 {
+                let at = |y| chunk.block(x, y, z).block();
+                assert_eq!(at(0), blazerod_data::Block::BEDROCK);
+                assert_eq!(at(127), blazerod_data::Block::BEDROCK);
+                assert!((128..256).all(|y| chunk.block(x, y, z).air()));
+                lava += (1..32)
+                    .filter(|&y| at(y) == blazerod_data::Block::LAVA)
+                    .count();
+                assert!((32..127).all(|y| at(y) != blazerod_data::Block::LAVA));
+            }
+        }
+        assert!(lava > 0);
+    }
+
+    #[test]
+    fn a_dimension_of_another_type_or_height_is_refused() {
+        let refused = |kind: &str, min_y, height| {
+            let stem = stem(kind, "minecraft:nether");
+            NoiseGenerator::new(&stem, 1, min_y, height).err().unwrap()
+        };
+        assert!(refused("minecraft:the_end", 0, 256).contains("not supported"));
+        for (min_y, height) in [(-64, 384), (0, 128), (16, 256)] {
+            let error = refused("minecraft:the_nether", min_y, height);
+            assert!(error.contains("blocks from"), "{error}");
+        }
+    }
 
     #[test]
     fn the_first_of_equal_points_is_kept() {

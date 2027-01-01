@@ -93,6 +93,15 @@ impl Game {
                 self.shoot_wind_charge(pos, facing);
                 return true;
             }
+            Some("minecraft:fire_charge") => {
+                self.shoot_fire_charge(pos, facing);
+                return true;
+            }
+            Some("minecraft:armor_stand") => {
+                self.dispense_armor_stand(facing.from(pos), facing);
+                self.clicked(pos, facing);
+                return true;
+            }
             Some("minecraft:equipment") => {
                 if self.dress(facing.from(pos), &one) {
                     self.clicked(pos, facing);
@@ -136,6 +145,16 @@ impl Game {
         true
     }
 
+    /// A fire charge, a block on from the middle of the dispenser.
+    fn shoot_fire_charge(&mut self, pos: [i32; 3], facing: Direction) {
+        let step = facing.from([0; 3]).map(f64::from);
+        let at = [0, 1, 2].map(|a| f64::from(pos[a]) + 0.5 + step[a]);
+        self.let_go_fire_charge(at, step);
+        let heard = [0, 1, 2].map(|a| f64::from(pos[a]) + 0.5 + 0.5 * step[a]);
+        self.fire_charge_sound(heard, BLOCKS_SOURCE);
+        self.smoke(pos, facing);
+    }
+
     /// A wind charge, a block on from the middle of the dispenser.
     fn shoot_wind_charge(&mut self, pos: [i32; 3], facing: Direction) {
         let step = facing.from([0; 3]).map(f64::from);
@@ -151,6 +170,10 @@ impl Game {
         let shot = match stack.kind.item.defaults().dispense {
             Some("minecraft:thrown_potion") => POTION_SHOT,
             Some("minecraft:firework_rocket") => return self.rocket(at, step, stack),
+            Some("minecraft:fire_charge") => {
+                self.fire_charge_sound(at, NEUTRAL_SOURCE);
+                return self.let_go_fire_charge(at, step);
+            }
             Some("minecraft:wind_charge") => {
                 self.blown_off_sound(at, NEUTRAL_SOURCE);
                 return self.blow_off(at, step);
@@ -221,12 +244,12 @@ impl Game {
     /// Puts `stack` on the first player in the cell `target` who may wear it there and wears
     /// nothing (`EquipDispenseBehavior`). Mobs are not dressed yet.
     fn dress(&mut self, target: [i32; 3], stack: &Stack) -> bool {
-        let Some(slot) = dispensed_slot(stack) else {
-            return false;
-        };
         let cell = Bounds {
             min: target.map(f64::from),
             max: target.map(|c| f64::from(c) + 1.0),
+        };
+        let Some(slot) = dispensed_slot(stack) else {
+            return self.dress_armor_stand(&cell, stack);
         };
         let found = self.players.iter_mut().find_map(|(&id, playing)| {
             let body = playing.size().bounds(playing.player.position);
@@ -239,7 +262,7 @@ impl Game {
             free.then_some((id, playing))
         });
         let Some((id, playing)) = found else {
-            return false;
+            return self.dress_armor_stand(&cell, stack);
         };
         let before = playing.worn_stacks();
         playing.player.inventory_mut().fill(slot, stack.clone());

@@ -139,6 +139,36 @@ struct Rule {
     output: Turns,
     /// The table of the loot it gives the block (`append_loot`).
     loot: Option<&'static str>,
+    /// What it asks of the place, besides the blocks.
+    position: Option<Along>,
+}
+
+/// `axis_aligned_linear_pos`: a chance which goes from one to another with the distance
+/// from the pivot of the structure along one axis.
+#[derive(Debug, Clone, Copy)]
+struct Along {
+    chances: [f32; 2],
+    distances: [i32; 2],
+    axis: usize,
+}
+
+impl Along {
+    fn holds(&self, pos: [i32; 3], pivot: [i32; 3], random: &mut LegacyRandom) -> bool {
+        let distance = pos[self.axis].wrapping_sub(pivot[self.axis]).unsigned_abs() as f32;
+        let [near, far] = self.distances.map(|at| at as f32);
+        let part = (distance - near) / (far - near);
+        let [low, high] = self.chances;
+        let drawn = random.next_float();
+        // `Mth.clampedLerp`.
+        drawn
+            <= if part < 0.0 {
+                low
+            } else if part > 1.0 {
+                high
+            } else {
+                low + part * (high - low)
+            }
+    }
 }
 
 /// `RuleTest`.
@@ -172,6 +202,7 @@ fn ruled(
     rules: &[Rule],
     state: BlockState,
     pos: [i32; 3],
+    pivot: [i32; 3],
     level: &impl Level,
 ) -> Option<(Turns, Option<Loot>)> {
     let [x, y, z] = pos;
@@ -181,6 +212,9 @@ fn ruled(
             // The world is not read where nothing is asked of it.
             && (matches!(rule.location, Test::Always)
                 || rule.location.holds(level.block(pos), &mut random))
+            && rule
+                .position
+                .is_none_or(|along| along.holds(pos, pivot, &mut random))
     })?;
     let loot = rule.loot.map(|table| Loot {
         table,
@@ -201,6 +235,7 @@ impl Processor {
         state: Turns,
         loot: &mut Option<Loot>,
         pos: [i32; 3],
+        pivot: [i32; 3],
         level: &impl Level,
     ) -> Option<Turns> {
         let [x, y, z] = pos;
@@ -208,7 +243,7 @@ impl Processor {
         let block = BlockState::from_id(state[0])?;
         match self {
             Self::Rules(rules) => {
-                let Some((output, given)) = ruled(rules, block, pos, level) else {
+                let Some((output, given)) = ruled(rules, block, pos, pivot, level) else {
                     return Some(state);
                 };
                 *loot = given.or(*loot);
@@ -289,7 +324,7 @@ impl Piece {
         rotation: Rotation,
         level: &impl Level,
     ) -> Vec<Placed> {
-        self.blocks_within(position, rotation, level, None)
+        self.blocks_within(position, rotation, level, None, position)
     }
 
     /// What is to be written of the piece within `bounds`, in a world of `seed`:
@@ -301,13 +336,14 @@ impl Piece {
         level: &impl Level,
         bounds: BoundingBox,
         seed: i64,
+        pivot: [i32; 3],
     ) -> Vec<Placed> {
         let whole = |processor: &Processor| matches!(processor, Processor::Capped { .. });
         if !self.processing.iter().any(whole) {
-            return self.blocks_within(position, rotation, level, Some(bounds));
+            return self.blocks_within(position, rotation, level, Some(bounds), pivot);
         }
-        let mut blocks = self.blocks(position, rotation, level);
-        self.capped(&mut blocks, position, rotation, level, seed);
+        let mut blocks = self.blocks_within(position, rotation, level, None, pivot);
+        self.capped(&mut blocks, [position, pivot], rotation, level, seed);
         blocks.retain(|block| {
             [0, 2]
                 .iter()
@@ -320,7 +356,7 @@ impl Piece {
     fn capped(
         &self,
         blocks: &mut [Placed],
-        position: [i32; 3],
+        [position, pivot]: [[i32; 3]; 2],
         rotation: Rotation,
         level: &impl Level,
         seed: i64,
@@ -344,7 +380,8 @@ impl Piece {
                     break;
                 }
                 let block = &mut blocks[i];
-                let Some((output, loot)) = ruled(rules, block.state, block.pos, level) else {
+                let Some((output, loot)) = ruled(rules, block.state, block.pos, pivot, level)
+                else {
                     continue;
                 };
                 let Some(state) = BlockState::from_id(output[rotation as usize]) else {
@@ -367,6 +404,7 @@ impl Piece {
         rotation: Rotation,
         level: &impl Level,
         bounds: Option<BoundingBox>,
+        pivot: [i32; 3],
     ) -> Vec<Placed> {
         let template = self.template;
         let [x, y, z] = position;
@@ -407,7 +445,7 @@ impl Piece {
             }
             let mut loot = None;
             for processor in &*self.processing {
-                turns = processor.process(turns, &mut loot, pos, level)?;
+                turns = processor.process(turns, &mut loot, pos, pivot, level)?;
                 state = BlockState::from_id(turns[0])?;
             }
             if self.projection == Projection::TerrainMatching {
@@ -794,9 +832,10 @@ fn rule(json: &Value) -> Result<Rule, LoadError> {
             value["predicate_type"].as_str().map(qualified).as_deref() == Some(name)
         })
     };
-    if !always("position_predicate", "minecraft:always_true") {
-        return invalid("a rule with a position is not supported");
-    }
+    let position = match json.get("position_predicate") {
+        Some(test) if !always("position_predicate", "minecraft:always_true") => Some(along(test)?),
+        _ => None,
+    };
     let loot = match json.get("block_entity_modifier") {
         Some(modifier) => appended(modifier)?,
         None => None,
@@ -807,6 +846,34 @@ fn rule(json: &Value) -> Result<Rule, LoadError> {
         location: test(&json["location_predicate"])?,
         output,
         loot,
+        position,
+    })
+}
+
+fn along(json: &Value) -> Result<Along, LoadError> {
+    let kind = json["predicate_type"].as_str().map(qualified);
+    if kind.as_deref() != Some("minecraft:axis_aligned_linear_pos") {
+        return invalid(format!("unknown position {}", json["predicate_type"]));
+    }
+    let chance = |key: &str| json[key].as_f64().unwrap_or(0.0) as f32;
+    let distance = |key: &str| {
+        let value = json[key].as_i64().unwrap_or(0);
+        i32::try_from(value).map_err(|_| LoadError(format!("{key} is not a distance")))
+    };
+    let distances = [distance("min_dist")?, distance("max_dist")?];
+    if distances[0] >= distances[1] {
+        return invalid("the distances of a position are not a range");
+    }
+    let axis = match json["axis"].as_str() {
+        Some("x") => 0,
+        None | Some("y") => 1,
+        Some("z") => 2,
+        _ => return invalid(format!("unknown axis {}", json["axis"])),
+    };
+    Ok(Along {
+        chances: [chance("min_chance"), chance("max_chance")],
+        distances,
+        axis,
     })
 }
 

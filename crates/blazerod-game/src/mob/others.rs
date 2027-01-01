@@ -2,6 +2,7 @@
 //! (`NearestAttackableTargetGoal<AbstractVillager>`), the zombies a villager runs from
 //! (`VillagerHostilesSensor`), and the flight itself (`VillagerPanicTrigger`).
 
+use blazerod_data::EntityType;
 use blazerod_data::Item;
 
 use super::Mob;
@@ -36,6 +37,8 @@ impl Mob {
             visibility: 1.0,
             hands: [Item::AIR; 2],
             crouching: false,
+            gilded: false,
+            uuid: 0,
         }
     }
 
@@ -70,17 +73,22 @@ impl Store {
         let Some(mob) = self.at::<Mob>(at) else {
             return;
         };
-        let hunter = mob.hunts_villagers();
+        let all = mob.species.kind == EntityType::ZOGLIN;
+        let hunter = all || mob.hunts_villagers();
         if !(hunter || mob.villager()) || mob.no_ai || mob.dead() {
             return;
         }
+        let id = mob.id;
         // One who has a target only follows that one.
         let target = mob.hunt.target.filter(|_| hunter);
         if target.is_none() && !mob.ticks.wrapping_add(mob.id as u32).is_multiple_of(SCAN) {
             return;
         }
         let wanted = |other: &Mob| {
-            let kind = if hunter {
+            let kind = if all {
+                !matches!(other.species.kind, EntityType::ZOGLIN | EntityType::CREEPER)
+                    && other.id != id
+            } else if hunter {
                 other.villager()
             } else {
                 other.species.is_zombie()

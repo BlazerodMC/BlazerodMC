@@ -45,6 +45,8 @@ fn line(x: i32, high: i32, block: Block, width: i32) -> Vec<([i32; 3], Block)> {
 fn gait(range: f64) -> Gait {
     Gait {
         doors: false,
+        amphibious: false,
+        lava: false,
         range,
         drop: 3,
         floats: true,

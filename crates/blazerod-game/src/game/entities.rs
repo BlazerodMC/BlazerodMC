@@ -10,10 +10,12 @@ use super::frames;
 use crate::armor_stand::ArmorStand;
 use crate::block::Direction;
 use crate::hanging::Frame;
+use blazerod_data::Block;
 use std::collections::BTreeMap;
 use std::hash::{BuildHasher, RandomState};
 
 use blazerod_data::EntityType;
+use blazerod_nbt::Compound;
 use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::entity::{BundleDelimiter, EntityValue, SetEntityData};
 use blazerod_world::ChunkPos;
@@ -21,15 +23,17 @@ use blazerod_world::save::Difficulty;
 use blazerod_worldgen::random::LegacyRandom;
 
 use super::boats;
+use super::carts;
 use super::fishing;
 use super::movement::View;
 use super::riding;
 use super::visibility::{removal, within_reach};
 use super::{
-    Game, Out, Playing, arrows, chunk_of, cloud, encoded, entity_files, items, mobs, orbs, rockets,
-    thrown,
+    Game, Out, Playing, arrows, chunk_of, cloud, encoded, entity_files, fireballs, items, mobs,
+    orbs, rockets, thrown,
 };
 use super::{falling, tnt};
+use crate::block_data::without;
 use crate::chunk_levels::ENTITY_TICKING_LEVEL;
 use crate::chunk_tickets::ChunkTickets;
 use crate::entities::flying::{Flying, by_flight};
@@ -37,11 +41,6 @@ use crate::entities::{Entity, Store, section};
 use crate::experience_orb::Surroundings;
 use crate::loaded_chunks::LoadedChunks;
 use crate::mirror::{Mirror, State, Update};
-
-/// The lowest height of the Overworld.
-pub(super) const MIN_Y: i32 = -64;
-/// Its highest.
-const MAX_Y: i32 = 319;
 
 /// The entities that are not players. Vanilla seeds `Level.random` from no fixed value.
 #[derive(Debug)]
@@ -129,6 +128,7 @@ fn state(entity: &Entity) -> State {
             Entity::Falling(block) => (0.0, 0.0, 0.0, block.needs_sync),
             Entity::Tnt(tnt) => (0.0, 0.0, 0.0, tnt.needs_sync),
             Entity::Boat(boat) => (boat.yaw, 0.0, 0.0, boat.needs_sync),
+            Entity::Minecart(cart) => (cart.yaw, 0.0, 0.0, cart.needs_sync),
             Entity::ArmorStand(stand) => (stand.yaw, 0.0, stand.yaw, stand.needs_sync),
             Entity::Bolt(_) | Entity::OminousItem(_) => (0.0, 0.0, 0.0, false),
             Entity::Frame(frame) => {
@@ -169,6 +169,7 @@ impl Tracked {
             Entity::Falling(_) => EntityType::FALLING_BLOCK,
             Entity::Tnt(_) => EntityType::TNT,
             Entity::Boat(boat) => boat.kind,
+            Entity::Minecart(_) => EntityType::MINECART,
             Entity::ArmorStand(_) => ArmorStand::kind(),
             Entity::Bolt(_) => EntityType::LIGHTNING_BOLT,
             Entity::OminousItem(_) => EntityType::OMINOUS_ITEM_SPAWNER,
@@ -186,6 +187,10 @@ impl Tracked {
             Entity::Thrown(thrown) => (
                 Mirror::thrown(id, interval, &now, thrown.owner_id),
                 thrown::data(thrown),
+            ),
+            Entity::Fireball(ball) => (
+                Mirror::thrown(id, interval, &now, ball.owner_id),
+                fireballs::data(),
             ),
             Entity::Cloud(cloud) => (Mirror::new(id, interval, &now), cloud::data(cloud)),
             Entity::Falling(block) => (
@@ -211,6 +216,7 @@ impl Tracked {
             ),
             Entity::Tnt(entity) => (Mirror::orb(id, interval, &now), tnt::data(entity)),
             Entity::Boat(boat) => (Mirror::new(id, interval, &now), boats::data(boat)),
+            Entity::Minecart(cart) => (Mirror::new(id, interval, &now), carts::data(cart)),
             Entity::ArmorStand(stand) => (
                 Mirror::living(id, interval, &now),
                 armor_stands::data(stand),
@@ -268,9 +274,20 @@ impl Tracked {
             let add = self.mirror.add(self.kind, self.uuid);
             let data = (!self.data.is_empty()).then(|| self.set_data());
             let more = match entity {
-                Entity::Mob(mob) => mobs::after_data(mob),
+                Entity::Mob(mob) => {
+                    let mut after = mobs::after_data(mob);
+                    if let Some(vehicle) = mob.vehicle {
+                        after.push(riding::passengers(vehicle, &mob.mates));
+                    }
+                    after
+                }
                 Entity::ArmorStand(stand) => armor_stands::after_data(stand),
-                Entity::Boat(boat) if !boat.riders.is_empty() => vec![riding::passengers(boat)],
+                Entity::Boat(boat) if !boat.riders.is_empty() => {
+                    vec![riding::passengers(boat.id, &boat.riders)]
+                }
+                Entity::Minecart(cart) if !cart.riders.is_empty() => {
+                    vec![riding::passengers(cart.id, &cart.riders)]
+                }
                 _ => Vec::new(),
             };
             let packets = [Some(bundle()), Some(add), data].into_iter().flatten();
@@ -291,6 +308,7 @@ impl Tracked {
             | Entity::Bolt(_)
             | Entity::OminousItem(_)
             | Entity::WindCharge(_)
+            | Entity::Fireball(_)
             | Entity::Rocket(_) => self.unsent.then(|| self.data.clone()),
             // Compared with what was last told, so that no change of a creature is forgotten.
             Entity::Mob(mob) => Some(mobs::changes(mob, &self.data)).filter(|now| !now.is_empty()),
@@ -300,10 +318,11 @@ impl Tracked {
             Entity::Cloud(cloud) => cloud.dirty.then(|| cloud::changes(cloud, &self.data)),
             Entity::Tnt(entity) => entity.dirty.then(|| tnt::data(entity)),
             Entity::Boat(boat) => boat.dirty.then(|| boats::data(boat)),
+            Entity::Minecart(cart) => cart.dirty.then(|| carts::data(cart)),
             Entity::Bobber(bobber) => bobber.dirty.then(|| fishing::data(bobber)),
             Entity::Frame(frame) => frame.dirty.then(|| frames::data(frame)),
-            // Its shape and pose are set when it is made.
-            Entity::ArmorStand(_) => None,
+            // Its shape and pose are set when it is made; fire comes and goes.
+            Entity::ArmorStand(stand) => stand.dirty.then(|| armor_stands::data(stand)),
         };
         // What it wears changed: those who see it are told, and a newcomer gets it as it is.
         if let Entity::ArmorStand(stand) = entity
@@ -315,13 +334,23 @@ impl Tracked {
             });
             self.appearance = None;
         }
-        // Who sits in it is told at once.
-        if let Entity::Boat(boat) = entity
-            && std::mem::take(&mut boat.riders_changed)
+        if let Entity::Mob(mob) = entity
+            && std::mem::take(&mut mob.reseated)
         {
+            self.appearance = None;
+        }
+        // Who sits in it is told at once.
+        let seated = match entity {
+            Entity::Boat(boat) => std::mem::take(&mut boat.riders_changed)
+                .then(|| riding::passengers(boat.id, &boat.riders)),
+            Entity::Minecart(cart) => std::mem::take(&mut cart.riders_changed)
+                .then(|| riding::passengers(cart.id, &cart.riders)),
+            _ => None,
+        };
+        if let Some(packet) = seated {
             out.push(Update {
                 to_self: false,
-                packet: riding::passengers(boat),
+                packet,
             });
             self.appearance = None;
         }
@@ -373,7 +402,8 @@ impl Tracked {
             Entity::Falling(block) => block.needs_sync = false,
             Entity::Tnt(tnt) => (tnt.needs_sync, tnt.dirty) = (false, false),
             Entity::Boat(boat) => (boat.needs_sync, boat.dirty) = (false, false),
-            Entity::ArmorStand(stand) => stand.needs_sync = false,
+            Entity::Minecart(cart) => (cart.needs_sync, cart.dirty) = (false, false),
+            Entity::ArmorStand(stand) => (stand.needs_sync, stand.dirty) = (false, false),
             Entity::Bolt(_) | Entity::OminousItem(_) => {},
             Entity::Frame(frame) => frame.dirty = false,
         })
@@ -430,6 +460,44 @@ impl Tracked {
                 }
             }
         }
+    }
+}
+
+/// Who sits in a vehicle stays through a change of its data, and what sits stays seated.
+fn keep_riders(old: &Entity, new: &mut Entity) {
+    match (old, new) {
+        (Entity::Boat(old), Entity::Boat(new)) => {
+            (new.riders, new.stowed) = (old.riders.clone(), old.stowed.clone());
+        }
+        (Entity::Minecart(old), Entity::Minecart(new)) => {
+            (new.riders, new.stowed) = (old.riders.clone(), old.stowed.clone());
+        }
+        (Entity::Mob(old), Entity::Mob(new)) => {
+            (new.vehicle, new.mates) = (old.vehicle, old.mates.clone());
+        }
+        _ => {}
+    }
+}
+
+/// What of `old` is known only while the server runs and has to stay with `new`.
+fn keep_links(old: &Entity, new: &mut Entity) {
+    match (old, new) {
+        // Who sits in a boat stays in it.
+        (Entity::Boat(old), Entity::Boat(new)) => new.riders.clone_from(&old.riders),
+        // Who shot it, while the data names the same.
+        (Entity::Arrow(old), Entity::Arrow(new)) if new.owner == old.owner => {
+            new.owner_id = old.owner_id;
+        }
+        (Entity::Thrown(old), Entity::Thrown(new)) if new.owner == old.owner => {
+            new.owner_id = old.owner_id;
+        }
+        (Entity::Fireball(old), Entity::Fireball(new)) if new.owner == old.owner => {
+            new.owner_id = old.owner_id;
+        }
+        (Entity::Rocket(old), Entity::Rocket(new)) if new.owner == old.owner => {
+            new.owner_id = old.owner_id;
+        }
+        _ => {}
     }
 }
 
@@ -490,6 +558,90 @@ impl Game {
         self.frame_shows(id, false);
     }
 
+    /// `data` in place of what the entity `id` holds (`EntityDataAccessor.setData`): its kind
+    /// and its UUID stay. False, changing nothing, for one which this server cannot read so.
+    /// Those who see it see it anew.
+    pub(super) fn reload_entity(&mut self, id: i32, data: &Compound) -> bool {
+        let Some(old) = self.stored(id) else {
+            return false;
+        };
+        let saved = old.save();
+        let mut full = without(data, &["id", "UUID"]);
+        for key in ["id", "UUID"] {
+            if let Some(value) = saved.get(key) {
+                full.insert(key, value.clone());
+            }
+        }
+        let Some(mut entity) = Entity::load(id, &full, old.uuid()) else {
+            return false;
+        };
+        keep_links(old, &mut entity);
+        keep_riders(old, &mut entity);
+        // What a frame tells the comparators is kept beside it.
+        let framed = self.entities.store.get::<Frame>(id);
+        let framed = framed.map(|frame| (frame.block, frame.map()));
+        if framed.is_some() {
+            self.frame_shows(id, true);
+        }
+        let reach = self.entity_reach();
+        let (chunks, tickets) = (&self.chunks, &self.tickets);
+        let players = &mut self.players;
+        let listed = |chunk| listed(chunks, tickets, chunk);
+        let store = &mut self.entities.store;
+        store.replace(entity, &listed, |tracked| tracked.leave(players));
+        if let Some(at) = store.index(id) {
+            let entry = store.entry_mut(at);
+            show_to_all(players, reach, (&entry.entity, &mut entry.tracked));
+        }
+        self.after_reload(id, framed);
+        true
+    }
+
+    /// What stands beside the data of the entity `id`, which has just been read anew: `framed`
+    /// is where it hung and with which map, if it is a frame.
+    fn after_reload(&mut self, id: i32, framed: Option<([i32; 3], Option<i32>)>) {
+        if let Some((cell, map)) = framed {
+            let now = self.entities.store.get::<Frame>(id);
+            let now = now.map(|frame| (frame.block, frame.map()));
+            if let Some(map) = map
+                && now != Some((cell, Some(map)))
+            {
+                self.unframe_map(map, cell);
+            }
+            self.frame_shows(id, false);
+            self.chunks.output_changed(cell, Block::AIR);
+            if let Some((now, _)) = now {
+                self.chunks.output_changed(now, Block::AIR);
+            }
+        }
+        // A creature which sits somewhere is put back in its seat on the clients.
+        let boats = self.boats();
+        let boats = boats.iter().map(|boat| (boat.id, &boat.riders));
+        let carts = self.minecarts();
+        let carts = carts.iter().map(|cart| (cart.id, &cart.riders));
+        let seats = boats
+            .chain(carts)
+            .filter(|(_, riders)| riders.contains(&id));
+        let seats: Vec<(i32, Clientbound<'static>)> = seats
+            .map(|(vehicle, riders)| (vehicle, riding::passengers(vehicle, riders)))
+            .collect();
+        for (vehicle, packet) in seats {
+            self.send_to_viewers(vehicle, &packet);
+        }
+        // Who trades with it is offered what it offers now, and who looks into its chest is
+        // shown what is in it.
+        let customers: Vec<i32> = self
+            .players
+            .iter()
+            .filter(|(_, playing)| playing.trading() == Some(id))
+            .map(|(&player, _)| player)
+            .collect();
+        for player in customers {
+            self.show_new_offers(player, id);
+        }
+        self.show_cargo_viewers(id, None);
+    }
+
     /// Sends `packet` to those who see the entity `id`.
     pub(super) fn send_to_viewers(&mut self, id: i32, packet: &Clientbound<'_>) {
         let Some(at) = self.entities.store.index(id) else {
@@ -525,6 +677,9 @@ impl Game {
 
     /// Destroys the entities `ids`: they leave the world and lose their scores.
     pub(super) fn remove_entities(&mut self, ids: &[i32]) {
+        for &id in ids {
+            self.leave_seats(id);
+        }
         for &id in ids {
             self.spill_cargo(id);
         }
@@ -615,21 +770,30 @@ impl Game {
         self.push_gliders();
         let targets = self.targets();
         let (game_time, darken) = (self.time, self.sky_darken());
+        let sea_level = self.sea_level();
         let peaceful = self.rules.difficulty == Difficulty::Peaceful;
         let edges = self.border.edges();
         self.tire_monsters();
+        self.rain_on_blazes();
         self.entities.store.day_time = self.day_time();
+        self.entities.store.dimension = self.dimension;
+        let customers = self.players.iter();
+        self.entities.store.customers = customers
+            .filter_map(|(&id, playing)| Some((playing.trading()?, id)))
+            .collect();
+        let (min_y, max_y) = (self.min_y(), self.max_y());
         let mut pass = self.entities.store.begin_tick();
         loop {
             let (chunks, tickets) = (&self.chunks, &self.tickets);
             let entities = &mut self.entities;
             let around = Surroundings {
                 followers: &followers,
-                min_y: MIN_Y,
-                max_y: MAX_Y,
+                min_y,
+                max_y,
                 game_time,
                 targets: &targets,
                 darken,
+                sea_level,
                 griefing: self.game_rules.values.mob_griefing,
                 peaceful,
                 difficulty: self.rules.difficulty as u8,
@@ -647,8 +811,10 @@ impl Game {
                 break;
             };
             if !self.check_frame(at)
+                && !self.burn_armor_stand(at)
                 && !self.explode_tnt(at)
                 && !self.rocket_event(at)
+                && !self.bobber_event(at)
                 && !self.tick_item_spawner(at)
             {
                 self.settle_falling(at);
@@ -666,6 +832,7 @@ impl Game {
         self.harm_mobs();
         // After their tick and its harm: what the sun sets alight is first hurt in the next one.
         self.burn_monsters();
+        self.temper_mobs();
         self.mob_attacks();
         self.show_growth();
         self.bear_young();
@@ -678,6 +845,7 @@ impl Game {
         self.lose_pearls();
         self.break_thrown();
         self.burst_wind_charges();
+        self.strike_with_fireballs();
         self.look_from_clouds();
         self.strike_lightning();
         self.sound_arrows();

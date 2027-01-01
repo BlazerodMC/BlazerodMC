@@ -6,7 +6,10 @@ use std::collections::hash_map::RandomState;
 use std::collections::{BTreeMap, HashMap};
 use std::hash::BuildHasher;
 use std::mem::swap;
+use std::ops::RangeInclusive;
 
+use blazerod_data::synced::DIMENSION_TYPE;
+use blazerod_nbt::{Tag, read_network};
 use blazerod_worldgen::random::LegacyRandom;
 
 use crate::chunk_tickets::ChunkTickets;
@@ -19,6 +22,27 @@ use super::{Game, LEVELS, Playing, beacons, block_events, border, entities, spaw
 /// of the overworld to one of the nether.
 pub(super) fn coordinate_scale(rank: usize) -> f64 {
     if rank == 1 { 8.0 } else { 1.0 }
+}
+
+/// `DimensionType.minY` and the highest block of a dimension, by its rank in [`LEVELS`].
+pub(super) fn heights(rank: usize) -> RangeInclusive<i32> {
+    match rank {
+        0 => -64..=319,
+        // The nether and the end.
+        _ => 0..=255,
+    }
+}
+
+/// `has_skylight` of the type of the dimension of this name, as clients are sent it.
+fn has_skylight(name: &str) -> bool {
+    let id = DIMENSION_TYPE.registry.id(name);
+    let entry = id.and_then(|id| DIMENSION_TYPE.values.get(usize::from(id)));
+    let read = entry.and_then(|entry| read_network(entry.nbt, u64::MAX).ok());
+    let Some((Some(Tag::Compound(kind)), _)) = read else {
+        // The registry is generated: the three are always in it, and readable.
+        return true;
+    };
+    kind.get("has_skylight").and_then(Tag::as_int) != Some(0)
 }
 
 /// What one dimension has of its own.
@@ -115,15 +139,47 @@ impl Game {
         true
     }
 
+    /// `Level.getMinY` of the dimension in the fields.
+    pub(super) fn min_y(&self) -> i32 {
+        *heights(self.dimension).start()
+    }
+
+    /// `Level.getMaxY`.
+    pub(super) fn max_y(&self) -> i32 {
+        *heights(self.dimension).end()
+    }
+
     /// The rank of the dimension in the fields.
     pub(super) fn rank(&self) -> usize {
         self.dimension
     }
 
-    /// The rank of the dimension of this name, if it is in the fields or beside them.
-    pub(super) fn open_rank(&self, name: &str) -> Option<usize> {
+    /// Says that the dimension of this name can be opened when a player needs it, with the
+    /// sea level of its terrain if that is noise. The server gives it its files and its chunks
+    /// once it is there ([`Self::open_dimensions`]).
+    pub fn set_openable(&mut self, name: &str, noise_sea_level: Option<i32>) {
+        if let Some(rank) = LEVELS.iter().position(|&level| level == name) {
+            self.openable.push((rank, noise_sea_level));
+        }
+    }
+
+    /// Whether the dimension of this name is there, opened now if it can be.
+    pub fn reach_dimension(&mut self, name: &str) -> bool {
+        self.reach_rank(name).is_some()
+    }
+
+    /// [`Self::reach_dimension`], with the rank.
+    pub(super) fn reach_rank(&mut self, name: &str) -> Option<usize> {
         let rank = LEVELS.iter().position(|&level| level == name)?;
-        (rank == self.dimension || self.others.iter().any(|l| l.dimension == rank)).then_some(rank)
+        let open = rank == self.dimension || self.others.iter().any(|l| l.dimension == rank);
+        let openable = self.openable.iter().any(|&(other, _)| other == rank);
+        (open || openable && self.open_dimension(name)).then_some(rank)
+    }
+
+    /// The names of the open dimensions beside the one in the fields.
+    #[must_use]
+    pub fn open_dimensions(&self) -> Vec<&'static str> {
+        self.others.iter().map(|l| LEVELS[l.dimension]).collect()
     }
 
     /// [`Self::in_dimension`] by rank.
@@ -155,7 +211,7 @@ impl Game {
     }
 
     /// Exchanges the dimension in the fields for that one.
-    fn bring(&mut self, dimension: usize) -> Option<()> {
+    pub(super) fn bring(&mut self, dimension: usize) -> Option<()> {
         let at = self.other(dimension)?;
         let mut level = self.others.remove(at);
         self.swap_level(&mut level);
@@ -169,11 +225,15 @@ impl Game {
         let mut chunks = LoadedChunks::default();
         chunks.max_chained = self.chunks.max_chained;
         chunks.tnt_inert = self.chunks.tnt_inert;
+        chunks.no_sky = !has_skylight(LEVELS[dimension]);
         chunks.no_portals = LEVELS[dimension] == "minecraft:the_end";
         // The game rules are the server's; what else the fluids follow is the dimension's.
         let (here, fluids) = (&self.chunks.fluid_rules, &mut chunks.fluid_rules);
         fluids.water_sources = here.water_sources;
         fluids.lava_sources = here.lava_sources;
+        // `minecraft:gameplay/fast_lava` and `water_evaporates`.
+        let nether = LEVELS[dimension] == "minecraft:the_nether";
+        (fluids.fast_lava, fluids.water_evaporates) = (nether, nether);
         chunks.time = self.time;
         chunks.set_tick_time(self.time);
         // Any seed will do: vanilla's is not fixed.
@@ -190,7 +250,11 @@ impl Game {
             tracker: Tracker::default(),
             spawning: spawning::Spawning::default(),
             border: border::WorldBorder::new(self.rules.max_world_size),
-            noise_sea_level: None,
+            noise_sea_level: self
+                .openable
+                .iter()
+                .find(|&&(rank, _)| rank == dimension)
+                .and_then(|&(_, sea_level)| sea_level),
             hunts: treasure::Hunts::default(),
             beacons: HashMap::new(),
             random_position: (seed >> 32) as i32,
@@ -231,6 +295,7 @@ impl Game {
             night,
             // Global.
             maps: _,
+            portal_searches: _,
             trees: _,
             fire_spread_radius: _,
             natural_regeneration: _,
@@ -241,6 +306,7 @@ impl Game {
             stop_requested: _,
             rules: _,
             others: _,
+            openable: _,
             travels: _,
             natural_strikes: _,
             collider: _,
@@ -284,4 +350,6 @@ impl Game {
 }
 
 #[cfg(test)]
-mod tests;
+mod height_tests;
+#[cfg(test)]
+pub(super) mod tests;

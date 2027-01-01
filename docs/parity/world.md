@@ -28,7 +28,7 @@
 | WLD-0024 | `gameplay/surface_slime_spawn_chance` environment attribute | reports/registries.json (environment_attribute) | #28 | todo | | |
 | WLD-0025 | `gameplay/turtle_egg_hatch_chance` environment attribute | reports/registries.json (environment_attribute) | #29 | todo | | |
 | WLD-0026 | `gameplay/villager_activity` environment attribute | reports/registries.json (environment_attribute) | #29 | wip |  | `mob::brain::tests::the_schedule_of_the_grown_and_of_children` (lacks: hours written in the code; work and meeting do nothing without a job or bell) |
-| WLD-0027 | `gameplay/water_evaporates` environment attribute | reports/registries.json (environment_attribute) | #29 | wip |  | `game::buckets::tests::water_evaporates_where_the_dimension_says` (lacks: only tests set the flag, no dimension reads the attribute) |
+| WLD-0027 | `gameplay/water_evaporates` environment attribute | reports/registries.json (environment_attribute) | #29 | done | #1250 | `game::nether_rules_tests::water_evaporates_and_lava_is_fast_in_the_nether_alone` |
 | WLD-0028 | `visual/ambient_light_color` environment attribute | reports/registries.json (environment_attribute) | #29 | todo | | |
 | WLD-0029 | `visual/ambient_particles` environment attribute | reports/registries.json (environment_attribute) | #29 | todo | | |
 | WLD-0030 | `visual/block_light_tint` environment attribute | reports/registries.json (environment_attribute) | #29 | todo | | |
@@ -235,10 +235,10 @@
 | WLD-0231 | Collision with the border | world/level/border/WorldBorder.java getCollisionShape | #37 | todo | | |
 | WLD-0232 | Distance to the border for damage, safe zone and warnings | world/level/border/WorldBorder.java getDistanceToBorder | #37 | done |  | `game::border::tests::the_border_grows_hurts_and_holds_as_vanillas_does`, `game::breathing::tests::past_the_safe_zone_of_the_border_the_damage_grows` |
 | WLD-0233 | Detection of a Nether portal frame and its valid dimensions | world/level/portal/PortalShape.java findEmptyPortalShape | #38 | done | #1230 | `game::nether_frame_tests::every_size_from_the_smallest_to_the_largest_lights_and_none_past_it`, `game::nether_frame_tests::the_corners_may_lack_and_a_side_may_not` |
-| WLD-0234 | Exit portal by POI (radius 16 Nether side, 128 Overworld side), the closest then the lowest | world/level/portal/PortalForcer.java findClosestPortalPosition | #38 | todo | | |
-| WLD-0235 | Creation of a portal by spiral search with a fallback platform | world/level/portal/PortalForcer.java createPortal | #38 | todo | | |
+| WLD-0234 | Exit portal by POI (radius 16 Nether side, 128 Overworld side), the closest then the lowest | world/level/portal/PortalForcer.java findClosestPortalPosition | #38 | wip | #1275 | `game::portal_exit::tests::without_a_portal_one_is_made_on_the_nearest_ground_and_found_again` (lacks: nothing travels through it yet) |
+| WLD-0235 | Creation of a portal by spiral search with a fallback platform | world/level/portal/PortalForcer.java createPortal | #38 | wip | #1275 | `game::portal_exit::tests::a_portal_is_made_where_vanilla_makes_it` (lacks: nothing travels through it yet) |
 | WLD-0236 | Coordinate scaling between dimensions and clamping to the border | world/level/block/NetherPortalBlock.java getPortalDestination | #37 | todo | | |
-| WLD-0237 | Portal exit position without collision | world/level/portal/PortalShape.java findCollisionFreePosition | #38 | todo | | |
+| WLD-0237 | Portal exit position without collision | world/level/portal/PortalShape.java findCollisionFreePosition | #38 | wip | #1275 | `game::portal_exit::tests::who_would_stand_in_a_block_is_put_clear_of_it` (lacks: nothing travels through it yet) |
 | WLD-0238 | Traversal delay according to the creative and survival gamerules | world/level/block/NetherPortalBlock.java getPortalTransitionTime | #37 | todo | | |
 | WLD-0239 | End portal: obsidian platform on the way there, return to the respawn point | world/level/block/EndPortalBlock.java getPortalDestination | #37 | todo | | |
 | WLD-0240 | End gateway: search or generation of the exit | world/level/block/entity/TheEndGatewayBlockEntity.java getPortalPosition | #37 | todo | | |
@@ -265,7 +265,7 @@
 | WLD-0261 | Raycast: cell traversal and priority interaction shape | world/level/BlockGetter.java traverseBlocks | #36 | done |  | `raycast::tests::lines_meet_what_vanillas_meet` |
 | WLD-0262 | Traversal of blocks between two positions (effects of blocks passed through) | world/level/BlockGetter.java forEachBlockIntersectedBetween | #36 | done |  | `game::hazards::tests::what_is_passed_through_between_two_ticks_acts`, `game::traversal::tests::a_tie_goes_to_the_later_axis_and_each_step_covers_its_cells` |
 | WLD-0263 | Floor height of a block (dismount, spawning) | world/level/BlockGetter.java getBlockFloorHeight | #36 | done |  | `respawn::tests::every_state_is_stood_on_or_in_as_vanilla_says` |
-| WLD-0264 | Water bucket: evaporation in hot dimensions | world/item/BucketItem.java emptyContents | #36 | wip |  | `game::buckets::tests::water_evaporates_where_the_dimension_says` (lacks: no dimension sets the flag outside tests) |
+| WLD-0264 | Water bucket: evaporation in hot dimensions | world/item/BucketItem.java emptyContents | #36 | done | #1250 | `game::nether_rules_tests::water_evaporates_and_lava_is_fast_in_the_nether_alone`, `game::buckets::tests::water_evaporates_where_the_dimension_says` |
 | WLD-0265 | Goat horn: ranged sound, cooldown, vibration | world/item/InstrumentItem.java use | #36 | todo | | |
 | WLD-0266 | Empty map: creates a map (global identifier) | world/item/EmptyMapItem.java use | #36 | done | #873 | `game::maps::tests::an_empty_map_becomes_a_filled_one`, `players::tests::maps_and_their_ids_survive_a_stop_of_the_server` |
 | WLD-0267 | Map: enlargement, locking, banners, biome preview | world/item/MapItem.java onCraftedPostProcess | #36 | wip | #932, #905 | enlargement and locking (#905), biome preview (#932); no banners (lacks: banners cannot be marked on a map (only kept from the file)) |

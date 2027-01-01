@@ -18,7 +18,7 @@ use std::thread::{self, JoinHandle};
 use std::time::UNIX_EPOCH;
 
 use blazerod_data::synced::WORLDGEN_BIOME;
-use blazerod_game::generation::{Generator, NoiseGenerator};
+use blazerod_game::generation::{Generator, NoiseGenerator, Shape};
 use blazerod_game::loaded_chunks::poi::Found;
 use blazerod_game::loaded_chunks::{LoadedChunk, Loading};
 use blazerod_nbt::{Compound, Tag, read_named};
@@ -31,6 +31,7 @@ use blazerod_world::save::WorldDir;
 use blazerod_world::saved_chunk::{self, Dimension, SavedChunk};
 
 use crate::storage::Written;
+#[cfg(test)]
 use crate::world::{HEIGHT, MIN_Y};
 
 mod generate;
@@ -38,12 +39,19 @@ mod save;
 pub use generate::Generation;
 pub use save::Saver;
 
-const DIMENSION: Dimension<'static> = Dimension {
-    min_y: MIN_Y,
-    height: HEIGHT,
-    sky_light: true,
-    biomes: &WORLDGEN_BIOME.registry,
-};
+/// What the chunks of a dimension of this shape are read and written with.
+const fn dimension_of(shape: Shape) -> Dimension<'static> {
+    Dimension {
+        min_y: shape.min_y,
+        height: shape.height,
+        sky_light: shape.sky_light,
+        biomes: &WORLDGEN_BIOME.registry,
+    }
+}
+
+/// The overworld's, which the tests write their chunks with.
+#[cfg(test)]
+const DIMENSION: Dimension<'static> = dimension_of(Shape::OVERWORLD);
 
 /// The changed chunks which are not on disk yet, with the game time to write in them and the
 /// player files which go first.
@@ -55,6 +63,8 @@ type Entry = (Arc<LoadedChunk>, i64, Option<Written>, bool);
 /// What a chunk of the overworld is made from.
 pub struct Source {
     generator: Box<dyn Generator>,
+    /// The heights and the sky of this dimension.
+    dimension: Dimension<'static>,
     /// The `region` folder of the overworld.
     folder: PathBuf,
     /// Held while a corrupt file is copied: several threads may come upon it at once.
@@ -137,6 +147,7 @@ impl Source {
         disk: Arc<Disk>,
     ) -> Result<Self, Error> {
         Ok(Self {
+            dimension: dimension_of(generator.shape()),
             generator: Box::new(generator),
             folder: dir.dimension_dir(dimension)?.join("region"),
             copying: Mutex::new(()),
@@ -159,6 +170,11 @@ impl Source {
             generation: OnceLock::new(),
             time: AtomicI64::new(0),
         })
+    }
+
+    /// Whether the dimension of these chunks has a sky to light them.
+    pub fn has_sky(&self) -> bool {
+        self.dimension.sky_light
     }
 
     /// Has the features of the chunks run by `noise`, its generator, from now on. Without
@@ -259,6 +275,41 @@ impl Source {
         move |at| source.saved_points(&mut reader.borrow_mut(), at)
     }
 
+    /// The portals of a chunk which is not loaded, for a search of one: those of the blocks of
+    /// the chunk which waits to be written or is stored, whatever its `poi` file holds, else
+    /// what that file records. Nothing is generated or written.
+    pub(crate) fn saved_portals(
+        self: &Arc<Self>,
+    ) -> impl Fn(ChunkPos) -> Vec<Found> + Send + use<> {
+        let source = Arc::clone(self);
+        let reader = RefCell::new(source.regions());
+        move |at| source.portals_of(&mut reader.borrow_mut(), at)
+    }
+
+    fn portals_of(&self, reader: &mut Reader, pos: ChunkPos) -> Vec<Found> {
+        let portal = |(_, record): &Found| record.kind.name == "minecraft:nether_portal";
+        let of = |chunk: &LoadedChunk| {
+            let pois = chunk.pois();
+            let found = pois.heights().flat_map(|y| pois.section(pos, y));
+            found.filter(portal).collect()
+        };
+        if let Some((chunk, ..)) = self.unsaved().get(&pos) {
+            return of(chunk);
+        }
+        let (bytes, _) = self.bytes(reader, pos);
+        if let Ok(Some(bytes)) = bytes
+            && let Ok(saved) = decode(&bytes, pos, &self.dimension)
+            && saved.holds_terrain()
+        {
+            let mut chunk = self.stored(saved);
+            self.restore_pois(reader, &mut chunk);
+            return of(&chunk);
+        }
+        // No chunk which can be read: what its file records all the same.
+        let recorded = self.saved_points(reader, pos);
+        recorded.into_iter().filter(|found| portal(found)).collect()
+    }
+
     /// The points of interest of a chunk which waits to be written, or those of its `poi`
     /// file.
     fn saved_points(&self, reader: &mut Reader, pos: ChunkPos) -> Vec<Found> {
@@ -266,8 +317,8 @@ impl Source {
             let pois = chunk.pois();
             return pois.heights().flat_map(|y| pois.section(pos, y)).collect();
         }
-        let lowest = MIN_Y >> 4;
-        let heights = lowest..lowest + i32::from(HEIGHT / 16);
+        let lowest = self.dimension.min_y >> 4;
+        let heights = lowest..lowest + i32::from(self.dimension.height / 16);
         self.poi_file(reader, pos)
             .map_or_else(Vec::new, |root| poi::stored(&root, pos, heights).collect())
     }
@@ -351,7 +402,11 @@ impl Source {
         }
         let at = format!("[{}, {}]", pos.x, pos.z);
         let (bytes, damaged) = self.bytes(reader, pos);
-        let read = bytes.and_then(|bytes| bytes.map(|bytes| decode(&bytes, pos)).transpose());
+        let read = bytes.and_then(|bytes| {
+            bytes
+                .map(|bytes| decode(&bytes, pos, &self.dimension))
+                .transpose()
+        });
         if let Ok(Some(saved)) = &read
             && let Some(stored) = saved.misplaced
         {
@@ -468,11 +523,11 @@ impl Source {
     }
 }
 
-fn decode(bytes: &[u8], pos: ChunkPos) -> Result<SavedChunk, Error> {
+fn decode(bytes: &[u8], pos: ChunkPos, dimension: &Dimension) -> Result<SavedChunk, Error> {
     // Vanilla reads chunks without a quota.
     let (root, _) = read_named(bytes, u64::MAX)
         .map_err(|error| Error::Corrupt(format!("invalid NBT ({error:?})")))?;
-    saved_chunk::read(&root, pos, &DIMENSION)
+    saved_chunk::read(&root, pos, dimension)
 }
 
 pub(crate) fn keep_a_copy(file: &Path) -> io::Result<()> {

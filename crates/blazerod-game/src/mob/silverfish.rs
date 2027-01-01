@@ -124,3 +124,6 @@ impl Mob {
         self.silverfish.hides.is_none() && !self.walk.done()
     }
 }
+
+#[cfg(test)]
+mod tests;

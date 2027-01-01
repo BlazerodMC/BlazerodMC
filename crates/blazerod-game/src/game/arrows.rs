@@ -18,13 +18,11 @@ use super::combat::enchanted::{DAMAGE, KNOCKBACK, enchanted};
 use super::commands::kill::mob_name;
 use super::damage::{Placed, Through};
 use super::eating::{HELD_UP, PLAYERS_SOURCE};
-use super::entities::MIN_Y;
 use super::movement::View;
 use super::potions::{self, NO_COLOR};
 use super::{Game, Playing, encoded, wear};
 use crate::arrow::{Arrow, Pickup, Target, Targets, power};
 use crate::block::redstone::ARROW_ON_TARGET;
-use crate::collision::BlockView;
 use crate::collision::Bounds;
 use crate::entities::flying::{Flying, any_flying, by_flight};
 use crate::entities::{Entity, Of, section};
@@ -362,11 +360,7 @@ impl Game {
         for ((cell, at, face), trident, fire, owner) in hits {
             // `TntBlock.onProjectileHit`, then that of campfires and candles.
             if let Some(owner) = fire {
-                self.light_tnt_at(cell, owner);
-                let [x, y, z] = cell;
-                if let Some(state) = self.chunks.block_state(x, y, z) {
-                    self.light_up(cell, state);
-                }
+                self.light_by_projectile(cell, owner);
             }
             if let Some(trident) = trident {
                 self.channel_into_block(&trident, cell, at);
@@ -434,12 +428,13 @@ impl Game {
                 return;
             }
         }
+        let min_y = self.min_y();
         let view = View::new(&self.chunks);
         let random = &mut self.entities.random;
         if let Some(arrow) = self.entities.store.get_mut::<Arrow>(arrow_id) {
             arrow.position = from;
             let movement = arrow.velocity;
-            arrow.go_on(&view, movement, MIN_Y, random);
+            arrow.go_on(&view, movement, min_y, random);
         }
     }
 
@@ -593,6 +588,7 @@ impl Game {
 
     /// An arrow which did not hurt goes back, and is an item again once it has no speed left.
     fn bounce(&mut self, arrow_id: i32, [x, y, z]: [f64; 3], pickup: Pickup) {
+        let min_y = self.min_y();
         let random = &mut self.entities.random;
         let Some(arrow) = self.entities.store.get_mut::<Arrow>(arrow_id) else {
             return;
@@ -600,7 +596,7 @@ impl Game {
         arrow.bounce_off(random);
         let speed: f64 = arrow.velocity.iter().map(|v| v * v).sum();
         if speed >= 1.0e-7 {
-            arrow.coast(&View::new(&self.chunks), MIN_Y);
+            arrow.coast(&View::new(&self.chunks), min_y);
             return;
         }
         let left = (pickup == Pickup::Allowed).then(|| arrow.stack.clone());

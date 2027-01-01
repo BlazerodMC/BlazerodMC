@@ -1,7 +1,7 @@
 //! The damage of the world to creatures: what their tick noted, and the void.
 
-use super::super::entities::MIN_Y;
 use super::super::movement::{View, cell};
+use crate::game::entities::ticks;
 use blazerod_data::SoundEvent;
 use blazerod_data::synced::DAMAGE_TYPE;
 use blazerod_nbt::Tag;
@@ -20,9 +20,40 @@ const DROWN_EVENT: i8 = 67;
 const VOID_DEPTH: i32 = 64;
 
 impl Game {
+    /// `isSensitiveToWater`, in the rain.
+    fn rain_on_striders(&mut self) {
+        if !self.is_raining() {
+            return;
+        }
+        let soaked: Vec<i32> = self
+            .mobs()
+            .iter()
+            .filter(|mob| mob.is_strider() && !mob.dead())
+            .filter(|mob| {
+                let [x, _, z] = mob.position.map(|c| (c.floor() as i32) >> 4);
+                ticks(&self.chunks, &self.tickets, [x, z])
+            })
+            .filter(|mob| {
+                let [x, y, z] = mob.position;
+                let top = mob.body.bounds().max[1];
+                [y, top]
+                    .into_iter()
+                    .any(|y| self.is_raining_at([x, y, z].map(|c| c.floor() as i32)))
+            })
+            .map(|mob| mob.id)
+            .collect();
+        for id in soaked {
+            if let Some(mob) = self.entities.store.get_mut::<Mob>(id) {
+                mob.harms
+                    .push(crate::mob::harm::Harm::Block("minecraft:drown", 1.0));
+            }
+        }
+    }
+
     /// Hurts the creatures as their tick noted, in ID order.
     pub(in crate::game) fn harm_mobs(&mut self) {
-        let floor = f64::from(MIN_Y - VOID_DEPTH);
+        self.rain_on_striders();
+        let floor = f64::from(self.min_y() - VOID_DEPTH);
         let found: Vec<i32> = self
             .mobs()
             .iter()
@@ -127,7 +158,9 @@ impl Game {
             let sound = i32::from(SoundEvent::ENTITY_BREEZE_LAND.id());
             self.creature_sound(id, at, sound, source, (1.0, 1.0));
         }
-        let immune = |mob: &Mob| mob.species.lays.is_some() || mob.is_breeze();
+        let immune = |mob: &Mob| {
+            mob.species.lays.is_some() || mob.is_breeze() || mob.is_blaze() || mob.magma()
+        };
         if self.mobs().get(id).is_some_and(immune) {
             return;
         }

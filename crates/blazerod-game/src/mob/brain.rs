@@ -11,9 +11,16 @@ use crate::collision::{BlockView, Collider};
 
 mod bed;
 mod doors;
+mod piglin;
+mod site;
 
-pub(crate) use bed::BedAsk;
+pub(crate) use bed::Ask;
 mod villager;
+
+/// How near a customer is followed from, how near it walks up to it, and how fast.
+const FOLLOWED_WITHIN: f64 = 4.0;
+const FOLLOW_CLOSE: i32 = 2;
+const FOLLOW_SPEED: f64 = 0.5;
 
 /// The most a `RunOne` chooses from: vanilla's villagers have ten at most.
 const CHOICES: usize = 16;
@@ -54,6 +61,11 @@ impl<T: Copy> Memory<T> {
         (self.value, self.left) = (Some(value), Some(ticks));
     }
 
+    /// The ticks it has left, for one which is kept for a time.
+    pub(crate) fn left(&self) -> Option<u32> {
+        self.left
+    }
+
     pub(crate) fn erase(&mut self) {
         (self.value, self.left) = (None, None);
     }
@@ -82,6 +94,10 @@ pub(crate) enum Activity {
     Work,
     /// Needs a meeting point.
     Meet,
+    /// A piglin with gold in its hand.
+    Admire,
+    /// After somebody.
+    Fight,
 }
 
 /// What it walks to or looks at.
@@ -122,6 +138,17 @@ pub(crate) struct Brain {
     led: Option<[f64; 3]>,
     /// The doors it has walked through and not yet shut (`DOORS_TO_CLOSE`).
     pub(crate) opened: Vec<[i32; 3]>,
+    /// From which ticks a brute strolls to its home again, and about it.
+    strolls_to: Option<u32>,
+    strolls_by: Option<u32>,
+    /// A piglin's: it admires what it holds (`ADMIRING_ITEM`), and may not for now
+    /// (`ADMIRING_DISABLED`).
+    admiring: Memory<()>,
+    admiring_disabled: Memory<()>,
+    /// Who a piglin is angry at (`ANGRY_AT`), and the nearest player without gold it sees
+    /// (`NEAREST_TARGETABLE_PLAYER_NOT_WEARING_GOLD`).
+    pub(crate) angry_at: Memory<u128>,
+    bare: Memory<i32>,
     /// The doors for the game to open or to shut.
     pub(crate) doors: Vec<([i32; 3], bool)>,
     /// The head of the bed it has claimed (`HOME`).
@@ -132,11 +159,19 @@ pub(crate) struct Brain {
     cant_reach: Memory<u32>,
     /// Got up not long ago (`LAST_WOKEN`).
     woken: Memory<()>,
-    /// When a bed is looked for next, and those with no way to them.
-    claim_at: Option<u32>,
-    retries: Vec<bed::Retry>,
-    /// What the game is asked to do with beds.
-    pub(crate) beds: Vec<BedAsk>,
+    /// The looks for a bed and for a job site.
+    bed_seek: site::Seek,
+    job_seek: site::Seek,
+    /// Its job site (`JOB_SITE`), the one it has claimed and not yet taken
+    /// (`POTENTIAL_JOB_SITE`), and the dimensions of both.
+    pub(crate) job: Option<[i32; 3]>,
+    pub(crate) job_in: usize,
+    pub(crate) potential: Option<[i32; 3]>,
+    pub(crate) potential_in: usize,
+    /// Since which tick it has been walking to the latter.
+    approached: Option<u32>,
+    /// What the game is asked to do.
+    pub(crate) asks: Vec<Ask>,
 }
 
 /// What a sense looks for (`Sensor`).
@@ -144,6 +179,8 @@ pub(crate) struct Brain {
 pub(super) enum Sense {
     Hostiles,
     HurtBy,
+    /// A piglin's: the nearest player in sight who wears no gold.
+    Bare,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -154,12 +191,15 @@ pub(super) enum Behaviour {
     MoveToTarget(u32, u32),
     /// `InteractWithDoor`.
     InteractWithDoor,
+    /// `LookAndFollowTradingPlayerSink`.
+    FollowCustomer,
     /// `RunOne`: the first of these which starts, tried in a drawn order.
     /// Made by [`one_of`].
     RunOne(&'static [(Behaviour, u8)]),
     /// `DoNothing`, from so many ticks to so many.
     DoNothing(u32, u32),
     Villager(villager::Behaviour),
+    Piglin(piglin::Behaviour),
 }
 
 /// A `RunOne` of these: too many do not compile in a constant.
@@ -218,6 +258,9 @@ impl Mob {
         self.brain.hurt.forget();
         self.brain.hurt_by.forget();
         self.brain.woken.forget();
+        self.brain.admiring.forget();
+        self.brain.admiring_disabled.forget();
+        self.brain.angry_at.forget();
         self.brain.sense_in.resize(kind.sensors.len(), None);
         for (i, &(sense, every)) in kind.sensors.iter().enumerate() {
             let left = match self.brain.sense_in[i] {
@@ -232,7 +275,10 @@ impl Mob {
                 continue;
             }
             self.brain.sense_in[i] = Some(every);
-            self.read(sense, seen);
+            match sense {
+                Sense::Bare => self.look_for_bare(seen),
+                other => self.read(other, seen),
+            }
         }
     }
 
@@ -279,6 +325,11 @@ impl Mob {
             Behaviour::MoveToTarget(from, until) => (self.brain.led.is_none()
                 && self.set_out(seen, collider))
             .then(|| Started::Until(self.ticks_between(from, until))),
+            Behaviour::FollowCustomer => {
+                self.customer_to_follow(seen)?;
+                self.follow_customer(seen);
+                Some(Started::Until(u32::MAX))
+            }
             Behaviour::InteractWithDoor => {
                 self.brain.led?;
                 self.mind_doors(seen);
@@ -294,6 +345,9 @@ impl Mob {
             }
             Behaviour::DoNothing(from, until) => {
                 Some(Started::Until(self.ticks_between(from, until)))
+            }
+            Behaviour::Piglin(behaviour) => {
+                self.piglin_start(behaviour, seen).then_some(Started::Done)
             }
             Behaviour::Villager(behaviour) => self
                 .villager_start(behaviour, seen, collider)
@@ -329,6 +383,7 @@ impl Mob {
                 let at = Self::place_of(target.aim, seen);
                 !self.walk.done() && at.is_some_and(|(at, _)| !self.reached(at, target.close))
             }),
+            Behaviour::FollowCustomer => self.customer_to_follow(seen).is_some(),
             _ => true,
         }
     }
@@ -340,6 +395,7 @@ impl Mob {
         collider: &mut Collider,
     ) {
         match behaviour {
+            Behaviour::FollowCustomer => self.follow_customer(seen),
             Behaviour::LookAtTarget => {
                 let aim = self.brain.look_target.get();
                 if let Some(([x, y, z], eyes)) = aim.and_then(|aim| Self::place_of(aim, seen)) {
@@ -370,12 +426,32 @@ impl Mob {
     fn stop_behaviour(&mut self, behaviour: Behaviour) {
         match behaviour {
             Behaviour::LookAtTarget => self.brain.look_target.erase(),
+            Behaviour::FollowCustomer => {
+                self.brain.walk_target.erase();
+                self.brain.look_target.erase();
+            }
             Behaviour::MoveToTarget(..) => {
                 self.walk.stop();
                 self.brain.walk_target.erase();
                 self.brain.led = None;
             }
             _ => {}
+        }
+    }
+
+    /// The one who trades with it, while near, and neither hurt just now nor in water.
+    fn customer_to_follow<V: BlockView>(&self, seen: &Seen<V>) -> Option<i32> {
+        let id = self
+            .customer
+            .filter(|_| self.hurt_time == 0 && seen.fluids.0 <= 0.0)?;
+        let player = seen.players.iter().find(|one| one.id == id && one.alive)?;
+        (squared(self.position, player.position) <= FOLLOWED_WITHIN * FOLLOWED_WITHIN).then_some(id)
+    }
+
+    fn follow_customer<V: BlockView>(&mut self, seen: &Seen<V>) {
+        if let Some(id) = self.customer_to_follow(seen) {
+            self.walk_at(Aim::Body(id), FOLLOW_SPEED, FOLLOW_CLOSE);
+            self.brain.look_target.set(Aim::Body(id));
         }
     }
 
