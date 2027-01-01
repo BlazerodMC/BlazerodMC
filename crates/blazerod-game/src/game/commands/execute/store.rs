@@ -33,6 +33,8 @@ enum Kept {
     /// In the data of a holder, at `path`, as `kind` once multiplied by `scale`.
     Data {
         holder: Holder,
+        /// Where `holder` was found.
+        dimension: usize,
         /// What stood at a block position when the line was read: another is not written.
         block: Option<Block>,
         path: Box<NbtPath>,
@@ -152,6 +154,7 @@ impl Game {
             success,
             kept: Kept::Data {
                 holder,
+                dimension: source.dimension,
                 block,
                 path: path.clone(),
                 kind,
@@ -187,13 +190,16 @@ impl Game {
                 }
                 Kept::Data {
                     holder,
+                    dimension,
                     block,
                     path,
                     kind,
                     scale,
                 } => {
                     let value = kind.tag(f64::from(value) * scale);
-                    self.store_data(holder, *block, path, &value);
+                    self.in_level(*dimension, |game| {
+                        game.store_data(holder, *block, path, &value);
+                    });
                 }
             }
         }

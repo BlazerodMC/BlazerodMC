@@ -137,7 +137,8 @@ impl Game {
         let alone = victims.len() == 1;
         let mut done = Vec::new();
         for id in victims {
-            match self.enchant_held(id, &enchantment, level) {
+            let held = self.at_player(id, |game| game.enchant_held(id, &enchantment, level));
+            match held.unwrap_or(Ok(None)) {
                 Ok(Some(name)) => done.push(name),
                 Err(error) if alone => return self.fail(source, error, output),
                 _ => {}

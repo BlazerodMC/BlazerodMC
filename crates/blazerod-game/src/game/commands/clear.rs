@@ -47,7 +47,7 @@ impl Game {
         }
         let players = match targets {
             Some(targets) => self.find_players(source, targets),
-            None => match source.entity.filter(|id| self.players.contains_key(id)) {
+            None => match source.entity.filter(|&id| self.player(id).is_some()) {
                 Some(id) => vec![id],
                 None => {
                     let error = Text::translatable("permissions.requires.player");
@@ -62,7 +62,7 @@ impl Game {
         // What is found, and who has some of it.
         let (mut total, mut owners) = (0_i32, Vec::new());
         for &id in &players {
-            let Some(playing) = self.players.get_mut(&id) else {
+            let Some(playing) = self.player_mut(id) else {
                 continue;
             };
             let inventory = playing.player.inventory_mut();
@@ -77,7 +77,7 @@ impl Game {
                 playing.body.equipment.refresh();
             }
         }
-        let name = |game: &Self, id: i32| game.players.get(&id).map(decorated_name);
+        let name = |game: &Self, id: i32| game.player(id).map(decorated_name);
         let count = |all: usize| i32::try_from(all).unwrap_or(i32::MAX);
         if owners.is_empty() {
             let error = match players[..] {

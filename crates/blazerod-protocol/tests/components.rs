@@ -15,8 +15,6 @@ const NOT_YET: &[&str] = &[
     "minecraft:block_transformer",
     "minecraft:dispense_behavior",
     "minecraft:map_decorations",
-    "minecraft:writable_book_content",
-    "minecraft:written_book_content",
     "minecraft:debug_stick_state",
     "minecraft:entity_data",
     "minecraft:bucket_entity_data",

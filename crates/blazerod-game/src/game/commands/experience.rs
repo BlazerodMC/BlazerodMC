@@ -81,7 +81,7 @@ impl Game {
         let unit = if asked.levels { "levels" } else { "points" };
         let mut done = Vec::new();
         for id in players {
-            let Some(playing) = self.players.get_mut(&id) else {
+            let Some(playing) = self.player_mut(id) else {
                 continue;
             };
             let player = &mut playing.player;
@@ -99,10 +99,12 @@ impl Game {
                 }
                 Verb::Add if asked.levels => {
                     if let Some(level) = player.give_levels(amount) {
-                        self.level_up_sound(id, level);
+                        self.at_player(id, |game| game.level_up_sound(id, level));
                     }
                 }
-                Verb::Add => self.give_experience(id, amount),
+                Verb::Add => {
+                    self.at_player(id, |game| game.give_experience(id, amount));
+                }
                 Verb::Set if asked.levels => player.xp_level = amount,
                 Verb::Set => {
                     if !player.set_points(amount) {
@@ -122,7 +124,7 @@ impl Game {
                 let error = Text::translatable("commands.experience.set.points.invalid");
                 return self.fail(source, error, output);
             }
-            [id] => self.players.get(&id).map(decorated_name),
+            [id] => self.player(id).map(decorated_name),
             _ => None,
         };
         let key = |many| format!("commands.experience.{verb}.{unit}.success.{many}");

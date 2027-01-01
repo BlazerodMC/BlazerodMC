@@ -136,10 +136,11 @@ fn of_entity(selector: &Selector, from: [f64; 3], entity: Entity) -> bool {
 impl Game {
     /// The ids of the players `selector` names, for `source`.
     pub(super) fn find_players(&mut self, source: &Source, selector: &Selector) -> Vec<i32> {
+        // A name or a UUID is looked for among all who play.
         let by = |found: &dyn Fn(&Playing) -> bool| -> Vec<i32> {
-            let mut players = self.players.iter();
+            let mut players = self.everyone();
             let player = players.find(|(_, playing)| found(playing));
-            player.map(|(&id, _)| id).into_iter().collect()
+            player.map(|(id, _)| id).into_iter().collect()
         };
         match &selector.target {
             Target::Name(name) => return by(&|p| p.name.eq_ignore_ascii_case(name)),
@@ -152,7 +153,11 @@ impl Game {
         let limited = selector.position.iter().any(Option::is_some)
             || selector.delta.iter().any(Option::is_some)
             || selector.distance.is_some();
-        let candidates = self.listed().filter(|&(id, playing)| {
+        // Without either, those of every dimension.
+        let candidates = self.everyone().filter(|&(id, playing)| {
+            if limited && !self.players.contains_key(&id) {
+                return false;
+            }
             let there = match selector.current_entity {
                 true => source.entity == Some(id),
                 false => !(limited && playing.death.buried),
@@ -171,10 +176,8 @@ impl Game {
     /// `findEntities`: the players, the items on the ground and the creatures `selector` names.
     pub(super) fn find_entities(&mut self, source: &Source, selector: &Selector) -> Vec<i32> {
         // `@s` of who is no player is searched among all, and only itself kept.
-        let itself = selector.current_entity
-            && source
-                .entity
-                .is_some_and(|id| !self.players.contains_key(&id));
+        let itself =
+            selector.current_entity && source.entity.is_some_and(|id| self.player(id).is_none());
         if !selector.includes_entities || (selector.current_entity && !itself) {
             return self.find_players(source, selector);
         }
@@ -190,7 +193,7 @@ impl Game {
                 let found = stored().find(|entity| entity.uuid() == *uuid);
                 let found = found.map(Stored::id);
                 let mut players = self.find_players(source, selector);
-                players.retain(|id| self.players.get(id).is_some_and(|p| !p.death.buried));
+                players.retain(|&id| self.player(id).is_some_and(|p| !p.death.buried));
                 players.extend(found);
                 return players;
             }
@@ -203,7 +206,13 @@ impl Game {
             let live = self.entities.store.entities();
             live.filter(|entity| !entity.removed())
         };
-        let players = self.listed().filter(|(_, playing)| {
+        let limited = selector.position.iter().any(Option::is_some)
+            || selector.delta.iter().any(Option::is_some)
+            || selector.distance.is_some();
+        let players = self.everyone().filter(|&(id, playing)| {
+            if limited && !self.players.contains_key(&id) {
+                return false;
+            }
             !selector.current_entity
                 && !playing.death.buried
                 && matches(selector, playing, from)

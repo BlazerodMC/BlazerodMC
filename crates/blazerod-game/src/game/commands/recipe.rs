@@ -55,7 +55,7 @@ impl Game {
         // The displays added or removed, and who saw some.
         let (mut total, mut changed) = (0_i32, Vec::new());
         for id in players {
-            let Some(playing) = self.players.get_mut(&id) else {
+            let Some(playing) = self.player_mut(id) else {
                 continue;
             };
             let count = if give {
@@ -74,7 +74,7 @@ impl Game {
             return self.fail(source, error, output);
         }
         let alone = match changed[..] {
-            [id] => self.players.get(&id).map(decorated_name),
+            [id] => self.player(id).map(decorated_name),
             _ => None,
         };
         let message = match alone {
