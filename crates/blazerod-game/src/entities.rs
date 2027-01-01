@@ -743,8 +743,12 @@ impl Store {
                         mob.darken = around.darken;
                         mob.peaceful = around.peaceful;
                         mob.difficulty = around.difficulty;
+                        mob.griefs = around.griefing;
                         mob.day_time = day_time;
                         mob.customer = customer;
+                        if mob.villager() {
+                            mob.fade_gossip(around.game_time);
+                        }
                         mob.tick(world, collider, around.followers, around.min_y);
                     }
                 }

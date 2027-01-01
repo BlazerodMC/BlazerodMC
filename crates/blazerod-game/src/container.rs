@@ -273,8 +273,8 @@ pub(crate) fn from_components(block: Block, components: &Compound) -> Option<Com
                     _ => {}
                 }
             }
-            // Loaded on its own (`block_data`).
-            "minecraft:block_entity_data" => {}
+            // Loaded on its own (`block_data`), or in the state of the block.
+            "minecraft:block_entity_data" | "minecraft:block_state" => {}
             _ => {
                 others.insert(key.clone(), value.clone());
             }
