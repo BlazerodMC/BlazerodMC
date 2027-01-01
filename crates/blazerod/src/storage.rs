@@ -905,7 +905,7 @@ impl Arrivals {
         let dimension = player.dimension.as_str();
         let served = self.elsewhere.lock();
         let served = served.unwrap_or_else(PoisonError::into_inner);
-        if dimension == NETHER && !served.contains(&NETHER) {
+        if dimension != OVERWORLD && !served.contains(&dimension) {
             // Not open: set down at the spawn, as a new player would be, and of the overworld
             // from then on. Vanilla puts the player of a dimension which is gone at the same
             // coordinates, which here would be inside the ground.
@@ -917,8 +917,6 @@ impl Arrivals {
             player.position = spawn.pos.map(f64::from);
             (player.motion, player.fall_distance) = ([0.0; 3], 0.0);
             unplaced = Some(spawn.pos);
-        } else if dimension != OVERWORLD && !served.contains(&dimension) {
-            return Err(Refusal::Dimension(player.dimension.as_str().to_owned()));
         }
         Ok((Box::new(player), unplaced))
     }

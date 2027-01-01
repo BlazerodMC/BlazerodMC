@@ -13,6 +13,7 @@ use self::tree::Node;
 
 pub(crate) mod layout;
 pub(crate) mod tree;
+pub(crate) mod trigger;
 
 /// The criterion which every recipe advancement has: that its recipe is known.
 const CRITERION: &str = "has_the_recipe";

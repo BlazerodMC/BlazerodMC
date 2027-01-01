@@ -443,6 +443,17 @@ pub fn open(config: &Config, world: &World, lists: Lists) -> io::Result<(Gate, O
             log::warn!("The Nether is not open: its land still lacks {lacks}");
         }
     }
+    if let Some(noise) = &world.end {
+        if dimensions::end_is_open(noise.missing(), dimensions::END_LACKS) {
+            players.offer(dimensions::END, Some(noise.clone()));
+        } else {
+            let land = noise.missing().iter().map(String::as_str);
+            let lacks: Vec<&str> = land
+                .chain(dimensions::END_LACKS.iter().map(|&(what, _)| what))
+                .collect();
+            log::info!("The End is not open: it still lacks {}", lacks.join(", "));
+        }
+    }
     let game = &mut players.game;
     load_world_state(&world.dir, None, GAME_RULES, "The game rules", |data| {
         game.load_game_rules(data)
@@ -864,7 +875,6 @@ impl Players {
             Ok(player) => player,
             Err(refusal) => {
                 let reason = match refusal {
-                    Refusal::Dimension(dimension) => Refusal::elsewhere(&dimension),
                     Refusal::Terrain(reason) => reason,
                     Refusal::Unreadable => invalid(),
                     Refusal::Invalid(error) => {

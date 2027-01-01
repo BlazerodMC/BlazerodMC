@@ -533,44 +533,28 @@ fn refusal(server: &Server) -> String {
     }
 }
 
-/// A saved player that cannot be placed where it was is refused, its file untouched.
+/// A saved player of an older version is refused, its file untouched.
 #[test]
-fn a_player_from_another_dimension_or_version_is_refused_and_kept() {
+fn a_player_of_another_version_is_refused_and_kept() {
     let file = format!("world/players/data/{}.dat", uuid());
-    let mut nether = Compound::default();
-    nether.insert("Dimension", Tag::String("minecraft:the_end".into()));
-    for (name, data, expected) in [
-        ("end", Some(nether), "saved in minecraft:the_end"),
-        (
-            "version",
-            None,
-            "multiplayer.disconnect.configuration_error",
-        ),
-    ] {
-        let mut server = Server::start_with(&format!("play-{name}"), SETTINGS, &[], |dir| {
-            let world = WorldDir::open(dir.join("world")).unwrap();
-            match data.clone() {
-                Some(data) => world.save_player(NOTCH, data).unwrap(),
-                // No `DataVersion`: an old file.
-                None => {
-                    let path = dir.join(format!("world/players/data/{}.dat", uuid()));
-                    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-                    let mut nbt = Vec::new();
-                    blazerod_nbt::write_named(&Compound::default(), &mut nbt);
-                    let file = std::fs::File::create(path).unwrap();
-                    let mut gzip = flate2::write::GzEncoder::new(file, Default::default());
-                    gzip.write_all(&nbt).unwrap();
-                    gzip.finish().unwrap();
-                }
-            }
-        });
-        let before = std::fs::read(server.dir.join(&file)).unwrap();
-        let reason = refusal(&server);
-        assert!(reason.contains(expected), "{reason}");
-        assert_eq!(std::fs::read(server.dir.join(&file)).unwrap(), before);
-        server.stop();
-        assert_eq!(std::fs::read(server.dir.join(&file)).unwrap(), before);
-    }
+    let mut server = Server::start_with("play-version", SETTINGS, &[], |dir| {
+        // No `DataVersion`: an old file.
+        let path = dir.join(format!("world/players/data/{}.dat", uuid()));
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        let mut nbt = Vec::new();
+        blazerod_nbt::write_named(&Compound::default(), &mut nbt);
+        let file = std::fs::File::create(path).unwrap();
+        let mut gzip = flate2::write::GzEncoder::new(file, Default::default());
+        gzip.write_all(&nbt).unwrap();
+        gzip.finish().unwrap();
+    });
+    let before = std::fs::read(server.dir.join(&file)).unwrap();
+    let reason = refusal(&server);
+    let expected = "multiplayer.disconnect.configuration_error";
+    assert!(reason.contains(expected), "{reason}");
+    assert_eq!(std::fs::read(server.dir.join(&file)).unwrap(), before);
+    server.stop();
+    assert_eq!(std::fs::read(server.dir.join(&file)).unwrap(), before);
 }
 
 fn uuid() -> String {

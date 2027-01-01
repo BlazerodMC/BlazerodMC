@@ -59,24 +59,12 @@ pub type Prepared = Result<Box<Player>, Refusal>;
 /// Why a player cannot be prepared. Its file is left as it was.
 #[derive(Debug)]
 pub enum Refusal {
-    /// It was saved in a dimension that does not exist yet.
-    Dimension(String),
     /// A chunk where it would appear cannot be loaded: what it is told.
     Terrain(Text),
     /// Its file cannot be read: a system error or another version, already logged.
     Unreadable,
     /// Read, but vanilla refuses it when it places the player.
     Invalid(InvalidPlayer),
-}
-
-impl Refusal {
-    /// What a player saved in a dimension that does not exist yet is told.
-    pub fn elsewhere(dimension: &str) -> Text {
-        Text::literal(format!(
-            "You were saved in {dimension}, which this server cannot load yet. \
-             Your data is left untouched."
-        ))
-    }
 }
 
 pub enum Inbound {

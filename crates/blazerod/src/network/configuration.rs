@@ -336,7 +336,6 @@ fn configuration_error() -> End {
 
 fn refused(refusal: Refusal) -> End {
     match refusal {
-        Refusal::Dimension(dimension) => End::Kick(Refusal::elsewhere(&dimension)),
         Refusal::Terrain(reason) => End::Kick(reason),
         Refusal::Unreadable | Refusal::Invalid(_) => configuration_error(),
     }

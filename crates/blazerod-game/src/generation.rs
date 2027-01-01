@@ -63,6 +63,11 @@ impl Shape {
         height: 256,
         sky_light: false,
     };
+    pub const END: Self = Self {
+        min_y: 0,
+        height: 256,
+        sky_light: true,
+    };
 }
 
 /// Makes the chunks of a world. A chunk depends on its position only, so that any thread
@@ -151,6 +156,12 @@ impl<G: Generator> Generator for Arc<G> {
     fn forget_made(&self, pos: ChunkPos, written: usize) {
         G::forget_made(self, pos, written);
     }
+}
+
+/// The threads which search all the rings at once: half of the processors, as the
+/// generation takes, so that the tick and the light keep theirs.
+fn ring_threads(processors: usize) -> NonZeroUsize {
+    NonZeroUsize::new(processors / 2).unwrap_or(NonZeroUsize::MIN)
 }
 
 /// The biomes drawn as water by the outlines of a map, by id.
@@ -292,6 +303,7 @@ impl NoiseGenerator {
         let shape = match kind.as_str() {
             "minecraft:overworld" => Shape::OVERWORLD,
             "minecraft:the_nether" => Shape::NETHER,
+            "minecraft:the_end" => Shape::END,
             _ => return Err(format!("dimension type {kind:?} is not supported")),
         };
         if (min_y, height) != (shape.min_y, shape.height) {
@@ -355,13 +367,14 @@ impl NoiseGenerator {
             made: made::Made::default(),
         };
         let origin = generator.spawn_origin();
-        // The rings of the strongholds take long: side by side, once, before any chunk.
+        // The rings of the strongholds take long: each is searched for when a chunk near it
+        // is made, and all at once by the first `/locate`, while the server runs.
         // No ring is computed for what is not written.
         let state = generator.terrain.structures(
             structures::state(structures),
             &generator.source,
             [origin.x, origin.z],
-            std::thread::available_parallelism().unwrap_or(NonZeroUsize::MIN),
+            ring_threads(std::thread::available_parallelism().map_or(1, NonZeroUsize::get)),
         );
         generator.structures = Some(state);
         Ok(generator)
@@ -888,6 +901,12 @@ fn square(radius: i32) -> impl Iterator<Item = [i32; 2]> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn the_rings_leave_half_of_the_processors_alone() {
+        let threads = [1, 2, 3, 4, 20].map(|processors| super::ring_threads(processors).get());
+        assert_eq!(threads, [1, 1, 1, 2, 10]);
+    }
+
     use blazerod_nbt::{Compound, Tag};
     use blazerod_world::ChunkPos;
 
@@ -982,13 +1001,37 @@ mod tests {
         assert!(lava > 0);
     }
 
+    /// The End's land is made from its stem, and says what it still lacks.
+    #[test]
+    fn the_end_is_made_and_says_what_it_lacks() {
+        let text = |value: &str| Tag::String(value.into());
+        let source = compound([("type", text("minecraft:the_end"))]);
+        let generator = compound([
+            ("type", text("minecraft:noise")),
+            ("settings", text("minecraft:end")),
+            ("biome_source", Tag::Compound(source)),
+        ]);
+        let stem = compound([
+            ("type", text("minecraft:the_end")),
+            ("generator", Tag::Compound(generator)),
+        ]);
+        let generator = NoiseGenerator::new(&stem, 1, 0, 256).unwrap();
+        assert_eq!(generator.shape(), Shape::END);
+        let (chunk, _) = generator.generate(ChunkPos { x: 0, z: 0 });
+        assert_eq!((chunk.min_y(), chunk.sections().len()), (0, 16));
+        let stone =
+            (0..128).filter(|&y| chunk.block(8, y, 8).block() == blazerod_data::Block::END_STONE);
+        assert!(stone.count() > 0);
+        assert!(!generator.missing().is_empty());
+    }
+
     #[test]
     fn a_dimension_of_another_type_or_height_is_refused() {
         let refused = |kind: &str, min_y, height| {
             let stem = stem(kind, "minecraft:nether");
             NoiseGenerator::new(&stem, 1, min_y, height).err().unwrap()
         };
-        assert!(refused("minecraft:the_end", 0, 256).contains("not supported"));
+        assert!(refused("minecraft:overworld_caves", -64, 384).contains("not supported"));
         for (min_y, height) in [(-64, 384), (0, 128), (16, 256)] {
             let error = refused("minecraft:the_nether", min_y, height);
             assert!(error.contains("blocks from"), "{error}");

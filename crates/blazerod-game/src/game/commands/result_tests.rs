@@ -181,6 +181,10 @@ const ENTITIES: &[(&str, Option<i32>)] = &[
     ("fill 5 -60 5 6 -60 6 stone", Some(4)),
     ("clone 5 -60 5 6 -60 6 8 -60 8", Some(4)),
     ("kill @e[type=cow]", Some(2)),
+    ("tick rate 25", Some(25)),
+    ("tick query", Some(25)),
+    ("tick sprint 10", Some(1)),
+    ("tick sprint stop", Some(1)),
     ("forceload add 0 0 31 15", Some(2)),
     ("forceload query 0 0", Some(1)),
     ("forceload query", Some(2)),
@@ -459,6 +463,10 @@ const VANILLA: &[(&str, &str)] = &[
     (
         "whitelist",
         "WhitelistCommand: 1, or how many names are listed",
+    ),
+    (
+        "tick",
+        "TickCommand: the rate set or read, 1 for a sprint, a step or their end",
     ),
     ("trigger", "TriggerCommand: the new value of the score"),
     (

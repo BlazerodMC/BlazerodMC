@@ -84,6 +84,9 @@ pub fn run(
                     tick_work();
                 }
             };
+            let inform = config.broadcast_console_to_ops;
+            let sprinting = set_pace(&mut ticks, &players, &host, inform);
+            let started = host.now();
             turn(&mut ticks, &players, before, |mut players| {
                 if let Some(players) = players.as_deref_mut()
                     && let Some((online, sample)) = players.status()
@@ -111,6 +114,9 @@ pub fn run(
                     run_rcon(&host, players, inform, rcon, &shutdown, &mut locating);
                 }
             });
+            if sprinting && let Some(players) = players.borrow_mut().as_mut() {
+                players.game.sprinted(host.now() - started);
+            }
         }
     });
     if let Err(panic) = outcome {
@@ -138,6 +144,30 @@ pub fn run(
     drop(rcon);
     drop(query);
     Ok(shutdown.status())
+}
+
+/// Gives the loop the pace which the game asks, and the game the times of the last ticks.
+/// Whether the coming tick is one of a sprint.
+fn set_pace<H: Host>(
+    ticks: &mut TickLoop<H>,
+    players: &RefCell<Option<Players>>,
+    host: &impl Host,
+    inform_ops: bool,
+) -> bool {
+    let mut players = players.borrow_mut();
+    let Some(players) = players.as_mut() else {
+        return false;
+    };
+    let (average, percentiles) = ticks.times();
+    players.game.set_tick_times(average, percentiles);
+    let (pace, report) = players.game.pace();
+    if let Some(ran) = report {
+        for line in players.game.report_sprint(ran, inform_ops).lines {
+            host.info(&line);
+        }
+    }
+    ticks.set_pace(pace.nanos_per_tick, pace.tick_rate);
+    pace.sprinting
 }
 
 /// One turn of the loop. What arrived is taken first, so that the tick answers it; `before`

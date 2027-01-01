@@ -225,11 +225,15 @@ fn what_cannot_be_generated_is_refused() {
     let refused = [
         (
             "dimension type",
-            stem("minecraft:the_end", overworld(), source()),
+            stem("minecraft:overworld_caves", overworld(), source()),
         ),
         (
             "blocks from",
             stem("minecraft:the_nether", overworld(), source()),
+        ),
+        (
+            "blocks from",
+            stem("minecraft:the_end", overworld(), source()),
         ),
         (
             "dimension types written",
@@ -259,9 +263,11 @@ fn what_cannot_be_generated_is_refused() {
         };
         assert!(error.contains(expected), "{expected}: {error}");
     }
-    // The Nether is taken, at its own heights.
+    // The Nether and the End are taken, at their own heights.
     let nether = stem("minecraft:the_nether", text("minecraft:nether"), source());
     assert!(NoiseGenerator::new(&nether, 1, 0, 256).is_ok());
+    let end = stem("minecraft:the_end", text("minecraft:end"), source());
+    assert!(NoiseGenerator::new(&end, 1, 0, 256).is_ok());
 }
 
 /// The origins `NoiseSpawnFinder` of vanilla gives, run on its classes.
