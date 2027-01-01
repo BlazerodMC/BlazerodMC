@@ -32,9 +32,7 @@ const END: usize = 2;
 
 /// What the clients are told of a crystal beside where it is.
 pub(super) fn data(crystal: &EndCrystal) -> Vec<(u8, EntityValue<'static>)> {
-    let target = crystal
-        .beam_target
-        .map(|[x, y, z]| BlockPos { x, y, z });
+    let target = crystal.beam_target.map(|[x, y, z]| BlockPos { x, y, z });
     vec![
         (BEAM_TARGET, EntityValue::OptionalBlockPos(target)),
         (SHOW_BOTTOM, EntityValue::Boolean(crystal.show_bottom)),
@@ -71,7 +69,11 @@ impl Game {
             return false;
         }
         // Air above, and nothing at all in the two blocks from there.
-        if !self.chunks.block_state(x, y + 1, z).is_some_and(|s| s.air()) {
+        if !self
+            .chunks
+            .block_state(x, y + 1, z)
+            .is_some_and(|s| s.air())
+        {
             return false;
         }
         let corner = [x, y + 1, z].map(f64::from);

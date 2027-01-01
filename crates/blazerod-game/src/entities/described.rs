@@ -25,6 +25,7 @@ impl Entity {
             Self::Bolt(_) => EntityType::LIGHTNING_BOLT.name(),
             Self::OminousItem(_) => EntityType::OMINOUS_ITEM_SPAWNER.name(),
             Self::Frame(frame) => frame.kind().name(),
+            Self::EndCrystal(_) => EntityType::END_CRYSTAL.name(),
             Self::ArmorStand(_) => ArmorStand::kind().name(),
         })
     }
@@ -53,6 +54,7 @@ impl Entity {
             Self::Boat(boat) => [0.0, boat.yaw],
             Self::Minecart(cart) => [0.0, cart.yaw],
             Self::ArmorStand(stand) => [0.0, stand.yaw],
+            Self::EndCrystal(one) => [one.pitch, one.yaw],
         })
     }
 
@@ -73,6 +75,7 @@ impl Entity {
                 Self::Boat(boat) => boat.yaw = yaw,
                 Self::Minecart(cart) => cart.yaw = yaw,
                 Self::ArmorStand(stand) => stand.yaw = yaw,
+                Self::EndCrystal(one) => (one.pitch, one.yaw) = (pitch, yaw),
             }
         )
     }
@@ -103,6 +106,7 @@ impl Entity {
             | Self::Bobber(_)
             | Self::WindCharge(_)
             | Self::Fireball(_)
+            | Self::EndCrystal(_)
             | Self::Rocket(_)
             | Self::Frame(_) => f64::from(height * 0.85),
         }

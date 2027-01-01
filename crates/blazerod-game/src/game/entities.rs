@@ -30,8 +30,8 @@ use super::movement::View;
 use super::riding;
 use super::visibility::{removal, within_reach};
 use super::{
-    Game, Out, Playing, arrows, chunk_of, cloud, encoded, entity_files, fireballs, items, mobs,
-    orbs, portal_entities, rockets, thrown,
+    Game, Out, Playing, arrows, chunk_of, cloud, encoded, end_crystals, entity_files, fireballs,
+    items, mobs, orbs, portal_entities, rockets, thrown,
 };
 use super::{falling, tnt};
 use crate::block_data::without;
@@ -916,6 +916,7 @@ impl Game {
         self.break_thrown();
         self.burst_wind_charges();
         self.strike_with_fireballs();
+        self.light_end_crystals();
         self.look_from_clouds();
         self.strike_lightning();
         self.sound_arrows();

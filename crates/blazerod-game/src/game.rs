@@ -87,6 +87,7 @@ mod droppers;
 mod drops;
 mod eating;
 pub(crate) mod effects;
+mod end_crystals;
 mod end_frame;
 mod entities;
 #[cfg(test)]

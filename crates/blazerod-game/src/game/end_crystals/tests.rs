@@ -158,8 +158,7 @@ fn its_file_keeps_the_base_and_the_beam_and_the_clients_are_told_both() {
     for target in [Some([7, 8, 9]), None] {
         game.aim_end_crystal(two, target);
         game.tick();
-        let value =
-            EntityValue::OptionalBlockPos(target.map(|[x, y, z]| BlockPos { x, y, z }));
+        let value = EntityValue::OptionalBlockPos(target.map(|[x, y, z]| BlockPos { x, y, z }));
         let told = packets(&mut game, id).into_iter().any(|packet| {
             matches!(packet, Clientbound::SetEntityData(data)
                 if data.entity_id == two && data.values.contains(&(BEAM_TARGET, value.clone())))

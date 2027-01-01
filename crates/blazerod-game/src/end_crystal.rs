@@ -77,7 +77,10 @@ impl EndCrystal {
 
     /// `Invulnerable`: only one who may harm anything ends it.
     pub(crate) fn invulnerable(&self) -> bool {
-        let tag = self.saved.as_ref().and_then(|data| data.get("Invulnerable"));
+        let tag = self
+            .saved
+            .as_ref()
+            .and_then(|data| data.get("Invulnerable"));
         tag.and_then(Tag::as_int).unwrap_or(0) != 0
     }
 

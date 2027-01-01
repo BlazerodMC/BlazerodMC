@@ -27,6 +27,7 @@ pub mod container;
 pub mod crafting;
 pub mod effect;
 mod enchantment;
+mod end_crystal;
 pub mod entities;
 pub mod entity_data;
 pub mod experience_orb;
