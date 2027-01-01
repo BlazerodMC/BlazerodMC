@@ -92,6 +92,14 @@ impl Game {
                 _ => {}
             }
         }
+        // The nether has no clock of its own (`getDefaultClock`).
+        let named = arguments
+            .iter()
+            .any(|(_, value)| matches!(value, Value::Clock(_)));
+        if !named && !matches!(what, Time::Gametime) && self.dimension() == "minecraft:the_nether" {
+            let error = message("commands.time.no_default_clock", [self.dimension().into()]);
+            return self.fail(source, error, output);
+        }
         let name = WORLD_CLOCK.registry.entries[clock];
         let now = self.clocks.get(clock);
         let changed = match what {

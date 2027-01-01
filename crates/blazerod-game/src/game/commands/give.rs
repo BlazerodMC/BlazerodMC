@@ -270,12 +270,14 @@ impl Game {
                 "minecraft:air" => 0,
                 _ => count,
             };
-            while remaining > 0 {
-                let size = remaining.min(max);
-                remaining -= size;
-                self.give_stack(id, &given, size);
-            }
-            name = self.players.get(&id).filter(|_| alone).map(decorated_name);
+            self.at_player(id, |game| {
+                while remaining > 0 {
+                    let size = remaining.min(max);
+                    remaining -= size;
+                    game.give_stack(id, &given, size);
+                }
+            });
+            name = self.player(id).filter(|_| alone).map(decorated_name);
         }
         let message = match (players.len(), name) {
             (1, Some(name)) => Text::translatable("commands.give.success.single")
