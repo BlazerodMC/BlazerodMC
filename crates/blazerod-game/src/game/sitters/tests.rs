@@ -5,6 +5,7 @@ use blazerod_world::ChunkPos;
 
 use crate::boat::Boat;
 use crate::game::mobs::tests::{ready, run};
+use crate::game::tests::join;
 use crate::game::{EntityJob, Game};
 use crate::minecart::Minecart;
 
@@ -453,4 +454,51 @@ fn who_watches_is_told_who_sits_on_a_creature_and_who_no_longer_does() {
         game.tick();
     }
     assert_eq!(told(&mut game, player, strider).last(), Some(&0));
+}
+
+#[test]
+fn who_comes_near_later_is_told_who_sits_on_what() {
+    let (mut game, _) = ready();
+    // A tower of three, a boat and a cart, each with somebody already in.
+    run(
+        &mut game,
+        r#"summon chicken 1.5 -60 1.5 {Passengers:[{id:"minecraft:strider",Passengers:[{id:"minecraft:villager"}]}]}"#,
+    );
+    run(
+        &mut game,
+        r#"summon oak_boat 2.5 -60 2.5 {Passengers:[{id:"minecraft:cow"}]}"#,
+    );
+    run(
+        &mut game,
+        r#"summon minecart 4.5 -60 4.5 {Passengers:[{id:"minecraft:pig"}]}"#,
+    );
+    for _ in 0..5 {
+        game.tick();
+    }
+    let vehicles = [
+        of(&game, EntityType::CHICKEN).id,
+        of(&game, EntityType::STRIDER).id,
+        game.boats().iter().next().unwrap().id,
+        game.minecarts().iter().next().unwrap().id,
+    ];
+    let newcomer = join(&mut game, 2);
+    for _ in 0..3 {
+        game.tick();
+    }
+    let mut lists = vec![Vec::new(); vehicles.len()];
+    for out in game.take_out(newcomer) {
+        let crate::game::Out::Packet(body) = out else {
+            continue;
+        };
+        if let Ok(Clientbound::SetPassengers(set)) = Clientbound::decode(&body)
+            && let Some(at) = vehicles.iter().position(|&id| id == set.vehicle.0)
+        {
+            lists[at].push(set.passengers.0.len());
+        }
+    }
+    // Each was told, and of one rider each.
+    for (vehicle, list) in vehicles.iter().zip(&lists) {
+        assert!(!list.is_empty(), "{vehicle}: {lists:?}");
+        assert!(list.iter().all(|&len| len == 1), "{vehicle}: {lists:?}");
+    }
 }
