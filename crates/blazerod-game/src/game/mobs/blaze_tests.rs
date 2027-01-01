@@ -10,6 +10,7 @@ use crate::experience_orb::ExperienceOrb;
 use crate::fireball::Fireball;
 use crate::game::Input;
 use crate::game::tests::{advance, game, join};
+use crate::game::weather::tests::{land, pour};
 use crate::item_entity::ItemEntity;
 use crate::thrown::Thrown;
 use crate::world_change::UPDATE_ALL;
@@ -195,25 +196,24 @@ fn one_in_the_air_goes_straight_at_who_is_near() {
 
 #[test]
 fn rain_hurts_it_and_a_roof_keeps_it_dry() {
-    let (mut game, _, feet) = ready();
+    // Rain falls on plains, which the world of the other tests is not made of.
+    let (mut game, _) = land("minecraft:plains", false);
     run(&mut game, "gamemode creative @a");
-    let out = blaze(&mut game, feet, 0, 6);
-    // One which stands still, under a roof.
-    let [x, y, z] = [feet[0], feet[1], feet[2] + 12];
-    run(
-        &mut game,
-        &format!("summon blaze {x}.5 {y} {z}.5 {{NoAI:1b}}"),
-    );
-    let dry = game.mobs().iter().last().unwrap().id;
     let stone = Block::STONE.default_state();
     for east in -2..=2 {
         for south in -2..=2 {
-            let at = [x + east, y + 3, z + south];
+            let at = [east, -57, 12 + south];
             assert!(game.chunks.change_block(at, stone, UPDATE_ALL));
         }
     }
-    run(&mut game, "weather rain");
-    for _ in 0..200 {
+    // Still, both, so that neither walks under the roof or out of it.
+    let [out, dry] = [6, 12].map(|south| {
+        let line = format!("summon blaze 0.5 -60 {south}.5 {{NoAI:1b}}");
+        run(&mut game, &line);
+        game.mobs().iter().last().unwrap().id
+    });
+    pour(&mut game);
+    for _ in 0..30 {
         game.tick();
     }
     assert!(mob(&game, out).health < 20.0);
