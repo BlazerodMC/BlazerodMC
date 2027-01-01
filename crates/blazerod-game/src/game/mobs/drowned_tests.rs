@@ -228,7 +228,7 @@ fn a_dry_drowned_goes_to_the_water_by_day() {
     // Out of the sun, which would burn it on the way.
     for dx in -8..=3 {
         for dz in -3..=3 {
-            set(&mut game, [at[0] + dx, at[1] + 3, at[2] + dz], Block::GLASS);
+            set(&mut game, [at[0] + dx, at[1] + 3, at[2] + dz], Block::STONE);
         }
     }
     let wet = (0..600).any(|_| {
