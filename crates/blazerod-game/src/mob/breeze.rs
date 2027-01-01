@@ -237,3 +237,6 @@ impl Mob {
         [0, 1, 2].map(|i| self.position[i] + way[i] * walked)
     }
 }
+
+#[cfg(test)]
+mod tests;

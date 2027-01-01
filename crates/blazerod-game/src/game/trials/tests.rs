@@ -1007,13 +1007,6 @@ fn an_ominous_one_cooling_down_takes_no_omen() {
 
 mod items;
 
-/// The items of one kind which lie or fall about.
-fn lying(game: &Game, item: blazerod_data::Item) -> i32 {
-    let items = game.entities.store.of::<crate::item_entity::ItemEntity>();
-    let found = items.iter().filter(|one| one.stack.kind.item == item);
-    found.map(|one| one.stack.count).sum()
-}
-
 #[test]
 fn a_chambers_spawner_lets_breezes_come_and_rewards_who_kills_them() {
     let (mut game, id) = spawner(GameType::Survival);
@@ -1048,6 +1041,8 @@ fn a_chambers_spawner_lets_breezes_come_and_rewards_who_kills_them() {
     assert_eq!(state(&game), TrialSpawnerState::WaitingForRewardEjection);
     until(&mut game, |game| state(game) == TrialSpawnerState::Cooldown);
     let items = game.entities.store.of::<crate::item_entity::ItemEntity>();
+    // Besides what the two left, the reward lies about.
     let rods = blazerod_data::Item::BREEZE_ROD;
+    assert!(items.iter().any(|one| one.stack.kind.item == rods));
     assert!(items.iter().any(|one| one.stack.kind.item != rods));
 }

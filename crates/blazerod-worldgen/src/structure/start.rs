@@ -134,7 +134,7 @@ impl Terrain {
                 if structure.jigsaw.is_some() {
                     return self.jigsaw_attempt(state, index, chunk, source);
                 }
-                self.attempt(state.seed(), chunk, source, structure)
+                self.attempt(state, index, chunk, source)
             });
             if let Chosen::Start(structure, pieces) = chosen {
                 starts.push(Start {
@@ -196,11 +196,12 @@ impl Terrain {
     /// `Structure.findValidGenerationPoint` of a structure in the middle of `chunk`.
     fn attempt(
         &self,
-        seed: i64,
+        state: &StructureState,
+        index: usize,
         chunk: [i32; 2],
         source: &BiomeSource,
-        structure: &super::Structure,
     ) -> Attempt<Vec<Piece>> {
+        let (seed, structure) = (state.seed(), &state.structures().structures[index]);
         let valid = |biome| structure.biomes.binary_search(&biome).is_ok();
         let (min_y, _) = self.height_range();
         // The one column of biomes a structure reads: the third quart of the chunk
@@ -236,12 +237,15 @@ impl Terrain {
         // is laid afterwards.
         if structure.kind == StructureType::Stronghold {
             let corner = self.biome_column(source, chunk.map(|c| c.wrapping_mul(4)));
-            return if valid(at(&corner, 0)) {
+            if !valid(at(&corner, 0)) {
+                return Attempt::Cannot;
+            }
+            let key = (index, chunk[0], chunk[1]);
+            let pieces = state.strongholds().get_or_make(key, || {
                 let laid = stronghold(seed, chunk, self.sea_level(), min_y);
-                Attempt::Start(laid.into_iter().map(super::Laid::piece).collect())
-            } else {
-                Attempt::Cannot
-            };
+                Some(laid.into_iter().map(super::Laid::piece).collect())
+            });
+            return pieces.map_or(Attempt::Cannot, |pieces| Attempt::Start((*pieces).clone()));
         }
         // A portal is turned before its height is known, and asks for the biome at its
         // corner.

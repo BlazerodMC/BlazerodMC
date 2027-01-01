@@ -90,7 +90,8 @@ impl Mob {
             return;
         };
         let pitch = self.voice_pitch();
-        let mut ambient = voice.ambient;
+        // A sleeper says nothing (`Villager.getAmbientSound`).
+        let mut ambient = voice.ambient.filter(|_| self.asleep.is_none());
         if self.is_breeze() {
             // Quiet on the ground while it fights (`playAmbientSound`).
             if self.on_ground && self.hunt.target.is_some() {

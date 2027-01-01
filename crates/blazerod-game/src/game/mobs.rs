@@ -1,6 +1,8 @@
 //! The creatures of the world: how one is made, and what players are told of it. What all
 //! entities share is in `game::entities`, what one does in [`crate::mob`].
 
+use crate::entity_data::SLEEPING_POS;
+use blazerod_protocol::BlockPos;
 use std::sync::Arc;
 
 use blazerod_data::synced::{TAGS, WORLDGEN_BIOME};
@@ -115,7 +117,13 @@ fn fields(mob: &Mob) -> impl Iterator<Item = Field> {
     let flags = i8::from(mob.no_ai) * NO_AI as i8
         + i8::from(mob.left_handed) * LEFT_HANDED as i8
         + i8::from(mob.hunt.aggressive) * AGGRESSIVE;
-    let pose = if mob.dead() { Pose::Dying } else { mob.pose() };
+    let pose = if mob.dead() {
+        Pose::Dying
+    } else if mob.asleep.is_some() {
+        Pose::Sleeping
+    } else {
+        mob.pose()
+    };
     let has = |effect| mob.effects.get(effect).is_some();
     let shared = i8::from(mob.burning)
         | (i8::from(has(MobEffect::INVISIBILITY)) * INVISIBLE as i8)
@@ -204,6 +212,11 @@ fn fields(mob: &Mob) -> impl Iterator<Item = Field> {
                 },
             ),
             (VILLAGER_SETTLED, Boolean(settled), Boolean(false)),
+            (
+                SLEEPING_POS,
+                EntityValue::OptionalBlockPos(mob.asleep.map(|[x, y, z]| BlockPos { x, y, z })),
+                EntityValue::OptionalBlockPos(None),
+            ),
         ]
     });
     let fuse = mob.creeper().then(|| {
