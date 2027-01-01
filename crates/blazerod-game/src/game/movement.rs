@@ -103,6 +103,9 @@ impl Movement {
 /// What validation keeps about a player from one packet to the next.
 #[derive(Debug)]
 pub(super) struct Travel {
+    /// When a rider who does not steer was last told where their vehicle is
+    /// (`vehiclePositionLastResetAt`).
+    pub(super) vehicle_reset: i64,
     /// The water cells or fall-stopping cells already encountered since the last tick: vanilla
     /// judges each one only on the first pass (`visitedBlocks`).
     pub(super) seen: Vec<[i32; 3]>,
@@ -165,6 +168,7 @@ impl Travel {
                 sent_at: 0,
             },
             tick_start: position,
+            vehicle_reset: 0,
             packets: 0,
             stopped: false,
             supported: false,

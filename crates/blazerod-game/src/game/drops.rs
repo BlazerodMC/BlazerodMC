@@ -151,6 +151,7 @@ impl Game {
 
     /// Rolls what `broken` gives, at `pos`. `entity` is what its block entity held.
     pub(super) fn drop_block(&mut self, pos: BlockPos, broken: &Broken, entity: Option<&Compound>) {
+        self.infestation(pos, broken);
         let loot = &mut self.loot;
         let rolled = TABLES.block_drops(
             broken,
@@ -205,6 +206,7 @@ impl Game {
         broken: &Broken,
         entity: Option<&Compound>,
     ) -> Vec<Stack> {
+        self.infestation(pos, broken);
         let loot = &mut self.loot;
         let rolled = TABLES.block_drops(
             broken,

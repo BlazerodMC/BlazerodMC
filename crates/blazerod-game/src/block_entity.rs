@@ -69,10 +69,12 @@ pub(crate) fn entity(kind: BlockEntityType, [x, y, z]: [i32; 3]) -> Compound {
     entity
 }
 
-/// The fields which the `components` of a placed stack give to the entry of a banner
+/// The fields which the `components` of a placed stack give to the entry of a banner, beacon or
+/// hive
 /// (`applyComponentsFromItemStack`), `None` for any other block, or if some of it would be lost.
 pub(crate) fn from_components(kind: BlockEntityType, components: &Compound) -> Option<Compound> {
-    if !matches!(kind.name(), "minecraft:banner" | "minecraft:beacon") {
+    let hive = kind.name() == "minecraft:beehive";
+    if !hive && !matches!(kind.name(), "minecraft:banner" | "minecraft:beacon") {
         return None;
     }
     let mut fields = Compound::new();
@@ -84,12 +86,20 @@ pub(crate) fn from_components(kind: BlockEntityType, components: &Compound) -> O
             continue;
         }
         match Identifier::parse(&name).ok()?.as_str() {
-            "minecraft:custom_name" => {
+            // A hive has no name of its own: it keeps it as any other component.
+            "minecraft:custom_name" if !hive => {
                 fields.insert("CustomName", value.clone());
             }
             "minecraft:lock" if kind.name() == "minecraft:beacon" => {
                 fields.insert("lock", value.clone());
             }
+            "minecraft:bees" if hive => match value {
+                Tag::List(bees) if bees.is_empty() => {}
+                Tag::List(_) => {
+                    fields.insert("bees", value.clone());
+                }
+                _ => return None,
+            },
             "minecraft:banner_patterns" => match value {
                 Tag::List(layers) if layers.is_empty() => {}
                 Tag::List(_) => {
@@ -98,7 +108,7 @@ pub(crate) fn from_components(kind: BlockEntityType, components: &Compound) -> O
                 _ => return None,
             },
             // Loaded on its own (`block_data`).
-            "minecraft:block_entity_data" => {}
+            "minecraft:block_entity_data" | "minecraft:block_state" => {}
             _ => {
                 others.insert(key.clone(), value.clone());
             }

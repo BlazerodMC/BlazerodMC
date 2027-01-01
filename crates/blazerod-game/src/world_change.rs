@@ -8,6 +8,7 @@ use blazerod_world::ChunkPos;
 use blazerod_world::ticks::{NORMAL_PRIORITY, Tick};
 use blazerod_worldgen::random::{LegacyRandom, RandomSource};
 
+use crate::block::portal;
 use crate::block::redstone::has_analog;
 use crate::block::{
     Direction, Ticked, aged_head, asks_tick, is_stalactite, tick, tick_delay, update_shape,
@@ -794,6 +795,24 @@ impl LoadedChunks {
         Some(chunk.min_y()..=chunk.min_y() + height - 1)
     }
 
+    /// Fills the frame around `pos` with portal, if there is an empty one and the dimension
+    /// has portals.
+    fn light_portal(&mut self, pos: [i32; 3]) {
+        if self.no_portals {
+            return;
+        }
+        let Some(heights) = self.heights(pos) else {
+            return;
+        };
+        let Some(shape) = portal::Shape::unlit(&*self, &heights, pos) else {
+            return;
+        };
+        let state = portal::portal(shape.along_x);
+        for cell in shape.cells() {
+            self.change_block(cell, state, UPDATE_CLIENTS | UPDATE_KNOWN_SHAPE);
+        }
+    }
+
     /// The storage part of a change. Where the light of the change will be computed (#22): it
     /// sees every write, with the state before and after.
     fn write_block(
@@ -832,6 +851,10 @@ impl LoadedChunks {
         // `onPlace`, which may write another block in its place: what is returned stands.
         if matches!(state.block(), Block::SPONGE | Block::WET_SPONGE) {
             return Some(self.sponge_placed([x, y, z], state));
+        }
+        // `BaseFireBlock.onPlace`: a new fire in a frame turns into its portal.
+        if matches!(state.block(), Block::FIRE | Block::SOUL_FIRE) && old.block() != state.block() {
+            self.light_portal([x, y, z]);
         }
         match self.liquid_changed([x, y, z], state) {
             Some(turned) => self.write_block([x, y, z], turned, UPDATE_ALL),

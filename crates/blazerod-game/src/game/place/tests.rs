@@ -181,11 +181,6 @@ fn what_vanilla_refuses_places_nothing_and_resends_the_blocks() {
         .unwrap()
         .place([2.5, FLOOR, 0.5]);
     refused(&mut game, id, UNDER, CELL);
-    // A component that would change the block.
-    let (mut game, id) = world(GameType::Survival, &[]);
-    let data = vec![("minecraft:block_state", Tag::Compound(Compound::new()))];
-    give(&mut game, id, 0, "minecraft:stone", 3, data);
-    refused(&mut game, id, UNDER, CELL);
     // A block whose placement is not implemented.
     let (mut game, id) = builder(GameType::Survival, "minecraft:oak_sapling", &[]);
     refused(&mut game, id, UNDER, CELL);
