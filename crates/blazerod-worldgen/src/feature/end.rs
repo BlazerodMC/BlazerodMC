@@ -187,7 +187,8 @@ impl Gateway {
                 Tag::IntArray(exit.ok_or_else(|| invalid("exit"))?),
             );
         }
-        if exact {
+        // `setExitPosition` alone sets it: without an exit it is not kept.
+        if exact && held.get("exit_portal").is_some() {
             held.insert("ExactTeleport", Tag::Byte(1));
         }
         let mut bytes = Vec::new();

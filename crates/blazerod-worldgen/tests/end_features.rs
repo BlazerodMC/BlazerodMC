@@ -156,3 +156,34 @@ fn hostile_gateways_are_refused() {
         features::refused(&[], feature, "end gateway");
     }
 }
+
+/// `exact` says something of an exit only: without one nothing is kept of it.
+#[test]
+fn an_exact_gateway_without_an_exit_keeps_neither() {
+    let bare = json!({"type": "minecraft:end_gateway", "exact": true});
+    let listed = json!([[{"feature": bare, "placement": []}]]);
+    let dimension = json!({"settings": "minecraft:end", "min_y": 0, "height": 256});
+    let features = features::load(&dimension, listed).unwrap();
+    let biomes = features::biomes(&features::entries()).len() as u16;
+    let air = Block::AIR.default_state();
+    let mut chunks: [ProtoChunk; 9] = std::array::from_fn(|i| {
+        let pos = ChunkPos {
+            x: i as i32 % 3 - 1,
+            z: i as i32 / 3 - 1,
+        };
+        features::chunk(pos, 0, 256, air, [0, biomes], ground)
+    });
+    let mut region = Region::new(&mut chunks);
+    let source = Random::Xoroshiro(XoroshiroRandom::new(1));
+    let mut random = WorldgenRandom::new(source);
+    let placed = features.steps()[0][0];
+    assert!(
+        features
+            .kind(placed)
+            .place(&mut region, &mut random, [5, 70, 6])
+    );
+    let held = &chunks[4].block_data[&[5, 70, 6]];
+    let (held, _) = blazerod_nbt::read_named(held, 1 << 16).unwrap();
+    assert_eq!(held.get("ExactTeleport"), None);
+    assert_eq!(held.get("exit_portal"), None);
+}
