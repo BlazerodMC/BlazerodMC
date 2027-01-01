@@ -114,7 +114,7 @@ impl Game {
         }
     }
 
-    fn light_around(&mut self, position: [f64; 3], around: u8) {
+    pub(super) fn light_around(&mut self, position: [f64; 3], around: u8) {
         let at = position.map(|c| c.floor() as i32);
         let hard = matches!(self.rules.difficulty, Difficulty::Normal | Difficulty::Hard);
         // The first fires are for normal and hard alone; those of a new flash are not.

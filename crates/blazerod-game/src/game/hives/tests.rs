@@ -187,7 +187,10 @@ fn a_placed_hive_has_the_honey_and_the_bees_of_its_item() {
     );
     let entry = game.chunks.worker_entry(placed).cloned();
     let entry = entry.or_else(|| game.chunks.block_entity(placed).cloned());
-    let Some(Tag::List(bees)) = entry.unwrap().get("bees").cloned() else {
+    let entry = entry.unwrap();
+    // What the block state took is not kept beside the bees.
+    assert_eq!(entry.get("components"), None);
+    let Some(Tag::List(bees)) = entry.get("bees").cloned() else {
         panic!("no bees");
     };
     assert_eq!(bees.len(), 1);
