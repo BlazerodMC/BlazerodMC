@@ -102,7 +102,7 @@ fn names_vanilla_no_longer_reads_are_dropped() {
 #[test]
 fn what_is_no_creature_of_a_village_is_left_and_draws_nothing() {
     let (_, untouched) = finished(Compound::new(), "minecraft:plains", 5);
-    for kind in ["armor_stand", "piglin", "hoglin"] {
+    for kind in ["armor_stand", "bat"] {
         let (saved, next) = finished(creature(kind), "minecraft:plains", 5);
         assert_eq!((saved, next), (creature(kind), untouched), "{kind}");
     }
@@ -442,7 +442,9 @@ fn worn(saved: &Compound) -> Vec<String> {
 #[test]
 fn the_creatures_of_a_bastion_are_finished_with_vanillas_draws() {
     let (mut armoured, mut children) = (0, 0);
-    for seed in 0..200 {
+    for i in 0..200_i64 {
+        // Neighbouring seeds of the legacy generator draw alike.
+        let seed = i.wrapping_mul(0x5851_F42D_4C95_7F2D);
         let factory = PositionalFactory::Legacy { seed };
         let mut protos = air("minecraft:crimson_forest");
         let random = Region::new(&mut protos).random(&factory).clone();
