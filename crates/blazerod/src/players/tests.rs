@@ -2310,6 +2310,53 @@ fn a_search_of_the_nether_finds_a_fortress() {
     std::fs::remove_dir_all(path).unwrap();
 }
 
+/// What a player is told of the creatures of a bastion: their ids and kinds, and the
+/// chunks sent to them.
+type Seen = (
+    std::collections::HashMap<u128, EntityType>,
+    std::collections::BTreeSet<(i32, i32)>,
+);
+
+/// The piglins and brutes of the Nether's entity files around the `units` bastion of seed
+/// 2: id, kind and place.
+fn piglins_saved(dir: &WorldDir) -> Vec<(u128, String, Vec<Tag>)> {
+    let folder = dir.dimension_dir(NETHER).unwrap();
+    let mut files = RegionStorage::read_only(folder.join("entities"));
+    let mut found = Vec::new();
+    for (x, z) in (-32..=-16).flat_map(|x| (13..=29).map(move |z| (x, z))) {
+        let Some(read) = files.read(ChunkPos { x, z }).unwrap() else {
+            continue;
+        };
+        let file = read_named(&read, u64::MAX).unwrap().0;
+        let Some(Tag::List(held)) = file.get("Entities") else {
+            continue;
+        };
+        for tag in held {
+            let Tag::Compound(entity) = tag else {
+                panic!("{tag:?}");
+            };
+            let Some(Tag::String(id)) = entity.get("id") else {
+                panic!("{entity:?}");
+            };
+            let id = id.to_string_lossy();
+            if !id.contains("piglin") {
+                continue;
+            }
+            let Some(Tag::IntArray(words)) = entity.get("UUID") else {
+                panic!("{entity:?}");
+            };
+            let uuid = words.iter().fold(0, |all, &word| {
+                (all << 32) | u128::from(word.cast_unsigned())
+            });
+            let Some(Tag::List(at)) = entity.get("Pos") else {
+                panic!("{entity:?}");
+            };
+            found.push((uuid, id, at.clone()));
+        }
+    }
+    found
+}
+
 /// A player who goes by command to the Nether of a world of noise, which nothing keeps
 /// closed, sees the 31 piglins and brutes of a bastion, each once; after a restart the
 /// files hold as many, each once, and the chests of vanilla's.
@@ -2319,6 +2366,8 @@ fn a_player_sees_the_creatures_of_a_bastion_once_and_after_a_restart() {
 
     // The `units` bastion of seed 2, of vanilla's world: 22 piglins and 9 brutes.
     const GO: &str = "execute in minecraft:the_nether run tp p1 -384 100 344";
+    // Several times what a visit needs.
+    const DEADLINE: u64 = 90;
     // A creature is told to who has it within the view distance, and they walk: further
     // after the restart, where only the Nether is loaded.
     let settings = |view: u8| {
@@ -2336,53 +2385,103 @@ fn a_player_sees_the_creatures_of_a_bastion_once_and_after_a_restart() {
     settle(&mut players);
     players.run_console(GO, true);
 
-    // The chunks come in batches which the client acknowledges, and a creature is told to
-    // who has its chunk. The piglins and brutes which `players` tells of, by their id,
+    // As a client does: the chunks come in batches which it acknowledges, a teleport is
+    // accepted, and its position is told every 20 turns even when it does not change. A
+    // creature whose chunk was still to be sent when it came is told at the next of those
+    // (`ChunkMap.move`). The piglins and brutes which `players` tells of, by their id,
     // until there are as many as the bastion has.
+    // On giving up: how many and which chunks were sent, and the piglins of the files
+    // which were not seen, with where they stand.
     let see = |players: &mut Players, queue: &mut Queue| {
         let mut seen = std::collections::HashMap::new();
+        let mut sent = std::collections::BTreeSet::new();
+        let (mut at, mut turns) = (None, 0_u32);
         // The land of two dimensions is made on the way, slowly in a debug build.
-        let deadline = std::time::Instant::now() + Duration::from_secs(600);
-        while seen.len() < 31 {
-            waited(deadline);
+        let started = std::time::Instant::now();
+        while seen.len() < 31 && started.elapsed() < Duration::from_secs(DEADLINE) {
             players.receive();
+            turns += 1;
             if let Some(id) = players.game.entity_id(1) {
-                players.game.input(id, Input::ChunkBatch(64.0)).unwrap();
+                let mut inputs = vec![Input::ChunkBatch(64.0)];
+                if let Some(position) = at.filter(|_| turns % 20 == 0) {
+                    inputs.push(Input::Move {
+                        position: Some(position),
+                        rotation: None,
+                        on_ground: false,
+                    });
+                }
+                // The end of the client's tick, which a second movement waits for.
+                inputs.push(Input::TickEnd);
+                for input in inputs {
+                    players.game.input(id, input).unwrap();
+                }
             }
             players.tick();
             players.flush();
             for message in std::iter::from_fn(|| queue.try_next()).flatten() {
+                if let ToClient::Game(Out::Chunk(chunk)) = &message {
+                    let pos = chunk.chunk.pos();
+                    sent.insert((pos.x, pos.z));
+                }
                 let ToClient::Game(Out::Packet(body)) = message else {
                     continue;
                 };
-                if let Ok(Clientbound::AddEntity(added)) = Clientbound::decode(&body)
-                    && [EntityType::PIGLIN, EntityType::PIGLIN_BRUTE].contains(&added.kind.0)
-                {
-                    seen.insert(added.uuid, added.kind.0);
+                match Clientbound::decode(&body) {
+                    Ok(Clientbound::PlayerPosition(told)) => {
+                        let position = [told.position.x, told.position.y, told.position.z];
+                        at = Some(position);
+                        let accept = Input::AcceptTeleport {
+                            id: told.teleport_id.0,
+                            position,
+                            rotation: [0.0; 2],
+                        };
+                        let id = players.game.entity_id(1).unwrap();
+                        players.game.input(id, accept).unwrap();
+                        players.game.input(id, Input::Loaded).unwrap();
+                    }
+                    Ok(Clientbound::AddEntity(added))
+                        if [EntityType::PIGLIN, EntityType::PIGLIN_BRUTE]
+                            .contains(&added.kind.0) =>
+                    {
+                        seen.insert(added.uuid.0, added.kind.0);
+                    }
+                    _ => {}
                 }
             }
         }
+        eprintln!("seen {} in {:?}", seen.len(), started.elapsed());
+        (seen, sent)
+    };
+    let check = |visit: &str, dir: &WorldDir, (seen, sent): Seen| {
         let brutes = seen
             .values()
             .filter(|&&kind| kind == EntityType::PIGLIN_BRUTE);
-        (seen.len(), brutes.count())
+        let found = (seen.len(), brutes.count());
+        if found != (31, 9) {
+            let unseen = piglins_saved(dir).into_iter();
+            let unseen: Vec<_> = unseen
+                .filter(|piglin| !seen.contains_key(&piglin.0))
+                .collect();
+            panic!("{visit}: {found:?} seen of (31, 9), chunks {sent:?}, not seen {unseen:?}");
+        }
     };
-    assert_eq!(see(&mut players, &mut queue), (31, 9));
+    let first = see(&mut players, &mut queue);
     players.close();
+    check("entering", &world.dir, first);
     drop(world);
 
     // The player was saved there, and enters there.
     let (world, mut players, requests) = reopen(&dir, &settings(4));
     let (_sender, mut queue) = connect(&mut players, &requests, 1);
-    assert_eq!(see(&mut players, &mut queue), (31, 9));
+    let second = see(&mut players, &mut queue);
     players.close();
+    check("after the restart", &world.dir, second);
 
     // The files: every creature once, wherever it has walked to, and vanilla's chests.
     let units = crate::chunks::vanilla_lines::bastions().remove(0);
     assert_eq!(units.kind, "units");
     let folder = world.dir.dimension_dir(NETHER).unwrap();
     let mut blocks = RegionStorage::read_only(folder.join("region"));
-    let mut entities = RegionStorage::read_only(folder.join("entities"));
     let root = |files: &mut RegionStorage, pos| {
         let read = files.read(pos).unwrap()?;
         Some(read_named(&read, u64::MAX).unwrap().0)
@@ -2398,31 +2497,10 @@ fn a_player_sees_the_creatures_of_a_bastion_once_and_after_a_restart() {
         let saved = saved_chunk::read(&root(&mut blocks, pos).unwrap(), pos, &shape).unwrap();
         found.extend(saved.block_entities().map(block_line));
     }
-    let mut kinds = Vec::new();
-    let mut uuids = std::collections::HashSet::new();
-    for (x, z) in (-29..=-19).flat_map(|x| (16..=26).map(move |z| (x, z))) {
-        let Some(file) = root(&mut entities, ChunkPos { x, z }) else {
-            continue;
-        };
-        let Some(Tag::List(held)) = file.get("Entities") else {
-            continue;
-        };
-        for tag in held {
-            let Tag::Compound(entity) = tag else {
-                panic!("{tag:?}");
-            };
-            let Some(Tag::String(id)) = entity.get("id") else {
-                panic!("{entity:?}");
-            };
-            let id = id.to_string_lossy();
-            if id.contains("piglin") {
-                kinds.push(id);
-                uuids.insert(format!("{:?}", entity.get("UUID")));
-            }
-        }
-    }
-    let brutes = kinds.iter().filter(|id| id.ends_with("brute")).count();
-    assert_eq!((kinds.len(), brutes, uuids.len()), (31, 9, 31));
+    let saved = piglins_saved(&world.dir);
+    let uuids: std::collections::HashSet<u128> = saved.iter().map(|piglin| piglin.0).collect();
+    let brutes = saved.iter().filter(|piglin| piglin.1.ends_with("brute"));
+    assert_eq!((saved.len(), brutes.count(), uuids.len()), (31, 9, 31));
     units.chests_and_spawners().holds(found);
     drop(world);
     std::fs::remove_dir_all(dir).unwrap();
