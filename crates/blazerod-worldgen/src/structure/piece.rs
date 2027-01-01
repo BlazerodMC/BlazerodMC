@@ -160,6 +160,8 @@ pub enum PieceKind {
     Jigsaw(Box<jigsaw::Part>),
     /// A part of a stronghold.
     Stronghold(stronghold::Room),
+    /// `Ne...`, one part of a nether fortress.
+    Fortress(fortress::Part),
 }
 
 /// One piece of a structure.
@@ -308,6 +310,8 @@ impl Piece {
                 jigsaw::place(part, placing);
                 None
             }
+            // The blocks of the parts are not written yet.
+            PieceKind::Fortress(_) => None,
             PieceKind::Stronghold(room) => {
                 let mut room = *room;
                 stronghold::place(self, &mut room, placing);
