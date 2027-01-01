@@ -537,22 +537,16 @@ fn a_box_is_cloned_from_a_dimension_to_another() {
 fn each_position_is_checked_in_its_own_dimension() {
     let mut game = two();
     lines(&mut game, &["setblock 2 -60 2 stone"]);
-    for (line, key) in [
-        // Nothing of the nether is that low, nor loaded that far.
-        (
-            "clone 2 -60 2 2 -60 2 to the_nether 5 -60 5",
-            "argument.pos.outofworld",
-        ),
-        (
-            "clone from the_nether 2 -60 2 2 -60 2 5 -60 5",
-            "argument.pos.outofworld",
-        ),
-        (
-            "clone 2 -60 2 2 -60 2 to the_nether 500 10 500",
-            "argument.pos.unloaded",
-        ),
+    let unloaded = said("argument.pos.unloaded", &[]);
+    // Nothing of the nether is loaded that far.
+    for line in [
+        "clone 2 -60 2 2 -60 2 to the_nether 500 10 5",
+        "clone from the_nether 500 10 5 500 10 5 5 -60 5",
     ] {
-        assert_eq!(run(&mut game, line), said(key, &[]), "{line}");
+        assert_eq!(run(&mut game, line), unloaded, "{line}");
     }
-    assert_eq!(there(&mut game, [5, 10, 5]), "minecraft:air");
+    assert_eq!(name(&game, [5, Y, 5]), "minecraft:air");
+    let end = "clone 2 -60 2 2 -60 2 to the_end 5 10 5";
+    let refused = said("argument.dimension.invalid", &["minecraft:the_end"]);
+    assert_eq!(run(&mut game, end), refused);
 }
