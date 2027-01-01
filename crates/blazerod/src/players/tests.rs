@@ -2105,10 +2105,7 @@ fn nothing_of_the_servers_nether_is_switched_off_without_saying_so() {
     let world = world::open(&config, &dir).unwrap().unwrap();
     let nether = world.nether.as_ref().expect("a nether");
     assert_eq!(nether.unaccounted(), Vec::<String>::new());
-    assert_eq!(
-        nether.missing(),
-        ["minecraft:bastion_remnant", "minecraft:fortress"]
-    );
+    assert_eq!(nether.missing(), ["minecraft:bastion_remnant"]);
     drop(world);
     std::fs::remove_dir_all(dir).unwrap();
 }

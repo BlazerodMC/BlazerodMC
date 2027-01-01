@@ -13,7 +13,7 @@ use super::*;
 use crate::game::Input;
 use crate::game::tests::{advance, game, join, wild};
 use crate::loaded_chunks::LoadedChunk;
-use crate::mob::{PIGLIN, SKELETON, SpawnRule, ZOMBIFIED_PIGLIN};
+use crate::mob::{HOGLIN, PIGLIN, SKELETON, SpawnRule, ZOMBIFIED_PIGLIN};
 use crate::world_change::UPDATE_ALL;
 
 const NETHER: &str = "minecraft:the_nether";
@@ -234,4 +234,35 @@ fn skeletons_of_the_valley_appear_apart_from_each_other() {
         });
     }
     assert!(seen.len() > 5, "{}", seen.len());
+}
+
+#[test]
+fn hoglins_appear_in_the_crimson_forest_and_not_on_nether_wart() {
+    let mut game = visited();
+    let mut found = 0;
+    for _ in 0..600 {
+        game.in_dimension(NETHER, |nether| give(nether, "minecraft:crimson_forest"));
+        game.tick();
+        found = game
+            .in_dimension(NETHER, |nether| {
+                let mobs = nether.mobs();
+                let kind = EntityType::HOGLIN;
+                mobs.iter().filter(|mob| mob.species.kind == kind).count()
+            })
+            .unwrap();
+        if found > 0 {
+            break;
+        }
+    }
+    assert!(found > 0);
+
+    let mut game = nether("minecraft:crimson_forest");
+    game.in_dimension(NETHER, |nether| {
+        let at = [3, -60, 3];
+        assert!(nether.rule_holds(&HOGLIN, at));
+        let wart = Block::NETHER_WART_BLOCK.default_state();
+        assert!(nether.chunks.change_block([3, -61, 3], wart, UPDATE_ALL));
+        assert!(!nether.rule_holds(&HOGLIN, at));
+    })
+    .unwrap();
 }

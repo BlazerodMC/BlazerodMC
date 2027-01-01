@@ -52,7 +52,7 @@ impl Game {
         match value {
             Value::Selector(selector) => {
                 let found = self.find_players(source, selector);
-                let players = found.iter().filter_map(|id| self.players.get(id));
+                let players = found.iter().filter_map(|&id| self.player(id));
                 let profiles: Vec<_> = players.map(|p| (p.uuid, p.name.clone())).collect();
                 match profiles.is_empty() {
                     true => Err(Text::translatable("argument.entity.notfound.player")),
@@ -202,7 +202,7 @@ impl Game {
         };
         let kicked = count(targets.len());
         for id in targets {
-            let Some(name) = self.players.get(&id).map(decorated_name) else {
+            let Some(name) = self.player(id).map(decorated_name) else {
                 continue;
             };
             self.dismissed.push((id, reason.clone()));
@@ -296,7 +296,7 @@ impl Game {
         if there.is_empty() {
             return;
         }
-        let names = there.iter().filter_map(|id| self.players.get(id));
+        let names = there.iter().filter_map(|&id| self.player(id));
         let names = format_list(names.map(decorated_name).collect());
         let message = Text::translatable("commands.banip.info")
             .arg(i32::try_from(there.len()).unwrap_or(i32::MAX))

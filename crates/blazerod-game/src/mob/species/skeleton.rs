@@ -1,7 +1,7 @@
 //! `Skeleton`: what it is, and what `finalizeSpawn` gives a new one.
 
-use blazerod_data::{EntityType, SoundEvent};
-use blazerod_nbt::{Compound, Tag};
+use blazerod_data::{EntityType, Item, SoundEvent};
+use blazerod_nbt::Tag;
 use blazerod_worldgen::random::{LegacyRandom, RandomSource};
 
 use super::{Category, Pack, SpawnRule, Species, Voice};
@@ -53,15 +53,12 @@ pub(super) const BASE: Species = Species {
 
 pub static SKELETON: Species = BASE;
 
-/// The bow in its hand, and whether it picks things up. Vanilla's armor, its enchantments and
-/// the pumpkin heads of Halloween are not there.
-pub(super) fn spawn(mob: &mut Mob, random: &mut LegacyRandom, special: f32, _pack: &mut Pack) {
-    let mut bow = Compound::new();
-    bow.insert("id", Tag::String("minecraft:bow".into()));
-    bow.insert("count", Tag::Int(1));
-    let mut equipment = Compound::new();
-    equipment.insert("mainhand", Tag::Compound(bow));
-    mob.set_tag("equipment", Tag::Compound(equipment));
+/// Now and then armour, the bow in its hand, their enchantments, and whether it picks things
+/// up. Vanilla's pumpkin heads of Halloween are not there.
+pub(super) fn spawn(mob: &mut Mob, random: &mut LegacyRandom, special: f32, pack: &mut Pack) {
+    mob.armor_up(random, special, pack.hard);
+    mob.equip("mainhand", Item::BOW);
+    mob.enchant_equipment(random, special);
     let picks_up = random.next_float() < 0.55 * special;
     mob.set_tag("CanPickUpLoot", Tag::Byte(picks_up.into()));
 }
