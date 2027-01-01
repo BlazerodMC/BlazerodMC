@@ -121,8 +121,12 @@ impl Game {
 
     /// The entity `id` which is no player.
     pub(in crate::game) fn stored(&self, id: i32) -> Option<&Stored> {
-        let store = &self.entities.store;
-        Some(&store.entry(store.index(id)?).entity)
+        let here = std::iter::once(&self.entities);
+        let others = self.others.iter().map(|level| &level.entities);
+        here.chain(others).find_map(|entities| {
+            let store = &entities.store;
+            Some(&store.entry(store.index(id)?).entity)
+        })
     }
 
     /// `hurtServer` of the target: whether it was hurt. Items keep no health here and are
@@ -145,7 +149,7 @@ impl Game {
             at,
             no_projectile: true,
             untold: false,
-            creature: other.is_some_and(|id| self.mobs().get(id).is_some()),
+            creature: other.is_some_and(|id| matches!(self.stored(id), Some(Stored::Mob(_)))),
             cause: other.and_then(|id| Some((id, self.entity_name(id)?))),
             uncaused: false,
         };

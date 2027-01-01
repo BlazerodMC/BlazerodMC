@@ -215,7 +215,8 @@ impl Game {
             Holder::Entity(id, _) if self.player(*id).is_some() => {
                 return Err(Text::translatable("commands.data.entity.invalid"));
             }
-            Holder::Entity(id, _) if self.reload_entity(*id, &data) => {}
+            Holder::Entity(id, _)
+                if self.at_player(*id, |game| game.reload_entity(*id, &data)) == Some(true) => {}
             // Vanilla takes any data: this server only what it can keep.
             Holder::Block(_) => return Err(Text::translatable("commands.setblock.failed")),
             Holder::Entity(..) => return Err(Text::translatable("commands.summon.failed")),

@@ -137,6 +137,10 @@ impl Game {
             list.push(Tag::String(name.into()));
         }
         let list = Tag::List(list);
+        if self.elsewhere(id).is_some() {
+            let changed = self.at_player(id, |game| game.change_tag(id, name, add));
+            return changed == Some(true);
+        }
         if let Some(playing) = self.player_mut(id) {
             playing.player.set_tags(list);
         } else if let Some(at) = self.entities.store.index(id) {

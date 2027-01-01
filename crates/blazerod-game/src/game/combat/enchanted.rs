@@ -11,6 +11,7 @@ use blazerod_worldgen::random::RandomSource;
 use crate::arrow::Arrow;
 use crate::effect::Instance;
 use crate::enchantment;
+use crate::entities::Entity as Stored;
 use crate::game::Game;
 use crate::game::mobs::attack::mainhand;
 use crate::inventory::Stack;
@@ -217,9 +218,13 @@ impl Game {
 
     /// The type of the player or creature `id`.
     pub(in crate::game) fn kind_of(&self, id: i32) -> Option<EntityType> {
-        match self.players.contains_key(&id) {
-            true => Some(EntityType::PLAYER),
-            false => self.mobs().get(id).map(|mob| mob.species.kind),
+        if self.players.contains_key(&id) {
+            return Some(EntityType::PLAYER);
+        }
+        // Who strikes by a command may be in another dimension.
+        match self.stored(id) {
+            Some(Stored::Mob(mob)) => Some(mob.species.kind),
+            _ => None,
         }
     }
 
