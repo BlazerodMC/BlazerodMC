@@ -163,6 +163,7 @@ impl Game {
                 || mob.is_breeze()
                 || mob.is_blaze()
                 || mob.is_ghast()
+                || mob.is_wither()
                 || mob.magma()
         };
         if self.mobs().get(id).is_some_and(immune) {

@@ -117,7 +117,8 @@ impl Game {
             self.tickets.remove_player(playing.ticket);
         }
         self.hide(id);
-        self.forget_viewer(id);
+        let bars = self.forget_viewer(id);
+        playing.out.extend(bars);
         self.drop_carried(&mut playing);
         self.leave_containers(&mut playing);
         playing.mining = Default::default();

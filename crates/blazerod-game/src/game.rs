@@ -176,6 +176,7 @@ pub(crate) mod wear;
 mod weather;
 mod wind;
 mod window;
+mod wither;
 
 pub use chat::{ChatKey, SignedChat};
 pub use commands::{
