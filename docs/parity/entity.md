@@ -19,8 +19,8 @@
 | ENT-0015 | `blaze` entity | reports/registries.json (entity_type) | #121 | todo | | |
 | ENT-0016 | `block_display` entity | reports/registries.json (entity_type) | #121 | todo | | |
 | ENT-0017 | `bogged` entity | reports/registries.json (entity_type) | #1192 | done | | `the_arrows_of_a_stray_slow_and_those_of_a_bogged_poison`, `a_bogged_is_slower_with_its_bow` |
-| ENT-0018 | `breeze` entity | reports/registries.json (entity_type) | #121 | wip | #PR | `game::mobs::breeze::tests` (lacks: it does not leap, and snowballs and other thrown things are not turned back) |
-| ENT-0019 | `breeze_wind_charge` entity | reports/registries.json (entity_type) | #121 | wip | #PR | `game::mobs::breeze::tests::its_charge_bursts_wide`, `game::mobs::breeze::tests::its_charge_hurts_what_it_flies_into` (lacks: comparison with vanilla of its flight) |
+| ENT-0018 | `breeze` entity | reports/registries.json (entity_type) | #121 | wip | #1234 | `game::mobs::breeze::tests` (lacks: it does not leap, and snowballs and other thrown things are not turned back) |
+| ENT-0019 | `breeze_wind_charge` entity | reports/registries.json (entity_type) | #121 | wip | #1234 | `game::mobs::breeze::tests::its_charge_bursts_wide`, `game::mobs::breeze::tests::its_charge_hurts_what_it_flies_into` (lacks: comparison with vanilla of its flight) |
 | ENT-0020 | `camel` entity | reports/registries.json (entity_type) | #121 | todo | | |
 | ENT-0021 | `camel_husk` entity | reports/registries.json (entity_type) | #121 | todo | | |
 | ENT-0022 | `cat` entity | reports/registries.json (entity_type) | #121 | todo | | |
