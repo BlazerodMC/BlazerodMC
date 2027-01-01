@@ -93,9 +93,14 @@ impl Game {
             }
             let left = self.in_level(from, |game| game.depart(id)).flatten();
             let Some(playing) = left else { continue };
+            let left_at = playing.player.position;
             // Who was asked to it is open: checked when asked, and nothing closes between.
             self.in_level(travel.to, |game| {
                 game.arrive(id, playing, travel.place, travel.portal);
+                // The dead who go back to respawn have not changed dimension.
+                if travel.place.is_some() {
+                    game.changed_dimension(id, from, left_at);
+                }
             });
         }
     }
