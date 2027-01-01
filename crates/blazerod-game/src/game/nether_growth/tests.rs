@@ -8,7 +8,7 @@ use crate::game::place::tests::give;
 use crate::game::window::tests::use_block;
 use crate::inventory::Slot;
 use crate::item_entity::ItemEntity;
-use crate::world_change::UPDATE_CLIENTS;
+use crate::world_change::{UPDATE_CLIENTS, UPDATE_KNOWN_SHAPE};
 
 const Y: i32 = FLOOR as i32;
 const AT: [i32; 3] = [4, Y, 4];
@@ -91,14 +91,10 @@ fn what_a_planted_fungus_grows_through_is_dropped() {
     let (mut game, id) = garden(GameType::Survival, "crimson_nylium", "crimson_fungus");
     // Roots which hang there with nothing under them, for the stem to grow through.
     let roots = Block::CRIMSON_ROOTS.default_state();
+    // Put there with no shape looked at: they would pop at once.
     for y in Y + 1..Y + 5 {
-        assert!(game.chunks.change_block([4, y, 4], roots, UPDATE_CLIENTS));
-        eprintln!(
-            "DBG set {y} {:?}",
-            (Y..Y + 6)
-                .map(|y| game.chunks.block_state(4, y, 4).map(|s| s.block().name()))
-                .collect::<Vec<_>>()
-        );
+        let flags = UPDATE_CLIENTS | UPDATE_KNOWN_SHAPE;
+        assert!(game.chunks.change_block([4, y, 4], roots, flags));
     }
     let mut spent = 0;
     while grown(&game, &[Block::CRIMSON_STEM]) == 0 {
