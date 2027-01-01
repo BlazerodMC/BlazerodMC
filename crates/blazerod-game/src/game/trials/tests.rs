@@ -394,15 +394,15 @@ fn one_taken_too_far_is_counted_no_more() {
 
 #[test]
 fn what_the_server_lacks_is_left_out() {
-    let breeze = "minecraft:breeze";
-    let (mut game, _) = fight(&[(breeze, 1000), (ZOMBIE, 1)]);
+    let lacked = "minecraft:blaze";
+    let (mut game, _) = fight(&[(lacked, 1000), (ZOMBIE, 1)]);
     let shown = |game: &Game| species(&data(game).next.unwrap()).map(|s| s.kind.name());
     // Never drawn, however heavy.
     ticks(&mut game, 1);
     assert_eq!(shown(&game), Some(ZOMBIE));
     // Nor kept, when a saved world names it.
     let mut entity = Compound::new();
-    entity.insert("id", Tag::String(breeze.into()));
+    entity.insert("id", Tag::String(lacked.into()));
     let mut saved = Compound::new();
     saved.insert("entity", Tag::Compound(entity));
     game.chunks.write_worker(AT, false, |entry| {
@@ -413,11 +413,11 @@ fn what_the_server_lacks_is_left_out() {
     until(&mut game, |game| data(game).total == 2);
     assert_eq!(shown(&game), Some(ZOMBIE));
     // With nothing else it shows the creature, and wakes for nobody.
-    let (mut game, id) = fight(&[(breeze, 1)]);
+    let (mut game, id) = fight(&[(lacked, 1)]);
     ticks(&mut game, 100);
     assert_eq!((state(&game), found(&game)), (WAITING, 0));
     let next = data(&game).next.unwrap();
-    assert_eq!(trial_spawner::creature(&next).unwrap().as_str(), breeze);
+    assert_eq!(trial_spawner::creature(&next).unwrap().as_str(), lacked);
     assert_eq!(detections(&mut game, id), [0; 0]);
 }
 
@@ -1006,3 +1006,48 @@ fn an_ominous_one_cooling_down_takes_no_omen() {
 }
 
 mod items;
+
+/// The items of one kind which lie or fall about.
+fn lying(game: &Game, item: blazerod_data::Item) -> i32 {
+    let items = game.entities.store.of::<crate::item_entity::ItemEntity>();
+    let found = items.iter().filter(|one| one.stack.kind.item == item);
+    found.map(|one| one.stack.count).sum()
+}
+
+#[test]
+fn a_chambers_spawner_lets_breezes_come_and_rewards_who_kills_them() {
+    let (mut game, id) = spawner(GameType::Survival);
+    game.entities.random = blazerod_worldgen::random::LegacyRandom::new(7);
+    game.chunks.write_worker(AT, false, |entry| {
+        let config = "trial_chamber/breeze/normal";
+        entry.insert("normal_config", Tag::String(config.into()));
+        entry.insert("target_cooldown_length", Tag::Int(100));
+    });
+    stand(&mut game, id, [0.5, FLOOR, 2.5]);
+    let breezes = |game: &Game| {
+        let mobs = game.mobs();
+        let found = mobs.iter().filter(|mob| mob.is_breeze() && !mob.dead());
+        found.map(|mob| mob.id).collect::<Vec<_>>()
+    };
+    let kind = &blazerod_data::synced::DAMAGE_TYPE.registry;
+    let kind = kind.id("minecraft:player_attack").unwrap();
+    let mut killed = 0;
+    for _ in 0..2000 {
+        game.tick();
+        // It stays by the spawner whatever the charges do.
+        stand(&mut game, id, [0.5, FLOOR, 2.5]);
+        for breeze in breezes(&game) {
+            assert!(game.hurt_mob(breeze, kind, 100.0, Some(id)));
+            killed += 1;
+        }
+        if state(&game) != ACTIVE && killed > 0 {
+            break;
+        }
+    }
+    assert_eq!(killed, 2);
+    assert_eq!(state(&game), TrialSpawnerState::WaitingForRewardEjection);
+    until(&mut game, |game| state(game) == TrialSpawnerState::Cooldown);
+    let items = game.entities.store.of::<crate::item_entity::ItemEntity>();
+    let rods = blazerod_data::Item::BREEZE_ROD;
+    assert!(items.iter().any(|one| one.stack.kind.item != rods));
+}

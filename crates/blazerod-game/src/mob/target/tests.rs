@@ -4,7 +4,7 @@ use blazerod_data::{Block, BlockState, Item};
 
 use super::*;
 use crate::collision::Collider;
-use crate::mob::ZOMBIE;
+use crate::mob::{BREEZE, ZOMBIE};
 
 #[derive(Default)]
 struct World(HashMap<[i32; 3], BlockState>);
@@ -537,4 +537,25 @@ fn the_reach_goes_by_the_size_of_the_player() {
     // 0.3 of the zombie, 0.828 of its reach, half the player.
     assert!(within(4.8, 3.5) && !within(4.8, 3.55));
     assert!(within(0.06, 1.15) && !within(0.06, 1.17));
+}
+
+/// A breeze keeps one it does not see, or out of its range, for 100 ticks: 50 askings, however
+/// it came to want them.
+#[test]
+fn a_breeze_keeps_a_target_for_a_hundred_ticks() {
+    let (open, hidden) = (floor(), wall(floor()));
+    for (world, east) in [(&hidden, 6.0), (&open, 30.0)] {
+        for avenging in [false, true] {
+            let players = [player(7, east, 0.0)];
+            let mut mob = Mob::new(&BREEZE, 1, 2, [0.5, 0.0, 0.5]);
+            mob.hunt.target = Some(7);
+            mob.hunt.avenging = avenging;
+            let mut askings = 0;
+            while mob.hunt.target.is_some() && askings < 300 {
+                mob.choose_target(&seen(world, &players));
+                askings += 1;
+            }
+            assert_eq!(askings, 51, "{east} {avenging}");
+        }
+    }
 }

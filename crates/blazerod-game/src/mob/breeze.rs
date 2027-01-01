@@ -67,6 +67,11 @@ impl Mob {
         self.species.kind == EntityType::BREEZE
     }
 
+    /// Whether it is on a slide, during which nothing else of its fight goes on.
+    pub(super) fn sliding(&self) -> bool {
+        self.breeze.sliding.is_some()
+    }
+
     /// The pose a living creature is told in.
     pub(crate) fn pose(&self) -> Pose {
         self.breeze.pose.unwrap_or(Pose::Standing)

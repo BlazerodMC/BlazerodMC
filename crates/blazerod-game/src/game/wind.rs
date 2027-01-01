@@ -181,7 +181,11 @@ impl Game {
         let (radius, particle, burst) = match breeze {
             true => (
                 BREEZE_RADIUS,
-                ParticleType::GUST_EMITTER_LARGE,
+                // The small one where no block is worked.
+                match self.game_rules.values.mob_griefing {
+                    true => ParticleType::GUST_EMITTER_LARGE,
+                    false => ParticleType::GUST_EMITTER_SMALL,
+                },
                 SoundEvent::ENTITY_BREEZE_WIND_BURST,
             ),
             false => (

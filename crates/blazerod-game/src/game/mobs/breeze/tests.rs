@@ -17,6 +17,7 @@ use crate::game::Input;
 use crate::game::damage::Placed;
 use crate::game::explosion::Source;
 use crate::game::tests::{advance, game, join};
+use crate::item_entity::ItemEntity;
 use crate::world_change::UPDATE_ALL;
 
 fn run(game: &mut Game, line: &str) {
@@ -179,26 +180,31 @@ fn a_breeze_is_not_hurt_by_a_breeze() {
 }
 
 #[test]
-fn an_arrow_comes_back_off_a_breeze() {
-    let (mut game, player, feet) = ready("creative");
-    let one = breeze(&mut game, feet, 5);
-    let at = game.mobs().get(one).unwrap().position;
-    let from = [at[0], at[1] + 1.0, at[2] - 1.5];
-    let ammunition = crate::crafting::stack(Item::ARROW, 1, None);
-    let mut arrow = Arrow::new(10_000, 7, from, ammunition);
-    arrow.velocity = [0.0, 0.0, 1.0];
-    game.add_entity(arrow);
-    game.take_out(player);
-    let mut heard = Vec::new();
-    for _ in 0..3 {
-        game.tick();
-        heard.extend(told(&mut game, player).0);
+fn arrows_and_tridents_come_back_off_a_breeze() {
+    for kind in [EntityType::ARROW, EntityType::TRIDENT] {
+        let (mut game, player, feet) = ready("creative");
+        let one = breeze(&mut game, feet, 5);
+        let at = game.mobs().get(one).unwrap().position;
+        let from = [at[0], at[1] + 1.0, at[2] - 1.5];
+        let ammunition = crate::crafting::stack(Item::ARROW, 1, None);
+        let mut arrow = Arrow::new(10_000, 7, from, ammunition);
+        arrow.velocity = [0.0, 0.0, 1.0];
+        arrow.kind = kind;
+        arrow.pierce = 2;
+        game.add_entity(arrow);
+        game.take_out(player);
+        let mut heard = Vec::new();
+        for _ in 0..3 {
+            game.tick();
+            heard.extend(told(&mut game, player).0);
+        }
+        let deflected = id(SoundEvent::ENTITY_BREEZE_DEFLECT);
+        assert!(heard.iter().any(|s| s.0 == deflected));
+        let arrow = game.entities.store.get::<Arrow>(10_000).unwrap();
+        assert!(arrow.velocity[2] < 0.0);
+        assert!(arrow.pierced.is_empty());
+        assert_eq!(game.mobs().get(one).unwrap().health, 30.0);
     }
-    let deflected = id(SoundEvent::ENTITY_BREEZE_DEFLECT);
-    assert!(heard.iter().any(|s| s.0 == deflected));
-    let arrow = game.entities.store.get::<Arrow>(10_000).unwrap();
-    assert!(arrow.velocity[2] < 0.0);
-    assert_eq!(game.mobs().get(one).unwrap().health, 30.0);
 }
 
 #[test]
@@ -297,4 +303,25 @@ fn it_is_quiet_on_the_ground_while_it_has_a_target_and_airy_off_it() {
     assert_eq!(heard(&mut mob), None);
     mob.body.on_ground = false;
     assert_eq!(heard(&mut mob), Some(SoundEvent::ENTITY_BREEZE_IDLE_AIR));
+}
+
+/// A breeze shot dead by a player who holds `held`, and the rods which lie about.
+fn rods(held: &str) -> i32 {
+    let (mut game, player, feet) = ready("survival");
+    run(&mut game, &format!("give @a {held}"));
+    let one = breeze(&mut game, feet, 8);
+    let kind = DAMAGE_TYPE.registry.id("minecraft:player_attack").unwrap();
+    assert!(game.hurt_mob(one, kind, 100.0, Some(player)));
+    let items = game.entities.store.of::<ItemEntity>();
+    let found = items
+        .iter()
+        .filter(|one| one.stack.kind.item == Item::BREEZE_ROD);
+    found.map(|one| one.stack.count).sum()
+}
+
+#[test]
+fn one_killed_by_a_player_leaves_rods_and_more_with_looting() {
+    assert!((1..=2).contains(&rods("iron_sword")));
+    let more = rods("iron_sword[enchantments={\"minecraft:looting\":3}]");
+    assert!((4..=8).contains(&more), "{more}");
 }

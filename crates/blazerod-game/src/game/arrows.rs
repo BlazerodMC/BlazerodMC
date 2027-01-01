@@ -411,6 +411,15 @@ impl Game {
             return;
         };
         for &(target, at) in hits {
+            // Sent back before it counts as gone through anybody.
+            if self.deflects(target) {
+                let random = &mut self.entities.random;
+                if let Some(arrow) = self.entities.store.get_mut::<Arrow>(arrow_id) {
+                    arrow.position = at;
+                    arrow.turn_back([1.0; 3], random);
+                }
+                return;
+            }
             let Some(arrow) = self.entities.store.get_mut::<Arrow>(arrow_id) else {
                 return;
             };
@@ -436,13 +445,6 @@ impl Game {
 
     /// One hit; whether the arrow goes on through who it met.
     fn strike(&mut self, arrow_id: i32, target: i32) -> bool {
-        if self.deflects(target) {
-            let random = &mut self.entities.random;
-            if let Some(arrow) = self.entities.store.get_mut::<Arrow>(arrow_id) {
-                arrow.turn_back([1.0; 3], random);
-            }
-            return false;
-        }
         let Some(arrow) = self.entities.store.get::<Arrow>(arrow_id) else {
             return false;
         };
