@@ -212,3 +212,103 @@ fn an_entity_a_decoration_made_is_kept_in_its_chunk() {
     let kept = held.saved.kept.get("entities");
     assert_eq!(kept, Some(&Tag::List(vec![Tag::Compound(villager)])));
 }
+
+/// Chunks of the Nether decorated alone, against vanilla 26.4.1's own feature classes run
+/// over the same terrain by `xtask/java/LoneDecoration.java`, which says how: each is the
+/// chunk, its biome, how many blocks of the nine chunks its features change and their
+/// digest. The terrain is ours: after a change of it, run the program again.
+#[test]
+fn a_lone_chunk_of_the_nether_is_decorated_as_by_vanillas_classes() {
+    use std::fmt::Write as _;
+    const SEED: i64 = 899;
+    const CASES: [&str; 5] = [
+        "17 4 basalt_deltas",
+        "30 -8 warped_forest",
+        "-7 0 crimson_forest",
+        "2 -20 soul_sand_valley",
+        "3 5 nether_wastes",
+    ];
+    let text = |text: &str| Tag::String(text.into());
+    let source = compound([
+        ("type", text("minecraft:multi_noise")),
+        ("preset", text("minecraft:nether")),
+    ]);
+    let generator = compound([
+        ("type", text("minecraft:noise")),
+        ("settings", text("minecraft:nether")),
+        ("biome_source", Tag::Compound(source)),
+    ]);
+    let stem = compound([
+        ("type", text("minecraft:the_nether")),
+        ("generator", Tag::Compound(generator)),
+    ]);
+    let generator = NoiseGenerator::new(&stem, SEED, 0, 256).unwrap();
+    // The nine chunks, x then z then y, as the program reads them.
+    let blocks = |protos: &[ProtoChunk; 9]| {
+        let mut all = Vec::with_capacity(48 * 48 * 256);
+        for x in 0..48 {
+            for z in 0..48 {
+                let chunk = protos[x / 16 + z / 16 * 3].chunk();
+                let pos = chunk.pos();
+                let [bx, bz] = [pos.x * 16 + (x % 16) as i32, pos.z * 16 + (z % 16) as i32];
+                all.extend((0..256).map(|y| ([bx, y, bz], chunk.block(bx, y, bz).id())));
+            }
+        }
+        all
+    };
+    let mut found = Vec::new();
+    // Both fires are among what the chunks hold.
+    let flames = [Block::FIRE, Block::SOUL_FIRE].map(|fire| fire.default_state().id());
+    let mut burning = [0; 2];
+    for case in CASES {
+        let mut words = case.split(' ');
+        let [cx, cz] = [(), ()].map(|()| words.next().unwrap().parse::<i32>().unwrap());
+        let mut protos: [ProtoChunk; 9] = std::array::from_fn(|i| {
+            let i = i as i32;
+            let pos = ChunkPos {
+                x: cx + i % 3 - 1,
+                z: cz + i / 3 - 1,
+            };
+            generator.held(pos).proto()
+        });
+        let before = blocks(&protos);
+        if let Ok(dir) = std::env::var("BLAZEROD_TERRAIN_DIR") {
+            let mut out = format!("{cx} {cz}\n");
+            for &([x, y, z], id) in before.iter().filter(|block| block.1 != 0) {
+                writeln!(out, "{x} {y} {z} {id}").unwrap();
+            }
+            std::fs::write(format!("{dir}/terrain_{cx}_{cz}.txt"), out).unwrap();
+        }
+        generator
+            .features
+            .decorate(&mut Region::new(&mut protos), SEED)
+            .unwrap();
+        let mut digest = 0xcbf2_9ce4_8422_2325_u64;
+        let mut changed = 0;
+        for ((at, new), (_, old)) in blocks(&protos).into_iter().zip(before) {
+            if new != old {
+                let [x, y, z] = at;
+                for byte in format!("{x} {y} {z} {new}\n").bytes() {
+                    digest = (digest ^ u64::from(byte)).wrapping_mul(0x100_0000_01b3);
+                }
+                changed += 1;
+                for (count, fire) in burning.iter_mut().zip(flames) {
+                    *count += u32::from(new == fire);
+                }
+            }
+        }
+        let biome = words.next().unwrap();
+        found.push(format!("{cx} {cz} {biome} {changed} {digest:016x}"));
+    }
+    assert_eq!(found, VANILLA);
+    assert!(burning[0] > 0 && burning[1] > 0, "{burning:?}");
+}
+
+/// What the program prints.
+const VANILLA: [&str; 5] = [
+    "17 4 basalt_deltas 13665 948bcd77244cca4f",
+    "30 -8 warped_forest 1127 ed4df5cec1fdc859",
+    "-7 0 crimson_forest 1175 88fe167d3200aab9",
+    "2 -20 soul_sand_valley 1114 8b9e17cd41f4a78e",
+    "3 5 nether_wastes 803 7a937263362404f5",
+];
