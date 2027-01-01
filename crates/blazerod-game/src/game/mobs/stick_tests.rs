@@ -1,0 +1,155 @@
+//! A strider steered with a warped fungus on a stick.
+
+use blazerod_data::Item;
+use blazerod_nbt::Tag;
+use blazerod_protocol::play::entity::EntityValue;
+use blazerod_world::save::GameType;
+
+use super::tests::{ready, run};
+use crate::game::{Game, Input};
+use crate::inventory::{Slot, Stack};
+use crate::mob::Mob;
+
+const SADDLED: &str =
+    "summon strider 2.5 -60 0.5 {equipment:{saddle:{id:\"minecraft:saddle\",count:1}}}";
+
+/// The client takes the place it was put at.
+fn accept(game: &mut Game, player: i32) {
+    let playing = &game.players[&player];
+    if playing.awaits_teleport() {
+        let accept = Input::AcceptTeleport {
+            id: playing.teleport_id(),
+            position: playing.player.position,
+            rotation: [0.0; 2],
+        };
+        game.input(player, accept).unwrap();
+    }
+}
+
+/// A player in survival on a saddled strider, holding `item`.
+fn riding(item: Item) -> (Game, i32, i32) {
+    let (mut game, player) = ready();
+    game.input(player, Input::Loaded).unwrap();
+    for _ in 0..20 {
+        game.tick();
+    }
+    let playing = game.players.get_mut(&player).unwrap();
+    playing.player.game_mode = GameType::Survival;
+    playing.player.abilities.instabuild = false;
+    run(&mut game, SADDLED);
+    let id = game.mobs().iter().next().unwrap().id;
+    game.board_mob(player, id);
+    hold(&mut game, player, Stack::plain(item, 1));
+    game.tick();
+    // The teleport onto the seat is accepted.
+    accept(&mut game, player);
+    game.tick();
+    game.take_out(player);
+    (game, player, id)
+}
+
+fn hold(game: &mut Game, player: i32, stack: Stack) {
+    let playing = game.players.get_mut(&player).unwrap();
+    let slot = playing.hand_slot(false);
+    playing.player.inventory_mut().slots[slot] = Slot::Stack(stack);
+}
+
+fn held(game: &Game, player: i32) -> Stack {
+    let playing = &game.players[&player];
+    match &playing.player.inventory().slots[playing.hand_slot(false)] {
+        Slot::Stack(stack) => stack.clone(),
+        other => panic!("{other:?}"),
+    }
+}
+
+fn strider(game: &Game, id: i32) -> &Mob {
+    game.mobs().get(id).unwrap()
+}
+
+fn used(game: &mut Game, player: i32) {
+    let used = Input::UseItem {
+        sequence: 1,
+        offhand: false,
+        rotation: [0.0; 2],
+    };
+    game.input(player, used).unwrap();
+}
+
+fn moved(game: &mut Game, player: i32, position: [f64; 3]) {
+    let moved = Input::MoveVehicle {
+        position,
+        rotation: [90.0, 0.0],
+        on_ground: true,
+    };
+    game.input(player, moved).unwrap();
+}
+
+#[test]
+fn the_client_of_who_holds_the_stick_moves_the_strider() {
+    let (mut game, player, id) = riding(Item::WARPED_FUNGUS_ON_A_STICK);
+    assert!(strider(&game, id).strider.steered);
+    moved(&mut game, player, [3.0, -60.0, 0.5]);
+    assert_eq!(strider(&game, id).position, [3.0, -60.0, 0.5]);
+    assert_eq!(strider(&game, id).yaw, 90.0);
+    // It goes nowhere by itself.
+    for _ in 0..40 {
+        game.tick();
+    }
+    assert_eq!(strider(&game, id).position, [3.0, -60.0, 0.5]);
+    assert!((game.players[&player].player.position[0] - 3.0).abs() < 1.0e-9);
+    // Into the ground, and too far at once, are refused.
+    for wrong in [[3.0, -62.0, 0.5], [40.0, -60.0, 0.5]] {
+        moved(&mut game, player, wrong);
+        assert_eq!(strider(&game, id).position, [3.0, -60.0, 0.5], "{wrong:?}");
+    }
+}
+
+#[test]
+fn who_holds_something_else_does_not_steer() {
+    let (mut game, player, id) = riding(Item::STICK);
+    assert!(!strider(&game, id).strider.steered);
+    let at = strider(&game, id).position;
+    moved(&mut game, player, [4.0, -60.0, 0.5]);
+    assert_eq!(strider(&game, id).position, at);
+}
+
+#[test]
+fn a_boost_wears_the_stick_and_ends_by_itself() {
+    let (mut game, player, id) = riding(Item::WARPED_FUNGUS_ON_A_STICK);
+    used(&mut game, player);
+    let total = strider(&game, id).strider.boost_total;
+    assert!((140..=700).contains(&total), "{total}");
+    let told = super::data(strider(&game, id));
+    assert!(told.contains(&(18, EntityValue::Int(total))), "{told:?}");
+    let damage = |game: &Game| {
+        let entry = held(game, player).entry();
+        match entry.get("components") {
+            Some(Tag::Compound(set)) => set.get("minecraft:damage").and_then(Tag::as_int),
+            _ => None,
+        }
+    };
+    assert_eq!(damage(&game), Some(1));
+    // No second one meanwhile.
+    used(&mut game, player);
+    assert_eq!(damage(&game), Some(1));
+    let saved = strider(&game, id).save();
+    let read = Mob::load(99, &saved, 5).unwrap();
+    assert_eq!(read.strider.boost_total, total);
+    for _ in 0..total + 2 {
+        game.tick();
+    }
+    assert_eq!(strider(&game, id).strider.boost_total, 0);
+}
+
+#[test]
+fn the_stick_which_breaks_leaves_a_fishing_rod() {
+    let (mut game, player, _) = riding(Item::WARPED_FUNGUS_ON_A_STICK);
+    let mut entry = held(&game, player).entry();
+    let mut components = blazerod_nbt::Compound::new();
+    components.insert("minecraft:damage", Tag::Int(99));
+    entry.insert("components", Tag::Compound(components));
+    let worn = Stack::new(Item::WARPED_FUNGUS_ON_A_STICK, 1, entry);
+    hold(&mut game, player, worn);
+    used(&mut game, player);
+    assert_eq!(held(&game, player).kind.item, Item::FISHING_ROD);
+}
