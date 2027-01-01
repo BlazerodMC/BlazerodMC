@@ -18,6 +18,7 @@ mod creeper;
 mod drowned;
 mod husk;
 mod pig;
+mod piglin;
 mod sheep;
 mod silverfish;
 mod skeleton;
@@ -39,6 +40,7 @@ pub use drowned::DROWNED;
 pub(crate) use drowned::IN_WATER as DROWNED_IN_WATER;
 pub use husk::HUSK;
 pub use pig::PIG;
+pub use piglin::PIGLIN;
 pub use sheep::SHEEP;
 pub use silverfish::SILVERFISH;
 pub use skeleton::SKELETON;
@@ -266,22 +268,23 @@ pub struct Species {
     pub goals: &'static [(u8, Goal)],
 }
 
-/// The species the server has.
-pub(crate) const SPECIES: [&Species; 20] = [
+/// The species the server has, by name.
+pub(crate) const SPECIES: &[&Species] = &[
     &BOGGED,
     &BREEZE,
+    &CAVE_SPIDER,
     &CHICKEN,
     &COW,
     &CREEPER,
     &DROWNED,
     &HUSK,
     &PIG,
+    &PIGLIN,
     &SHEEP,
     &SILVERFISH,
     &SKELETON,
     &SLIME,
     &SPIDER,
-    &CAVE_SPIDER,
     &STRAY,
     &VILLAGER,
     &WITCH,
@@ -322,7 +325,7 @@ impl Species {
 
     /// `EntityType.fireImmune`: no fire nor lava does it any harm.
     pub(crate) fn fire_immune(&self) -> bool {
-        self.kind == EntityType::ZOMBIFIED_PIGLIN
+        matches!(self.kind, EntityType::ZOGLIN | EntityType::ZOMBIFIED_PIGLIN)
     }
 
     /// Whether it is a `Zombie`, which hunts villagers and calls for help.
@@ -337,7 +340,8 @@ impl Species {
     #[must_use]
     pub fn of(id: &str) -> Option<&'static Self> {
         SPECIES
-            .into_iter()
+            .iter()
+            .copied()
             .find(|species| species.kind.name() == id)
     }
 

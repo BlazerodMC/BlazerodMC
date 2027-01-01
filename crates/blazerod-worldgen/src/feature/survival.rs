@@ -65,6 +65,8 @@ pub(super) enum Survival {
         always: &'static [u16],
     },
     SoulFire(&'static [u16]),
+    /// `FireBlock`: a floor, or a block beside it which burns.
+    Fire,
     SporeBlossom {
         unstable: &'static [u16],
         water: &'static [u16],
@@ -230,6 +232,7 @@ impl Survival {
                 always: block_tag("minecraft:support_override_snow_layer")?,
             },
             "SoulFireBlock" => Self::SoulFire(block_tag("minecraft:soul_fire_base_blocks")?),
+            "FireBlock" => Self::Fire,
             "SporeBlossomBlock" => Self::SporeBlossom {
                 unstable: block_tag("minecraft:unstable_bottom_center")?,
                 water: fluid_tag("minecraft:water")?,
@@ -261,6 +264,17 @@ impl Survival {
         let on_lower_half = || below.block() == block && property(below, "half") == "lower";
         let upper = || property(state, "half") == "upper";
         match *self {
+            Self::Fire => {
+                sturdy(below, UP, FULL)
+                    || STEPS.iter().any(|&(_, step)| {
+                        let beside = at(step);
+                        // `getIgniteOdds`: nothing under water burns.
+                        beside.block().flammability().0 > 0
+                            && !beside
+                                .properties()
+                                .any(|property| property == ("waterlogged", "true"))
+                    })
+            }
             Self::Always => true,
             Self::Plant(ref soil) => soil.holds(level, pos),
             Self::DoublePlant(ref soil) => {

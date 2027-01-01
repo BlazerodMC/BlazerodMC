@@ -233,6 +233,14 @@ impl Mob {
         } else {
             seen.players
         };
+        // A zoglin takes the nearest, player or not.
+        let all: Vec<Follower>;
+        let players = if self.species.kind == EntityType::ZOGLIN {
+            all = players.iter().chain(seen.others).copied().collect();
+            &all[..]
+        } else {
+            players
+        };
         let found = self.pick(seen, players).or_else(|| {
             // Villagers are asked for after players, with a chance of their own.
             let free = self.hunt.target.is_none() && !seen.others.is_empty();

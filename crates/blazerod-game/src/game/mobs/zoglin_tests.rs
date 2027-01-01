@@ -40,6 +40,7 @@ fn it_is_big_and_a_young_one_small_and_weak() {
     assert!(young.baby());
     assert_eq!(young.attack_damage(), 0.5);
     assert_eq!(grown.knockback_resistance(), f64::from(0.6_f32));
+    assert!(grown.species.fire_immune());
     assert!(std::ptr::eq(grown.species, &ZOGLIN));
 }
 
@@ -119,4 +120,30 @@ fn a_young_one_does_not_toss_and_waits_less() {
     assert_eq!(blows.len(), 3);
     // A blow every 15 ticks or so, and less than a grown one's 40.
     assert!(blows[2] - blows[1] < 40, "{blows:?}");
+}
+
+#[test]
+fn it_takes_the_nearest_whether_player_or_creature() {
+    for (cow, first) in [(1.5, true), (9.0, false)] {
+        let (mut game, id) = hard(GameType::Survival);
+        let at = game.players[&id].player.position;
+        let line = format!("zoglin {} {Y} {} {{IsBaby:0b}}", at[0] + 6.0, at[2]);
+        let zoglin = summon(&mut game, &line);
+        // East of the zoglin by `cow - 6`, or beyond.
+        let line = format!(
+            "cow {} {Y} {} {{NoAI:1b,IsBaby:0b}}",
+            at[0] + 6.0 + cow,
+            at[2]
+        );
+        let cow_id = summon(&mut game, &line);
+        let mut wanted = None;
+        for _ in 0..200 {
+            game.tick();
+            wanted = mob(&game, zoglin).hunt.target;
+            if wanted.is_some() {
+                break;
+            }
+        }
+        assert_eq!(wanted, Some(if first { cow_id } else { id }), "{cow}");
+    }
 }

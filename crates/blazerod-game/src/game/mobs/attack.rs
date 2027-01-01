@@ -1,6 +1,7 @@
 //! What the tick of the creatures noted of their fights: the blows on players
 //! (`Mob.doHurtTarget`) and the calls for help (`HurtByTargetGoal.alertOthers`).
 
+use crate::mob::Ask;
 use blazerod_data::synced::DAMAGE_TYPE;
 use blazerod_data::{EntityType, Item, MobEffect, SoundEvent, properties};
 use blazerod_nbt::{Compound, Tag};
@@ -50,7 +51,7 @@ impl Game {
                     || mob.breeze.shot.is_some()
                     || mob.silverfish.news.is_some()
                     || !mob.brain.doors.is_empty()
-                    || !mob.brain.beds.is_empty()
+                    || !mob.brain.asks.is_empty()
             })
             .map(|mob| mob.id)
             .collect();
@@ -60,7 +61,7 @@ impl Game {
             };
             let (blow, alarm) = (mob.hunt.blow.take(), mob.hunt.alarm.take());
             let doors = std::mem::take(&mut mob.brain.doors);
-            let beds = std::mem::take(&mut mob.brain.beds);
+            let beds = std::mem::take(&mut mob.brain.asks);
             let shot = mob.bow.shot.take();
             let gust = mob.breeze.shot.take();
             let news = std::mem::take(&mut mob.witch.news);
@@ -77,7 +78,10 @@ impl Game {
                 self.mob_door(door, open);
             }
             for ask in beds {
-                self.mob_bed(id, ask);
+                match ask {
+                    Ask::Barter => self.barter(id),
+                    ask => self.mob_bed(id, ask),
+                }
             }
             if primed {
                 self.hiss(id);
