@@ -9,8 +9,8 @@ use std::time::Instant;
 use blazerod_game::generation::Generator;
 
 use super::Players;
-use crate::chunks::Source;
-use crate::chunks::save::Saver;
+
+use crate::chunks::{Saver, Source};
 use crate::entities::EntityFiles;
 use crate::light::Light;
 
@@ -25,7 +25,8 @@ pub(super) struct Files {
 
 impl Players {
     /// Opens the dimension `name`, made of `generator` where nothing is saved: its threads,
-    /// its files where vanilla has them and its border. Nothing happens if it is open.
+    /// its files where vanilla has them and its border. Nothing happens if it is open. It is
+    /// closed as soon as nothing is in it: who opens it puts a ticket there at once.
     #[cfg_attr(
         not(test),
         expect(dead_code, reason = "opened once a player can go there, #590")

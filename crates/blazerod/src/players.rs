@@ -150,7 +150,7 @@ pub struct Players {
     /// The files of the other dimensions which are open.
     dimensions: Vec<dimensions::Files>,
     /// What the files of another dimension are opened with.
-    dir: WorldDir,
+    dir: Arc<WorldDir>,
     writing: (Compression, bool),
     /// `level.dat` as read at the start: only its time changes while running.
     level: LevelData,
@@ -1144,7 +1144,8 @@ impl Players {
     /// `disconnect`, the game mode of who arrives, `save-off`, `save-on` and `save-all`.
     fn after_commands(&mut self, output: &mut ConsoleOutput) {
         // From here on the chunks stay in memory, where vanilla does not unload them.
-        self.saver.hold(!self.game.saves_world());
+        let hold = !self.game.saves_world();
+        self.each_dimension(|players| players.saver.hold(hold));
         for (id, reason) in self.game.take_dismissed() {
             self.put_out(id, reason);
         }
@@ -1282,3 +1283,5 @@ fn game_batch(game: &mut Game, id: i32) -> Vec<ToClient> {
 
 #[cfg(test)]
 mod tests;
+
+mod dimensions;

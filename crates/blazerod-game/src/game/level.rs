@@ -92,7 +92,7 @@ impl Game {
         self.players.is_empty()
             && self.tickets.is_empty()
             && self.chunks.is_idle()
-            && self.entities.store.len() == 0
+            && self.entities.store.live().next().is_none()
     }
 
     /// Forgets the dimension of this name if it is open, not the one in the fields and holds
