@@ -2370,3 +2370,35 @@ fn a_nether_opened_by_who_asks_is_searched_in_its_files_and_holds_after_save_off
     players.close();
     std::fs::remove_dir_all(dir).unwrap();
 }
+
+/// With the world's spawn in the nether, a player who was never there appears in it, on its
+/// ground.
+#[test]
+fn a_new_player_appears_at_a_world_spawn_of_the_nether() {
+    let (dir, _world, mut players, requests) = flat("nether-new-player", "");
+    offering(&mut players);
+    let (_first, mut first) = connect(&mut players, &requests, 1);
+    settle(&mut players);
+    players.run_console("execute in the_nether run setworldspawn 8 40 8", true);
+    let (_second, mut second) = connect(&mut players, &requests, 2);
+    run_until(&mut players, &mut second, |players, chunks| {
+        while first.try_next().is_some() {}
+        players.entering.is_empty() && chunks > 0
+    });
+    let id = players.game.entity_id(2).expect("joined");
+    let placed = players.game.in_dimension(NETHER, |game| {
+        let saved = game.save_players();
+        saved.filter(|p| p.0 == 2).map(|p| p.2.position).next()
+    });
+    let [x, y, z] = placed
+        .flatten()
+        .unwrap_or_else(|| panic!("{id} is not there"));
+    // The floor of the flat Nether of the tests; and around the spawn, not on it.
+    assert_eq!(y, -60.0, "{x} {z}");
+    assert!(
+        (x - 8.5).abs() <= 10.0 && (z - 8.5).abs() <= 10.0,
+        "{x} {z}"
+    );
+    players.close();
+    std::fs::remove_dir_all(dir).unwrap();
+}

@@ -380,6 +380,27 @@ impl Game {
         self.reconsider_entities(id);
     }
 
+    /// Where one appears at the world's spawn, in the dimension in the fields, whose chunks
+    /// around it are there (`spawn_ready`).
+    pub fn world_spawn_place(&mut self) -> [f64; 3] {
+        let chunks = &self.chunks;
+        let spawn = self.rules.spawn.pos;
+        let center = chunk_of(spawn.map(f64::from));
+        let chunk = |pos| chunks.get(pos).or_else(|| chunks.get(center));
+        let random = &mut self.entities.random;
+        let ceiling = LEVELS[self.dimension] == "minecraft:the_nether";
+        find_spawn_under(
+            |pos| chunk(pos).expect("spawn chunk").chunk.clone(),
+            spawn,
+            (self.rules.game_mode, RESPAWN_RADIUS),
+            ceiling.then_some(SPAWN_HEIGHT),
+            |bound| {
+                use blazerod_worldgen::random::RandomSource;
+                random.next_int_bounded(bound.try_into().unwrap_or(i32::MAX)) as u32
+            },
+        )
+    }
+
     /// The rank of the dimension the dead player `id` comes back in: that of their point,
     /// else that of the world's spawn.
     fn respawn_dimension(&mut self, id: i32) -> usize {
@@ -455,25 +476,7 @@ impl Game {
         }
         let position = match beside {
             Ok(Some((position, ..))) => position,
-            _ => {
-                let chunks = &self.chunks;
-                let spawn = self.rules.spawn.pos;
-                let center = chunk_of(spawn.map(f64::from));
-                // Those around the spawn are there: `spawn_ready` said so.
-                let chunk = |pos| chunks.get(pos).or_else(|| chunks.get(center));
-                let random = &mut self.entities.random;
-                let ceiling = LEVELS[self.dimension] == "minecraft:the_nether";
-                find_spawn_under(
-                    |pos| chunk(pos).expect("spawn chunk").chunk.clone(),
-                    spawn,
-                    (self.rules.game_mode, RESPAWN_RADIUS),
-                    ceiling.then_some(SPAWN_HEIGHT),
-                    |bound| {
-                        use blazerod_worldgen::random::RandomSource;
-                        random.next_int_bounded(bound.try_into().unwrap_or(i32::MAX)) as u32
-                    },
-                )
-            }
+            _ => self.world_spawn_place(),
         };
         let rules = &self.rules;
         let (keep, hardcore) = (rules.keep_inventory, rules.hardcore);
