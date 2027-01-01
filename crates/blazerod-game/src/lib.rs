@@ -5,6 +5,7 @@
 #![forbid(unsafe_code)]
 
 pub mod advancements;
+pub mod armor_stand;
 pub mod arrow;
 pub mod block;
 mod block_data;
@@ -59,6 +60,7 @@ pub mod rocket;
 mod sign;
 pub mod spawn;
 mod spawner;
+pub mod stats;
 pub mod thrown;
 mod timeline;
 mod tnt;

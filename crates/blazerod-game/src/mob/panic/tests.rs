@@ -193,6 +193,7 @@ fn a_frightened_cow_still_looks_at_players() {
         id: 9,
         position: [3.5, 0.0, 0.5],
         eye_height: 1.62,
+        yaw: 0.0,
         alive: true,
         height: 1.8,
         width: 0.6_f32.into(),

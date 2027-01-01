@@ -2,9 +2,10 @@
 //! steps and its strokes in water (`Entity.move`). The draws are its own, whether it is silent
 //! or not.
 
-use blazerod_data::{Block, SoundEvent};
+use blazerod_data::{Block, EntityType, SoundEvent};
 use blazerod_worldgen::random::RandomSource;
 
+use super::species::DROWNED_IN_WATER;
 use super::{Mob, Voice, climbable, fluid_heights};
 use crate::body::state_at;
 use crate::collision::BlockView;
@@ -45,6 +46,9 @@ fn air(block: Block) -> bool {
 impl Mob {
     /// What it says and does in its own voice, at the age it has.
     pub(crate) fn voice(&self) -> Option<Voice> {
+        if self.species.kind == EntityType::DROWNED && self.in_water {
+            return Some(DROWNED_IN_WATER);
+        }
         self.species.voice(self.sound, self.baby() || self.tiny())
     }
 
@@ -61,7 +65,7 @@ impl Mob {
         (random.next_float() - random.next_float()) * 0.2 + base
     }
 
-    fn noise(&mut self, sound: SoundEvent, volume: f32, pitch: f32) {
+    pub(super) fn noise(&mut self, sound: SoundEvent, volume: f32, pitch: f32) {
         if !self.silent() {
             let at = self.position;
             self.noises.push(Noise {
@@ -91,7 +95,17 @@ impl Mob {
         };
         let pitch = self.voice_pitch();
         // A sleeper says nothing (`Villager.getAmbientSound`).
-        if let Some(sound) = voice.ambient.filter(|_| self.asleep.is_none()) {
+        let mut ambient = voice.ambient.filter(|_| self.asleep.is_none());
+        if self.is_breeze() {
+            // Quiet on the ground while it fights (`playAmbientSound`).
+            if self.on_ground && self.hunt.target.is_some() {
+                return;
+            }
+            if !self.on_ground {
+                ambient = Some(SoundEvent::ENTITY_BREEZE_IDLE_AIR);
+            }
+        }
+        if let Some(sound) = ambient {
             self.noise(sound, self.volume(), pitch);
         }
     }
@@ -132,7 +146,12 @@ impl Mob {
             let speed = (x * x * flat + y * y + z * z * flat).sqrt() as f32 * 0.35;
             let random = &mut self.ai.random;
             let pitch = 1.0 + (random.next_float() - random.next_float()) * 0.4;
-            self.noise(self.species.category.swim_sound(), speed.min(1.0), pitch);
+            // `getSwimSound`.
+            let sound = match self.species.kind {
+                EntityType::DROWNED => SoundEvent::ENTITY_DROWNED_SWIM,
+                _ => self.species.category.swim_sound(),
+            };
+            self.noise(sound, speed.min(1.0), pitch);
         }
     }
 }

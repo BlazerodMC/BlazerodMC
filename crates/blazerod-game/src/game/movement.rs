@@ -18,7 +18,7 @@ use std::cell::Cell;
 use std::sync::LazyLock;
 
 use blazerod_data::synced;
-use blazerod_data::{Block, BlockState, Item, MobEffect};
+use blazerod_data::{Block, BlockState, CustomStat, Item, MobEffect};
 use blazerod_protocol::play::clientbound::{self as packets};
 use blazerod_protocol::play::entity::Pose;
 use blazerod_protocol::play::{Clientbound, Vec3};
@@ -30,6 +30,7 @@ use super::damage::Landing;
 use super::effects::jump_boost;
 use super::gliding::{crash, glide};
 use super::posture::{Size, Touched, size};
+use super::travel;
 use super::{Game, Input, InvalidMovement, Playing, wrap_degrees};
 use crate::block::Direction;
 use crate::collision::Parts;
@@ -228,6 +229,10 @@ impl Game {
     /// [`Game::next_turn`] serves.
     #[must_use]
     pub fn must_wait(&mut self, id: i32, input: &Input) -> bool {
+        if let Some(there) = self.elsewhere(id) {
+            let waits = self.in_level(there, |game| game.must_wait(id, input));
+            return waits.unwrap_or_default();
+        }
         let ridden = match input {
             Input::MoveVehicle { .. } => self.steered(id).map(|boat| boat.position),
             _ => None,
@@ -272,11 +277,11 @@ impl Game {
     /// Gives the next tick's turn to the oldest of those who have waited during this one, the
     /// only one that the others' load will not hold back.
     pub(super) fn next_turn(&mut self) {
-        let players = &mut self.players;
+        let (players, others) = (&mut self.players, &mut self.others);
         self.queue.retain(|id| {
-            players
-                .get_mut(id)
-                .is_some_and(|p| std::mem::take(&mut p.travel.waits))
+            let mut all = travel::everyone_mut(players, others);
+            all.find(|(other, _)| other == id)
+                .is_some_and(|(_, p)| std::mem::take(&mut p.travel.waits))
         });
         self.turn = self.queue.front().copied();
     }
@@ -712,6 +717,7 @@ impl Playing {
             let boost = jump_boost(&self.player);
             self.body.jump(self.player.yaw, factor, boost);
             // `ServerPlayer.jumpFromGround`, of an accepted movement or not.
+            self.count(CustomStat::JUMP, 1);
             let sprinting = self.body.data.flag(SPRINT);
             self.player.exhaust(if sprinting { 0.2 } else { 0.05 });
         }
@@ -750,7 +756,7 @@ impl Playing {
             if target[1] - start[1] > 0.0 {
                 self.player.fall_distance = 0.0;
             }
-            self.exhaust_by_distance(terrain.chunks, moved);
+            self.travelled(terrain.chunks, moved);
             self.known_movement = moved;
             self.judge_move(&terrain, moved, stood);
             self.body.moved = true;
@@ -767,26 +773,46 @@ impl Playing {
         }
     }
 
-    /// `checkMovementStatistics`, for the accepted movement: swimming and wading by the distance,
-    /// sprinting on the ground; walking, climbing and flying cost nothing.
-    pub(super) fn exhaust_by_distance(&mut self, chunks: &LoadedChunks, [x, y, z]: [f64; 3]) {
+    /// The statistics of a movement by the way it was made, and what it costs in hunger
+    /// (`ServerPlayer.checkMovementStatistics`).
+    pub(super) fn travelled(&mut self, chunks: &LoadedChunks, [x, y, z]: [f64; 3]) {
+        if [x, y, z] == [0.0; 3] {
+            return;
+        }
         // Whole centimetres, as the statistics count them.
         let centimetres = |squared: f64| (squared.sqrt() as f32 * 100.0 + 0.5).floor();
         let (all, level) = (x * x + y * y + z * z, x * x + z * z);
         let wet = self.body.wet;
-        let (per_centimetre, distance) = if self.body.data.flag(SWIMMING) || wet.eyes {
-            (0.01, centimetres(all))
+        let (stat, per_centimetre, distance) = if self.body.data.flag(SWIMMING) {
+            (CustomStat::SWIM_ONE_CM, 0.01, centimetres(all))
+        } else if wet.eyes {
+            (CustomStat::WALK_UNDER_WATER_ONE_CM, 0.01, centimetres(all))
         } else if wet.water {
-            (0.01, centimetres(level))
-        } else if !self.climbing(chunks) && self.player.on_ground {
+            (CustomStat::WALK_ON_WATER_ONE_CM, 0.01, centimetres(level))
+        } else if self.climbing(chunks) {
+            // Only the way up.
+            let up = (y.max(0.0) * 100.0).round() as f32;
+            (CustomStat::CLIMB_ONE_CM, 0.0, up)
+        } else if self.player.on_ground {
             // Walking costs nothing, but goes through the cap all the same.
-            let sprinting = self.body.data.flag(SPRINT);
-            let per_centimetre = if sprinting { 0.1 } else { 0.0 };
-            (per_centimetre, centimetres(level))
+            let (stat, cost) = if self.body.data.flag(SPRINT) {
+                (CustomStat::SPRINT_ONE_CM, 0.1)
+            } else if self.body.pose == Pose::Crouching {
+                (CustomStat::CROUCH_ONE_CM, 0.0)
+            } else {
+                (CustomStat::WALK_ONE_CM, 0.0)
+            };
+            (stat, cost, centimetres(level))
+        } else if self.gliding() {
+            (CustomStat::AVIATE_ONE_CM, 0.0, centimetres(all))
         } else {
-            return;
+            // Not the small drifts of one who hovers.
+            let flown = centimetres(level);
+            let flown = if flown > 25.0 { flown } else { 0.0 };
+            (CustomStat::FLY_ONE_CM, 0.0, flown)
         };
         if distance > 0.0 {
+            self.count(stat, distance as i32);
             self.player.exhaust(per_centimetre * distance * 0.01);
         }
     }

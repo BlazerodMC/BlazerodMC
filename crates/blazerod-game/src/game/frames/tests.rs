@@ -54,6 +54,7 @@ fn use_it(game: &mut Game, id: i32, target: i32) {
     let input = Input::Interact {
         target,
         offhand: false,
+        location: [0.0; 3],
     };
     game.input(id, input).unwrap();
 }

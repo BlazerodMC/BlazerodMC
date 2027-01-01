@@ -179,9 +179,12 @@ impl Game {
             Some(rules) => self.light_allows(&rules, block),
             // A spawner asks nothing of the ground under a monster (`checkMobSpawnRules`).
             None => match species.spawn_rule {
-                Some(SpawnRule::Monster | SpawnRule::SurfaceMonster | SpawnRule::ColdMonster) => {
-                    self.dark_enough(block)
-                }
+                Some(
+                    SpawnRule::Monster
+                    | SpawnRule::SurfaceMonster
+                    | SpawnRule::ColdMonster
+                    | SpawnRule::Drowned,
+                ) => self.dark_enough(block),
                 Some(SpawnRule::Animal) => self.rule_holds(species, block),
                 Some(SpawnRule::Slime) | None => true,
             },
@@ -193,7 +196,7 @@ impl Game {
             return Attempt::Full;
         }
         let yaw = self.entities.random.next_float() * 360.0;
-        if !self.unobstructed(bounds) {
+        if !self.unobstructed(species, bounds) {
             return Attempt::Nothing;
         }
         let Some(mut creature) = self.spawner_creature(species, &id, entity, position, yaw) else {

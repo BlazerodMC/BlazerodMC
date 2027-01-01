@@ -7,6 +7,7 @@ use blazerod_worldgen::random::RandomSource;
 
 use super::Mob;
 use super::goals::{Goal, Seen};
+use crate::body::{cell, state_at};
 use crate::collision::BlockView;
 use crate::experience_orb::Follower;
 use crate::raycast::clip_colliders;
@@ -15,6 +16,8 @@ use crate::raycast::clip_colliders;
 /// and 300).
 const MEMORY: u16 = 30;
 const HURT_MEMORY: u16 = 150;
+/// A breeze's: 100 ticks (`wasEntityAttackableLastNTicks`), however it came to its target.
+const BREEZE_MEMORY: u16 = 50;
 /// How long the one who hurt it is remembered (`getLastHurtByMob`).
 const GRUDGE: u32 = 100;
 /// Invisible or not, nobody is missed this close.
@@ -65,12 +68,17 @@ impl Mob {
     /// Whether this species goes after players at all.
     pub(crate) fn hunts(&self) -> bool {
         let goals = self.species.goals.iter();
-        goals.into_iter().any(|(_, goal)| {
-            matches!(
-                goal,
-                Goal::Attack(_) | Goal::Bite(_) | Goal::Bow(_) | Goal::Throw(_) | Goal::CubeAttack
-            )
-        })
+        self.is_breeze()
+            || goals.into_iter().any(|(_, goal)| {
+                matches!(
+                    goal,
+                    Goal::Attack(_)
+                        | Goal::Bite(_)
+                        | Goal::Bow(_)
+                        | Goal::Throw(_)
+                        | Goal::CubeAttack
+                )
+            })
     }
 
     /// `setLastHurtByMob`.
@@ -83,6 +91,20 @@ impl Mob {
         let eyes = [x, y + self.eye_height(), z];
         let [x, y, z] = player.position;
         clip_colliders(seen.world, eyes, [x, y + player.eye_height, z]).is_none()
+    }
+
+    /// `Drowned.okTarget`: by day, only who is in water. The others are not so particular.
+    pub(super) fn dares<V: BlockView>(&self, target: &Follower, seen: &Seen<V>) -> bool {
+        // `isBrightOutside`: the sky is darkened by less than four.
+        if self.species.kind != EntityType::DROWNED || self.darken >= 4 {
+            return true;
+        }
+        let [x, y, z] = target.position;
+        let feet = cell([x, y, z]);
+        let body = cell([x, y + target.height / 2.0, z]);
+        [feet, body]
+            .into_iter()
+            .any(|at| state_at(seen.world, at).fluid().name().ends_with("water"))
     }
 
     /// Who hurt it last.
@@ -126,20 +148,25 @@ impl Mob {
             }
         } else if self.hunt.target.is_some() {
             let range = self.follow_range();
-            let kept = self
-                .target_of(seen)
-                .filter(|player| squared(self.position, player.position) <= range * range);
+            // A breeze counts one out of its range as one it does not see.
+            let near = |player: &Follower| squared(self.position, player.position) <= range * range;
+            let breeze = self.is_breeze();
+            let kept = self.target_of(seen).filter(|player| breeze || near(player));
             match kept {
                 None => self.forget(),
                 // A villager is not lost for being out of sight (`mustSee` false).
                 Some(player) if seen.others.iter().any(|one| one.id == player.id) => {}
-                Some(player) if self.sees(&player, seen) => self.hunt.unseen = 0,
+                Some(player) if self.sees(&player, seen) && (!breeze || near(&player)) => {
+                    self.hunt.unseen = 0;
+                }
+                // A slide is no time of the fight, in which the memory runs.
+                Some(_) if self.sliding() => {}
                 Some(_) => {
                     self.hunt.unseen += 1;
-                    let memory = if self.hunt.avenging {
-                        HURT_MEMORY
-                    } else {
-                        MEMORY
+                    let memory = match (breeze, self.hunt.avenging) {
+                        (true, _) => BREEZE_MEMORY,
+                        (false, true) => HURT_MEMORY,
+                        (false, false) => MEMORY,
                     };
                     if self.hunt.unseen > memory {
                         self.forget();
@@ -182,7 +209,16 @@ impl Mob {
         if self.species.goals.iter().any(shy) && self.in_light(seen) {
             return;
         }
-        let found = self.pick(seen, seen.players).or_else(|| {
+        let dared: Vec<Follower>;
+        let players = if self.species.kind == EntityType::DROWNED {
+            // `okTarget`: nobody who is on land while it is light.
+            let dared_ones = seen.players.iter().filter(|one| self.dares(one, seen));
+            dared = dared_ones.copied().collect();
+            &dared[..]
+        } else {
+            seen.players
+        };
+        let found = self.pick(seen, players).or_else(|| {
             // Villagers are asked for after players, with a chance of their own.
             let free = self.hunt.target.is_none() && !seen.others.is_empty();
             free.then(|| self.pick(seen, seen.others)).flatten()

@@ -27,6 +27,7 @@ use crate::advancements::Advancements;
 use crate::effect::Effects;
 use crate::inventory::{Inventory, OFFHAND, Slot};
 use crate::recipe_book::RecipeBook;
+use crate::stats::Statistics;
 use blazerod_data::Item;
 
 mod attributes;
@@ -201,6 +202,8 @@ pub struct Player {
     pub book: Arc<RecipeBook>,
     /// The recipe advancements earned: their own file, which who loads the player gives.
     pub advancements: Arc<Advancements>,
+    /// The statistics: their own file too.
+    pub statistics: Arc<Statistics>,
     /// What the equipment gives to the attributes.
     equipped: equipped::Equipped,
 }
@@ -392,6 +395,7 @@ impl Player {
             moved: None,
             book,
             advancements: Arc::default(),
+            statistics: Arc::default(),
             equipped: Default::default(),
         })
     }

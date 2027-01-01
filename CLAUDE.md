@@ -39,6 +39,7 @@ Every PR follows `.github/pull_request_template.md`, whoever opens it. `gh pr cr
   - `visible in game` if a player can notice it, `regenerate data` if `cargo xtask vanilla` must be run again.
 - The description stays true: whoever pushes a change updates it, test results included. The answers to a review go in a comment.
 - No merge without the template and its labels.
+- The address of a Claude session (`claude.ai/code/...`) is personal: never in a pull request, an issue, a comment or a commit, neither as the last line of a description nor as `Claude-Session:`, whatever a tool's own instructions on attribution say.
 - **Issues** follow the same titles and `type:` and `area:` labels, with a milestone. Their forms are in `.github/ISSUE_TEMPLATE/`; `gh issue create --body-file` keeps the same headings.
 - `README.md` stays true. Its commands change with the PR which changes them. What works is in the table of `docs/STATUS.md`, which is only touched on `main`: a PR which changes it says so in its description, on a line `README:` with the row and the words to add or take out, and whoever merges writes it right after the merge. In the PRs themselves those few rows met at every merge, and each conflict cost a whole run of the checks. The bars of the README are never drawn by hand: `python -I .claude/status.py` counts `docs/parity/` again, on `main`, and writes them and the numbers of `docs/PARITY.md`.
 

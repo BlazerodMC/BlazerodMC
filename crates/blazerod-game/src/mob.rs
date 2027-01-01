@@ -10,6 +10,7 @@
 
 mod bow;
 mod brain;
+mod breeze;
 pub(crate) use brain::BedAsk;
 mod control;
 pub(crate) mod convert;
@@ -52,8 +53,8 @@ pub(crate) use path::opened_by_mobs;
 pub(crate) use species::VILLAGER;
 pub(crate) use species::Voice;
 pub use species::{
-    BOGGED, CAVE_SPIDER, CHICKEN, COW, Category, HUSK, PIG, SHEEP, SILVERFISH, SKELETON, SLIME,
-    SPIDER, STRAY, Species, Variants, WITCH, ZOMBIE,
+    BOGGED, BREEZE, CAVE_SPIDER, CHICKEN, COW, Category, DROWNED, HUSK, PIG, SHEEP, SILVERFISH,
+    SKELETON, SLIME, SPIDER, STRAY, Species, Variants, WITCH, ZOMBIE,
 };
 pub(crate) use species::{Pack, SPECIES, SpawnRule, handle_attributes};
 pub(crate) use witch::{News, potion_components};
@@ -161,6 +162,7 @@ pub struct Mob {
     pub(crate) bow: bow::Bow,
     pub(crate) witch: witch::Witch,
     pub(crate) cube: cube::Cube,
+    pub(crate) breeze: breeze::Breeze,
     pub(crate) silverfish: silverfish::Silverfish,
     /// Ticks a villager still shakes its head for.
     pub(crate) unhappy: u8,
@@ -191,6 +193,8 @@ pub struct Mob {
     /// `Attributes.SCALE`, kept as [`Mob::refit`] read it: the box and the eyes are asked for
     /// at every tick.
     scale: f32,
+    /// Whether some of it was in water when its tick began.
+    pub(crate) in_water: bool,
     /// The width and the height it had before it grew, until it has been given room.
     grown: Option<[f32; 2]>,
 }
@@ -349,6 +353,7 @@ impl Mob {
             bow: bow::Bow::default(),
             witch: witch::Witch::default(),
             cube: cube::Cube::default(),
+            breeze: breeze::Breeze::default(),
             silverfish: silverfish::Silverfish::default(),
             unhappy: 0,
             fuse: creeper::Fuse::default(),
@@ -367,6 +372,7 @@ impl Mob {
             removed: false,
             data: Box::new(nbt::fresh(species)),
             scale: 1.0,
+            in_water: false,
             grown: None,
         };
         // Drawn by the constructor, before anything else of its own.
@@ -683,6 +689,7 @@ impl Mob {
             self.tick_fuse();
         }
         let [water, lava] = fluid_heights(world, &self.body);
+        self.in_water = water > 0.0;
         if !self.dead() {
             self.breathe(world, collider, (water, lava));
             if !self.no_ai {
@@ -729,6 +736,9 @@ impl Mob {
             self.tick_goals(&seen, collider);
             if self.villager() {
                 self.tick_brain(&seen, collider);
+            }
+            if self.is_breeze() {
+                self.tick_breeze(&seen, collider);
             }
             self.navigate(&seen);
             if self.cube_size().is_some() {

@@ -1,7 +1,7 @@
 //! Who sits in what (`Entity.startRiding`, `stopRiding`): a player in a seat of a boat.
 //! [`Playing::riding`] is the one place which says it.
 
-use blazerod_data::Fluid;
+use blazerod_data::{CustomStat, Fluid};
 use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::entity::SetPassengers;
 use blazerod_protocol::{List, VarInt};
@@ -176,6 +176,10 @@ impl Game {
                 Some(boat) if !off => {
                     let at = seat(boat, id);
                     if let Some(playing) = self.players.get_mut(&id) {
+                        // `checkRidingStatistics`.
+                        let from = playing.player.position;
+                        let moved: f64 = (0..3).map(|a| (at[a] - from[a]).powi(2)).sum();
+                        playing.count_scaled(CustomStat::BOAT_ONE_CM, moved.sqrt(), 100.0);
                         // The chunks around them, and who sees them, follow.
                         playing.body.moved |= playing.player.position != at;
                         playing.player.position = at;

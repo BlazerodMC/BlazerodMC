@@ -70,8 +70,15 @@ fn every_animal_follows_its_food_eats_it_and_has_young() {
         let ids: Vec<i32> = game.mobs().iter().map(|mob| mob.id).collect();
         for target in ids {
             let offhand = false;
-            game.input(player, Input::Interact { target, offhand })
-                .unwrap();
+            game.input(
+                player,
+                Input::Interact {
+                    target,
+                    offhand,
+                    location: [0.0; 3],
+                },
+            )
+            .unwrap();
             let mob = game.entities.store.get_mut::<Mob>(target).unwrap();
             assert!(mob.love > 0, "{name}");
         }

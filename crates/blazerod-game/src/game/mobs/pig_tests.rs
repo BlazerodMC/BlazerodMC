@@ -100,6 +100,7 @@ fn a_pig_eats_its_own_food_and_follows_a_carrot_on_a_stick() {
             Input::Interact {
                 target: id,
                 offhand: false,
+                location: [0.0; 3],
             },
         )
         .unwrap();
@@ -204,6 +205,7 @@ fn a_fed_pig_is_heard_to_eat() {
             Input::Interact {
                 target,
                 offhand: false,
+                location: [0.0; 3],
             },
         )
         .unwrap();

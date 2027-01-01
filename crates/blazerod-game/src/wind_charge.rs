@@ -3,6 +3,7 @@
 
 use std::ops::{Deref, DerefMut};
 
+use blazerod_data::EntityType;
 use blazerod_nbt::Compound;
 
 use crate::arrow::{FASTEST, Target, clear_of_owner, facing, lerp_rotation, margin_of};
@@ -24,6 +25,8 @@ pub struct WindCharge {
     /// The entity ID of the owner, for the spawn packet; 0 if unknown.
     pub(crate) owner_id: i32,
     pub(crate) left_owner: bool,
+    /// Whether it is that of a breeze (`breeze_wind_charge`).
+    pub(crate) breeze: bool,
     /// Ticks lived (`tickCount`).
     ticks: u32,
     /// What it met in this tick, for the game.
@@ -60,11 +63,19 @@ impl WindCharge {
             owner: None,
             owner_id: 0,
             left_owner: false,
+            breeze: false,
             ticks: 0,
             struck: None,
             needs_sync: false,
             removed: false,
             saved: None,
+        }
+    }
+
+    pub(crate) fn kind(&self) -> EntityType {
+        match self.breeze {
+            true => EntityType::BREEZE_WIND_CHARGE,
+            false => EntityType::WIND_CHARGE,
         }
     }
 

@@ -42,4 +42,4 @@ impl Game {
 }
 
 #[cfg(test)]
-mod tests;
+pub(in crate::game) mod tests;

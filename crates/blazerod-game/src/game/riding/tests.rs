@@ -40,6 +40,7 @@ pub(super) fn use_it(game: &mut Game, player: i32, target: i32) {
     let input = Input::Interact {
         target,
         offhand: false,
+        location: [0.0; 3],
     };
     game.input(player, input).unwrap();
 }
@@ -437,4 +438,25 @@ fn one_who_takes_another_boat_leaves_the_first() {
     use_it(&mut game, player, other);
     assert_eq!(game.players[&player].riding(), Some(other));
     assert!(boat(&game, boat_id).riders.is_empty());
+}
+
+#[test]
+fn the_way_made_in_a_boat_is_counted() {
+    let (mut game, player, id, _) = beside_a_boat();
+    use_it(&mut game, player, id);
+    game.tick();
+    let stat = crate::stats::Stat::custom(blazerod_data::CustomStat::BOAT_ONE_CM);
+    let before = game.players[&player].player.statistics.get(stat);
+    let from = game.players[&player].player.position;
+    let boat = game.entities.store.get_mut::<Boat>(id).unwrap();
+    boat.body.position[0] += 0.5;
+    game.seat_riders();
+    let to = game.players[&player].player.position;
+    let moved = (0..3)
+        .map(|a| (to[a] - from[a]).powi(2))
+        .sum::<f64>()
+        .sqrt();
+    assert!((moved - 0.5).abs() < 0.01, "{moved}");
+    let counted = game.players[&player].player.statistics.get(stat) - before;
+    assert_eq!(counted, (moved * 100.0).round() as i32);
 }

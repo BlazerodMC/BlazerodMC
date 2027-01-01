@@ -29,7 +29,7 @@ impl WindCharge {
         let mut put = |key: &str, tag| {
             data.insert(key, tag);
         };
-        put("id", Tag::String(EntityType::WIND_CHARGE.name().into()));
+        put("id", Tag::String(self.kind().name().into()));
         put("Pos", Tag::List(self.position.map(Tag::Double).to_vec()));
         put("Motion", Tag::List(self.velocity.map(Tag::Double).to_vec()));
         put(
@@ -54,7 +54,9 @@ impl WindCharge {
         let Some(Tag::String(name)) = data.get("id") else {
             return None;
         };
-        if name.to_string_lossy() != EntityType::WIND_CHARGE.name() {
+        let name = name.to_string_lossy();
+        let breeze = name == EntityType::BREEZE_WIND_CHARGE.name();
+        if !breeze && name != EntityType::WIND_CHARGE.name() {
             return None;
         }
         let position: [f64; 3] = numbers(data.get("Pos"))?;
@@ -64,6 +66,7 @@ impl WindCharge {
         let position = std::array::from_fn(|a| position[a].clamp(-FARTHEST[a], FARTHEST[a]));
         let own = uuid(data.get("UUID")).unwrap_or(new_uuid);
         let mut charge = Self::new(id, own, position);
+        charge.breeze = breeze;
         charge.velocity = motion(data.get("Motion"));
         [charge.yaw, charge.pitch] = rotation(data.get("Rotation"));
         let number = |key| data.get(key).and_then(Tag::as_int);

@@ -82,6 +82,8 @@ impl Game {
             Some(target) => self.armor_effectiveness(struck_by, target),
             None => 0.0,
         };
+        let cause = placed.cause.as_ref();
+        let from_breeze = cause.is_some_and(|c| self.mobs().get(c.0).is_some_and(Mob::is_breeze));
         let Some(mob) = self.entities.store.get_mut::<Mob>(id) else {
             return false;
         };
@@ -89,8 +91,10 @@ impl Game {
             && !by.is_some_and(|by| by.2)
             && !tagged(kind, "minecraft:bypasses_invulnerability");
         // Fire resistance turns all of fire away.
+        // A breeze is not hurt by what a breeze sends.
+        let kin = mob.is_breeze() && from_breeze;
         let resisted = mob.effects.get(MobEffect::FIRE_RESISTANCE).is_some();
-        if spared || (resisted && tagged(kind, "minecraft:is_fire")) {
+        if spared || kin || (resisted && tagged(kind, "minecraft:is_fire")) {
             return false;
         }
         // The silverfish listens before the cooldown is judged.
@@ -211,8 +215,12 @@ impl Game {
         let coat = mob.species.wool && !mob.shorn();
         let wool = coat.then(|| crate::sign::COLORS[usize::from(mob.color())]);
         let players_doing = mob.player_kill();
+        let breeze = mob.is_breeze();
         if let Some(killer) = killer {
             self.count_kill(killer, false);
+            if let Some(kind) = self.kind_of(id) {
+                self.count_slain(killer, kind);
+            }
         }
         // A baby animal drops nothing and gives no experience.
         if !(baby && category.ages()) {
@@ -244,6 +252,9 @@ impl Game {
                     Some(size) => i32::from(size),
                     None => category.experience(&mut self.entities.random),
                 };
+                if breeze {
+                    points = 10;
+                }
                 if young {
                     // Two and a half times, the half cut off.
                     points = points * 5 / 2;

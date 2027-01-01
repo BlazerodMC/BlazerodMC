@@ -8,6 +8,7 @@ use std::io;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::PathBuf;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::sync::mpsc::{self, RecvTimeoutError};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
@@ -37,7 +38,19 @@ enum Order {
     Flush(mpsc::Sender<bool>),
 }
 
+/// How far the thread has got, for [`EntityFiles::is_clear`].
+#[derive(Default)]
+struct Progress {
+    /// The jobs done.
+    done: AtomicU64,
+    /// The writes the disk has refused, which are still to be made.
+    refused: AtomicUsize,
+}
+
 pub struct EntityFiles {
+    /// The jobs asked.
+    asked: AtomicU64,
+    progress: Arc<Progress>,
     jobs: mpsc::Sender<Order>,
     read: mpsc::Receiver<Read>,
     thread: JoinHandle<()>,
@@ -55,13 +68,17 @@ impl EntityFiles {
     ) -> io::Result<Self> {
         let (jobs, queue) = mpsc::channel();
         let (answers, read) = mpsc::channel();
-        let files = Files::new(folder, compression, sync, disk);
+        let progress = Arc::new(Progress::default());
+        let mut files = Files::new(folder, compression, sync, disk);
+        files.progress = progress.clone();
         #[cfg(test)]
         let syncs = files.regions.syncs();
         let thread = thread::Builder::new()
             .name("Entity IO".to_owned())
             .spawn(move || files.run(&queue, &answers))?;
         Ok(Self {
+            asked: AtomicU64::new(0),
+            progress,
             jobs,
             read,
             thread,
@@ -83,6 +100,9 @@ impl EntityFiles {
 
     fn send(&self, orders: impl Iterator<Item = Order>) {
         for order in orders {
+            if matches!(order, Order::Job(_)) {
+                self.asked.fetch_add(1, Ordering::Relaxed);
+            }
             if self.jobs.send(order).is_err() {
                 log::error!("Entities cannot be saved: the entity file thread is gone");
                 return;
@@ -96,6 +116,14 @@ impl EntityFiles {
         self.send(std::iter::once(Order::Flush(done)));
         // Without the thread, nothing gets written.
         told.recv().unwrap_or(false)
+    }
+
+    /// Whether every job asked is done and nothing the disk refused is still to be written.
+    pub fn is_clear(&self) -> bool {
+        // The count of the jobs first: what they left is then seen.
+        let done = self.progress.done.load(Ordering::Acquire);
+        done == self.asked.load(Ordering::Relaxed)
+            && self.progress.refused.load(Ordering::Relaxed) == 0
     }
 
     /// What has been read since the last call.
@@ -113,6 +141,7 @@ impl EntityFiles {
 }
 
 struct Files {
+    progress: Arc<Progress>,
     folder: PathBuf,
     regions: RegionStorage,
     disk: Arc<Disk>,
@@ -127,6 +156,7 @@ struct Files {
 impl Files {
     fn new(folder: PathBuf, compression: Compression, sync: bool, disk: Arc<Disk>) -> Self {
         Self {
+            progress: Arc::default(),
             regions: RegionStorage::new(&folder, compression, sync),
             folder,
             disk,
@@ -139,11 +169,15 @@ impl Files {
     fn run(mut self, queue: &mpsc::Receiver<Order>, answers: &mpsc::Sender<Read>) {
         let mut retry_at = Instant::now() + RETRY;
         loop {
+            self.progress
+                .refused
+                .store(self.unwritten.len(), Ordering::Relaxed);
             let job = if self.unwritten.is_empty() {
                 queue.recv().map_err(|_| RecvTimeoutError::Disconnected)
             } else {
                 queue.recv_timeout(retry_at.saturating_duration_since(Instant::now()))
             };
+            let handled = matches!(job, Ok(Order::Job(_)));
             match job {
                 Ok(Order::Job(EntityJob::Read { pos, request })) => {
                     if let Some(entities) = self.read(pos) {
@@ -163,6 +197,12 @@ impl Files {
                 }
                 Err(RecvTimeoutError::Disconnected) => break,
                 Err(RecvTimeoutError::Timeout) => {}
+            }
+            if handled {
+                self.progress
+                    .refused
+                    .store(self.unwritten.len(), Ordering::Relaxed);
+                self.progress.done.fetch_add(1, Ordering::Release);
             }
             if Instant::now() >= retry_at {
                 self.retry();

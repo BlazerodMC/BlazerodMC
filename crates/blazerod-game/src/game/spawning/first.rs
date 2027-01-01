@@ -124,7 +124,7 @@ impl Game {
                         continue;
                     }
                     let yaw = random.next_float() * 360.0;
-                    if self.unobstructed(bounds) {
+                    if self.unobstructed(species, bounds) {
                         self.add_new(species, position, yaw, (others, &mut pack));
                         others += 1;
                         success = true;

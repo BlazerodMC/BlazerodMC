@@ -3,6 +3,7 @@
 
 use blazerod_data::{Block, BlockState, MobEffect};
 
+use super::effects::is_in;
 use super::{Mob, fluid_heights, surface};
 use crate::body::{cell, state_at};
 use crate::collision::{BlockView, Bounds, Collider};
@@ -101,7 +102,11 @@ impl Mob {
         // `MobEffectUtil.hasWaterBreathing` and `shouldEffectsRefillAirsupply`.
         let water = held(MobEffect::WATER_BREATHING) || held(MobEffect::CONDUIT_POWER);
         let nautilus = held(MobEffect::BREATH_OF_THE_NAUTILUS);
-        if under_water && !(water || nautilus) {
+        // `canBreatheUnderwater`, the undead among others: a tag looked through, so asked last.
+        if under_water
+            && !(water || nautilus)
+            && !is_in(self.species.kind, "minecraft:can_breathe_under_water")
+        {
             // A file may hold any number.
             self.set_air(self.air.saturating_sub(1));
             if self.air <= DROWNS {

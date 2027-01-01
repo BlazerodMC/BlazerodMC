@@ -4,6 +4,7 @@
 //! that neither the saves nor the other logins wait for it.
 
 use blazerod_nbt::{Compound, Tag};
+use std::cell::RefCell;
 use std::collections::HashMap;
 use std::io;
 use std::panic::{AssertUnwindSafe, catch_unwind};
@@ -17,6 +18,7 @@ use blazerod_game::game::{LEVELS, OVERWORLD};
 use blazerod_game::map::{COUNTER, file_id};
 use blazerod_game::player::{JoinRules, Player};
 use blazerod_game::spawn::find_spawn;
+use blazerod_game::stats::Statistics;
 use blazerod_protocol::Identifier;
 use blazerod_text::Text;
 use blazerod_world::save::{GameType, LevelData, Spawn, WorldDir};
@@ -95,7 +97,8 @@ enum Save {
     Level(Box<LevelData>),
     Sequences(Tag),
     Clocks(Tag),
-    Border(Tag),
+    /// With the count of this dimension's borders asked, this one included.
+    Border(&'static str, u64, Tag),
     Weather(Tag),
     GameRules(Tag),
     Scoreboard(Tag),
@@ -113,7 +116,7 @@ enum Key {
     Level,
     Sequences,
     Clocks,
-    Border,
+    Border(&'static str),
     Weather,
     GameRules,
     Scoreboard,
@@ -128,7 +131,7 @@ impl Save {
             Self::Level(_) => Key::Level,
             Self::Sequences(_) => Key::Sequences,
             Self::Clocks(_) => Key::Clocks,
-            Self::Border(_) => Key::Border,
+            Self::Border(dimension, ..) => Key::Border(dimension),
             Self::Weather(_) => Key::Weather,
             Self::GameRules(_) => Key::GameRules,
             Self::Scoreboard(_) => Key::Scoreboard,
@@ -143,7 +146,7 @@ impl Save {
             Self::Level(_) => "level.dat".to_owned(),
             Self::Sequences(_) => "random sequences".to_owned(),
             Self::Clocks(_) => "the clocks".to_owned(),
-            Self::Border(_) => "the world border".to_owned(),
+            Self::Border(..) => "the world border".to_owned(),
             Self::Weather(_) => "the weather".to_owned(),
             Self::GameRules(_) => "the game rules".to_owned(),
             Self::Scoreboard(_) => "the scoreboard".to_owned(),
@@ -159,15 +162,20 @@ impl Save {
                 dir.save_player(*uuid, player.save(*uuid))?;
                 let date = |when| chrono::DateTime::<chrono::Local>::from(when);
                 let date = |when| date(when).format(crate::lists::DATE_FORMAT).to_string();
-                match player.advancements.write(date) {
-                    Some(text) => dir.save_advancements(*uuid, &text),
+                if let Some(text) = player.advancements.write(date) {
+                    dir.save_advancements(*uuid, &text)?;
+                }
+                match player.statistics.write() {
+                    Some(text) => dir.save_statistics(*uuid, &text),
                     None => Ok(()),
                 }
             }
             Self::Level(level) => dir.save_level(level),
             Self::Sequences(data) => dir.save_saved_data(None, RANDOM_SEQUENCES, data.clone()),
             Self::Clocks(data) => dir.save_saved_data(None, WORLD_CLOCKS, data.clone()),
-            Self::Border(data) => dir.save_saved_data(Some(OVERWORLD), WORLD_BORDER, data.clone()),
+            Self::Border(dimension, _, data) => {
+                dir.save_saved_data(Some(dimension), WORLD_BORDER, data.clone())
+            }
             Self::Weather(data) => dir.save_saved_data(None, WEATHER, data.clone()),
             Self::GameRules(data) => dir.save_saved_data(None, GAME_RULES, data.clone()),
             Self::Scoreboard(data) => dir.save_saved_data(None, SCOREBOARD, data.clone()),
@@ -286,6 +294,9 @@ pub struct Storage {
     pub searches: Searches,
     #[cfg(test)]
     held: Held,
+    /// For each dimension, how many borders were handed over, and the last one written.
+    borders_asked: RefCell<HashMap<&'static str, u64>>,
+    borders_written: Borders,
     /// For what is to be written once the thread is gone.
     dir: Arc<WorldDir>,
     #[cfg(test)]
@@ -317,7 +328,9 @@ impl Storage {
         let searcher = thread::Builder::new()
             .name("Spawn search".to_owned())
             .spawn(move || searcher.run(&waiting))?;
+        let borders_written = Borders::default();
         let files = Files {
+            borders_written: borders_written.clone(),
             queue,
             arrivals,
             to_search,
@@ -332,6 +345,8 @@ impl Storage {
             .name("Player IO".to_owned())
             .spawn(move || files.run())?;
         Ok(Self {
+            borders_asked: RefCell::default(),
+            borders_written,
             jobs,
             thread,
             searcher,
@@ -388,8 +403,18 @@ impl Storage {
         self.write(Save::Clocks(data));
     }
 
-    pub fn save_border(&self, data: Tag) {
-        self.write(Save::Border(data));
+    pub fn save_border(&self, dimension: &'static str, data: Tag) {
+        let mut asked = self.borders_asked.borrow_mut();
+        let count = asked.entry(dimension).or_insert(0);
+        *count += 1;
+        self.write(Save::Border(dimension, *count, data));
+    }
+
+    /// Whether the last border handed over for this dimension is on disk.
+    pub fn border_written(&self, dimension: &str) -> bool {
+        let written = self.borders_written.lock();
+        let written = written.unwrap_or_else(PoisonError::into_inner);
+        self.borders_asked.borrow().get(dimension) == written.get(dimension)
     }
 
     pub fn save_weather(&self, data: Tag) {
@@ -493,6 +518,8 @@ impl Storage {
     }
 }
 
+type Borders = Arc<Mutex<HashMap<&'static str, u64>>>;
+
 struct Files {
     queue: mpsc::Receiver<Job>,
     arrivals: Arc<Arrivals>,
@@ -500,6 +527,8 @@ struct Files {
     read_maps: mpsc::Sender<(i32, Option<Tag>)>,
     /// What the disk has refused. A player back meanwhile is read from here.
     unwritten: HashMap<Key, Save>,
+    /// For each dimension, the count of the last border written.
+    borders_written: Borders,
     retry: Duration,
     last_wait: Duration,
     #[cfg(test)]
@@ -611,6 +640,7 @@ impl Files {
             Some(Save::Player { player, .. }) => {
                 let (mut joined, search) = self.arrivals.join(Some(player.save(uuid)))?;
                 joined.advancements = player.advancements.clone();
+                joined.statistics = player.statistics.clone();
                 Ok((joined, search))
             }
             _ => self.arrivals.load(uuid),
@@ -624,7 +654,7 @@ impl Files {
             Key::Level => "level",
             Key::Sequences => "sequences",
             Key::Clocks => "clocks",
-            Key::Border => "border",
+            Key::Border(_) => "border",
             Key::Weather => "weather",
             Key::GameRules => "game rules",
             Key::Scoreboard => "scoreboard",
@@ -637,6 +667,11 @@ impl Files {
         }));
         let error = match written {
             Ok(Ok(())) => {
+                if let Save::Border(dimension, count, _) = save {
+                    let written = self.borders_written.lock();
+                    let mut written = written.unwrap_or_else(PoisonError::into_inner);
+                    written.insert(dimension, count);
+                }
                 // What was kept is older.
                 self.unwritten.remove(&save.key());
                 if retrying {
@@ -763,6 +798,7 @@ impl Arrivals {
             Ok(loaded) => {
                 let (mut player, search) = self.join(loaded.value)?;
                 player.advancements = Arc::new(self.advancements(uuid));
+                player.statistics = Arc::new(self.statistics(uuid));
                 Ok((player, search))
             }
             Err(error) => {
@@ -781,6 +817,17 @@ impl Arrivals {
             Err(error) => {
                 log::error!("Failed to read the advancements of player {uuid:032x}: {error}");
                 Advancements::unreadable()
+            }
+        }
+    }
+
+    /// The statistics its own file holds, none without one.
+    fn statistics(&self, uuid: u128) -> Statistics {
+        match self.dir.load_statistics(uuid) {
+            Ok(text) => text.map_or_else(Statistics::default, |text| Statistics::read(&text, uuid)),
+            Err(error) => {
+                log::error!("Failed to read the statistics of player {uuid:032x}: {error}");
+                Statistics::unreadable()
             }
         }
     }
