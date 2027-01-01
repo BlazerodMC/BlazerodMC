@@ -395,7 +395,7 @@ impl Game {
             return None;
         }
         let yaw = self.entities.random.next_float() * 360.0;
-        if !self.unobstructed(bounds) {
+        if !self.unobstructed(species, bounds) {
             return None;
         }
         let mut creature = self.spawner_creature(species, &id, entity, position, yaw)?;

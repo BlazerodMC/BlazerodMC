@@ -14,6 +14,7 @@ mod bogged;
 mod chicken;
 mod cow;
 mod creeper;
+mod drowned;
 mod husk;
 mod pig;
 mod sheep;
@@ -29,6 +30,8 @@ pub use bogged::BOGGED;
 pub use chicken::CHICKEN;
 pub use cow::COW;
 pub use creeper::CREEPER;
+pub use drowned::DROWNED;
+pub(crate) use drowned::IN_WATER as DROWNED_IN_WATER;
 pub use husk::HUSK;
 pub use pig::PIG;
 pub use sheep::SHEEP;
@@ -184,6 +187,8 @@ pub(crate) enum SpawnRule {
     /// `Monster.checkColdVariantSpawnRules`: a monster's, under the open sky or the powder
     /// snow below it, or anywhere in the biomes which have them underground.
     ColdMonster,
+    /// `Drowned.checkDrownedSpawnRules`, in water over water.
+    Drowned,
 }
 
 /// What those of a pack have alike, drawn by the first of them (`SpawnGroupData`).
@@ -252,11 +257,12 @@ pub struct Species {
 }
 
 /// The species the server has.
-pub(crate) const SPECIES: [&Species; 15] = [
+pub(crate) const SPECIES: [&Species; 16] = [
     &BOGGED,
     &CHICKEN,
     &COW,
     &CREEPER,
+    &DROWNED,
     &HUSK,
     &PIG,
     &SHEEP,
@@ -297,7 +303,10 @@ impl Species {
 
     /// Whether it is a `Zombie`, which hunts villagers and calls for help.
     pub(crate) fn is_zombie(&self) -> bool {
-        matches!(self.kind, EntityType::ZOMBIE | EntityType::HUSK)
+        matches!(
+            self.kind,
+            EntityType::ZOMBIE | EntityType::HUSK | EntityType::DROWNED
+        )
     }
 
     /// The species of the entity type named `id`.

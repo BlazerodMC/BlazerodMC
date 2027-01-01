@@ -3,7 +3,7 @@
 //! The work for a chunk and a category: one column is drawn, then at most 3 packs of 4
 //! places are looked at, each with a distance to every player.
 
-use blazerod_data::{Block, BlockState, Fluid};
+use blazerod_data::{Block, BlockState, EntityType, Fluid};
 use blazerod_world::ChunkPos;
 use blazerod_world::heightmap::HeightmapType;
 use blazerod_world::save::GameType;
@@ -211,6 +211,12 @@ impl Game {
     /// blocks on it.
     pub(super) fn on_ground(&mut self, species: &Species, [x, y, z]: [i32; 3]) -> bool {
         let state = |dy: i32| self.chunks.block_state(x, y + dy, z);
+        if species.spawn_rule == Some(SpawnRule::Drowned) {
+            // `IN_WATER`: water, with no block above it which would smother.
+            let wet = state(0).is_some_and(|state| state.fluid().name().ends_with("water"));
+            let open = state(1).is_some_and(|above| !above.redstone_conductor());
+            return wet && open && self.rule_holds(species, [x, y, z]);
+        }
         let valid = state(-1).is_some_and(BlockState::valid_spawn);
         valid
             && [0, 1].into_iter().all(|dy| state(dy).is_some_and(empty))
@@ -247,7 +253,30 @@ impl Game {
                     && (cold_underground(self.biome_at([x, y, z]))
                         || self.sky_above_snow([x, y, z]))
             }
+            Some(SpawnRule::Drowned) => self.drowned_rule([x, y, z]),
             None => false,
+        }
+    }
+
+    /// `checkDrownedSpawnRules`: in the dark, over water, now and then: more often in rivers,
+    /// elsewhere only well below the sea.
+    fn drowned_rule(&mut self, [x, y, z]: [i32; 3]) -> bool {
+        let wet = |y| {
+            let state = self.chunks.block_state(x, y, z);
+            state.is_some_and(|state| state.fluid().name().ends_with("water"))
+        };
+        let (over_water, in_water) = (wet(y - 1), wet(y));
+        if !over_water {
+            return false;
+        }
+        let dark = self.dark_enough([x, y, z]) && in_water;
+        let river = self
+            .biome_at([x, y, z])
+            .is_some_and(|biome| biome_tagged(biome, "minecraft:more_frequent_drowned_spawns"));
+        if river {
+            self.entities.random.next_int_bounded(15) == 0 && dark
+        } else {
+            self.entities.random.next_int_bounded(40) == 0 && y < self.sea_level() - 5 && dark
         }
     }
 
@@ -288,9 +317,9 @@ impl Game {
         i32::from(light) <= self.entities.random.next_int_bounded(8)
     }
 
-    /// `Mob.checkSpawnObstruction`: no liquid in the box, and no player but the spectators
+    /// `Mob.checkSpawnObstruction`: no liquid in the box but for a drowned, and no player but the spectators
     /// nor creature (`Level.isUnobstructed`).
-    pub(in crate::game) fn unobstructed(&self, bounds: Bounds) -> bool {
+    pub(in crate::game) fn unobstructed(&self, species: &Species, bounds: Bounds) -> bool {
         let met = |other: Bounds| {
             (0..3).all(|a| other.min[a] < bounds.max[a] && other.max[a] > bounds.min[a])
         };
@@ -309,7 +338,7 @@ impl Game {
         };
         let liquid = cells(0).any(|x| cells(1).any(|y| cells(2).any(|z| wet(x, y, z))));
         !player
-            && !liquid
+            && (!liquid || species.kind == EntityType::DROWNED)
             && !span(0).any(|cx| {
                 span(2).any(|cz| {
                     store.in_chunk([cx, cz]).into_iter().any(|at| {
@@ -331,7 +360,7 @@ impl Game {
         let yaw = self.entities.random.next_float() * 360.0;
         let [x, y, z] = at;
         let position = [f64::from(x) + 0.5, f64::from(y), f64::from(z) + 0.5];
-        if !self.unobstructed(spawn_bounds(species, position)) {
+        if !self.unobstructed(species, spawn_bounds(species, position)) {
             return false;
         }
         self.add_new(species, position, yaw, pack);

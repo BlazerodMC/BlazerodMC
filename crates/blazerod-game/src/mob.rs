@@ -49,8 +49,8 @@ pub(crate) use path::opened_by_mobs;
 pub(crate) use species::VILLAGER;
 pub(crate) use species::Voice;
 pub use species::{
-    BOGGED, CAVE_SPIDER, CHICKEN, COW, Category, HUSK, PIG, SHEEP, SKELETON, SLIME, SPIDER, STRAY,
-    Species, Variants, WITCH, ZOMBIE,
+    BOGGED, CAVE_SPIDER, CHICKEN, COW, Category, DROWNED, HUSK, PIG, SHEEP, SKELETON, SLIME,
+    SPIDER, STRAY, Species, Variants, WITCH, ZOMBIE,
 };
 pub(crate) use species::{Pack, SPECIES, SpawnRule, handle_attributes};
 pub(crate) use witch::{News, potion_components};
@@ -183,6 +183,8 @@ pub struct Mob {
     /// `Attributes.SCALE`, kept as [`Mob::refit`] read it: the box and the eyes are asked for
     /// at every tick.
     scale: f32,
+    /// Whether some of it was in water when its tick began.
+    pub(crate) in_water: bool,
     /// The width and the height it had before it grew, until it has been given room.
     grown: Option<[f32; 2]>,
 }
@@ -356,6 +358,7 @@ impl Mob {
             removed: false,
             data: Box::new(nbt::fresh(species)),
             scale: 1.0,
+            in_water: false,
             grown: None,
         };
         // Drawn by the constructor, before anything else of its own.
@@ -657,6 +660,7 @@ impl Mob {
             self.tick_fuse();
         }
         let [water, lava] = fluid_heights(world, &self.body);
+        self.in_water = water > 0.0;
         if !self.dead() {
             self.breathe(world, collider, (water, lava));
             if !self.no_ai {

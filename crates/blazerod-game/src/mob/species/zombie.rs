@@ -62,6 +62,17 @@ pub static ZOMBIE: Species = BASE;
 /// difficulty where it is. Vanilla's chicken jockeys, pumpkin heads of Halloween and equipment
 /// are not there.
 pub(super) fn spawn(mob: &mut Mob, random: &mut LegacyRandom, special: f32, pack: &mut Pack) {
+    spawn_armed(mob, random, special, pack, |_, _| {});
+}
+
+/// [`spawn`], with what a kind of zombie takes in its hands at its place among the draws.
+pub(super) fn spawn_armed(
+    mob: &mut Mob,
+    random: &mut LegacyRandom,
+    special: f32,
+    pack: &mut Pack,
+    arm: impl FnOnce(&mut Mob, &mut LegacyRandom),
+) {
     let picks_up = random.next_float() < 0.55 * special;
     mob.set_tag("CanPickUpLoot", Tag::Byte(picks_up.into()));
     // `ZombieGroupData`: drawn by the first of a pack for all of it.
@@ -74,6 +85,7 @@ pub(super) fn spawn(mob: &mut Mob, random: &mut LegacyRandom, special: f32, pack
     }
     let doors = random.next_float() < special * 0.1;
     mob.set_tag("CanBreakDoors", Tag::Byte(doors.into()));
+    arm(mob, random);
     // A new leader has all its health.
     if handle_attributes(mob, random, special) {
         mob.set_health(mob.max_health());

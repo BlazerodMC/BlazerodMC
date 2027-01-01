@@ -200,10 +200,10 @@ fn a_place_needs_grass_two_free_blocks_light_and_nobody_in_it() {
     assert!(!game.spawns_at(&COW, &other, at));
     let cow = game.new_mob(&COW, [30.5, -60.0, 0.5]);
     let bounds = spawn_bounds(&COW, [30.5, -60.0, 0.5]);
-    assert!(game.unobstructed(bounds));
+    assert!(game.unobstructed(&COW, bounds));
     game.add_entity(Entity::from(cow));
-    assert!(!game.unobstructed(bounds));
-    assert!(game.unobstructed(spawn_bounds(&COW, [32.5, -60.0, 0.5])));
+    assert!(!game.unobstructed(&COW, bounds));
+    assert!(game.unobstructed(&COW, spawn_bounds(&COW, [32.5, -60.0, 0.5])));
 }
 
 #[test]

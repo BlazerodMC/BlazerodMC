@@ -2,9 +2,10 @@
 //! steps and its strokes in water (`Entity.move`). The draws are its own, whether it is silent
 //! or not.
 
-use blazerod_data::{Block, SoundEvent};
+use blazerod_data::{Block, EntityType, SoundEvent};
 use blazerod_worldgen::random::RandomSource;
 
+use super::species::DROWNED_IN_WATER;
 use super::{Mob, Voice, climbable, fluid_heights};
 use crate::body::state_at;
 use crate::collision::BlockView;
@@ -45,6 +46,9 @@ fn air(block: Block) -> bool {
 impl Mob {
     /// What it says and does in its own voice, at the age it has.
     pub(crate) fn voice(&self) -> Option<Voice> {
+        if self.species.kind == EntityType::DROWNED && self.in_water {
+            return Some(DROWNED_IN_WATER);
+        }
         self.species.voice(self.sound, self.baby() || self.tiny())
     }
 
@@ -131,7 +135,12 @@ impl Mob {
             let speed = (x * x * flat + y * y + z * z * flat).sqrt() as f32 * 0.35;
             let random = &mut self.ai.random;
             let pitch = 1.0 + (random.next_float() - random.next_float()) * 0.4;
-            self.noise(self.species.category.swim_sound(), speed.min(1.0), pitch);
+            // `getSwimSound`.
+            let sound = match self.species.kind {
+                EntityType::DROWNED => SoundEvent::ENTITY_DROWNED_SWIM,
+                _ => self.species.category.swim_sound(),
+            };
+            self.noise(sound, speed.min(1.0), pitch);
         }
     }
 }
