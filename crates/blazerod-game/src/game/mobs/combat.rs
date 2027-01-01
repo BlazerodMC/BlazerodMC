@@ -124,6 +124,13 @@ impl Game {
                 mob.remember(uuid, Kind::MINOR_NEGATIVE, HURT_GOSSIP);
             }
         }
+        // `wasHurtBy`: of a living attacker alone.
+        if attacker.is_some() {
+            self.hurt_piglin(id, by.is_some());
+        }
+        let Some(mob) = self.entities.store.get_mut::<Mob>(id) else {
+            return false;
+        };
         // A hit wakes a sleeper (`LivingEntity.hurtServer`).
         if let Some(bed) = mob.asleep {
             self.raise_mob(id, bed);
@@ -211,7 +218,8 @@ impl Game {
         };
         let (at, baby, table) = (mob.position, mob.baby(), mob.species.loot);
         let (category, size) = (mob.species.category, mob.cube_size());
-        let young = mob.species.young_flag && baby;
+        // A piglin's child is worth no more.
+        let young = mob.species.young_flag && baby && !mob.piglin();
         let on_fire = mob.fire > 0;
         let coat = mob.species.wool && !mob.shorn();
         let wool = coat.then(|| crate::sign::COLORS[usize::from(mob.color())]);
