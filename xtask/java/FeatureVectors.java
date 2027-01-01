@@ -19,6 +19,9 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.server.RegistryLayer;
 import net.minecraft.server.WorldLoader;
+import net.minecraft.server.level.ChunkMap;
+import net.minecraft.server.level.ServerChunkCache;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.packs.repository.ServerPacksSource;
 import net.minecraft.server.permissions.PermissionSet;
 import net.minecraft.tags.TagLoader;
@@ -29,6 +32,8 @@ import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.level.chunk.status.WorldGenContext;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 import net.minecraft.world.level.levelgen.WorldgenRandom;
@@ -55,9 +60,9 @@ public class FeatureVectors {
 
     /** Blocks exist only once the game is bootstrapped. */
     static void blocks() {
-        SOILS = new Block[] {Blocks.NETHERRACK, Blocks.CRIMSON_NYLIUM, Blocks.WARPED_NYLIUM, Blocks.NETHERRACK};
+        SOILS = new Block[] {Blocks.NETHERRACK, Blocks.CRIMSON_NYLIUM, Blocks.WARPED_NYLIUM, Blocks.SOUL_SAND};
         ODD = new Block[] {Blocks.LAVA, Blocks.BEDROCK, Blocks.NETHER_BRICKS, Blocks.SOUL_SAND, Blocks.BASALT, Blocks.CHEST};
-        THINGS = new Block[] {Blocks.CRIMSON_ROOTS, Blocks.WARPED_FUNGUS, Blocks.OAK_SAPLING, Blocks.GLASS, Blocks.GLOWSTONE, Blocks.NETHER_WART_BLOCK};
+        THINGS = new Block[] {Blocks.CRIMSON_ROOTS, Blocks.WARPED_FUNGUS, Blocks.OAK_SAPLING, Blocks.OAK_PLANKS, Blocks.GLOWSTONE, Blocks.NETHER_WART_BLOCK};
     }
 
     /** Rock under 64 with a varied top, air with a few things above, rock from 90 to 113. */
@@ -93,6 +98,32 @@ public class FeatureVectors {
         return state != null ? state : initial(pos.getX(), pos.getY(), pos.getZ());
     }
 
+    /** A server level which only says which generator it has, for the anchors of heights. */
+    static ServerLevel server;
+
+    static Object allocate(Class<?> type) throws Exception {
+        var field = sun.misc.Unsafe.class.getDeclaredField("theUnsafe");
+        field.setAccessible(true);
+        return ((sun.misc.Unsafe) field.get(null)).allocateInstance(type);
+    }
+
+    static void set(Class<?> type, Object of, String name, Object value) throws Exception {
+        var field = type.getDeclaredField(name);
+        field.setAccessible(true);
+        field.set(of, value);
+    }
+
+    static ServerLevel serverOf(ChunkGenerator generator) throws Exception {
+        var context = new WorldGenContext(null, generator, null, null, null, null);
+        var chunks = allocate(ChunkMap.class);
+        set(ChunkMap.class, chunks, "worldGenContext", context);
+        var source = allocate(ServerChunkCache.class);
+        set(ServerChunkCache.class, source, "chunkMap", chunks);
+        var level = (ServerLevel) allocate(ServerLevel.class);
+        set(ServerLevel.class, level, "chunkSource", source);
+        return level;
+    }
+
     @SuppressWarnings("unchecked")
     static WorldGenLevel level() {
         InvocationHandler answer = (proxy, method, args) -> {
@@ -110,6 +141,7 @@ public class FeatureVectors {
                     if (args.length != 4) break;
                     written.put(((BlockPos) args[0]).immutable(), get((BlockPos) args[0]).getFluidState().createLegacyBlock());
                     return true;
+                case "getLevel": return server;
                 case "getMinY": return 0;
                 case "getHeight":
                     if (args == null || args.length == 0) return 256;
@@ -144,6 +176,7 @@ public class FeatureVectors {
         var settings = access.lookupOrThrow(Registries.NOISE_SETTINGS).getOrThrow(NoiseGeneratorSettings.NETHER);
         var generator = new NoiseBasedChunkGenerator(null, settings);
         var features = access.lookupOrThrow(Registries.FEATURE);
+        server = serverOf(generator);
         WorldGenLevel level = level();
         var in = new Scanner(System.in);
         while (in.hasNext()) {
