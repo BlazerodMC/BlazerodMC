@@ -178,6 +178,13 @@ const ENTITIES: &[(&str, Option<i32>)] = &[
     ("fill 5 -60 5 6 -60 6 stone", Some(4)),
     ("clone 5 -60 5 6 -60 6 8 -60 8", Some(4)),
     ("kill @e[type=cow]", Some(2)),
+    ("forceload add 0 0 31 15", Some(2)),
+    ("forceload query 0 0", Some(1)),
+    ("forceload query", Some(2)),
+    ("forceload remove 0 0", Some(1)),
+    ("forceload remove all", Some(0)),
+    // Nothing forced is said in red, and is a result all the same.
+    ("forceload query", Some(0)),
 ];
 
 const SET: &[(&str, Option<i32>)] = &[
@@ -374,6 +381,10 @@ const VANILLA: &[(&str, &str)] = &[
         "ExperienceCommand: how many players, or what was asked about",
     ),
     ("fill", "FillCommand: how many blocks"),
+    (
+        "forceload",
+        "ForceLoadCommand: how many chunks changed, 1 for a forced one, or how many are",
+    ),
     ("gamemode", "GameModeCommand: how many players changed"),
     (
         "gamerule",
