@@ -13,7 +13,6 @@ use blazerod_worldgen::random::RandomSource;
 use super::super::Game;
 use super::super::combat::enchanted::{DAMAGE, KNOCKBACK, enchanted, fire_seconds};
 use super::super::damage::Placed;
-use super::super::entities::MIN_Y;
 use super::super::place::BLOCKS_SOURCE;
 use crate::arrow::Arrow;
 use crate::block;
@@ -267,7 +266,7 @@ impl Game {
         if empty_handed && let Some(hunger) = self.hunger_of(by, at) {
             self.add_mob_effect(target, MobEffect::HUNGER, hunger);
         }
-        let hard = self.effective_difficulty([at[0], at[1].max(f64::from(MIN_Y)), at[2]]);
+        let hard = self.effective_difficulty([at[0], at[1].max(f64::from(self.min_y())), at[2]]);
         if burning
             && empty_handed
             && self.entities.random.next_float() < hard * 0.3
@@ -367,7 +366,7 @@ impl Game {
         if !burning || !zombie {
             return;
         }
-        let hard = self.effective_difficulty([at[0], at[1].max(f64::from(MIN_Y)), at[2]]);
+        let hard = self.effective_difficulty([at[0], at[1].max(f64::from(self.min_y())), at[2]]);
         if empty_handed && self.entities.random.next_float() < hard * 0.3 {
             let ticks = 2 * hard as i32 * 20;
             if let Some(playing) = self.players.get_mut(&player) {

@@ -402,6 +402,23 @@ impl BlockView for View<'_> {
         record.is_some_and(|record| record.kind.name == "minecraft:home")
     }
 
+    fn job_sites(&self, center: [i32; 3], radius: i32, of: Option<&str>) -> Vec<[i32; 3]> {
+        let around = Around {
+            center,
+            radius,
+            occupancy: Occupancy::HasSpace,
+        };
+        let found = self.chunks.points_closest_first(around, |kind| match of {
+            Some(of) => kind.name.strip_prefix("minecraft:") == Some(of),
+            None => kind.is_in("minecraft:acquirable_job_site"),
+        });
+        found.into_iter().map(|(at, _)| at).collect()
+    }
+
+    fn site_at(&self, at: [i32; 3]) -> Option<&'static str> {
+        self.chunks.point_at(at).map(|record| record.kind.name)
+    }
+
     fn border(&self) -> Option<[f64; 4]> {
         self.border
     }
@@ -1151,6 +1168,14 @@ impl Playing {
         if rise < 0.0 {
             self.cross(&View::new(chunks), movement);
             self.player.fall_distance -= rise;
+        }
+        // `checkFallDamage` looks for the fluids again out of water: one which is forgiven is
+        // in lava from the movement which enters it.
+        if self.damage.impulse.is_some() && !self.body.wet.water {
+            // What the movement went through is kept.
+            let crossed = self.body.wet.crossed_water;
+            self.sense(&View::new(chunks));
+            self.body.wet.crossed_water |= crossed;
         }
         let wet = self.body.wet;
         if wet.water || wet.crossed_water {

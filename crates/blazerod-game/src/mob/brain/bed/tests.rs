@@ -3,6 +3,7 @@ use std::collections::HashMap;
 use blazerod_data::{Block, BlockState, properties};
 
 use super::super::Activity;
+use super::super::site::Retry;
 use super::*;
 use crate::mob::species::VILLAGER;
 
@@ -96,9 +97,9 @@ fn look_for_a_bed(mob: &mut Mob, world: &World, ticks: u32) -> Vec<u32> {
     let mut looked = Vec::new();
     for _ in 0..ticks {
         mob.ticks += 1;
-        let before = mob.brain.retries.first().map(|one| one.tried);
+        let before = mob.brain.bed_seek.retries.first().map(|one| one.tried);
         mob.claim_bed(&world.seen(), &mut collider);
-        let after = mob.brain.retries.first().map(|one| one.tried);
+        let after = mob.brain.bed_seek.retries.first().map(|one| one.tried);
         if before != after || !mob.brain.beds.is_empty() {
             looked.push(mob.ticks);
             mob.brain.beds.clear();
@@ -133,9 +134,9 @@ fn the_nearest_free_bed_with_a_way_to_it_is_asked_for() {
     world.taken.push([0, 0, -2]);
     let mut mob = villager();
     let mut collider = Collider::default();
-    mob.brain.claim_at = Some(0);
+    mob.brain.bed_seek.due = Some(0);
     mob.claim_bed(&world.seen(), &mut collider);
-    assert_eq!(mob.brain.beds, [BedAsk::Claim([5, 0, 0])]);
+    assert_eq!(mob.brain.beds, [Ask::Claim([5, 0, 0])]);
 }
 
 #[test]
@@ -148,13 +149,13 @@ fn no_more_than_five_beds_are_tried_at_once_and_within_forty_eight_blocks() {
     world.bed([0, 0, -49], false);
     let mut mob = villager();
     let mut collider = Collider::default();
-    mob.brain.claim_at = Some(0);
+    mob.brain.bed_seek.due = Some(0);
     mob.claim_bed(&world.seen(), &mut collider);
     assert!(mob.brain.beds.is_empty());
     world.blocks.remove(&[3, 0, 0]);
-    mob.brain.claim_at = Some(0);
+    mob.brain.bed_seek.due = Some(0);
     mob.claim_bed(&world.seen(), &mut collider);
-    assert_eq!(mob.brain.beds, [BedAsk::Claim([0, 0, 17])]);
+    assert_eq!(mob.brain.beds, [Ask::Claim([0, 0, 17])]);
 }
 
 #[test]
@@ -187,7 +188,7 @@ fn a_bed_out_of_reach_for_a_minute_is_given_up() {
     mob.brain.cant_reach.set(3799);
     assert!(mob.walk_home(0.5));
     assert_eq!(mob.brain.home, None);
-    assert_eq!(mob.brain.beds, [BedAsk::Forsake(far)]);
+    assert_eq!(mob.brain.beds, [Ask::Forsake(far)]);
 }
 
 #[test]
@@ -216,7 +217,7 @@ fn a_bed_is_checked_only_from_near_by() {
     world.bed([4, 0, 0], true);
     mob.brain.home = Some([4, 0, 0]);
     assert!(mob.check_home(&world.seen()));
-    assert_eq!(mob.brain.beds, [BedAsk::Forsake([4, 0, 0])]);
+    assert_eq!(mob.brain.beds, [Ask::Forsake([4, 0, 0])]);
 }
 
 #[test]
@@ -234,7 +235,7 @@ fn it_lies_down_from_two_blocks_and_not_right_after_getting_up() {
     assert!(!lies(&mut mob, &world, [2, 0, 0]));
     assert!(lies(&mut mob, &world, [-1, 0, 0]));
     assert!(lies(&mut mob, &world, [1, 0, 0]));
-    assert_eq!(mob.brain.beds, [BedAsk::Lie([1, 0, 0])]);
+    assert_eq!(mob.brain.beds, [Ask::Lie([1, 0, 0])]);
     mob.brain.woken.set_for((), WOKEN);
     assert!(!lies(&mut mob, &world, [1, 0, 0]));
     mob.brain.woken.erase();
@@ -252,7 +253,7 @@ fn a_sleeper_is_up_once_its_night_or_its_bed_is_no_more() {
         mob.asleep = Some(bed);
         mob.position = position;
         mob.keep_asleep(&world.seen(), rested);
-        mob.brain.beds == [BedAsk::Rise(bed)]
+        mob.brain.beds == [Ask::Rise(bed)]
     };
     let lying = [0.5, 0.6875, 0.5];
     assert!(!rises(lying, true, &world));
@@ -302,20 +303,21 @@ fn a_retry_waits_four_hundred_ticks_at_most_and_is_forgotten_after_as_many() {
     world.shut_in([5, 0, 0]);
     let mut mob = villager();
     mob.ticks = 5000;
-    mob.brain.claim_at = Some(0);
-    let retry = |bed, tried| Retry {
-        bed,
+    mob.brain.bed_seek.due = Some(0);
+    let retry = |at, tried| Retry {
+        at,
         tried,
         next: 0,
         delay: 390,
     };
-    mob.brain.retries = vec![retry([5, 0, 0], 4900), retry([9, 0, 0], 4600)];
+    mob.brain.bed_seek.retries = vec![retry([5, 0, 0], 4900), retry([9, 0, 0], 4600)];
     mob.claim_bed(&world.seen(), &mut Collider::default());
     let kept: Vec<_> = mob
         .brain
+        .bed_seek
         .retries
         .iter()
-        .map(|one| (one.bed, one.delay))
+        .map(|one| (one.at, one.delay))
         .collect();
     assert_eq!(kept, [([5, 0, 0], 400)]);
 }

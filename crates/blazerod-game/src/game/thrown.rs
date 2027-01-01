@@ -181,6 +181,16 @@ impl Game {
                     self.shatter_pot(cell, hit.owner);
                 }
             }
+            // Sent back by a breeze, it goes on whole.
+            if let Struck::Entity(target) = struck
+                && self.deflects(target)
+            {
+                let random = &mut self.entities.random;
+                if let Some(thrown) = self.entities.store.get_mut::<Thrown>(hit.id) {
+                    thrown.turn_back(random);
+                }
+                continue;
+            }
             if is_potion(hit.kind) {
                 self.splash(&hit, struck);
             } else if hit.kind == EntityType::EXPERIENCE_BOTTLE {

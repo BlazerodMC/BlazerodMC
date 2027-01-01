@@ -70,7 +70,7 @@ fn thrown(game: &Game) -> usize {
 }
 
 /// The translation key of each `player_combat_kill`.
-fn kill_messages(packets: &[Clientbound]) -> Vec<String> {
+pub(in crate::game) fn kill_messages(packets: &[Clientbound]) -> Vec<String> {
     let key = |p: &Clientbound| match p {
         Clientbound::PlayerCombatKill(kill) => {
             let mut bytes = Vec::new();

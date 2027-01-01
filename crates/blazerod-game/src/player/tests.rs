@@ -110,6 +110,7 @@ fn new_player() {
         ("OnGround", Tag::Byte(0)),
         ("Motion", doubles([0.0; 3])),
         ("fall_distance", Tag::Double(0.0)),
+        ("current_impulse_context_reset_grace_time", Tag::Int(0)),
         ("PortalCooldown", Tag::Int(0)),
         ("UUID", Tag::IntArray(words)),
         ("Health", Tag::Float(20.0)),

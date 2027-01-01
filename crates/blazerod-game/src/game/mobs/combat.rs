@@ -110,6 +110,7 @@ impl Game {
         let Some(full) = mob.hurt(damage, forced, pierces, weapon, share) else {
             return false;
         };
+        mob.hurt_felt();
         mob.witch.scorched = tagged(kind, "minecraft:is_fire").then_some(mob.ticks);
         // The hurt sound stands in for the next of its own.
         if full {

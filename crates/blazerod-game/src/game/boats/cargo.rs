@@ -128,7 +128,7 @@ impl Game {
     }
 
     /// Those who look into the chest, but `except`, see what it holds now.
-    fn show_cargo_viewers(&mut self, vehicle: i32, except: Option<i32>) {
+    pub(in crate::game) fn show_cargo_viewers(&mut self, vehicle: i32, except: Option<i32>) {
         let others: Vec<i32> = self
             .players
             .iter()

@@ -11,7 +11,7 @@
 mod bow;
 mod brain;
 mod breeze;
-pub(crate) use brain::BedAsk;
+pub(crate) use brain::Ask;
 mod control;
 pub(crate) mod convert;
 mod creeper;
@@ -114,6 +114,8 @@ pub struct Mob {
     pub(crate) brain: brain::Brain,
     /// The time of the day, as last ticked.
     pub(crate) day_time: i64,
+    /// The player who is trading with it (`getTradingPlayer`).
+    pub(crate) customer: Option<i32>,
     /// The head of the bed it sleeps in (`sleeping_pos`).
     pub(crate) asleep: Option<[i32; 3]>,
     pub(crate) love_cause: Option<u128>,
@@ -321,6 +323,7 @@ impl Mob {
             others: Vec::new(),
             brain: brain::Brain::default(),
             day_time: 0,
+            customer: None,
             asleep: None,
             love_cause: None,
             forced_age: 0,
@@ -932,7 +935,10 @@ impl Mob {
         }
         let drag = |base: f32, friction: f32| f64::from(friction * (1.0 - (1.0 - base)));
         let level = drag(DRAG[0], friction);
-        self.velocity = [x * level, y * drag(DRAG[1], 1.0), z * level];
+        self.velocity = match self.leaping() {
+            true => [x, y, z],
+            false => [x * level, y * drag(DRAG[1], 1.0), z * level],
+        };
         covered
     }
 
