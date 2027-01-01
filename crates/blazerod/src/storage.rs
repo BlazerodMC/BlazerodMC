@@ -33,6 +33,8 @@ const RESPAWN_RADIUS: i32 = 10;
 /// The saved data of the loot sequences.
 pub const RANDOM_SEQUENCES: &str = "minecraft:random_sequences";
 /// The saved data of the border, which is the overworld's own.
+const NETHER: &str = "minecraft:the_nether";
+
 pub const WORLD_BORDER: &str = "minecraft:world_border";
 /// The saved data of the clocks.
 pub const WORLD_CLOCKS: &str = "minecraft:world_clocks";
@@ -64,6 +66,8 @@ pub struct Arrivals {
     pub forced: bool,
     /// The world spawn, which `setworldspawn` changes.
     pub spawn: Arc<Mutex<Spawn>>,
+    /// The dimensions beside the overworld which the server can open.
+    pub elsewhere: Arc<Mutex<Vec<&'static str>>>,
     /// The chunks the spawn of a new player is searched in.
     pub source: Arc<Source>,
 }
@@ -854,9 +858,21 @@ impl Arrivals {
             unplaced = Some(around);
             around.map(f64::from)
         };
-        let player = Player::join(data, &rules, find).map_err(Refusal::Invalid)?;
+        let mut player = Player::join(data, &rules, find).map_err(Refusal::Invalid)?;
         // Vanilla places it in that dimension. Placed anywhere else, it would be saved there.
-        if player.dimension.as_str() != OVERWORLD {
+        let dimension = player.dimension.as_str();
+        let served = self.elsewhere.lock();
+        let served = served.unwrap_or_else(PoisonError::into_inner);
+        if dimension == NETHER && !served.contains(&NETHER) {
+            // Not open: set down at the spawn, the file keeping their place in the nether.
+            let there = (player.dimension.clone(), player.position);
+            player.kept_place = Some(Box::new(there));
+            let overworld = Identifier::parse(OVERWORLD);
+            player.dimension = overworld.map_err(|_| Refusal::Unreadable)?;
+            player.position = spawn.pos.map(f64::from);
+            (player.motion, player.fall_distance) = ([0.0; 3], 0.0);
+            unplaced = Some(spawn.pos);
+        } else if dimension != OVERWORLD && !served.contains(&dimension) {
             return Err(Refusal::Dimension(player.dimension.as_str().to_owned()));
         }
         Ok((Box::new(player), unplaced))

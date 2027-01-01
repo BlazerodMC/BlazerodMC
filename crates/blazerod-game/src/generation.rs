@@ -31,7 +31,7 @@ use blazerod_worldgen::biome::{
 };
 use blazerod_worldgen::density::{Function, Registries};
 use blazerod_worldgen::feature::Features;
-use blazerod_worldgen::structure::{Placement, StructureState, Structures, nbt};
+use blazerod_worldgen::structure::{Placement, Structure, StructureState, Structures, nbt};
 use blazerod_worldgen::terrain::{Biome, Carvers, ChunkBlocks, Rules, Terrain};
 use serde_json::{Map, Value};
 
@@ -124,6 +124,8 @@ fn water_on_map_outlines() -> &'static [u16] {
 
 /// The `minecraft:noise` generator of an overworld or of a Nether.
 pub struct NoiseGenerator {
+    /// See [`NoiseGenerator::missing`].
+    missing: Vec<String>,
     seed: i64,
     features: Features,
     terrain: Terrain,
@@ -157,7 +159,30 @@ impl std::fmt::Debug for NoiseGenerator {
     }
 }
 
+/// What the land of these biomes lacks: the feature types which build nothing for want of
+/// being written, and the structures which may start in them and start nowhere. Each by name,
+/// sorted.
+fn missing(features: &Features, structures: &Structures, biomes: &[u16]) -> Vec<String> {
+    let here = |structure: &&Structure| {
+        let may = |biome: &u16| structure.biomes.binary_search(biome).is_ok();
+        !structure.written && biomes.iter().any(may)
+    };
+    let absent = structures.structures.iter().filter(here);
+    let unwritten = features.unwritten().into_iter().map(str::to_owned);
+    let mut missing: Vec<String> = unwritten.chain(absent.map(|s| s.name.clone())).collect();
+    missing.sort_unstable();
+    missing.dedup();
+    missing
+}
+
 impl NoiseGenerator {
+    /// What this dimension's land does not have yet. Empty: it is whole, and may be given to
+    /// players, since a chunk carries no mark of what it lacks and is never finished later.
+    #[must_use]
+    pub fn missing(&self) -> &[String] {
+        &self.missing
+    }
+
     /// From the entry of a dimension of the overworld's or the Nether's type in a world
     /// whose seed is `seed`, the dimension having `height` blocks from `min_y`. An error
     /// says what the entry holds which cannot be used.
@@ -221,7 +246,9 @@ impl NoiseGenerator {
         let pooled = structures.pools.features();
         let features = terrain.features_with(&registries, &biomes, &source, &pooled);
         let features = features.map_err(failed)?;
+        let missing = missing(&features, &structures, &source.possible_biomes());
         let mut generator = Self {
+            missing,
             seed,
             features,
             spawn_target,
@@ -752,7 +779,7 @@ mod tests {
     use blazerod_nbt::{Compound, Tag};
     use blazerod_world::ChunkPos;
 
-    use super::{Generator, NoiseGenerator, Shape, closest};
+    use super::{Generator, NoiseGenerator, Shape, Structures, biomes, closest, registries};
 
     fn compound<const N: usize>(entries: [(&str, Tag); N]) -> Compound {
         let mut compound = Compound::new();
@@ -778,6 +805,43 @@ mod tests {
             ("type", text(kind)),
             ("generator", Tag::Compound(generator)),
         ])
+    }
+
+    /// Every structure of vanilla which may start in the Nether is there or is said to be
+    /// missing, and so is every feature type which is not written.
+    #[test]
+    fn what_the_land_of_the_nether_lacks_is_said() {
+        let nether = stem("minecraft:the_nether", "minecraft:nether");
+        let generator = NoiseGenerator::new(&nether, 1, 0, 256).unwrap();
+        let biomes = biomes().unwrap();
+        let structures = Structures::load(&registries().unwrap(), &biomes).unwrap();
+        let here = generator.source.possible_biomes();
+        let mut found = Vec::new();
+        for set in &structures.sets {
+            for entry in &set.entries {
+                let structure = &structures.structures[entry.structure];
+                if !structure.biomes.iter().any(|b| here.contains(b)) {
+                    continue;
+                }
+                found.push(structure.name.as_str());
+                let said = generator.missing().contains(&structure.name);
+                assert_eq!(said, !structure.written, "{}", structure.name);
+            }
+        }
+        found.sort_unstable();
+        let nether_s = [
+            "minecraft:bastion_remnant",
+            "minecraft:fortress",
+            "minecraft:nether_fossil",
+            "minecraft:ruined_portal_nether",
+        ];
+        assert_eq!(found, nether_s);
+        for unwritten in generator.features.unwritten() {
+            assert!(
+                generator.missing().iter().any(|m| m == unwritten),
+                "{unwritten}"
+            );
+        }
     }
 
     /// The Nether's chunks are 256 high from 0, without a sky: bedrock under and over 128

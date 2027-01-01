@@ -131,6 +131,9 @@ impl std::error::Error for InvalidPlayer {}
 
 #[derive(Debug, Clone)]
 pub struct Player {
+    /// Where the file keeps them, while they are set down elsewhere for a dimension which is
+    /// not open: that is what is written again.
+    pub kept_place: Option<Box<(Identifier, [f64; 3])>>,
     pub dimension: Identifier,
     pub position: [f64; 3],
     pub yaw: f32,
@@ -332,6 +335,7 @@ impl Player {
 
         let book = Arc::new(RecipeBook::read(tag("recipeBook")));
         Ok(Self {
+            kept_place: None,
             dimension,
             position,
             yaw: yaw.unwrap_or(rules.random_yaw % 360.0),
@@ -577,7 +581,11 @@ impl Player {
         let mut put = |key: &str, tag| {
             data.insert(key, tag);
         };
-        put("Pos", Tag::List(self.position.map(Tag::Double).to_vec()));
+        let (dimension, position) = match &self.kept_place {
+            Some(kept) if stow => (&kept.0, kept.1),
+            _ => (&self.dimension, self.position),
+        };
+        put("Pos", Tag::List(position.map(Tag::Double).to_vec()));
         put(
             "Rotation",
             Tag::List(vec![Tag::Float(self.yaw), Tag::Float(self.pitch)]),
@@ -603,7 +611,7 @@ impl Player {
             put("active_effects", effects);
         }
         put("DeathTime", Tag::Short(self.death_time));
-        put("Dimension", Tag::String(self.dimension.as_str().into()));
+        put("Dimension", Tag::String(dimension.as_str().into()));
         put("playerGameType", Tag::Int(self.game_mode as i32));
         if let Some(previous) = self.previous_game_mode {
             put("previousPlayerGameType", Tag::Int(previous as i32));
