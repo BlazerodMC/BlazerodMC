@@ -101,14 +101,16 @@ impl Game {
                 name = alone.then(|| stored_display_name(entity));
                 if matches!(entity, Stored::Mob(_)) {
                     // `LivingEntity.kill`: it dies like from any hit.
-                    self.kill_mob(id);
+                    self.at_player(id, |game| game.kill_mob(id));
                 } else {
                     // `Entity.kill`: it is discarded.
                     gone.push(id);
                 }
             }
         }
-        self.remove_entities(&gone);
+        for id in gone {
+            self.at_player(id, |game| game.remove_entities(&[id]));
+        }
         let message = match (victims.len(), name) {
             (1, Some(name)) => Text::translatable("commands.kill.success.single").arg(name),
             (count, _) => {

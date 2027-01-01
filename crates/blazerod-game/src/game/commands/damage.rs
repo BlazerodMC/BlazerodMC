@@ -121,8 +121,12 @@ impl Game {
 
     /// The entity `id` which is no player.
     pub(in crate::game) fn stored(&self, id: i32) -> Option<&Stored> {
-        let store = &self.entities.store;
-        Some(&store.entry(store.index(id)?).entity)
+        let here = std::iter::once(&self.entities);
+        let others = self.others.iter().map(|level| &level.entities);
+        here.chain(others).find_map(|entities| {
+            let store = &entities.store;
+            Some(&store.entry(store.index(id)?).entity)
+        })
     }
 
     /// `hurtServer` of the target: whether it was hurt. Items keep no health here and are

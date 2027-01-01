@@ -264,3 +264,73 @@ fn a_search_is_made_in_the_dimension_of_its_source() {
         assert_eq!(job.dimension, dimension, "{line}");
     }
 }
+
+#[test]
+fn selectors_find_entities_in_every_dimension_and_act_where_they_are() {
+    let (mut game, _, _) = apart();
+    run(&mut game, "summon minecraft:pig 1 1 2");
+    run(
+        &mut game,
+        "execute in the_nether run summon minecraft:pig 1 1 2",
+    );
+    let pigs = "@e[type=minecraft:pig]";
+    assert_eq!(run(&mut game, &format!("tag {pigs} add both")).1, Some(2));
+    // A distance keeps to the dimension of the source.
+    let near = "tag @e[type=minecraft:pig,distance=..1000000] add near";
+    assert_eq!(run(&mut game, near).1, Some(1));
+    let far = "execute in the_nether run tag @e[type=minecraft:pig,distance=..1000000] add far";
+    assert_eq!(run(&mut game, far).1, Some(1));
+    for (line, result) in [
+        (format!("execute if entity {pigs}"), 2),
+        ("execute if entity @e[tag=far]".to_owned(), 1),
+        ("scoreboard players add @e[tag=far] o 3".to_owned(), 3),
+        ("effect give @e[tag=far] minecraft:speed".to_owned(), 1),
+        ("effect clear @e[tag=far]".to_owned(), 1),
+        (
+            "data merge entity @e[tag=far,limit=1] {CustomName:'x'}".to_owned(),
+            1,
+        ),
+        (
+            "execute at @e[tag=far] run tag @e[distance=..1,type=minecraft:pig] add at".to_owned(),
+            1,
+        ),
+        ("execute as @e[tag=far] run tag @s add self".to_owned(), 1),
+    ] {
+        if line.starts_with("scoreboard") {
+            run(&mut game, "scoreboard objectives add o dummy");
+        }
+        let (told, got) = run(&mut game, &line);
+        assert_eq!(got, Some(result), "{line}: {told}");
+    }
+    let (told, _) = run(&mut game, "data get entity @e[tag=far,limit=1] CustomName");
+    assert!(told.contains('x'), "{told}");
+    // By UUID, wherever it is.
+    let (told, _) = run(&mut game, "data get entity @e[tag=far,limit=1] UUID");
+    let (_, list) = told.split_once("[I; ").expect("a list of four");
+    let list = list.trim_end_matches(']').split(", ");
+    let uuid: Vec<i32> = list.map(|part| part.parse().unwrap()).collect();
+    assert_eq!(uuid.len(), 4);
+    let joined = uuid
+        .iter()
+        .fold(0_u128, |all, &part| all << 32 | u128::from(part as u32));
+    let text = format!("{joined:032x}");
+    let text = format!(
+        "{}-{}-{}-{}-{}",
+        &text[..8],
+        &text[8..12],
+        &text[12..16],
+        &text[16..20],
+        &text[20..]
+    );
+    assert_eq!(run(&mut game, &format!("tag {text} add named")).1, Some(1));
+    assert_eq!(
+        run(&mut game, "execute if entity @e[tag=named,tag=far]").1,
+        Some(1)
+    );
+    // Nothing but a player leaves its dimension, and then nothing moves.
+    let (told, result) = run(&mut game, &format!("tp {pigs} 5 5 5"));
+    assert_eq!(result, None, "{told}");
+    let stayed = "execute if entity @e[type=minecraft:pig,x=5,y=5,z=5,distance=..1]";
+    assert_eq!(run(&mut game, stayed).1, None);
+    assert_eq!(run(&mut game, &format!("kill {pigs}")).1, Some(2));
+}
