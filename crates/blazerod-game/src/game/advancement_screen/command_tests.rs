@@ -25,9 +25,11 @@ fn told(sent: &[Clientbound]) -> Vec<Told> {
             });
             let mut added: Vec<String> = added.collect();
             let mut removed: Vec<String> = removed.collect();
+            let mut progress: Vec<(String, usize)> = progress.collect();
             added.sort();
             removed.sort();
-            Some((sent.reset, added, removed, progress.collect()))
+            progress.sort();
+            Some((sent.reset, added, removed, progress))
         }
         _ => None,
     });
@@ -36,14 +38,18 @@ fn told(sent: &[Clientbound]) -> Vec<Told> {
 
 fn chat(sent: &[Clientbound]) -> Vec<String> {
     let said = sent.iter().filter_map(|packet| match packet {
-        Clientbound::SystemChat(chat) => Some(format!("{chat:?}")),
+        Clientbound::SystemChat(chat) => {
+            let read = blazerod_nbt::read_network(chat.content.0, u64::MAX);
+            let tag = read.expect("a text").0.expect("a text");
+            Some(blazerod_nbt::snbt::to_string(&tag))
+        }
         _ => None,
     });
     said.collect()
 }
 
 /// What the player is sent up to the end of their next tick.
-fn sent(game: &mut Game, id: i32) -> Vec<Clientbound> {
+fn sent(game: &mut Game, id: i32) -> Vec<Clientbound<'_>> {
     game.tick();
     packets(game, id)
 }
@@ -65,7 +71,12 @@ fn file(game: &Game, id: i32) -> Option<String> {
 #[test]
 fn a_grant_shows_the_tree_tells_the_chat_and_goes_to_the_file() {
     let (mut game, id) = player();
-    assert_eq!(file(&game, id), None);
+    // The recipes are in the file already: no advancement of a tab is.
+    assert!(
+        !file(&game, id)
+            .unwrap_or_default()
+            .contains("minecraft:story/")
+    );
     let said = run(&mut game, "advancement grant p1 only minecraft:story/root");
     assert!(
         said.contains("advancement") || said.contains("p1"),
@@ -78,7 +89,14 @@ fn a_grant_shows_the_tree_tells_the_chat_and_goes_to_the_file() {
     assert!(!reset && removed.is_empty());
     let shown = ["mine_stone", "root", "upgrade_tools"];
     assert_eq!(added, &shown.map(|name| format!("minecraft:story/{name}")));
-    assert_eq!(met, &[("minecraft:story/root".to_owned(), 1)]);
+    // The progress of each one which comes into view, and only the root has one criterion met.
+    let met_of = |name: &str, count| (format!("minecraft:story/{name}"), count);
+    let expected = [
+        met_of("mine_stone", 0),
+        met_of("root", 1),
+        met_of("upgrade_tools", 0),
+    ];
+    assert_eq!(met, &expected);
     let announced = chat(&packets);
     let found = announced
         .iter()
@@ -108,8 +126,9 @@ fn a_grant_shows_the_tree_tells_the_chat_and_goes_to_the_file() {
     let [(_, added, _, met)] = &told(&packets)[..] else {
         panic!("one packet");
     };
-    assert_eq!(added, &["minecraft:story/iron_tools".to_owned()]);
-    assert_eq!(met, &[("minecraft:story/mine_stone".to_owned(), 1)]);
+    assert_eq!(added, &["minecraft:story/smelt_iron".to_owned()]);
+    let expected = [met_of("mine_stone", 1), met_of("smelt_iron", 0)];
+    assert_eq!(met, &expected);
 }
 
 #[test]
@@ -126,7 +145,10 @@ fn a_second_grant_fails_and_says_nothing_more() {
     );
     assert!(said.contains("fail") || said.contains("ouldn"), "{said}");
     let packets = sent(&mut game, id);
-    assert!(told(&packets).is_empty() && chat(&packets).is_empty(), "{packets:?}");
+    assert!(
+        told(&packets).is_empty() && chat(&packets).is_empty(),
+        "{packets:?}"
+    );
 }
 
 #[test]
@@ -176,8 +198,14 @@ fn the_modes_name_the_branch() {
         &mut game,
         "advancement grant p1 through minecraft:story/upgrade_tools",
     );
-    assert!(done(&game, "root") && done(&game, "iron_tools"));
-    assert!(!done(&game, "deflect_arrow"));
+    // Those above it, and all below: the shield is four steps down, the other tabs are not.
+    assert!(done(&game, "root") && done(&game, "iron_tools") && done(&game, "deflect_arrow"));
+    let mine = &game.players[&id].player.advancements;
+    let nether = TREE
+        .iter()
+        .find(|node| node.id == "minecraft:nether/root")
+        .expect("nether");
+    assert!(!nether.done(|one| mine.met(&nether.id, one).is_some()));
 }
 
 #[test]
