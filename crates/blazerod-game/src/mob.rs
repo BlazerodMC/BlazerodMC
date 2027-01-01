@@ -54,15 +54,7 @@ pub(crate) use anger::Anger;
 pub(crate) use cube::CubeNews;
 pub(crate) use fowl::laying_wait;
 pub(crate) use path::opened_by_mobs;
-#[cfg(test)]
-pub(crate) use species::VILLAGER;
-pub(crate) use species::Voice;
-pub use species::{
-    BOGGED, BREEZE, CAVE_SPIDER, CHICKEN, COW, Category, DROWNED, HUSK, MAGMA_CUBE, PIG, PIGLIN,
-    SHEEP, SILVERFISH, SKELETON, SLIME, SPIDER, STRAY, Species, Variants, WITCH, ZOGLIN, ZOMBIE,
-    ZOMBIFIED_PIGLIN,
-};
-pub(crate) use species::{Pack, SPECIES, SpawnRule, handle_attributes};
+pub use species::*;
 pub(crate) use witch::{News, potion_components};
 pub(crate) use wool::{Graze, drawn_color};
 
@@ -423,6 +415,11 @@ impl Mob {
         let was = self.baby();
         self.age = age;
         if was != self.baby() {
+            // `Hoglin.ageBoundaryReached`: the base, which its file keeps, follows the age.
+            if self.species.kind == EntityType::HOGLIN {
+                let base = if self.baby() { 0.5 } else { 6.0 };
+                self.set_base("minecraft:attack_damage", base);
+            }
             self.refit();
         }
     }
@@ -525,7 +522,7 @@ impl Mob {
     /// `KNOCKBACK_RESISTANCE` of its attributes.
     pub(crate) fn knockback_resistance(&self) -> f64 {
         let base = match self.species.kind {
-            EntityType::ZOGLIN => f64::from(0.6_f32),
+            EntityType::HOGLIN | EntityType::ZOGLIN => f64::from(0.6_f32),
             _ => 0.0,
         };
         self.value("minecraft:knockback_resistance", base, [0.0, 1.0])
@@ -534,8 +531,8 @@ impl Mob {
     /// `ATTACK_DAMAGE` of its attributes.
     pub(crate) fn attack_damage(&self) -> f32 {
         let mut base = self.species.attack_damage;
-        // `Zoglin.setBaby`.
-        if self.species.kind == EntityType::ZOGLIN && self.baby() {
+        // `Hoglin.ageBoundaryReached`, `Zoglin.setBaby`.
+        if matches!(self.species.kind, EntityType::HOGLIN | EntityType::ZOGLIN) && self.baby() {
             base = 0.5;
         }
         self.value("minecraft:attack_damage", base, [0.0, 2048.0]) as f32
@@ -605,7 +602,7 @@ impl Mob {
             "minecraft:follow_range" => Some((self.species.follow_range, 0.0, 2048.0)),
             "minecraft:armor" => Some((self.species.armor, 0.0, 30.0)),
             // Animals alone (`Animal.createAnimalAttributes`).
-            "minecraft:tempt_range" if self.species.category.ages() => Some((10.0, 0.0, 2048.0)),
+            "minecraft:tempt_range" if self.species.ages() => Some((10.0, 0.0, 2048.0)),
             "minecraft:tempt_range" => None,
             "minecraft:movement_speed" => Some((self.species.speed, 0.0, 1024.0)),
             "minecraft:max_health" => Some((self.species.max_health, 1.0, 1024.0)),
@@ -877,7 +874,7 @@ impl Mob {
         }
         let moved = [0, 2].map(|a| (self.position[a] - from[a]).powi(2));
         self.turn_body(moved[0] + moved[1] > f64::from(2.500_000_3e-7_f32));
-        if self.species.category.ages() {
+        if self.species.ages() {
             if self.age < 0 && !self.age_locked {
                 self.set_age(self.age + 1);
             } else if self.age > 0 {

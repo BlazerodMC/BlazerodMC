@@ -16,6 +16,7 @@ mod chicken;
 mod cow;
 mod creeper;
 mod drowned;
+mod hoglin;
 mod husk;
 mod magma_cube;
 mod pig;
@@ -39,6 +40,7 @@ pub use cow::COW;
 pub use creeper::CREEPER;
 pub use drowned::DROWNED;
 pub(crate) use drowned::IN_WATER as DROWNED_IN_WATER;
+pub use hoglin::HOGLIN;
 pub use husk::HUSK;
 pub use magma_cube::MAGMA_CUBE;
 pub use pig::PIG;
@@ -285,6 +287,7 @@ pub(crate) const SPECIES: &[&Species] = &[
     &COW,
     &CREEPER,
     &DROWNED,
+    &HOGLIN,
     &HUSK,
     &MAGMA_CUBE,
     &PIG,
@@ -303,6 +306,11 @@ pub(crate) const SPECIES: &[&Species] = &[
 ];
 
 impl Species {
+    /// `AgeableMob`: every creature of `Category`, and the hoglin, a monster which is an animal.
+    pub(crate) fn ages(&self) -> bool {
+        self.category.ages() || self.kind == EntityType::HOGLIN
+    }
+
     /// Whether its ways lead through water as over land (`AmphibiousPathNavigation`).
     pub(crate) fn amphibious(&self) -> bool {
         self.kind == EntityType::DROWNED

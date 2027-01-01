@@ -78,11 +78,11 @@
 | ITM-0074 | `base_color` component | reports/registries.json (data_component_type) | #76 | wip |  | (lacks: a test which fails without it beyond crafting and the name of a shield) |
 | ITM-0075 | `bees` component | reports/registries.json (data_component_type) | #76 | wip |  | `game::drops::entity::tests::a_hive_with_bees_is_only_broken_with_silk_touch_in_survival`, `game::drops::entity::tests::the_fields_of_a_block_entity_become_components` (lacks: kept on the hive's stack only, no bee comes out) |
 | ITM-0076 | `block_entity_data` component | reports/registries.json (data_component_type) | #76 | wip | | `block_entity_data::it_goes_over_the_network_as_the_type_and_a_compound`, `game::place::data_tests::an_item_given_with_data_places_it` (lacks: the operator warning is the client's) |
-| ITM-0077 | `block_state` component | reports/registries.json (data_component_type) | #76 | done | #1221 | `game::hives::tests::a_placed_hive_has_the_honey_and_the_bees_of_its_item` |
-| ITM-0078 | `block_transformer` component | reports/registries.json (data_component_type) | #76 | done | #1019 | `the_component_says_what_a_stack_does` |
+| ITM-0077 | `block_state` component | reports/registries.json (data_component_type) | #76 | wip | #1221 | `game::hives::tests::a_placed_hive_has_the_honey_and_the_bees_of_its_item` (lacks: it is not sent to the client) |
+| ITM-0078 | `block_transformer` component | reports/registries.json (data_component_type) | #76 | wip | #1019 | `the_component_says_what_a_stack_does` (lacks: it is not sent to the client) |
 | ITM-0079 | `blocks_attacks` component | reports/registries.json (data_component_type) | #76 | done | | `game::combat::tests::shield::a_raised_shield_stops_a_hit_from_the_front` |
 | ITM-0080 | `break_sound` component | reports/registries.json (data_component_type) | #76 | todo | | |
-| ITM-0081 | `brewing_fuel` component | reports/registries.json (data_component_type) | #76 | done | #813 | `brewing::tests::a_stack_can_say_what_it_gives_as_a_fuel` |
+| ITM-0081 | `brewing_fuel` component | reports/registries.json (data_component_type) | #76 | wip | #813 | `brewing::tests::a_stack_can_say_what_it_gives_as_a_fuel` (lacks: it is not sent to the client) |
 | ITM-0082 | `bucket_entity_data` component | reports/registries.json (data_component_type) | #76 | todo | | |
 | ITM-0083 | `bundle_contents` component | reports/registries.json (data_component_type) | #76 | wip |  | (lacks: nothing goes in or out of a bundle; its contents only spill when it is destroyed, untested with a bundle) |
 | ITM-0084 | `can_break` component | reports/registries.json (data_component_type) | #76 | wip |  | `game::breaking::tests::adventure_mode_breaks_what_can_break_names`, `game::breaking::tests::can_break_reads_the_state_and_refuses_data_predicates` (lacks: predicates on block entity data and components are refused) |
@@ -93,10 +93,10 @@
 | ITM-0089 | `charged_projectiles` component | reports/registries.json (data_component_type) | #77 | done | #824 | `game::crossbow::tests::a_crossbow_loads_one_arrow_and_shoots_it_at_the_next_use`, `game::crossbow::tests::a_loaded_crossbow_is_kept_in_the_player_file_and_its_arrow_in_the_chunk` |
 | ITM-0090 | `chicken/sound_variant` component | reports/registries.json (data_component_type) | #77 | todo | | |
 | ITM-0091 | `chicken/variant` component | reports/registries.json (data_component_type) | #77 | wip | | `game::mobs::fowl::tests::a_thrown_egg_hatches_now_and_then_in_the_look_it_says` |
-| ITM-0092 | `compostable` component | reports/registries.json (data_component_type) | #77 | done | #1130 | `game::composters::tests::a_component_of_the_stack_says_what_it_is_worth` |
+| ITM-0092 | `compostable` component | reports/registries.json (data_component_type) | #77 | wip | #1130 | `game::composters::tests::a_component_of_the_stack_says_what_it_is_worth` (lacks: it is not sent to the client) |
 | ITM-0093 | `consumable` component | reports/registries.json (data_component_type) | #77 | wip | #632 | (missing: a tag of effects and a written sound are not read) |
 | ITM-0094 | `container` component | reports/registries.json (data_component_type) | #77 | done |  | `game::drops::entity::tests::a_shulker_box_keeps_what_it_holds`, `game::place::tests::a_placed_container_keeps_the_components_of_its_stack` |
-| ITM-0095 | `container_loot` component | reports/registries.json (data_component_type) | #77 | done | #997 | `container::tests::a_loot_table_component_keeps_its_seed`, `game::shelves::tests::a_shelf_keeps_the_components_of_a_loot_table_and_a_name` |
+| ITM-0095 | `container_loot` component | reports/registries.json (data_component_type) | #77 | wip | #997 | `container::tests::a_loot_table_component_keeps_its_seed`, `game::shelves::tests::a_shelf_keeps_the_components_of_a_loot_table_and_a_name` (lacks: it is not sent to the client) |
 | ITM-0096 | `cooking_fuel` component | reports/registries.json (data_component_type) | #77 | wip |  | `game::furnaces::menu_tests::the_fuel_slot_takes_one_bucket_and_the_result_slot_nothing` (lacks: no test of a stack with its own cooking_fuel) |
 | ITM-0097 | `cow/sound_variant` component | reports/registries.json (data_component_type) | #77 | todo | | |
 | ITM-0098 | `cow/variant` component | reports/registries.json (data_component_type) | #77 | todo | | |
@@ -130,7 +130,7 @@
 | ITM-0126 | `interact_animation` component | reports/registries.json (data_component_type) | #78 | todo | | |
 | ITM-0127 | `item_model` component | reports/registries.json (data_component_type) | #78 | todo | | |
 | ITM-0128 | `item_name` component | reports/registries.json (data_component_type) | #78 | done | #1277 | `inventory::texts::tests::a_named_stack_is_sent_as_vanilla_sends_it` |
-| ITM-0129 | `jukebox_playable` component | reports/registries.json (data_component_type) | #78 | done | #1157 | game::jukebox::tests::what_plays_is_what_the_component_says |
+| ITM-0129 | `jukebox_playable` component | reports/registries.json (data_component_type) | #78 | wip | #1157 | game::jukebox::tests::what_plays_is_what_the_component_says (lacks: it is not sent to the client) |
 | ITM-0130 | `kinetic_weapon` component | reports/registries.json (data_component_type) | #79 | done | | `game::combat::tests::charge::a_stored_charge_which_the_codec_refuses_leaves_that_of_the_item` |
 | ITM-0131 | `llama/variant` component | reports/registries.json (data_component_type) | #79 | todo | | |
 | ITM-0132 | `lock` component | reports/registries.json (data_component_type) | #79 | wip | #894 | (missing: the predicate of a lock is not evaluated, so a locked container opens for no item) |
@@ -146,7 +146,7 @@
 | ITM-0142 | `mooshroom/variant` component | reports/registries.json (data_component_type) | #79 | todo | | |
 | ITM-0143 | `note_block_sound` component | reports/registries.json (data_component_type) | #79 | done | #971 | `game::sound_blocks::tests::a_custom_head_is_heard_as_its_entry_names_it` |
 | ITM-0144 | `ominous_bottle_amplifier` component | reports/registries.json (data_component_type) | #79 | done | #641 | `game::eating::tests::potions::an_ominous_bottle_gives_bad_omen` |
-| ITM-0145 | `painting/variant` component | reports/registries.json (data_component_type) | #79 | done | #1199 | `game::frames::painting_tests::a_painting_item_keeps_the_picture_it_names` |
+| ITM-0145 | `painting/variant` component | reports/registries.json (data_component_type) | #79 | wip | #1199 | `game::frames::painting_tests::a_painting_item_keeps_the_picture_it_names` (lacks: it is not sent to the client) |
 | ITM-0146 | `parrot/variant` component | reports/registries.json (data_component_type) | #79 | todo | | |
 | ITM-0147 | `piercing_weapon` component | reports/registries.json (data_component_type) | #79 | done | | `game::combat::tests::a_spear_jabs_through_everyone_in_line` |
 | ITM-0148 | `pig/sound_variant` component | reports/registries.json (data_component_type) | #79 | todo | | |
@@ -157,7 +157,7 @@
 | ITM-0153 | `profile` component | reports/registries.json (data_component_type) | #80 | wip |  | `game::drops::entity::tests::the_fields_of_a_block_entity_become_components` (lacks: kept from block to item, never resolved) |
 | ITM-0154 | `provides_banner_patterns` component | reports/registries.json (data_component_type) | #80 | done | #771 | `game::window::loom_tests::a_pattern_item_gives_its_pattern_and_stays`, `game::window::loom_tests::the_choice_follows_the_pattern_it_names` |
 | ITM-0155 | `provides_pottery_pattern` component | reports/registries.json (data_component_type) | #80 | todo | | |
-| ITM-0156 | `provides_trim_material` component | reports/registries.json (data_component_type) | #80 | done | #760 | `game::window::smithing_tests::a_trim_is_made_once_and_the_same_one_is_an_error`, `game::window::smithing_tests::a_swapped_input_changes_the_trim` |
+| ITM-0156 | `provides_trim_material` component | reports/registries.json (data_component_type) | #80 | wip | #760 | `game::window::smithing_tests::a_trim_is_made_once_and_the_same_one_is_an_error`, `game::window::smithing_tests::a_swapped_input_changes_the_trim` (lacks: it is not sent to the client) |
 | ITM-0157 | `rabbit/variant` component | reports/registries.json (data_component_type) | #80 | todo | | |
 | ITM-0158 | `rarity` component | reports/registries.json (data_component_type) | #80 | done |  | `game::commands::give::a_stack_with_components_is_given_as_vanilla_gives_it` |
 | ITM-0159 | `recipes` component | reports/registries.json (data_component_type) | #80 | todo | | |
@@ -181,7 +181,7 @@
 | ITM-0177 | `unbreakable` component | reports/registries.json (data_component_type) | #81 | done | #894 | game::combat::tests::a_weapon_hits_by_its_attributes_and_wears, game::copper::tests::the_axe_breaks_on_its_last_use_and_an_unbreakable_one_stays |
 | ITM-0178 | `use_cooldown` component | reports/registries.json (data_component_type) | #81 | wip | #632 | game::eating::tests::a_cooldown_refuses_until_it_ends_and_says_so, `game::eating::tests::a_cooldown_refuses_until_it_ends_and_says_so` (lacks: only eating, throwing, rockets, wind charges and shields start a cooldown) |
 | ITM-0179 | `use_effects` component | reports/registries.json (data_component_type) | #81 | todo | | |
-| ITM-0180 | `use_remainder` component | reports/registries.json (data_component_type) | #81 | done | #632 | game::eating::tests::each_consumable_is_eaten_as_vanilla_does, game::eating::tests::the_remainder_of_one_of_a_stack_goes_elsewhere_or_falls |
+| ITM-0180 | `use_remainder` component | reports/registries.json (data_component_type) | #81 | wip | #632 | game::eating::tests::each_consumable_is_eaten_as_vanilla_does, game::eating::tests::the_remainder_of_one_of_a_stack_goes_elsewhere_or_falls (lacks: it is not sent to the client) |
 | ITM-0181 | `villager/variant` component | reports/registries.json (data_component_type) | #81 | todo | | |
 | ITM-0182 | `villager_food` component | reports/registries.json (data_component_type) | #81 | todo | | |
 | ITM-0183 | `waxed` component | reports/registries.json (data_component_type) | #81 | todo | | |
