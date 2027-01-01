@@ -10,7 +10,7 @@ use super::buckets::{CREATIVE_RANGE, RANGE, view};
 use super::movement::View;
 use super::{Game, Playing};
 use crate::block::Direction;
-use crate::boat::{Boat, WIDTH, is_boat};
+use crate::boat::{Boat, WIDTH, has_chest, is_boat};
 use crate::collision::BlockView;
 use crate::collision::{Bounds, Mover};
 use crate::entities::Of;
@@ -228,6 +228,12 @@ impl Game {
             playing.player.exhaust(0.1);
         }
         if creative || broken {
+            // `chestVehicleDestroyed`: in creative it is discarded, not destroyed.
+            let chest = self.boats().get(target);
+            let chest = chest.is_some_and(|boat| has_chest(boat.kind.name()));
+            if chest && !creative {
+                self.anger_piglins(id, true);
+            }
             self.break_boat(target, !creative);
         }
     }
