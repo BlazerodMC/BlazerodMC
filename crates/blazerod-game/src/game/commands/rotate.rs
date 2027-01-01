@@ -160,8 +160,7 @@ impl Game {
             position,
             rotation,
             anchor: [position[0], position[1] + eyes, position[2]],
-            // The only one which is served.
-            dimension: crate::game::OVERWORLD,
+            dimension: crate::game::LEVELS[source.dimension],
         }
     }
 

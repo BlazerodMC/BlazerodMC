@@ -149,8 +149,8 @@ struct Source {
     chat: Option<SignedChat>,
     /// Where `execute store` puts what comes of the command.
     stores: Vec<Arc<execute::Store>>,
-    /// The dimension `execute in` gave it, if any.
-    dimension: Option<usize>,
+    /// The dimension its place is in: the two change together, and a command runs there.
+    dimension: usize,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -510,7 +510,7 @@ impl Game {
             anchored: false,
             forked: false,
             stores: Vec::new(),
-            dimension: None,
+            dimension: self.rank(),
         };
         let mut output = ConsoleOutput::default();
         self.run(&source, command, &mut output);
@@ -535,7 +535,7 @@ impl Game {
             anchored: false,
             forked: false,
             stores: Vec::new(),
-            dimension: None,
+            dimension: self.rank(),
         };
         let mut output = ConsoleOutput {
             reply: Some(String::new()),
@@ -566,7 +566,7 @@ impl Game {
             anchored: false,
             forked: false,
             stores: Vec::new(),
-            dimension: None,
+            dimension: self.rank(),
         };
         let command = command.strip_prefix('/').unwrap_or(command);
         self.run(&source, command, &mut ConsoleOutput::default());
@@ -585,10 +585,11 @@ impl Game {
         };
         playing.acted();
         let uuid = playing.uuid;
+        let name = decorated_name(playing);
         let source = Source {
             level: self.commands.level(uuid),
             player: Some(id),
-            name: decorated_name(playing),
+            name,
             informs_admins: true,
             signed,
             chat: chat.cloned(),
@@ -599,7 +600,7 @@ impl Game {
             anchored: false,
             forked: false,
             stores: Vec::new(),
-            dimension: None,
+            dimension: self.rank(),
         };
         let mut output = ConsoleOutput::default();
         self.run(&source, command, &mut output);
@@ -686,6 +687,23 @@ impl Game {
         self.tell_all(&[id], message);
     }
 
+    /// What says that a command does not work in the dimension in the fields yet: the
+    /// search of `/locate` knows the overworld alone, and so do respawning and joining.
+    fn not_there(&self, command: Option<&Action>) -> Option<Text> {
+        let name = match command {
+            Some(Action::Locate) => "locate",
+            Some(Action::SpawnPoint) => "spawnpoint",
+            Some(Action::WorldSpawn) => "setworldspawn",
+            _ => return None,
+        };
+        let there = super::LEVELS[self.rank()];
+        (there != super::OVERWORLD).then(|| {
+            Text::literal(format!(
+                "/{name} does not work in {there} on this server yet"
+            ))
+        })
+    }
+
     /// The player `id`, in whichever dimension.
     fn player(&self, id: i32) -> Option<&Playing> {
         let others = self.others.iter();
@@ -762,11 +780,9 @@ impl Game {
         command: &str,
         output: &mut ConsoleOutput,
     ) {
-        // After `execute in`, what follows happens there, what it stores too.
-        let there = source.dimension.filter(|&there| there != self.rank());
-        // A search does not say its dimension yet.
-        if let Some(there) = there.filter(|_| !matches!(stage.command, Some(Action::Locate))) {
-            self.in_level(there, |game| {
+        // A command runs where its place is.
+        if source.dimension != self.rank() {
+            self.in_level(source.dimension, |game| {
                 game.run_stage(source, stage, command, output);
             });
             return;
@@ -791,9 +807,7 @@ impl Game {
             Some((_, Value::String(text))) => text.as_str(),
             _ => "",
         };
-        if let Some(there) = source.dimension.filter(|&there| there != self.rank()) {
-            let name = super::LEVELS[there];
-            let refused = Text::translatable("argument.dimension.invalid").arg(name);
+        if let Some(refused) = self.not_there(stage.command) {
             return self.fail(source, refused, output);
         }
         match stage.command {

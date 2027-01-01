@@ -139,7 +139,7 @@ impl Game {
         let Some(position) = self.entity_position(target) else {
             return false;
         };
-        let attacker = cause.filter(|id| self.players.contains_key(id));
+        let attacker = cause.filter(|&id| self.player(id).is_some());
         let other = cause.filter(|_| attacker.is_none());
         let placed = Placed {
             at,

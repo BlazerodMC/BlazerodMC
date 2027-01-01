@@ -211,7 +211,7 @@ impl Game {
             turns,
         };
         // Where the command runs, which `execute in` changes.
-        let there = source.dimension.unwrap_or_else(|| self.rank());
+        let there = source.dimension;
         for &id in &targets {
             if !self.teleport_in(id, there, to) {
                 let message = Text::translatable("commands.teleport.invalidPosition");

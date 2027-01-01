@@ -149,9 +149,10 @@ impl Game {
         output: &mut ConsoleOutput,
     ) -> Vec<Source> {
         // Selectors and conditions look where the source is.
-        let there = source.dimension.filter(|&there| there != self.rank());
-        if let Some(there) = there {
-            let made = self.in_level(there, |game| game.step(source, step, arguments, output));
+        if source.dimension != self.rank() {
+            let made = self.in_level(source.dimension, |game| {
+                game.step(source, step, arguments, output)
+            });
             return made.unwrap_or_default();
         }
         if let Step::If(condition, expected) = step {
@@ -212,7 +213,7 @@ impl Game {
                 }
                 Step::At => {
                     // The level of the entity.
-                    made.dimension = Some(self.elsewhere(id).unwrap_or_else(|| self.rank()));
+                    made.dimension = self.elsewhere(id).unwrap_or_else(|| self.rank());
                     made.at = Some(turned.position);
                     made.looking = turned.rotation;
                 }
@@ -270,7 +271,7 @@ impl Game {
             (Step::Anchored, Some(&Value::Anchor(eyes))) => source.anchored = eyes,
             (Step::In, Some(Value::Dimension(id))) => {
                 // `withLevel`: the position follows the scales of the two dimensions.
-                let from = source.dimension.unwrap_or_else(|| self.rank());
+                let from = source.dimension;
                 let Some(to) = self.reach_rank(id) else {
                     if id == "minecraft:the_nether" {
                         return Err(Text::literal("The Nether is not open on this server yet"));
@@ -282,7 +283,7 @@ impl Game {
                     let [x, y, z] = stance.position;
                     source.at = Some([x * scale, y, z * scale]);
                 }
-                source.dimension = Some(to);
+                source.dimension = to;
             }
             _ => {}
         }

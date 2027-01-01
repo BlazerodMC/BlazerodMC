@@ -125,11 +125,15 @@ impl Game {
             true => Difficulty::Hard,
             false => wanted,
         };
-        let mut players = std::mem::take(&mut self.players);
-        for playing in players.values_mut() {
-            self.send_difficulty(playing);
+        for level in std::iter::once(self.rank()).chain(self.other_levels()) {
+            self.in_level(level, |game| {
+                let mut players = std::mem::take(&mut game.players);
+                for playing in players.values_mut() {
+                    game.send_difficulty(playing);
+                }
+                game.players = players;
+            });
         }
-        self.players = players;
         let message = Text::translatable("commands.difficulty.success").arg(name);
         self.succeed(source, message, true, 0, output);
     }

@@ -4,6 +4,7 @@ use blazerod_data::Item;
 use blazerod_text::english_message;
 use blazerod_world::save::GameType;
 
+use crate::collision::BlockView as _;
 use crate::game::movement::tests::{packets, world};
 use crate::game::tests::join;
 use crate::game::{Game, Input};
@@ -56,18 +57,19 @@ fn selectors_without_a_position_find_players_in_every_dimension() {
     assert_eq!(held(&game, there, Item::STONE), 3);
     // A distance or a position keeps to the dimension run in.
     for (line, result) in [
-        ("give @a[distance=..1000000] minecraft:stick", Some(1)),
-        ("give @a[x=0] minecraft:stick", Some(1)),
+        // The one of the world and `p7`.
+        ("give @a[distance=..1000000] minecraft:stick", 2),
+        ("give @a[x=0] minecraft:stick", 2),
+        // The source is in the nether: `p8` alone.
         (
             "execute in the_nether run give @a[distance=..1000000] minecraft:stick",
-            None,
+            1,
         ),
     ] {
-        let (told, got) = run(&mut game, line);
-        assert_eq!(got.is_some(), result.is_some(), "{line}: {told}");
+        assert_eq!(run(&mut game, line).1, Some(result), "{line}");
     }
     assert_eq!(held(&game, here, Item::STICK), 2);
-    assert_eq!(held(&game, there, Item::STICK), 0);
+    assert_eq!(held(&game, there, Item::STICK), 1);
 }
 
 #[test]
@@ -133,7 +135,8 @@ fn after_execute_in_a_command_acts_in_that_dimension() {
     assert_eq!(run(&mut game, line).1, Some(1), "{line}");
     assert_eq!(held(&game, there, Item::STICK), 2);
     let line = "execute in the_nether at p7 run give @a[distance=..1000000] minecraft:stick";
-    assert_eq!(run(&mut game, line).1, Some(1), "{line}");
+    // The one of the world and `p7`.
+    assert_eq!(run(&mut game, line).1, Some(2), "{line}");
     assert_eq!(held(&game, here, Item::STICK), 1);
     // A selector of a step searches where the source is.
     let line = "execute in the_nether as @a[distance=..1000000] run tag @s add far";
@@ -141,4 +144,102 @@ fn after_execute_in_a_command_acts_in_that_dimension() {
     assert_eq!(run(&mut game, "tag p8 list").1, Some(1));
     assert_eq!(run(&mut game, "tag p7 list").1, Some(0));
     assert_eq!(game.dimension(), "minecraft:overworld");
+}
+
+/// What the overworld holds around the place where `p8` is in the nether, its chest with
+/// its data, how many entities it has and where everybody respawns.
+fn overworld(game: &mut Game, here: i32) -> String {
+    let mut blocks = Vec::new();
+    for x in -2..=6 {
+        for y in -2..=5 {
+            for z in -2..=6 {
+                blocks.push(game.chunks.block_state(x, y, z).map(|state| state.id()));
+            }
+        }
+    }
+    let chest = run(game, "data get block 1 1 2").0;
+    let live = game.entities.store.live().count();
+    let playing = game.player(here).unwrap();
+    let respawn = format!("{:?}", playing.player.respawn);
+    let spawn = format!("{:?}", game.world_spawn());
+    format!("{blocks:?} {chest} {live} {respawn} {spawn}")
+}
+
+/// The rule of a source: its place is read in its own dimension.
+#[test]
+fn a_place_in_another_dimension_changes_nothing_in_the_overworld() {
+    let (mut game, here, _) = apart();
+    run(&mut game, "tp p8 1 1 2");
+    game.tick();
+    // The teleport of the console brought them back: send them again.
+    run(&mut game, "execute in the_nether run tp p8 1 1 2");
+    game.tick();
+    run(&mut game, "setblock 1 1 2 minecraft:chest");
+    let before = overworld(&mut game, here);
+    for command in [
+        "setblock ~ ~ ~ minecraft:stone",
+        "fill ~-1 ~ ~-1 ~1 ~1 ~1 minecraft:stone",
+        "clone ~ ~-1 ~ ~1 ~ ~1 ~ ~2 ~",
+        "summon minecraft:pig ~ ~ ~",
+        "data merge block ~ ~ ~ {CustomName:'far'}",
+        "data modify block ~ ~ ~ CustomName set value 'far'",
+        "kill @e[distance=..10,type=!minecraft:player]",
+        "particle minecraft:flame ~ ~ ~",
+        "playsound minecraft:entity.pig.ambient master @a ~ ~ ~",
+        "spawnpoint p7 ~ ~ ~",
+        "setworldspawn ~ ~ ~",
+        "locate structure minecraft:fortress",
+        "execute store result block ~ ~ ~ x int 1 run seed",
+        "execute if block ~ ~ ~ minecraft:chest run setblock ~ ~ ~ minecraft:stone",
+    ] {
+        for way in [
+            "execute at p8 run",
+            "execute in the_nether positioned 1 1 2 run",
+        ] {
+            let line = format!("{way} {command}");
+            run(&mut game, &line);
+            assert_eq!(overworld(&mut game, here), before, "{line}");
+        }
+    }
+    assert_eq!(game.dimension(), "minecraft:overworld");
+    // What cannot be done there yet says so, where the line does not fork.
+    for name in ["spawnpoint p7", "setworldspawn"] {
+        let (told, result) = run(&mut game, &format!("execute in the_nether run {name}"));
+        assert!(
+            told.contains("does not work in minecraft:the_nether"),
+            "{told}"
+        );
+        assert_eq!(result, None);
+    }
+    let (told, _) = run(&mut game, "execute in the_nether run time set 100");
+    let wanted = english_message("commands.time.no_default_clock", &["minecraft:the_nether"]);
+    assert!(told.contains(&wanted), "{told}");
+}
+
+#[test]
+fn players_elsewhere_have_their_spawn_points_their_scores_and_their_data() {
+    let (mut game, _, there) = apart();
+    assert_eq!(run(&mut game, "spawnpoint p8 1 2 3").1, Some(1));
+    let respawn = game.player(there).unwrap().player.respawn.clone();
+    let respawn = respawn.expect("a spawn point");
+    assert_eq!(respawn.dimension.as_str(), "minecraft:overworld");
+    assert_eq!([respawn.position.x, respawn.position.z], [1, 3]);
+    run(&mut game, "scoreboard objectives add o dummy");
+    // The one of the world, `p7` and `p8`.
+    assert_eq!(run(&mut game, "scoreboard players add @a o 2").1, Some(6));
+    assert_eq!(run(&mut game, "scoreboard players get p8 o").1, Some(2));
+    let (told, _) = run(&mut game, "data merge entity p8 {Health:1.0f}");
+    let wanted = english_message("commands.data.entity.invalid", &[]);
+    assert!(told.contains(&wanted), "{told}");
+}
+
+#[test]
+fn a_store_writes_in_the_dimension_where_it_was_set_up() {
+    let (mut game, _, _) = apart();
+    run(&mut game, "setblock 1 1 2 minecraft:furnace");
+    let line = "execute store result block 1 1 2 cooking_total_time int 1 \
+                run execute in the_nether run data get entity p8 Health";
+    assert_eq!(run(&mut game, line).1, Some(20), "{line}");
+    let (told, _) = run(&mut game, "data get block 1 1 2 cooking_total_time");
+    assert!(told.ends_with("20"), "{told}");
 }
