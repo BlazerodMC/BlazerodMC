@@ -386,6 +386,9 @@ impl Game {
             let triggers = all.filter(|one| one.criterion == Criterion::Trigger);
             return triggers.map(|one| one.name.clone()).collect();
         }
+        if offer == Offer::Storage {
+            return self.command_storage.ids();
+        }
         if offer == Offer::Sequences {
             return self.loot.sequences.names().map(str::to_owned).collect();
         }
@@ -397,7 +400,11 @@ impl Game {
             kept.map(|p| p.name.clone()).collect()
         };
         match offer {
-            Offer::Online | Offer::Sequences | Offer::Triggers | Offer::AllTriggers => Vec::new(),
+            Offer::Online
+            | Offer::Storage
+            | Offer::Sequences
+            | Offer::Triggers
+            | Offer::AllTriggers => Vec::new(),
             Offer::Banned => access.bans().into_iter().map(|b| b.name).collect(),
             Offer::BannedIps => access.ip_bans().into_iter().map(|b| b.name).collect(),
             Offer::Ops => access.op_names(),

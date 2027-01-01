@@ -1,6 +1,8 @@
 //! What `data modify` and `data remove` do at the end of a path (`NbtPath.set`, `insert` and
 //! `remove`).
 
+use std::borrow::Cow;
+
 use blazerod_nbt::{Compound, Tag};
 
 use super::{NbtPath, Step, fits};
@@ -127,6 +129,15 @@ impl NbtPath {
         Ok(found)
     }
 
+    /// The number of an array which the path leads to first: nothing there can be changed
+    /// as a tag, but vanilla names it.
+    pub(crate) fn array_element(&self, root: &Tag) -> Option<Tag> {
+        match self.get(root).ok()?.into_iter().next()? {
+            Cow::Owned(element) => Some(element),
+            Cow::Borrowed(_) => None,
+        }
+    }
+
     /// `set`: `value` at the end of the path; how many places changed.
     pub(crate) fn set(&self, root: &mut Tag, value: &Tag) -> Result<usize, Refused> {
         let parents = self.parents(root, true)?;
@@ -154,6 +165,13 @@ impl NbtPath {
         values: &[Tag],
     ) -> Result<usize, Refused> {
         let mut changed = 0;
+        if self
+            .get_or_create(root, || Tag::List(Vec::new()))?
+            .is_empty()
+            && let Some(element) = self.array_element(root)
+        {
+            return Err(Refused::ExpectedList(element));
+        }
         for target in self.get_or_create(root, || Tag::List(Vec::new()))? {
             let Some(length) = length(target) else {
                 return Err(Refused::ExpectedList(target.clone()));
@@ -186,28 +204,30 @@ fn length(tag: &Tag) -> Option<usize> {
     super::length(tag)
 }
 
-/// `NumericTag`, as each kind of array takes it.
-fn number(value: &Tag) -> Option<(i64, f64)> {
+/// `NumericTag`, as each kind of array takes it (`byteValue`, `intValue`, `longValue`): a
+/// whole number wraps, one with a fraction is rounded down and stops at the ends.
+fn number(value: &Tag) -> Option<(i8, i32, i64)> {
+    let whole = |v: i64| (v as i8, v as i32, v);
+    // A cast of Rust stops at the ends.
+    let real = |v: f64| (v.floor() as i8, v.floor() as i32, v.floor() as i64);
     match *value {
-        Tag::Byte(v) => Some((v.into(), v.into())),
-        Tag::Short(v) => Some((v.into(), v.into())),
-        Tag::Int(v) => Some((v.into(), v.into())),
-        Tag::Long(v) => Some((v, v as f64)),
-        // `intValue` and `longValue` round a float down.
-        Tag::Float(v) => Some((f64::from(v).floor() as i64, v.into())),
-        Tag::Double(v) => Some((v.floor() as i64, v)),
+        Tag::Byte(v) => Some(whole(v.into())),
+        Tag::Short(v) => Some(whole(v.into())),
+        Tag::Int(v) => Some(whole(v.into())),
+        Tag::Long(v) => Some(whole(v)),
+        Tag::Float(v) => Some(real(v.into())),
+        Tag::Double(v) => Some(real(v)),
         _ => None,
     }
 }
 
 /// `CollectionTag.addTag`: false for what an array does not take.
 fn put(target: &mut Tag, at: usize, value: &Tag) -> bool {
-    let number = number(value).map(|(number, _)| number);
-    match (target, number) {
+    match (target, number(value)) {
         (Tag::List(list), _) => list.insert(at, value.clone()),
-        (Tag::ByteArray(array), Some(number)) => array.insert(at, number as i8),
-        (Tag::IntArray(array), Some(number)) => array.insert(at, number as i32),
-        (Tag::LongArray(array), Some(number)) => array.insert(at, number),
+        (Tag::ByteArray(array), Some((byte, _, _))) => array.insert(at, byte),
+        (Tag::IntArray(array), Some((_, int, _))) => array.insert(at, int),
+        (Tag::LongArray(array), Some((_, _, long))) => array.insert(at, long),
         _ => return false,
     }
     true
@@ -225,12 +245,12 @@ fn replace(target: &mut Tag, at: usize, value: &Tag) -> bool {
             _ => false,
         }
     }
-    let number = number(value).map(|(number, _)| number);
+    let number = number(value);
     match target {
         Tag::List(list) => write(list.get_mut(at), Some(value.clone())),
-        Tag::ByteArray(array) => write(array.get_mut(at), number.map(|n| n as i8)),
-        Tag::IntArray(array) => write(array.get_mut(at), number.map(|n| n as i32)),
-        Tag::LongArray(array) => write(array.get_mut(at), number),
+        Tag::ByteArray(array) => write(array.get_mut(at), number.map(|n| n.0)),
+        Tag::IntArray(array) => write(array.get_mut(at), number.map(|n| n.1)),
+        Tag::LongArray(array) => write(array.get_mut(at), number.map(|n| n.2)),
         _ => false,
     }
 }

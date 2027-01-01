@@ -38,6 +38,8 @@ pub const WORLD_CLOCKS: &str = "minecraft:world_clocks";
 /// The saved data of rain and thunder.
 pub const WEATHER: &str = "minecraft:weather";
 pub const SCOREBOARD: &str = "minecraft:scoreboard";
+/// The path of the saved data which each namespace of the command storage has.
+pub const COMMAND_STORAGE: &str = "command_storage";
 pub const GAME_RULES: &str = "minecraft:game_rules";
 
 /// Between two tries of what could not be written.
@@ -98,6 +100,9 @@ enum Save {
     Weather(Tag),
     GameRules(Tag),
     Scoreboard(Tag),
+    /// The command storage of each namespace: all of them at once, so that a later write
+    /// which takes the place of one not made yet loses nothing.
+    CommandStorage(Vec<(String, Tag)>),
     /// The map `id`, or without one the counter of their ids.
     Map(Option<i32>, Tag),
 }
@@ -113,6 +118,7 @@ enum Key {
     Weather,
     GameRules,
     Scoreboard,
+    CommandStorage,
     Map(Option<i32>),
 }
 
@@ -127,6 +133,7 @@ impl Save {
             Self::Weather(_) => Key::Weather,
             Self::GameRules(_) => Key::GameRules,
             Self::Scoreboard(_) => Key::Scoreboard,
+            Self::CommandStorage(_) => Key::CommandStorage,
             Self::Map(id, _) => Key::Map(*id),
         }
     }
@@ -141,6 +148,7 @@ impl Save {
             Self::Weather(_) => "the weather".to_owned(),
             Self::GameRules(_) => "the game rules".to_owned(),
             Self::Scoreboard(_) => "the scoreboard".to_owned(),
+            Self::CommandStorage(_) => "the command storage".to_owned(),
             Self::Map(Some(id), _) => format!("map {id}"),
             Self::Map(None, _) => "the map ids".to_owned(),
         }
@@ -168,6 +176,16 @@ impl Save {
             Self::GameRules(data) => dir.save_saved_data(None, GAME_RULES, data.clone()),
             Self::Scoreboard(data) => dir.save_saved_data(None, SCOREBOARD, data.clone()),
             Self::Map(id, data) => dir.save_saved_data(None, &map_file(*id), data.clone()),
+            Self::CommandStorage(namespaces) => {
+                // A file which cannot be written does not keep the others from being so.
+                let mut written = Ok(());
+                for (namespace, data) in namespaces {
+                    let id = format!("{namespace}:{COMMAND_STORAGE}");
+                    let this = dir.save_saved_data(None, &id, data.clone());
+                    written = written.and(this);
+                }
+                written
+            }
         }
     }
 }
@@ -388,6 +406,10 @@ impl Storage {
 
     pub fn save_scoreboard(&self, data: Tag) {
         self.write(Save::Scoreboard(data));
+    }
+
+    pub fn save_command_storage(&self, namespaces: Vec<(String, Tag)>) {
+        self.write(Save::CommandStorage(namespaces));
     }
 
     pub fn save_map(&self, id: Option<i32>, data: Tag) {
@@ -611,6 +633,7 @@ impl Files {
             Key::Weather => "weather",
             Key::GameRules => "game rules",
             Key::Scoreboard => "scoreboard",
+            Key::CommandStorage => "command storage",
             Key::Map(_) => "map",
         };
         let written = catch_unwind(AssertUnwindSafe(|| {
