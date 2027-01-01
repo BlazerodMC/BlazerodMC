@@ -89,6 +89,13 @@ impl Game {
         if spared || (resisted && tagged(kind, "minecraft:is_fire")) {
             return false;
         }
+        // The silverfish listens before the cooldown is judged.
+        if by.is_some()
+            || placed.cause.is_some()
+            || tagged(kind, "minecraft:always_triggers_silverfish")
+        {
+            mob.alerted();
+        }
         let forced = tagged(kind, "minecraft:bypasses_cooldown");
         let pierces = tagged(kind, "minecraft:bypasses_armor");
         let share = mob.magic_share(tagged(kind, "minecraft:witch_resistant_to"));
@@ -151,6 +158,7 @@ impl Game {
             });
             self.die_mob(id, by.map(|by| by.0), through_projectile, skeleton);
         }
+        self.infested_mob(id);
         true
     }
 

@@ -122,7 +122,7 @@
 | ENT-0118 | `sheep` entity | reports/registries.json (entity_type) | #126 | wip | | `game::mobs::wool::tests::a_killed_sheep_drops_its_mutton_and_the_wool_it_has` |
 | ENT-0119 | `shulker` entity | reports/registries.json (entity_type) | #126 | todo | | |
 | ENT-0120 | `shulker_bullet` entity | reports/registries.json (entity_type) | #126 | todo | | |
-| ENT-0121 | `silverfish` entity | reports/registries.json (entity_type) | #126 | todo | | |
+| ENT-0121 | `silverfish` entity | reports/registries.json (entity_type) | #126 | wip | #1210 | `game::mobs::silverfish::tests` (lacks: it does not climb on powder snow, nor prefer to walk over infestable stone) |
 | ENT-0122 | `skeleton` entity | reports/registries.json (entity_type) | #126 | wip | #1022 | `a_skeleton_shoots_with_the_enchantments_of_its_bow` (missing: no melee without a bow, does not flee the sun or wolves, drops no bow) |
 | ENT-0123 | `skeleton_horse` entity | reports/registries.json (entity_type) | #126 | todo | | |
 | ENT-0124 | `slime` entity | reports/registries.json (entity_type) | #126 | wip | #1173, #1215 | `game::mobs::cube_tests`, `game::spawning::slime::tests` (lacks: golems to chase, riding) |
@@ -374,7 +374,7 @@
 | ENT-0370 | Hunger: exhaustion per tick | world/effect/HungerMobEffect.java applyEffectTick | #119 | done | #609 | `game::effects::tests::hunger_tires_and_saturation_feeds` |
 | ENT-0371 | Absorption: hearts added, effect removed when the absorption is consumed | world/effect/AbsorptionMobEffect.java onEffectStarted | #118 | done | #621 | `game::effects::tests::absorption_hearts_go_before_health_and_the_effect_with_them`, `game::effects::tests::absorption_goes_with_its_effect`, `game::effects::tests::the_same_absorption_does_not_add_hearts_to_those_left` |
 | ENT-0372 | Freezing (effect): accumulates freeze ticks | world/effect/FreezingMobEffect.java applyEffectTick | #119 | done | | `game::freezing::tests::the_freezing_effect_freezes_and_hurts_more` |
-| ENT-0373 | Infested: 10% chance to spawn 1-2 silverfish when hurt | world/effect/InfestedMobEffect.java onMobHurt | #119 | todo | | |
+| ENT-0373 | Infested: 10% chance to spawn 1-2 silverfish when hurt | world/effect/InfestedMobEffect.java onMobHurt | #119 | done | #1210 | `game::mobs::silverfish::tests::hurting_an_infested_creature_lets_silverfish_out` |
 | ENT-0374 | Oozing: 2 slimes on death, limited by cramming | world/effect/OozingMobEffect.java onMobRemoved | #120 | todo | | |
 | ENT-0375 | Weaving: 2-3 cobwebs around on death | world/effect/WeavingMobEffect.java onMobRemoved | #120 | todo | | |
 | ENT-0376 | Wind charged: wind burst explosion on death | world/effect/WindChargedMobEffect.java onMobRemoved | #120 | todo | | |
