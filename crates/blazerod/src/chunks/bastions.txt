@@ -1,0 +1,190 @@
+rect units -26 19 -22 23
+block minecraft:chest -388 40 375 LootTable=minecraft:chests/bastion_other LootTableSeed=2667124788809557778
+block minecraft:chest -378 73 327 LootTable=minecraft:chests/bastion_other LootTableSeed=-1593299978091667402
+block minecraft:chest -377 73 327 LootTable=minecraft:chests/bastion_other LootTableSeed=1831036621691300750
+block minecraft:chest -382 73 327 LootTable=minecraft:chests/bastion_other LootTableSeed=5777931272162445152
+block minecraft:chest -373 36 330 LootTable=minecraft:chests/bastion_other LootTableSeed=2943078106299195702
+block minecraft:chest -372 36 330 LootTable=minecraft:chests/bastion_other LootTableSeed=-971509062342858094
+block minecraft:chest -384 40 348 LootTable=minecraft:chests/bastion_other LootTableSeed=-5248120801179729462
+block minecraft:chest -378 33 356 LootTable=minecraft:chests/bastion_other LootTableSeed=-6176209911601066264
+block minecraft:chest -363 40 375 LootTable=minecraft:chests/bastion_other LootTableSeed=8955273047795600000
+rect hoglin_stable -17 33 -14 35
+block minecraft:chest -251 72 536 LootTable=minecraft:chests/bastion_other LootTableSeed=2352246133321641510
+block minecraft:chest -251 72 535 LootTable=minecraft:chests/bastion_other LootTableSeed=-6878141697729851154
+block minecraft:chest -251 72 539 LootTable=minecraft:chests/bastion_other LootTableSeed=422455401991601278
+block minecraft:chest -253 68 553 LootTable=minecraft:chests/bastion_other LootTableSeed=6073134731519187373
+block minecraft:chest -244 58 557 LootTable=minecraft:chests/bastion_other LootTableSeed=2568044622533535067
+block minecraft:chest -244 35 557 LootTable=minecraft:chests/bastion_other LootTableSeed=-4730356906178460597
+block minecraft:chest -246 58 573 LootTable=minecraft:chests/bastion_other LootTableSeed=-3722900188920052896
+block minecraft:chest -255 68 569 LootTable=minecraft:chests/bastion_other LootTableSeed=2032272645147365348
+block minecraft:chest -249 38 566 LootTable=minecraft:chests/bastion_other LootTableSeed=-9031529611699736897
+block minecraft:chest -239 45 565 LootTable=minecraft:chests/bastion_hoglin_stable LootTableSeed=-2836476371850995126
+block minecraft:chest -237 39 566 LootTable=minecraft:chests/bastion_hoglin_stable LootTableSeed=-6674311530384898837
+block minecraft:chest -237 51 566 LootTable=minecraft:chests/bastion_hoglin_stable LootTableSeed=3577235635406467209
+block minecraft:chest -214 45 561 LootTable=minecraft:chests/bastion_hoglin_stable LootTableSeed=-7267021370558136423
+block minecraft:chest -212 39 562 LootTable=minecraft:chests/bastion_hoglin_stable LootTableSeed=-8254344402905731179
+rect bridge 18 5 21 8
+block minecraft:chest 306 54 96 LootTable=minecraft:chests/ruined_portal LootTableSeed=8377921619850398729
+block minecraft:chest 329 73 87 LootTable=minecraft:chests/bastion_other LootTableSeed=5442217268150564096
+block minecraft:chest 329 73 88 LootTable=minecraft:chests/bastion_other LootTableSeed=1278709963411610402
+block minecraft:chest 329 73 92 LootTable=minecraft:chests/bastion_other LootTableSeed=-6625751752070817141
+block minecraft:chest 329 80 100 LootTable=minecraft:chests/bastion_bridge LootTableSeed=-7724040653277451882
+block minecraft:chest 325 69 135 LootTable=minecraft:chests/bastion_other LootTableSeed=-8774574588772678695
+rect treasure 27 -14 30 -9
+block minecraft:mob_spawner 462 39 -202 mob=minecraft:magma_cube
+block minecraft:chest 462 36 -196 LootTable=minecraft:chests/bastion_treasure LootTableSeed=5780230224153943491
+block minecraft:chest 452 38 -181 LootTable=minecraft:chests/bastion_other LootTableSeed=7467910187304720416
+block minecraft:chest 463 82 -153 LootTable=minecraft:chests/bastion_other LootTableSeed=6834164892595091858
+block minecraft:chest 461 82 -151 LootTable=minecraft:chests/bastion_other LootTableSeed=-5596336703803902870
+block minecraft:chest 476 82 -149 LootTable=minecraft:chests/bastion_other LootTableSeed=-1723107760599034991
+block minecraft:chest 475 82 -149 LootTable=minecraft:chests/bastion_other LootTableSeed=3166203607061544260
+creature units piglin_brute -387.51 47.0 328.49 90.0 adult golden_axe - -388,47,328
+creature units piglin_brute -393.49 38.0 329.51 270.0 adult golden_axe - -394,38,329
+creature units piglin -397.47 42.0 325.47 0.0 adult crossbow - -
+creature units piglin -384.43 37.0 358.66 180.0 adult golden_sword - -
+creature units piglin -385.47 49.0 356.47 0.0 adult crossbow - -
+creature units piglin_brute -385.51 42.0 372.49 90.0 adult golden_axe - -386,42,372
+creature units piglin -373.53 39.0 325.53 180.0 adult crossbow - -
+creature units piglin -374.66 40.0 327.57 270.0 adult golden_sword golden_boots,golden_leggings -
+creature units piglin -382.43 45.0 332.66 180.0 adult golden_sword - -
+creature units piglin -373.53 41.0 328.47 270.0 adult crossbow - -
+creature units piglin_brute -371.51 36.0 332.49 90.0 adult golden_axe - -372,36,332
+creature units piglin -381.43 52.0 323.66 180.0 adult golden_sword - -
+creature units piglin -380.47 52.0 321.47 0.0 adult crossbow - -
+creature units piglin_brute -378.51 74.0 327.49 90.0 adult golden_axe - -379,74,327
+creature units piglin -381.57 74.0 329.34 0.0 adult golden_sword - -
+creature units piglin -374.43 74.0 328.66 180.0 adult golden_sword golden_boots -
+creature units piglin_brute -378.49 74.0 330.49 180.0 adult golden_axe - -379,74,330
+creature units piglin -368.34 44.0 348.43 90.0 adult golden_sword - -
+creature units piglin_brute -381.51 42.0 345.49 90.0 adult golden_axe - -382,42,345
+creature units piglin -375.34 49.0 339.43 90.0 adult golden_sword golden_boots -
+creature units piglin -381.66 49.0 348.57 270.0 adult golden_sword - -
+creature units piglin_brute -368.51 49.0 355.51 0.0 adult golden_axe - -369,49,355
+creature units piglin -375.53 35.0 369.47 270.0 adult crossbow - -
+creature units piglin_brute -374.49 42.0 369.51 270.0 adult golden_axe - -375,42,369
+creature units piglin -379.53 49.0 376.53 180.0 adult crossbow - -
+creature units piglin -367.57 42.0 351.34 0.0 adult golden_sword - -
+creature units piglin -366.53 35.0 360.53 180.0 adult crossbow - -
+creature units piglin -362.47 42.0 361.53 90.0 adult crossbow golden_boots -
+creature units piglin -365.57 44.0 362.34 0.0 adult golden_sword golden_chestplate -
+creature units piglin -357.57 44.0 362.34 0.0 adult golden_sword - -
+creature units piglin -360.34 42.0 372.43 90.0 adult golden_sword - -
+creature hoglin_stable piglin -249.57 37.0 536.34 0.0 adult golden_sword - -
+creature hoglin_stable piglin -253.66 44.0 536.57 270.0 adult golden_sword golden_leggings -
+creature hoglin_stable piglin -250.47 34.0 531.47 0.0 adult crossbow golden_chestplate,golden_leggings -
+creature hoglin_stable piglin -252.34 44.0 535.43 90.0 adult golden_sword - -
+creature hoglin_stable piglin -251.34 44.0 535.43 90.0 adult golden_sword golden_helmet -
+creature hoglin_stable piglin -250.53 62.0 531.47 270.0 adult crossbow golden_chestplate -
+creature hoglin_stable piglin -247.43 60.0 534.66 180.0 adult golden_sword golden_boots,golden_helmet -
+creature hoglin_stable piglin -247.57 73.0 535.34 0.0 adult golden_sword - -
+creature hoglin_stable piglin -254.34 67.0 540.43 90.0 adult golden_sword golden_boots -
+creature hoglin_stable piglin -254.66 67.0 539.57 270.0 adult golden_sword - -
+creature hoglin_stable piglin -250.66 73.0 537.57 270.0 adult golden_sword - -
+creature hoglin_stable piglin_brute -248.51 73.0 539.49 90.0 adult golden_axe - -249,73,539
+creature hoglin_stable piglin_brute -253.51 75.0 539.49 90.0 adult golden_axe - -254,75,539
+creature hoglin_stable piglin_brute -241.49 36.0 557.49 180.0 adult golden_axe - -242,36,557
+creature hoglin_stable piglin -244.47 59.0 556.53 90.0 adult crossbow golden_chestplate -
+creature hoglin_stable piglin_brute -246.51 59.0 555.49 90.0 adult golden_axe - -247,59,555
+creature hoglin_stable piglin_brute -248.49 59.0 557.51 270.0 adult golden_axe - -249,59,557
+creature hoglin_stable piglin -250.43 38.0 567.66 180.0 adult golden_sword - -
+creature hoglin_stable piglin -249.66 34.0 564.57 270.0 adult golden_sword - -
+creature hoglin_stable piglin_brute -250.51 59.0 573.51 0.0 adult golden_axe - -251,59,573
+creature hoglin_stable piglin_brute -248.51 59.0 571.49 90.0 adult golden_axe - -249,59,571
+creature hoglin_stable piglin -246.66 59.0 572.57 270.0 adult golden_sword - -
+creature hoglin_stable hoglin -235.07 34.0 539.86 180.0 adult - - -
+creature hoglin_stable hoglin -234.07 40.0 539.86 180.0 baby - - -
+creature hoglin_stable hoglin -234.86 46.0 538.93 270.0 adult - - -
+creature hoglin_stable piglin -233.34 40.0 531.43 90.0 adult golden_sword - -
+creature hoglin_stable piglin -232.66 40.0 529.57 270.0 adult golden_sword - -
+creature hoglin_stable hoglin -232.14 46.0 533.07 90.0 adult - - -
+creature hoglin_stable hoglin -232.14 52.0 541.07 90.0 adult - - -
+creature hoglin_stable hoglin -233.07 34.0 572.86 180.0 adult - - -
+creature hoglin_stable hoglin -233.07 40.0 562.86 180.0 adult - - -
+creature hoglin_stable piglin_brute -233.51 40.0 564.51 0.0 adult golden_axe - -234,40,564
+creature hoglin_stable piglin -235.47 40.0 562.47 0.0 adult crossbow - -
+creature hoglin_stable piglin -234.47 40.0 570.53 90.0 adult crossbow golden_chestplate -
+creature hoglin_stable piglin -233.43 40.0 571.66 180.0 adult golden_sword - -
+creature hoglin_stable piglin -236.66 46.0 563.57 270.0 adult golden_sword golden_leggings -
+creature hoglin_stable piglin_brute -236.51 46.0 566.49 90.0 adult golden_axe - -237,46,566
+creature hoglin_stable piglin -232.47 46.0 569.53 90.0 adult crossbow golden_chestplate -
+creature hoglin_stable piglin -233.34 46.0 571.43 90.0 adult golden_sword - -
+creature hoglin_stable piglin_brute -233.51 52.0 564.51 0.0 adult golden_axe - -234,52,564
+creature hoglin_stable piglin -235.47 52.0 562.47 0.0 adult crossbow - -
+creature hoglin_stable hoglin -217.86 34.0 538.93 270.0 adult - - -
+creature hoglin_stable piglin -215.53 40.0 538.53 180.0 adult crossbow golden_helmet -
+creature hoglin_stable piglin -216.66 34.0 532.57 270.0 adult golden_sword - -
+creature hoglin_stable hoglin -214.93 34.0 564.14 0.0 baby - - -
+creature hoglin_stable piglin -215.53 34.0 573.47 270.0 adult crossbow - -
+creature hoglin_stable piglin -216.53 34.0 572.53 180.0 adult crossbow - -
+creature hoglin_stable piglin -213.47 40.0 561.53 90.0 adult crossbow golden_leggings -
+creature hoglin_stable piglin -213.53 40.0 564.47 270.0 adult crossbow - -
+creature bridge piglin 315.53 58.0 109.47 0.0 adult crossbow - -
+creature bridge piglin 327.53 35.0 92.53 90.0 adult crossbow golden_chestplate -
+creature bridge piglin 327.66 37.0 88.43 90.0 adult golden_sword - -
+creature bridge piglin 335.53 61.0 86.53 90.0 adult crossbow - -
+creature bridge piglin 325.47 76.0 85.53 180.0 adult crossbow golden_chestplate -
+creature bridge piglin_brute 330.51 74.0 91.49 180.0 adult golden_axe - 330,74,91
+creature bridge piglin 331.53 74.0 89.47 0.0 adult crossbow golden_leggings -
+creature bridge piglin_brute 330.51 74.0 87.51 270.0 adult golden_axe - 330,74,87
+creature bridge piglin_brute 329.49 74.0 86.49 90.0 adult golden_axe - 329,74,86
+creature bridge piglin 322.43 59.0 111.34 0.0 adult golden_sword - -
+creature bridge piglin 335.53 68.0 110.53 90.0 adult crossbow - -
+creature bridge hoglin 325.14 67.0 109.93 270.0 adult - - -
+creature bridge piglin 330.47 67.0 111.47 270.0 adult crossbow golden_chestplate,golden_leggings -
+creature bridge piglin_brute 332.51 67.0 111.51 270.0 adult golden_axe - 332,67,111
+creature bridge piglin_brute 331.49 80.0 100.51 0.0 adult golden_axe - 331,80,100
+creature bridge piglin 329.66 84.0 102.43 90.0 adult golden_sword golden_leggings -
+creature bridge piglin 332.66 81.0 100.43 90.0 adult golden_sword golden_helmet,golden_leggings -
+creature bridge piglin 324.43 58.0 112.34 0.0 adult golden_sword - -
+creature bridge piglin_brute 322.49 58.0 115.49 90.0 adult golden_axe - 322,58,115
+creature bridge piglin 326.53 59.0 112.47 0.0 adult crossbow golden_helmet -
+creature bridge piglin 328.57 58.0 112.66 180.0 adult golden_sword golden_chestplate -
+creature bridge piglin 325.53 58.0 114.53 90.0 adult crossbow - -
+creature bridge piglin 327.47 67.0 115.53 180.0 adult crossbow - -
+creature bridge piglin 324.34 73.0 124.57 270.0 adult golden_sword golden_leggings -
+creature bridge hoglin 334.14 68.0 112.93 270.0 adult - - -
+creature bridge piglin 330.66 73.0 123.43 90.0 adult golden_sword - -
+creature bridge piglin 332.47 74.0 124.47 270.0 adult crossbow - -
+creature bridge piglin 322.34 73.0 124.57 270.0 adult golden_sword - -
+creature bridge piglin 327.53 85.0 112.53 90.0 adult crossbow golden_helmet -
+creature bridge piglin 333.34 85.0 123.57 270.0 adult golden_sword - -
+creature bridge piglin 335.66 62.0 134.43 90.0 adult golden_sword - -
+creature bridge piglin 336.47 60.0 137.53 180.0 adult crossbow - -
+creature treasure piglin 446.43 39.0 -200.66 0.0 adult golden_sword golden_helmet -
+creature treasure piglin 446.34 39.0 -202.43 270.0 adult golden_sword golden_leggings -
+creature treasure piglin 447.34 69.0 -202.43 270.0 adult golden_sword - -
+creature treasure piglin 447.43 69.0 -200.66 0.0 adult golden_sword - -
+creature treasure piglin 446.34 60.0 -189.43 270.0 adult golden_sword - -
+creature treasure piglin 446.47 60.0 -183.47 180.0 adult crossbow golden_helmet -
+creature treasure piglin 457.43 60.0 -209.66 0.0 adult golden_sword - -
+creature treasure piglin_brute 461.49 44.0 -202.51 90.0 adult golden_axe - 461,44,-203
+creature treasure piglin_brute 461.49 44.0 -190.49 180.0 adult golden_axe - 461,44,-191
+creature treasure piglin_brute 453.51 39.0 -179.49 90.0 adult golden_axe - 453,39,-180
+creature treasure piglin 451.47 56.0 -178.47 180.0 adult crossbow - -
+creature treasure piglin 454.47 56.0 -178.47 180.0 adult crossbow golden_boots,golden_helmet -
+creature treasure piglin_brute 462.51 69.0 -179.51 180.0 adult golden_axe - 462,69,-180
+creature treasure piglin 460.34 69.0 -179.43 270.0 adult golden_sword - -
+creature treasure piglin_brute 461.51 69.0 -180.51 0.0 adult golden_axe - 461,69,-181
+creature treasure piglin 460.47 55.0 -152.47 180.0 adult crossbow - -
+creature treasure piglin_brute 462.49 69.0 -159.49 0.0 adult golden_axe - 462,69,-160
+creature treasure piglin_brute 461.51 83.0 -151.49 90.0 adult golden_axe - 461,83,-152
+creature treasure piglin_brute 459.51 83.0 -150.51 180.0 adult golden_axe - 459,83,-151
+creature treasure piglin_brute 463.51 83.0 -151.49 270.0 adult golden_axe - 463,83,-152
+creature treasure piglin 470.34 39.0 -209.43 270.0 adult golden_sword - -
+creature treasure piglin 468.43 39.0 -209.66 0.0 adult golden_sword - -
+creature treasure piglin 468.53 69.0 -208.47 90.0 adult crossbow - -
+creature treasure piglin_brute 464.49 36.0 -196.49 180.0 adult golden_axe - 464,36,-197
+creature treasure piglin 476.66 60.0 -202.57 90.0 adult golden_sword - -
+creature treasure piglin 477.66 39.0 -185.57 90.0 adult golden_sword golden_leggings -
+creature treasure piglin 477.66 39.0 -187.57 90.0 adult golden_sword golden_boots -
+creature treasure piglin 472.47 39.0 -179.47 180.0 adult crossbow golden_leggings -
+creature treasure piglin 477.53 56.0 -183.47 90.0 adult crossbow - -
+creature treasure piglin 477.53 56.0 -186.47 90.0 adult crossbow - -
+creature treasure piglin 470.53 60.0 -179.47 90.0 adult crossbow - -
+creature treasure piglin 476.47 69.0 -185.47 180.0 adult crossbow - -
+creature treasure piglin 476.66 69.0 -187.57 90.0 adult golden_sword - -
+creature treasure piglin_brute 476.51 63.0 -152.49 270.0 adult golden_axe - 476,63,-153
+creature treasure piglin 472.43 55.0 -149.66 0.0 adult golden_sword golden_leggings -
+creature treasure piglin_brute 474.49 82.0 -148.51 90.0 adult golden_axe - 474,82,-149
+creature treasure piglin_brute 476.51 82.0 -150.49 270.0 adult golden_axe - 476,82,-151
+creature treasure piglin_brute 478.49 82.0 -148.49 0.0 adult golden_axe - 478,82,-149

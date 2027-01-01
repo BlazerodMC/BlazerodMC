@@ -56,7 +56,7 @@
 | WLD-0052 | `visual/water_fog_start_distance` environment attribute | reports/registries.json (environment_attribute) | #30 | todo | | |
 | WLD-0053 | `dragon` chunk ticket | reports/registries.json (ticket_type) | #30 | todo | | |
 | WLD-0054 | `ender_pearl` chunk ticket | reports/registries.json (ticket_type) | #30 | todo | | |
-| WLD-0055 | `forced` chunk ticket | reports/registries.json (ticket_type) | #30 | wip |  | `chunk_tickets::matches_vanilla` (lacks: nothing in the game adds one (no /forceload, no saved tickets)) |
+| WLD-0055 | `forced` chunk ticket | reports/registries.json (ticket_type) | #30 | done |  | `chunk_tickets::matches_vanilla`, `game::commands::forceload_tests::chunks_are_forced_listed_and_released_in_their_dimension` |
 | WLD-0056 | `player_loading` chunk ticket | reports/registries.json (ticket_type) | #30 | done |  | `chunk_tickets::matches_vanilla` |
 | WLD-0057 | `player_simulation` chunk ticket | reports/registries.json (ticket_type) | #30 | done |  | `chunk_tickets::matches_vanilla` |
 | WLD-0058 | `player_spawn` chunk ticket | reports/registries.json (ticket_type) | #30 | done |  | `chunk_tickets::matches_vanilla`, `game::tests::an_entry_waits_for_its_chunks_and_learns_of_a_failed_one` |

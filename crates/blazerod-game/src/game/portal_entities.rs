@@ -76,9 +76,10 @@ fn delay_of(entity: &Entity) -> Option<i32> {
             (!boss && here).then_some(DELAY)
         }
         Entity::Thrown(_)
-        | Entity::Arrow(_) | Entity::Fireball(_) | Entity::WindCharge(_) | Entity::Rocket(_) => {
-            Some(PROJECTILE_DELAY)
-        }
+        | Entity::Arrow(_)
+        | Entity::Fireball(_)
+        | Entity::WindCharge(_)
+        | Entity::Rocket(_) => Some(PROJECTILE_DELAY),
         Entity::Boat(_) | Entity::Minecart(_) => Some(VEHICLE_DELAY),
         Entity::Bobber(_)
         | Entity::Bolt(_)

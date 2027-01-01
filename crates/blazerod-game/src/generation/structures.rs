@@ -1039,6 +1039,86 @@ mod tests {
         NoiseGenerator::new(&stem, seed, 0, 256).unwrap()
     }
 
+    /// `data/nether_starts.txt`: what vanilla 26.4.1 started in each of 1,076 cells of
+    /// `nether_complexes` of the Nethers of five seeds, fortress or bastion, with where its
+    /// first part lies: seed, chunk, kind, template and turn of a bastion or `-` and way
+    /// of a fortress, and the corner.
+    #[test]
+    fn fortresses_and_bastions_start_where_vanilla_starts_them() {
+        let mut generator: Option<(i64, NoiseGenerator)> = None;
+        let mut wrong = Vec::new();
+        let mut kinds = [0; 2];
+        for row in include_str!("data/nether_starts.txt").lines() {
+            let words: Vec<&str> = row.split(' ').collect();
+            let number = |i: usize| words[i].parse::<i32>().unwrap();
+            let seed = i64::from(number(0));
+            if generator.as_ref().is_none_or(|(of, _)| *of != seed) {
+                generator = Some((seed, nether(seed)));
+            }
+            let (_, generator) = generator.as_ref().unwrap();
+            let state = generator.structures.as_ref().unwrap();
+            let chunk = [number(1), number(2)];
+            let found: Vec<String> = (generator.terrain)
+                .structure_starts(state, &generator.source, chunk)
+                .iter()
+                .filter_map(|start| {
+                    let name = &state.structures().structures[start.structure].name;
+                    let kind = match name.as_str() {
+                        "minecraft:fortress" => "fortress",
+                        "minecraft:bastion_remnant" => "bastion",
+                        _ => return None,
+                    };
+                    kinds[usize::from(kind == "bastion")] += 1;
+                    let mut held = Compound::new();
+                    nbt::write_start(&mut held, name, start);
+                    Some(format!("{kind} {}", first_part(&held, name)))
+                })
+                .collect();
+            let expected = words[3..].join(" ");
+            if found != [expected.clone()] {
+                wrong.push(format!("seed {seed} {chunk:?}: {found:?}, not {expected}"));
+            }
+        }
+        assert!(
+            wrong.is_empty(),
+            "{}: {:#?}",
+            wrong.len(),
+            &wrong[..wrong.len().min(8)]
+        );
+        assert!(kinds[0] > 300 && kinds[1] > 300, "{kinds:?}");
+    }
+
+    /// The template, turn and corner of the first part of the start of `name` in `held`.
+    fn first_part(held: &Compound, name: &str) -> String {
+        let compound = |of: &Compound, key: &str| match of.get(key) {
+            Some(Tag::Compound(found)) => found.clone(),
+            _ => panic!("no {key}"),
+        };
+        let start = compound(&compound(held, "starts"), name);
+        let Some(Tag::List(children)) = start.get("Children") else {
+            panic!("no parts");
+        };
+        let Some(Tag::Compound(first)) = children.first() else {
+            panic!("no first part");
+        };
+        let word = |of: &Compound, key: &str| match of.get(key) {
+            Some(Tag::String(text)) => text.to_string_lossy().to_string(),
+            Some(&Tag::Int(number)) => number.to_string(),
+            _ => panic!("no {key} in {of:?}"),
+        };
+        if name == "minecraft:fortress" {
+            let Some(Tag::IntArray(bounds)) = first.get("BB") else {
+                panic!("no box");
+            };
+            let way = word(first, "O");
+            return format!("- {way} {} {} {}", bounds[0], bounds[1], bounds[2]);
+        }
+        let element = compound(first, "pool_element");
+        let template = word(&element, "location").replace("minecraft:bastion/", "");
+        let [x, y, z] = ["PosX", "PosY", "PosZ"].map(|key| word(first, key));
+        format!("{template} {} {x} {y} {z}", word(first, "rotation"))
+    }
+
     /// The five ruined portals which vanilla 26.4.1 started in the Nether of a world of seed
     /// 899, read from its region files: height, template, turn and mirror are those.
     #[test]
