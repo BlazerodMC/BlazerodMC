@@ -199,7 +199,7 @@ impl Mob {
 
     /// `Hoglin.customServerAiStep`, `AbstractPiglin.customServerAiStep`: `TimeInOverworld`
     /// counts the ticks away from the Nether; past 300 the game is asked to turn it.
-    pub(super) fn tick_zombification(&mut self) {
+    pub(crate) fn tick_zombification(&mut self) {
         if self.zombified().is_none() || self.no_ai {
             return;
         }

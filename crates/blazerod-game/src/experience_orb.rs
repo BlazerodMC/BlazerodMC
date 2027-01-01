@@ -68,6 +68,7 @@ impl Surroundings<'_> {
             game_time: 0,
             darken: 0,
             sea_level: 63,
+            nether: false,
             griefing: true,
             peaceful: false,
             difficulty: 2,

@@ -130,12 +130,8 @@ fn one_which_vanilla_saved_young_grows_into_its_6_points() {
 }
 
 /// The kinds of the creatures there are, and the ticks it took for the hoglin to go.
-fn turning(tags: &str, nether: bool) -> (Vec<EntityType>, usize) {
+fn turning(tags: &str) -> (Vec<EntityType>, usize) {
     let (mut game, _) = flat();
-    if nether {
-        game.open(1);
-        game.with(1);
-    }
     let hoglin = summon(&mut game, &format!("hoglin 5.5 {Y} 0.5 {tags}"));
     let mut ticks = 0;
     while ticks < 400 && game.mobs().get(hoglin).is_some() {
@@ -148,18 +144,26 @@ fn turning(tags: &str, nether: bool) -> (Vec<EntityType>, usize) {
 
 #[test]
 fn outside_the_nether_it_turns_into_a_zoglin_after_300_ticks() {
-    let (kinds, ticks) = turning("{Age:0}", false);
+    let (kinds, ticks) = turning("{Age:0}");
     assert_eq!(kinds, [EntityType::ZOGLIN]);
     assert_eq!(ticks, 301);
-    let (kinds, ticks) = turning("{Age:0,TimeInOverworld:290}", false);
+    let (kinds, ticks) = turning("{Age:0,TimeInOverworld:290}");
     assert_eq!((kinds, ticks), (vec![EntityType::ZOGLIN], 11));
     for tags in [
         "{Age:0,IsImmuneToZombification:1b}",
         "{Age:0,NoAI:1b,TimeInOverworld:300}",
     ] {
-        let (kinds, _) = turning(tags, false);
+        let (kinds, _) = turning(tags);
         assert_eq!(kinds, [EntityType::HOGLIN], "{tags}");
     }
+    // In the Nether the count starts over.
+    let (mut game, _) = flat();
+    let tags = "{Age:0,TimeInOverworld:299}";
+    let hoglin = summon(&mut game, &format!("hoglin 5.5 {Y} 0.5 {tags}"));
+    let mob = game.entities.store.get_mut::<Mob>(hoglin).unwrap();
+    mob.nether = true;
+    mob.tick_zombification();
+    assert_eq!(mob.tag("TimeInOverworld"), Some(&Tag::Int(0)));
 }
 
 #[test]
