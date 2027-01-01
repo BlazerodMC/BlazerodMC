@@ -107,7 +107,7 @@
 | ENT-0103 | `parched` entity | reports/registries.json (entity_type) | #125 | todo | | |
 | ENT-0104 | `parrot` entity | reports/registries.json (entity_type) | #125 | todo | | |
 | ENT-0105 | `phantom` entity | reports/registries.json (entity_type) | #125 | todo | | |
-| ENT-0106 | `pig` entity | reports/registries.json (entity_type) | #125 | wip | | `game::mobs::pig_tests::a_summoned_pig_is_shown_with_its_size_health_and_looks` (missing: not ridden or saddled) |
+| ENT-0106 | `pig` entity | reports/registries.json (entity_type) | #125 | wip | | `game::mobs::pig_tests::a_summoned_pig_is_shown_with_its_size_health_and_looks` (lacks: lightning turning it into a zombified piglin; block effects and step sounds while steered) |
 | ENT-0107 | `piglin` entity | reports/registries.json (entity_type) | #125 | wip | #1262, #1278, #1304, #1328 | `game::mobs::piglin::tests::it_takes_one_ingot_admires_it_and_pays`, `game::mobs::crossbow::tests::a_piglin_draws_loads_waits_and_shoots` (lacks: hunting, zombification) |
 | ENT-0108 | `piglin_brute` entity | reports/registries.json (entity_type) | #125 | wip | #1285 | `game::mobs::piglin::tests::a_brute_attacks_whatever_the_player_wears` (lacks: zombification) |
 | ENT-0109 | `pillager` entity | reports/registries.json (entity_type) | #125 | todo | | |
@@ -155,9 +155,9 @@
 | ENT-0151 | `warden` entity | reports/registries.json (entity_type) | #127 | todo | | |
 | ENT-0152 | `wind_charge` entity | reports/registries.json (entity_type) | #127 | done | #1200 | `game::wind::tests::a_charge_is_kept_with_its_chunk` |
 | ENT-0153 | `witch` entity | reports/registries.json (entity_type) | #127 | wip | #1137 | `game::mobs::witch_tests` (missing: healing raiders, the cat of the hut) |
-| ENT-0154 | `wither` entity | reports/registries.json (entity_type) | #127 | todo | | |
+| ENT-0154 | `wither` entity | reports/registries.json (entity_type) | #127 | done | #1337 | `wither::tests::the_third_skull_a_player_places_makes_a_wither`, `wither::fight_tests::it_looks_at_a_player_flies_over_them_and_its_skulls_wither` |
 | ENT-0155 | `wither_skeleton` entity | reports/registries.json (entity_type) | #127 | wip | #1310 | `game::mobs::wither_tests` (lacks: natural spawning in fortresses, turtles and iron golems to hunt) |
-| ENT-0156 | `wither_skull` entity | reports/registries.json (entity_type) | #127 | todo | | |
+| ENT-0156 | `wither_skull` entity | reports/registries.json (entity_type) | #127 | done | #1349 | `wither::fight_tests::a_blue_skull_is_saved_as_one`, `wither::fight_tests::only_a_blue_skull_breaks_obsidian_and_neither_hurts_its_owner` |
 | ENT-0157 | `wolf` entity | reports/registries.json (entity_type) | #127 | todo | | |
 | ENT-0158 | `zoglin` entity | reports/registries.json (entity_type) | #127 | wip | | `game::mobs::zoglin_tests` (lacks: brain, shields) |
 | ENT-0159 | `zombie` entity | reports/registries.json (entity_type) | #127 | wip | | (missing: does not turn into a drowned, breaks no door, calls no help) |
@@ -352,7 +352,7 @@
 | ENT-0348 | Charge/spear attack (kinetic, stab): damage, knockback, dismounting | world/entity/LivingEntity.java stabAttack | #135 | wip | | `game::combat::tests::a_spear_jabs_through_everyone_in_line` (missing: no dismounting) |
 | ENT-0349 | Totem of undying (hands) with effects and animation | world/entity/LivingEntity.java checkTotemDeathProtection | #135 | todo | | |
 | ENT-0350 | Death: kill score, loot, event, pose, log of named entities | world/entity/LivingEntity.java die | #135 | wip |  | `game::death::tests::a_death_is_told_and_the_body_leaves_after_twenty_ticks` (lacks: kill score, log of named entities) |
-| ENT-0351 | Wither rose on the Wither's victims (mob_griefing) | world/entity/LivingEntity.java createWitherRose | #135 | todo | | |
+| ENT-0351 | Wither rose on the Wither's victims (mob_griefing) | world/entity/LivingEntity.java createWitherRose | #135 | done | #1357 | `wither::fight_tests::what_its_skull_leaves_to_die_of_withering_leaves_a_rose`, `wither::fight_tests::a_player_it_hurt_last_takes_the_rose_from_its_kill`, `wither::fight_tests::a_player_left_to_die_of_its_withering_leaves_a_rose` |
 | ENT-0352 | Death loot: table, parameters (killer, luck), seed, mob_drops gamerule, not for babies | world/entity/LivingEntity.java dropFromLootTable | #136 | wip | #1288 | `game::mobs::cube_tests`, `game::mobs::equipment_tests` (lacks: luck) |
 | ENT-0353 | XP on death: recent player condition, enchantment modifier | world/entity/LivingEntity.java dropExperience | #136 | wip | | `a_cow_finished_by_kill_after_a_hit_still_gives_experience` (missing: no enchantment modifier) |
 | ENT-0354 | Interaction, shearing and gift loot tables | world/entity/LivingEntity.java dropFromEntityInteractLootTable | #136 | todo | | |
@@ -411,8 +411,8 @@
 | ENT-0407 | Trident: enchantment effects on impact (Channeling lightning, block) | world/entity/projectile/arrow/ThrownTrident.java hitBlockEnchantmentEffects | #178 | done | #999 | `a_thrown_trident_of_channeling_calls_a_bolt_on_a_creature_in_a_thunderstorm`, `a_thrown_trident_of_channeling_calls_a_bolt_on_a_lightning_rod` |
 | ENT-0408 | Snowball, ice ball: damage (blaze, speed) and particles | world/entity/projectile/throwableitemprojectile/ThrowableBallProjectile.java onHitEntity | #178 | wip | | `game::thrown::tests::a_snowball_pushes_a_creature_north_south_east_and_west_without_harm` (missing: a blaze is not hurt) |
 | ENT-0409 | Egg: 1/8 for one chick, 1/32 for four, variant of the item | world/entity/projectile/throwableitemprojectile/ThrownEgg.java onHit | #178 | done | #1041 | `a_thrown_egg_gives_no_chick_one_or_four_of_the_look_of_the_egg` |
-| ENT-0410 | Ender pearl: teleport, 5 damage, endermite 5%, cross-dimension | world/entity/projectile/throwableitemprojectile/ThrownEnderpearl.java onHit | #178 | wip | | `game::thrown::tests::a_pearl_brings_its_thrower_where_it_fell_and_hurts_them` (missing: no endermite, one dimension) |
-| ENT-0411 | Ender pearl: chunk tickets, disappearance on death, persistence with the player | world/entity/projectile/throwableitemprojectile/ThrownEnderpearl.java tick | #178 | wip | | `game::thrown::tests::the_pearls_of_the_dead_vanish_unless_the_rule_says_no` (missing: no chunk ticket follows a pearl, none is saved with the player) |
+| ENT-0410 | Ender pearl: teleport, 5 damage, endermite 5%, cross-dimension | world/entity/projectile/throwableitemprojectile/ThrownEnderpearl.java onHit | #178 | wip | #1322 | `game::thrown::tests::a_pearl_brings_its_thrower_where_it_fell_and_hurts_them`, `game::thrown::tests::a_pearl_which_lands_in_another_dimension_brings_its_thrower_over_and_hurts_them` (lacks: no endermite) |
+| ENT-0411 | Ender pearl: chunk tickets, disappearance on death, persistence with the player | world/entity/projectile/throwableitemprojectile/ThrownEnderpearl.java tick | #178 | wip | #1322 | `game::thrown::tests::the_pearls_of_the_dead_vanish_unless_the_rule_says_no`, `game::thrown::tests::the_pearls_of_who_died_in_another_dimension_vanish_too` (lacks: no chunk ticket follows a pearl, none is saved with the player) |
 | ENT-0412 | Bottle o' enchanting: 3 to 11 points thrown according to the face | world/entity/projectile/throwableitemprojectile/ThrownExperienceBottle.java onHit | #178 | done | | `game::thrown::tests::a_bottle_of_experience_breaks_into_orbs` |
 | ENT-0413 | Splash potion: effects attenuated by distance | world/entity/projectile/throwableitemprojectile/ThrownSplashPotion.java onHitAsPotion | #178 | done | #849 | `game::thrown::splash::tests::the_effects_weaken_with_the_distance` |
 | ENT-0414 | Lingering potion: effect cloud | world/entity/projectile/throwableitemprojectile/ThrownLingeringPotion.java onHitAsPotion | #178 | done | #861 | `game::cloud::tests::those_in_it_are_given_the_effects_once_it_has_waited` |
@@ -636,9 +636,9 @@
 | ENT-0632 | Struck villager becomes a persistent witch, POIs released | world/entity/npc/villager/Villager.java thunderHit | #169 | todo | | |
 | ENT-0633 | Dead villager: witnesses notified, trading closed, POIs released | world/entity/npc/villager/Villager.java die | #169 | wip |  | `game::window::trading_tests::the_window_closes_when_the_villager_dies_or_is_left` (lacks: witnesses, POIs released) |
 | ENT-0634 | Wandering trader: offers (purchase, uncommon, common), despawn after the delay unless trading | world/entity/npc/wanderingtrader/WanderingTrader.java updateTrades/maybeDespawn | #169 | todo | | |
-| ENT-0635 | Wither: armor below half health (arrows, wind charges, ice balls ignored), immunities | world/entity/boss/wither/WitherBoss.java hurtServer | #181 | todo | | |
-| ENT-0636 | Wither: block destruction after being hurt (mob_griefing, wither_immune tag) | world/entity/boss/wither/WitherBoss.java customServerAiStep | #181 | todo | | |
-| ENT-0637 | Wither: boss bar, nether star with extended duration, no despawn outside peaceful | world/entity/boss/wither/WitherBoss.java dropCustomDeathLoot/checkDespawn | #181 | todo | | |
+| ENT-0635 | Wither: armor below half health (arrows, wind charges, ice balls ignored), immunities | world/entity/boss/wither/WitherBoss.java hurtServer | #181 | done | #1357 | `wither::fight_tests::arrows_glance_off_it_under_half_of_its_health`, `wither::tests::nothing_takes_hold_of_it_and_nothing_hurts_it_while_it_is_born` |
+| ENT-0636 | Wither: block destruction after being hurt (mob_griefing, wither_immune tag) | world/entity/boss/wither/WitherBoss.java customServerAiStep | #181 | done | #1357 | `wither::fight_tests::a_hit_makes_it_break_what_stands_around_it_but_not_bedrock` |
+| ENT-0637 | Wither: boss bar, nether star with extended duration, no despawn outside peaceful | world/entity/boss/wither/WitherBoss.java dropCustomDeathLoot/checkDespawn | #181 | done | #1357 | `wither::fight_tests::its_death_leaves_a_nether_star_which_stays_long`, `wither::tests::what_takes_it_away_takes_its_bar` |
 | ENT-0638 | Dragon: multipart boxes and flight history for the neck/tail position | world/entity/boss/enderdragon/EnderDragon.java tickPart | #181 | todo | | |
 | ENT-0639 | Dragon: healing by the nearest crystal (1 HP/10 ticks) and 10 damage on destruction of the linked crystal | world/entity/boss/enderdragon/EnderDragon.java checkCrystals/onCrystalDestroyed | #181 | todo | | |
 | ENT-0640 | Dragon: pushes and hurts entities, destroys the blocks it passes through (mob_griefing, immune tags) | world/entity/boss/enderdragon/EnderDragon.java knockBack/checkWalls | #181 | todo | | |

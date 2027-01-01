@@ -51,12 +51,7 @@ pub(super) fn seat_point(
 ) -> Option<[f64; 3]> {
     if let Some(mob) = game.mobs().get(vehicle) {
         let [x, y, z] = mob.position;
-        // On its top; `Strider.BABY_DIMENSIONS` puts it a little lower.
-        let up = match mob.is_strider() && mob.baby() {
-            true => f64::from(0.656_25_f32),
-            false => mob.body.height(),
-        };
-        return Some([x, y + up, z]);
+        return Some([x, y + mob.seat_height(), z]);
     }
     if let Some(cart) = game.minecarts().get(vehicle) {
         let [x, y, z] = cart.position;
@@ -127,7 +122,7 @@ impl Game {
         };
         playing.watch.vehicle_floating = false;
         if let Some(mob) = self.entities.store.get_mut::<Mob>(vehicle) {
-            mob.strider.steered = false;
+            mob.steering.steered = false;
         }
         if let Some(cart) = self.entities.store.get_mut::<Minecart>(vehicle) {
             cart.riders.retain(|&rider| rider != id);
@@ -251,7 +246,7 @@ impl Game {
         if mob.dead() || eyes.is_some_and(|state| state.fluid().name().ends_with("lava")) {
             return;
         }
-        let at = [x, y + mob.body.height() - SITS, z];
+        let at = [x, y + mob.seat_height() - SITS, z];
         self.get_off(id);
         let Some(mob) = self.entities.store.get_mut::<Mob>(target) else {
             return;
@@ -354,8 +349,12 @@ impl Game {
                 (None, Some(boat), _) => Some((seat(boat, id), CustomStat::BOAT_ONE_CM)),
                 (None, None, Some(mob)) => {
                     let [x, y, z] = mob.position;
-                    let at = [x, y + mob.body.height() - SITS, z];
-                    Some((at, CustomStat::STRIDER_ONE_CM))
+                    let at = [x, y + mob.seat_height() - SITS, z];
+                    let stat = match mob.is_strider() {
+                        true => CustomStat::STRIDER_ONE_CM,
+                        false => CustomStat::PIG_ONE_CM,
+                    };
+                    Some((at, stat))
                 }
                 (None, None, None) => None,
             };

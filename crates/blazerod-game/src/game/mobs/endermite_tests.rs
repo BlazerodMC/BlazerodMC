@@ -62,7 +62,7 @@ fn a_pearl_leaves_one_now_and_then_where_the_thrower_stood() {
             let playing = game.players.get_mut(&player).unwrap();
             playing.player.health = 20.0;
             playing.player.position = [x, y, z];
-            game.bring_thrower(Some(uuid), [x + 5.0, y, z]);
+            game.bring_thrower(Some(uuid), [x + 5.0, y, z], false);
         }
         let made = endermites(&game);
         // One time in twenty of two hundred.
@@ -130,4 +130,28 @@ fn it_kills_the_one_it_went_for_and_is_worth_three() {
     assert!(game.hurt_mob(prey, generic, 100.0, Some(player)));
     let worth: i32 = game.orbs().iter().map(|orb| orb.value).sum();
     assert_eq!(worth, 3);
+}
+
+#[test]
+fn a_pearl_which_fetches_its_thrower_leaves_one_in_its_own_dimension() {
+    let (mut game, player, [x, y, z]) = ready();
+    run(&mut game, "gamerule spawn_monsters true");
+    assert!(game.open_dimension("minecraft:the_nether"));
+    let uuid = game.players[&player].uuid;
+    // The pearl lands in the other dimension, its thrower in this one.
+    let mut made = 0;
+    for _ in 0..200 {
+        game.in_dimension("minecraft:the_nether", |level| {
+            level.bring_thrower(Some(uuid), [x, y, z], false);
+        });
+        game.travels.clear();
+    }
+    assert!(endermites(&game).is_empty());
+    game.in_dimension("minecraft:the_nether", |level| {
+        made = endermites(level).len();
+        for one in endermites(level) {
+            assert_eq!(mob(level, one).position, [x, y, z]);
+        }
+    });
+    assert!((1..30).contains(&made), "{made}");
 }

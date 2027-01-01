@@ -347,7 +347,12 @@ impl Game {
         }
         let ticks = WITHERED[usize::from(self.rules.difficulty as u8).min(3)];
         if ticks > 0 {
-            self.add_effect(target, MobEffect::WITHER, Instance::new(ticks, 1));
+            let withered = Instance::new(ticks, 1);
+            if self.players.contains_key(&target) {
+                self.add_effect(target, MobEffect::WITHER, withered);
+            } else {
+                self.add_mob_effect(target, MobEffect::WITHER, withered);
+            }
         }
     }
 

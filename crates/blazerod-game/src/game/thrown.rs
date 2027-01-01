@@ -17,6 +17,7 @@ use super::Game;
 use super::damage::Through;
 use super::eating::PLAYERS_SOURCE;
 use super::equipment::for_others;
+use super::travel::Travel;
 use crate::arrow::{along_look, spread};
 use crate::block::redstone::OTHER_ON_TARGET;
 use crate::entities::{Entity, Of};
@@ -25,6 +26,9 @@ use crate::mob::ENDERMITE;
 use crate::mob::Mob;
 use crate::thrown::{Struck, Thrown, kind_of};
 use blazerod_world::save::Difficulty;
+
+/// `Player.getDimensionChangingDelay`.
+const PLAYER_COOLDOWN: i32 = 10;
 
 /// `SoundSource.NEUTRAL`.
 pub(super) const NEUTRAL_SOURCE: i32 = 6;
@@ -208,7 +212,7 @@ impl Game {
                 // It tells of itself by its level events.
             } else if hit.kind == EntityType::ENDER_PEARL {
                 // The client draws the pieces of a pearl by itself.
-                self.bring_thrower(hit.owner, hit.last);
+                self.bring_thrower(hit.owner, hit.last, self.cooling(hit.id));
             } else {
                 let event = EntityEvent {
                     entity_id: hit.id,
@@ -236,32 +240,35 @@ impl Game {
         self.award_experience(hit.position, away, points);
     }
 
-    /// `ThrownEnderpearl.onHit`: the thrower, if here, alive and awake, is put where the pearl
-    /// was before its latest move, their look unchanged, and hurt.
-    pub(super) fn bring_thrower(&mut self, owner: Option<u128>, to: [f64; 3]) {
+    /// Whether the entity `id` has yet to wait before a portal takes it.
+    fn cooling(&self, id: i32) -> bool {
+        let store = &self.entities.store;
+        let at = store.index(id);
+        at.is_some_and(|at| store.entry(at).entity.body().portal_cooldown > 0)
+    }
+
+    /// `ThrownEnderpearl.onHit`: the thrower, if alive and awake, is put where the pearl was
+    /// before its latest move, their look unchanged, and hurt, from whatever dimension they
+    /// are. `cooling`: the pearl has just come through a portal, and so has its thrower then.
+    pub(super) fn bring_thrower(&mut self, owner: Option<u128>, to: [f64; 3], cooling: bool) {
         let mut players = self.players.iter_mut();
         let found = players.find(|(_, playing)| Some(playing.uuid) == owner);
         let Some((&id, playing)) = found else {
-            return;
+            return self.fetch_thrower(owner, to, cooling);
         };
         if playing.player.health <= 0.0 || playing.player.sleeping.is_some() {
             return;
         }
-        // `ThrownEnderpearl.onHit`: one time in twenty an endermite is left where they stood.
-        let drawn = self.entities.random.next_float() < 0.05;
-        let monsters =
-            self.game_rules.values.spawn_monsters && self.rules.difficulty != Difficulty::Peaceful;
-        if drawn && monsters {
-            let (at, yaw) = (playing.player.position, playing.player.yaw);
-            let mut mite = self.new_mob(&ENDERMITE, at);
-            (mite.yaw, mite.head_yaw) = (yaw, yaw);
-            self.add_entity(mite);
-        }
+        let (at, yaw) = (playing.player.position, playing.player.yaw);
+        self.mite_of_pearl(at, yaw);
         self.get_off(id);
         let Some(playing) = self.players.get_mut(&id) else {
             return;
         };
         (playing.player.position, playing.player.fall_distance) = (to, 0.0);
+        if cooling {
+            playing.player.portal_cooldown = PLAYER_COOLDOWN;
+        }
         playing.teleport_relatively(to, [0.0; 2], Relatives(KEEPS_ITS_LOOK));
         playing.body.moved = true;
         playing.damage.forget();
@@ -270,14 +277,74 @@ impl Game {
         self.play_sound(None, to, sound, PLAYERS_SOURCE, 1.0, 1.0);
     }
 
+    /// `ThrownEnderpearl.onHit`: one time in twenty an endermite is left where the thrower
+    /// stood.
+    fn mite_of_pearl(&mut self, at: [f64; 3], yaw: f32) {
+        let drawn = self.entities.random.next_float() < 0.05;
+        let monsters =
+            self.game_rules.values.spawn_monsters && self.rules.difficulty != Difficulty::Peaceful;
+        if drawn && monsters {
+            let mut mite = self.new_mob(&ENDERMITE, at);
+            (mite.yaw, mite.head_yaw) = (yaw, yaw);
+            self.add_entity(mite);
+        }
+    }
+
+    fn fetch_thrower(&mut self, owner: Option<u128>, to: [f64; 3], cooling: bool) {
+        let others = self.others.iter_mut();
+        let mut elsewhere = others.flat_map(|level| &mut level.players);
+        let found = elsewhere.find(|(_, playing)| Some(playing.uuid) == owner);
+        let Some((&id, playing)) = found else {
+            return;
+        };
+        if playing.player.health <= 0.0 || playing.player.sleeping.is_some() {
+            return;
+        }
+        if cooling {
+            playing.player.portal_cooldown = PLAYER_COOLDOWN;
+        }
+        let look = [playing.player.yaw, playing.player.pitch];
+        let stood = playing.player.position;
+        // Of two pearls which land at once, the latest says where.
+        self.travels
+            .retain(|travel| !(travel.pearl && travel.id == id));
+        self.travels.push(Travel {
+            pearl: true,
+            id,
+            to: self.dimension,
+            place: Some((to, look)),
+            portal: None,
+        });
+        // In the pearl's dimension, at the numbers of where they stand in theirs.
+        self.mite_of_pearl(stood, look[0]);
+        let sound = i32::from(SoundEvent::ENTITY_PLAYER_TELEPORT.id());
+        self.play_sound(None, to, sound, PLAYERS_SOURCE, 1.0, 1.0);
+    }
+
+    /// The hurt of a pearl which has brought its thrower from another dimension: the one harm
+    /// which the change does not spare them (`ServerPlayer.isInvulnerableTo`).
+    pub(super) fn hurt_by_pearl_across(&mut self, id: i32) {
+        let Some(playing) = self.players.get_mut(&id) else {
+            return;
+        };
+        let loading = std::mem::take(&mut playing.loading);
+        playing.damage.forget();
+        self.hurt(id, "minecraft:ender_pearl", PEARL_DAMAGE);
+        if let Some(playing) = self.players.get_mut(&id) {
+            playing.loading = loading;
+        }
+    }
+
     /// The pearls of the dead go, unless `ender_pearls_vanish_on_death` is off.
     pub(super) fn lose_pearls(&mut self) {
         if !self.game_rules.values.ender_pearls_vanish_on_death || self.thrown().is_empty() {
             return;
         }
+        let everywhere = self.others.iter().flat_map(|level| level.players.values());
         let dead: Vec<u128> = self
             .players
             .values()
+            .chain(everywhere)
             .filter(|playing| playing.player.health <= 0.0)
             .map(|playing| playing.uuid)
             .collect();
