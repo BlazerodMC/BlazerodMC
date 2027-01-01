@@ -16,7 +16,7 @@
 | ENT-0012 | `bee` entity | reports/registries.json (entity_type) | #121 | todo | | |
 | ENT-0013 | `birch_boat` entity | reports/registries.json (entity_type) | #121 | wip | | `game::riding::afloat::a_boat_in_the_air_falls_and_rests_on_the_floor` (missing: paddle sounds, pushing and picking up entities, bubble columns) |
 | ENT-0014 | `birch_chest_boat` entity | reports/registries.json (entity_type) | #121 | wip | | `game::riding::cargo::who_sneaks_opens_the_chest_and_what_is_put_there_stays` (lacks: paddle sounds, pushing and picking up entities, bubble columns) |
-| ENT-0015 | `blaze` entity | reports/registries.json (entity_type) | #121 | todo | | |
+| ENT-0015 | `blaze` entity | reports/registries.json (entity_type) | #121 | wip | | `game::mobs::blaze_tests` (lacks: it does not head back to where it is tied) |
 | ENT-0016 | `block_display` entity | reports/registries.json (entity_type) | #121 | todo | | |
 | ENT-0017 | `bogged` entity | reports/registries.json (entity_type) | #1192 | done | | `the_arrows_of_a_stray_slow_and_those_of_a_bogged_poison`, `a_bogged_is_slower_with_its_bow` |
 | ENT-0018 | `breeze` entity | reports/registries.json (entity_type) | #121 | wip | #1251 | `game::mobs::breeze::tests::it_inhales_leaps_lands_and_is_eager_to_shoot`, `game::mobs::breeze::tests::it_slides_then_inhales_and_shoots_at_a_player`, `game::mobs::breeze::tests::a_snowball_comes_back_off_a_breeze_whole` (lacks: the pause after a slide which is stuck) |

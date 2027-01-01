@@ -9,6 +9,7 @@
 //! A player is looked at as far off when sneaking or invisible as otherwise.
 
 mod anger;
+mod blaze;
 mod bow;
 mod brain;
 mod breeze;
@@ -171,6 +172,7 @@ pub struct Mob {
     pub(crate) bow: bow::Bow,
     pub(crate) witch: witch::Witch,
     pub(crate) cube: cube::Cube,
+    pub(crate) blaze: blaze::Blaze,
     pub(crate) anger: anger::Anger,
     pub(crate) breeze: breeze::Breeze,
     pub(crate) silverfish: silverfish::Silverfish,
@@ -378,6 +380,7 @@ impl Mob {
             bow: bow::Bow::default(),
             witch: witch::Witch::default(),
             cube: cube::Cube::default(),
+            blaze: blaze::Blaze::default(),
             anger: anger::Anger::default(),
             breeze: breeze::Breeze::default(),
             silverfish: silverfish::Silverfish::default(),
@@ -834,6 +837,9 @@ impl Mob {
                 min_y,
             };
             self.idle = self.idle.saturating_add(1);
+            if self.is_blaze() {
+                self.hover(&seen);
+            }
             self.tick_goals(&seen, collider);
             if self.villager() {
                 self.tick_brain(&seen, collider);
