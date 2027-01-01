@@ -5,6 +5,7 @@ use blazerod_world::ChunkPos;
 
 use crate::boat::Boat;
 use crate::game::mobs::tests::{ready, run};
+use crate::game::tests::{advance, join};
 use crate::game::{EntityJob, Game};
 use crate::minecart::Minecart;
 
@@ -453,4 +454,56 @@ fn who_watches_is_told_who_sits_on_a_creature_and_who_no_longer_does() {
         game.tick();
     }
     assert_eq!(told(&mut game, player, strider).last(), Some(&0));
+}
+
+#[test]
+fn who_comes_near_later_is_told_who_sits_on_what() {
+    let (mut game, _) = ready();
+    // A tower of three, a boat and a cart, each with somebody already in.
+    run(
+        &mut game,
+        r#"summon chicken 12.5 -60 12.5 {Passengers:[{id:"minecraft:strider",Passengers:[{id:"minecraft:villager"}]}]}"#,
+    );
+    run(
+        &mut game,
+        r#"summon oak_boat 2.5 -60 2.5 {Passengers:[{id:"minecraft:cow"}]}"#,
+    );
+    run(
+        &mut game,
+        r#"summon minecart 8.5 -60 8.5 {Passengers:[{id:"minecraft:pig"}]}"#,
+    );
+    for _ in 0..5 {
+        game.tick();
+    }
+    let vehicles = [
+        of(&game, EntityType::CHICKEN).id,
+        of(&game, EntityType::STRIDER).id,
+        game.boats().iter().next().unwrap().id,
+        game.minecarts().iter().next().unwrap().id,
+    ];
+    let newcomer = join(&mut game, 2);
+    game.input(newcomer, crate::game::Input::Loaded).unwrap();
+    // The chunks go in batches, and what stands on them is shown once they are sent.
+    for _ in 0..10 {
+        advance(&mut game);
+        let received = crate::game::Input::ChunkBatch(64.0);
+        game.input(newcomer, received).unwrap();
+    }
+    // As when they move (`ChunkMap.move`).
+    game.reconsider_entities(newcomer);
+    let mut lists = vec![Vec::new(); vehicles.len()];
+    for out in game.take_out(newcomer) {
+        let crate::game::Out::Packet(body) = out else {
+            continue;
+        };
+        if let Ok(Clientbound::SetPassengers(set)) = Clientbound::decode(&body)
+            && let Some(at) = vehicles.iter().position(|&id| id == set.vehicle.0)
+        {
+            lists[at].push(set.passengers.0.len());
+        }
+    }
+    // Each is told twice, and of one rider: with what carries, and with who sits.
+    for list in &lists {
+        assert_eq!(list, &[1, 1], "{vehicles:?}: {lists:?}");
+    }
 }
