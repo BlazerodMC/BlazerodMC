@@ -160,8 +160,6 @@ pub struct Players {
     elsewhere: Arc<Mutex<Vec<&'static str>>>,
     /// The files of the dimensions which the game opened and no turn has taken yet.
     prepared: Arc<Mutex<Vec<dimensions::Files>>>,
-    /// The generator of the nether, where there is one.
-    nether: Option<Arc<blazerod_game::generation::NoiseGenerator>>,
     #[cfg(test)]
     flat_nether: Option<blazerod_world::flat::FlatSettings>,
     /// What the files of another dimension are opened with.
@@ -364,7 +362,6 @@ pub fn open(config: &Config, world: &World, lists: Lists) -> io::Result<(Gate, O
         dimensions: Vec::new(),
         prepared: Arc::default(),
         elsewhere,
-        nether: None,
         #[cfg(test)]
         flat_nether: None,
         dir: world.dir.clone(),
@@ -399,8 +396,7 @@ pub fn open(config: &Config, world: &World, lists: Lists) -> io::Result<(Gate, O
     }
     if let Some(noise) = &world.nether {
         if dimensions::nether_is_open(noise.missing()) {
-            players.offer_nether(Some(noise.sea_level()));
-            players.nether = Some(noise.clone());
+            players.offer_nether(Some(noise.clone()));
         } else {
             let lacks = noise.missing().join(", ");
             log::warn!("The Nether is not open: its land still lacks {lacks}");

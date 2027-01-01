@@ -1,7 +1,9 @@
 //! A player goes to the Nether by command, builds there, the server stops and starts again,
 //! they log in there, go back, and what they built and carry is where it was.
 
+use std::collections::VecDeque;
 use std::io::Write;
+use std::sync::PoisonError;
 use std::time::{Duration, Instant};
 
 use blazerod_protocol::common::KeepAlive;
@@ -15,7 +17,7 @@ use blazerod_text::english_message;
 use super::common::client::{
     Client, assert_finish, assert_start, assert_synchronized, client_information, known, packs,
 };
-use super::common::{self, Server};
+use super::common::{self, Server, Tail};
 
 const SETTINGS: &str = "server-ip=127.0.0.1\nserver-port=0\nonline-mode=false\nwhite-list=false\n\
      level-type=normal\nlevel-seed=1\nexperimental-noise-terrain=true\ngamemode=spectator\n\
@@ -45,10 +47,14 @@ fn enter(server: &Server) -> (Client, String) {
     }
     let finish = super::common::client::finish();
     client.send(finish);
-    let login = until(&mut client, |packet| match packet {
-        Clientbound::Login(login) => Some(login.spawn.dimension.as_str().to_owned()),
-        _ => None,
-    });
+    let login = until(
+        &mut client,
+        ("the login", &server.tail),
+        |packet| match packet {
+            Clientbound::Login(login) => Some(login.spawn.dimension.as_str().to_owned()),
+            _ => None,
+        },
+    );
     (client, login)
 }
 
@@ -57,15 +63,38 @@ fn play(client: &mut Client, packet: Serverbound) {
     client.stream.write_all(&bytes).unwrap();
 }
 
+/// What a wait which never ends says: what for, the last packets and the server's last lines.
+fn gave_up(what: &str, packets: &VecDeque<String>, tail: &Tail) -> ! {
+    let tail = tail.lock().unwrap_or_else(PoisonError::into_inner);
+    let lines: Vec<&str> = tail.iter().map(String::as_str).collect();
+    let packets: Vec<&str> = packets.iter().map(String::as_str).collect();
+    panic!(
+        "{what} never comes.\nThe last packets:\n{}\nThe server said:\n{}",
+        packets.join("\n"),
+        lines.join("\n")
+    );
+}
+
 /// Reads, answering what keeps the connection and its chunks coming, until `found` finds.
-fn until<T>(client: &mut Client, mut found: impl FnMut(&Clientbound) -> Option<T>) -> T {
+fn until<T>(
+    client: &mut Client,
+    (what, tail): (&str, &Tail),
+    mut found: impl FnMut(&Clientbound) -> Option<T>,
+) -> T {
     let deadline = Instant::now() + Duration::from_secs(180);
+    let mut last = VecDeque::new();
     loop {
-        assert!(Instant::now() < deadline, "what is waited for never comes");
+        if Instant::now() >= deadline {
+            gave_up(what, &last, tail);
+        }
         let body = client.packet();
         let Ok(packet) = Clientbound::decode(&body) else {
             continue;
         };
+        if last.len() == 12 {
+            last.pop_front();
+        }
+        last.push_back(format!("{packet:?}").chars().take(120).collect());
         match &packet {
             Clientbound::KeepAlive(alive) => {
                 let answer = KeepAlive { id: alive.id };
@@ -121,12 +150,13 @@ fn command(client: &mut Client, line: &str) {
 }
 
 /// Goes to `(8, y, 8)` of the dimension, and waits for the chunk there.
-fn go(client: &mut Client, dimension: &str, y: i32) {
+fn go(server: &Server, client: &mut Client, dimension: &str, y: i32) {
     command(
         client,
         &format!("execute in {dimension} run tp @s 8.5 {y} 8.5"),
     );
-    until(client, |packet| {
+    let what = format!("the respawn in {dimension}");
+    until(client, (&what, &server.tail), |packet| {
         matches!(packet, Clientbound::Respawn(_)).then_some(())
     });
     chunk_at_origin(client);
@@ -169,7 +199,7 @@ fn what_a_player_builds_and_carries_in_the_nether_is_kept_and_they_come_back() {
     assert_eq!(at, "minecraft:overworld");
     // Whose spawn may be anywhere: where they are sent is not waited for.
     command(&mut client, "give @s minecraft:diamond 5");
-    go(&mut client, "minecraft:the_nether", 100);
+    go(&first, &mut client, "minecraft:the_nether", 100);
     command(&mut client, "setblock 8 99 8 minecraft:gold_block");
     let placed = english_message("commands.setblock.success", &["8", "99", "8"]);
     first.read_until(|line| line.contains(&placed));
@@ -182,7 +212,7 @@ fn what_a_player_builds_and_carries_in_the_nether_is_kept_and_they_come_back() {
     let said = gold(&mut second, &mut client, "kept");
     assert!(said.contains("[Notch] kept"), "{said}");
     diamonds(&mut second, &mut client);
-    go(&mut client, "minecraft:overworld", 100);
+    go(&second, &mut client, "minecraft:overworld", 100);
     let said = gold(&mut second, &mut client, "astray");
     assert!(!said.contains("[Notch] astray"), "{said}");
     diamonds(&mut second, &mut client);

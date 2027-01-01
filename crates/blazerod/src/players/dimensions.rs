@@ -147,9 +147,10 @@ impl Players {
         self.open(name, generator, None)
     }
 
-    /// The nether can be opened from now on.
-    pub(super) fn offer_nether(&mut self, noise_sea_level: Option<i32>) {
-        let opener = self.opener(NETHER);
+    /// The nether can be opened from now on, made of `noise`.
+    pub(super) fn offer_nether(&mut self, noise: Option<Arc<NoiseGenerator>>) {
+        let noise_sea_level = noise.as_ref().map(|noise| noise.sea_level());
+        let opener = self.opener(NETHER, noise);
         self.game.set_openable(NETHER, noise_sea_level, opener);
         let elsewhere = self.elsewhere.lock();
         elsewhere
@@ -159,10 +160,9 @@ impl Players {
 
     /// What the game asks before it opens the dimension `name`: its files and its threads,
     /// which wait in `prepared` for the server's next turn.
-    fn opener(&self, name: &'static str) -> Opener {
+    fn opener(&self, name: &'static str, noise: Option<Arc<NoiseGenerator>>) -> Opener {
         let site = self.site();
         let prepared = Arc::clone(&self.prepared);
-        let noise = self.nether.clone();
         #[cfg(test)]
         let flat = self.flat_nether.clone();
         Box::new(move || {
@@ -171,7 +171,10 @@ impl Players {
                 let generator = crate::world::flat_generator(flat);
                 return site.prepare(&prepared, name, generator, None);
             }
-            let noise = noise.clone()?;
+            let Some(noise) = noise.clone() else {
+                log::error!("{name} cannot be opened: nothing makes its land");
+                return None;
+            };
             site.prepare(&prepared, name, noise.clone(), Some(noise))
         })
     }

@@ -2250,3 +2250,29 @@ fn who_arrives_is_told_the_border_of_the_dimension() {
     drop(world);
     std::fs::remove_dir_all(dir).unwrap();
 }
+
+/// The server's own Nether, as it is offered outside the tests, by its generator of noise: a
+/// command opens it and its chunks come.
+#[test]
+fn a_nether_offered_with_its_generator_is_opened() {
+    let dir = test_dir("nether-offered");
+    let settings = "level-type=minecraft:normal\nexperimental-noise-terrain=true\nlevel-seed=1";
+    let properties = format!("view-distance=2\n{settings}");
+    let config = Config::load(&mut Properties::parse(&properties).unwrap()).unwrap();
+    let noise = {
+        let world = world::open(&config, &dir).unwrap().unwrap();
+        world.nether.clone().expect("a nether")
+    };
+    let (other, _world, mut players, requests) = flat("nether-offered-flat", "");
+    players.offer_nether(Some(noise));
+    let (_sender, mut queue) = connect(&mut players, &requests, 1);
+    settle(&mut players);
+    players.run_console(GO, true);
+    assert_eq!(players.game.open_dimensions(), [NETHER]);
+    run_until(&mut players, &mut queue, |players, chunks| {
+        players.dimensions.len() == 1 && chunks > 0
+    });
+    players.close();
+    std::fs::remove_dir_all(dir).unwrap();
+    std::fs::remove_dir_all(other).unwrap();
+}
