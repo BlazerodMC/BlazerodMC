@@ -368,7 +368,11 @@ impl Game {
         let riders: Vec<i32> = seated
             .iter()
             .copied()
-            .filter(|id| self.players.contains_key(id))
+            // One who has just died stays, and is got off (`canUsePortal`).
+            .filter(|id| {
+                let playing = self.players.get(id);
+                playing.is_some_and(|playing| playing.player.health > 0.0)
+            })
             .collect();
         let uuid = entity.uuid();
         // They leave with it and sit in it again at once, as one step (`teleportCrossDimension`):
@@ -398,5 +402,7 @@ impl Game {
 
 #[cfg(test)]
 mod boss_tests;
+#[cfg(test)]
+mod rider_tests;
 #[cfg(test)]
 mod tests;

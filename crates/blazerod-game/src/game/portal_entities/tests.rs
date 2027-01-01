@@ -28,7 +28,7 @@ pub(super) fn portal() -> Game {
 }
 
 /// The same, with the id of the player.
-fn standing_by() -> (Game, i32) {
+pub(super) fn standing_by() -> (Game, i32) {
     let (mut game, id) = world(GameType::Creative, &[]);
     assert!(game.open_dimension(NETHER));
     for command in [
@@ -42,7 +42,7 @@ fn standing_by() -> (Game, i32) {
 }
 
 /// A tick, with what the server does for the chunks, the records and the files asked.
-fn serve(game: &mut Game) {
+pub(super) fn serve(game: &mut Game) {
     game.tick();
     for search in game.take_portal_searches(8) {
         game.portals_read(search.request, Vec::new());
@@ -95,7 +95,7 @@ fn items(game: &mut Game) -> [usize; 2] {
     held(game, |entity| matches!(entity, Entity::Item(_)))
 }
 
-fn drop_items(game: &mut Game, count: usize) {
+pub(super) fn drop_items(game: &mut Game, count: usize) {
     for at in 0..count {
         // Apart enough in kind not to merge.
         game.run_console(
