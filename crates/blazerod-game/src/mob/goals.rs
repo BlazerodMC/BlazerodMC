@@ -605,7 +605,7 @@ impl Mob {
             Goal::ToBeach(modifier) => self.go_on_to_bank(seen, collider, modifier),
             Goal::SwimUp(modifier) => self.go_on_up(seen, collider, modifier),
             Goal::CallFriends => self.go_on_looking(),
-            Goal::Blaze => self.fight(seen, collider),
+            Goal::Blaze => self.fight(seen),
             Goal::Drift => {}
             Goal::FaceWay => self.face_way(seen),
             Goal::Fireball => self.charge(seen),

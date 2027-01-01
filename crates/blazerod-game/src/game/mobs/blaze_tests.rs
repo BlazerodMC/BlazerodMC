@@ -163,3 +163,81 @@ fn one_killed_by_a_player_leaves_a_rod_and_ten_experience() {
             .any(|item| item.stack.kind.item == Item::BLAZE_ROD)
     );
 }
+
+#[test]
+fn one_in_the_air_goes_straight_at_who_is_near() {
+    let (mut game, player, feet) = ready();
+    let one = blaze(&mut game, feet, 0, 8);
+    let south = |game: &Game| mob(game, one).position[2];
+    // Held north of it at its own height, where its blows reach.
+    let hold = |game: &mut Game| {
+        let mut there = mob(game, one).position;
+        there[2] -= 1.8;
+        let playing = game.players.get_mut(&player).unwrap();
+        (playing.player.position, playing.player.health) = (there, 20.0);
+        game.tick();
+    };
+    for _ in 0..40 {
+        hold(&mut game);
+    }
+    let [x, _, z] = mob(&game, one).position;
+    run(
+        &mut game,
+        &format!("tp @e[type=blaze] {x} {} {z}", feet[1] + 30),
+    );
+    let start = south(&game);
+    for _ in 0..30 {
+        hold(&mut game);
+    }
+    assert!(!mob(&game, one).on_ground);
+    assert!(south(&game) < start - 0.5);
+}
+
+#[test]
+fn rain_hurts_it_and_a_roof_keeps_it_dry() {
+    let (mut game, _, feet) = ready();
+    run(&mut game, "gamemode creative @a");
+    let out = blaze(&mut game, feet, 0, 6);
+    // One which stands still, under a roof.
+    let [x, y, z] = [feet[0], feet[1], feet[2] + 12];
+    run(
+        &mut game,
+        &format!("summon blaze {x}.5 {y} {z}.5 {{NoAI:1b}}"),
+    );
+    let dry = game.mobs().iter().last().unwrap().id;
+    let stone = Block::STONE.default_state();
+    for east in -2..=2 {
+        for south in -2..=2 {
+            let at = [x + east, y + 3, z + south];
+            assert!(game.chunks.change_block(at, stone, UPDATE_ALL));
+        }
+    }
+    run(&mut game, "weather rain");
+    for _ in 0..200 {
+        game.tick();
+    }
+    assert!(mob(&game, out).health < 20.0);
+    assert_eq!(mob(&game, dry).health, 20.0);
+}
+
+#[test]
+fn the_dark_tires_it_as_the_light_does() {
+    let (mut game, _, feet) = ready();
+    run(&mut game, "gamemode creative @a");
+    run(&mut game, "time set midnight");
+    let one = blaze(&mut game, feet, 0, 40);
+    run(
+        &mut game,
+        &format!(
+            "summon skeleton {}.5 {} {}.5",
+            feet[0],
+            feet[1],
+            feet[2] + 44
+        ),
+    );
+    let bones = game.mobs().iter().last().unwrap().id;
+    for _ in 0..10 {
+        game.tick();
+    }
+    assert!(mob(&game, one).idle() >= mob(&game, bones).idle() + 18);
+}

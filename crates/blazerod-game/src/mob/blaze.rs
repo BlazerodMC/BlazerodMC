@@ -8,7 +8,7 @@ use blazerod_worldgen::random::RandomSource;
 use super::Mob;
 use super::goals::{Seen, squared};
 use super::harm::Harm;
-use crate::collision::{BlockView, Collider};
+use crate::collision::BlockView;
 use crate::experience_orb::Follower;
 
 /// The ticks charged before the first shot, between two shots, and after the third.
@@ -73,7 +73,7 @@ impl Mob {
     }
 
     /// `BlazeAttackGoal.tick`.
-    pub(super) fn fight<V: BlockView>(&mut self, seen: &Seen<V>, collider: &mut Collider) {
+    pub(super) fn fight<V: BlockView>(&mut self, seen: &Seen<V>) {
         self.blaze.time -= 1;
         let Some(target) = self.target_of(seen) else {
             return;
@@ -94,7 +94,7 @@ impl Mob {
                 self.blaze.time = BLOW;
                 self.hunt.blow = Some(target.id);
             }
-            self.walk_to(seen, collider, target.position, 1.0);
+            self.head_for(target.position, 1.0);
         } else if far < range * range && sees {
             if self.blaze.time <= 0 {
                 self.volley(target, far);
@@ -102,7 +102,7 @@ impl Mob {
             let [x, y, z] = target.position;
             self.control.look_at_by([x, y + target.eye_height, z], 10.0);
         } else if self.blaze.lost < LOST {
-            self.walk_to(seen, collider, target.position, 1.0);
+            self.head_for(target.position, 1.0);
         }
     }
 

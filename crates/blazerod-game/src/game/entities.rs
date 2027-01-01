@@ -743,6 +743,7 @@ impl Game {
         let peaceful = self.rules.difficulty == Difficulty::Peaceful;
         let edges = self.border.edges();
         self.tire_monsters();
+        self.rain_on_blazes();
         self.entities.store.day_time = self.day_time();
         let customers = self.players.iter();
         self.entities.store.customers = customers

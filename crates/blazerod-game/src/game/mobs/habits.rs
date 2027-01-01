@@ -8,6 +8,7 @@ use super::super::Game;
 use super::super::entities;
 use super::super::movement::View;
 use super::super::weather::sees_sky;
+use crate::mob::harm::Harm;
 use crate::mob::{Category, Mob};
 
 /// The times of the day between which monsters burn (`gameplay/monsters_burn`, the timeline of
@@ -84,14 +85,37 @@ impl Game {
         (glow(self.brightness_now(eyes)), eyes)
     }
 
+    /// `Blaze.aiStep`: rain on its feet or its head hurts it as water does.
+    pub(in crate::game) fn rain_on_blazes(&mut self) {
+        if !self.is_raining() {
+            return;
+        }
+        let wet: Vec<i32> = self
+            .mobs()
+            .iter()
+            .filter(|mob| mob.is_blaze() && !mob.dead())
+            .filter(|mob| {
+                let [x, y, z] = mob.position.map(|c| c.floor() as i32);
+                let head = mob.position[1] + f64::from(mob.dimensions()[1]);
+                self.is_raining_at([x, y, z]) || self.is_raining_at([x, head.floor() as i32, z])
+            })
+            .map(|mob| mob.id)
+            .collect();
+        for id in wet {
+            if let Some(mob) = self.entities.store.get_mut::<Mob>(id) {
+                mob.harms.push(Harm::Block("minecraft:drown", 1.0));
+            }
+        }
+    }
+
     /// Before the creatures tick: the light tires monsters (`Monster.updateNoActionTime`).
     pub(in crate::game) fn tire_monsters(&mut self) {
         for id in self.monsters() {
             let lit = self
                 .mobs()
                 .get(id)
-                // A magma cube counts as lit wherever it is.
-                .is_some_and(|mob| mob.magma() || self.light_of(mob).0 > 0.5);
+                // A magma cube and a blaze count as lit wherever they are.
+                .is_some_and(|mob| mob.magma() || mob.is_blaze() || self.light_of(mob).0 > 0.5);
             if lit && let Some(mob) = self.entities.store.get_mut::<Mob>(id) {
                 mob.tire(2);
             }
