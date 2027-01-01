@@ -13,11 +13,11 @@ use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
 use blazerod_game::advancements::Advancements;
-use blazerod_game::stats::Statistics;
 use blazerod_game::game::{LEVELS, OVERWORLD};
 use blazerod_game::map::{COUNTER, file_id};
 use blazerod_game::player::{JoinRules, Player};
 use blazerod_game::spawn::find_spawn;
+use blazerod_game::stats::Statistics;
 use blazerod_protocol::Identifier;
 use blazerod_text::Text;
 use blazerod_world::save::{GameType, LevelData, Spawn, WorldDir};

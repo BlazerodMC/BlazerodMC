@@ -3,8 +3,8 @@
 use std::sync::Arc;
 
 use blazerod_data::CustomStat;
-use blazerod_protocol::play::clientbound::{AwardStats, StatCount};
 use blazerod_protocol::play::Clientbound;
+use blazerod_protocol::play::clientbound::{AwardStats, StatCount};
 use blazerod_protocol::{List, VarInt};
 
 use super::Playing;
