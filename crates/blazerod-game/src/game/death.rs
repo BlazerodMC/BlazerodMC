@@ -381,15 +381,19 @@ impl Game {
     }
 
     /// The rank of the dimension the dead player `id` comes back in: that of their point,
-    /// else the overworld.
+    /// else that of the world's spawn.
     fn respawn_dimension(&mut self, id: i32) -> usize {
-        let point = self
-            .players
-            .get(&id)
-            .and_then(|p| p.player.respawn.as_ref());
+        let point = self.players.get(&id);
+        let point = point.and_then(|p| p.player.respawn.as_ref());
         let name = point.map(|point| point.dimension.clone());
         name.and_then(|name| self.reach_rank(name.as_str()))
-            .unwrap_or(0)
+            .unwrap_or_else(|| self.spawn_rank())
+    }
+
+    /// `findRespawnDimension`: that of the world's spawn, else the overworld.
+    fn spawn_rank(&mut self) -> usize {
+        let name = self.rules.spawn.dimension.clone();
+        self.reach_rank(&name).unwrap_or(0)
     }
 
     /// The new player has no point (`copyRespawnPosition` is left out), and is told.

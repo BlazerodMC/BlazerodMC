@@ -35,7 +35,7 @@ pub fn initial_spawn(settings: &FlatSettings, chunk: &Chunk) -> Spawn {
     let columns = (0..16).flat_map(|x| (0..16).map(move |z| (x, z)));
     let pos = columns
         .into_iter()
-        .find_map(|(x, z)| respawn_pos(&mut |_| chunk, x, z))
+        .find_map(|(x, z)| respawn_pos(&mut |_| chunk, x, z, None))
         // Without ground: in the middle of the chunk, on top of the layers.
         .unwrap_or_else(|| [8, settings.spawn_height(chunk.min_y(), height), 8]);
     Spawn {
@@ -56,7 +56,7 @@ pub fn noise_spawn<C: Borrow<Chunk>>(
     let found = square_spiral().take(SPAWN_CHUNKS).find_map(|[x, z]| {
         let [first_x, first_z] = [origin.x + x, origin.z + z].map(|c| c * 16);
         let mut columns = (0..16).flat_map(|x| (0..16).map(move |z| (first_x + x, first_z + z)));
-        columns.find_map(|(x, z)| respawn_pos(&mut chunk, x, z))
+        columns.find_map(|(x, z)| respawn_pos(&mut chunk, x, z, None))
     });
     Spawn {
         pos: found.unwrap_or([origin.x * 16 + 8, SPAWN_HEIGHT, origin.z * 16 + 8]),

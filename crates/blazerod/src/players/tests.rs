@@ -17,6 +17,7 @@ use blazerod_protocol::common::serverbound::{
 };
 use blazerod_protocol::play::Clientbound;
 use blazerod_text::Text;
+use blazerod_world::ChunkPos;
 use blazerod_world::flat::{FlatGenerator, FlatSettings, Layer};
 use blazerod_world::light::SectionLight;
 use blazerod_world::region::RegionStorage;
@@ -2307,4 +2308,64 @@ fn a_search_of_the_nether_finds_a_fortress() {
     assert_eq!(here, blazerod_game::game::Answer::Place(None));
     players.close();
     std::fs::remove_dir_all(path).unwrap();
+}
+
+/// The Nether opened the server's way is searched by `/locate` in what it saved, and holds
+/// what it is given after `save-off`.
+#[test]
+fn a_nether_opened_by_who_asks_is_searched_in_its_files_and_holds_after_save_off() {
+    use blazerod_game::game::{Answer, LocateJob, Wanted};
+
+    let settings = "level-type=minecraft:normal\nexperimental-noise-terrain=true\nlevel-seed=1";
+    let (dir, world, mut players, requests) = flat("locate-saved", settings);
+    offering(&mut players);
+    let (_sender, mut queue) = connect(&mut players, &requests, 1);
+    settle(&mut players);
+    let fortress = |players: &Players, request| {
+        players.locator.ask(LocateJob {
+            request,
+            dimension: NETHER,
+            origin: [0, 70, 0],
+            asked: "minecraft:fortress".to_owned(),
+            wanted: Wanted::Structures(vec!["minecraft:fortress"]),
+        });
+        let deadline = patient();
+        loop {
+            if let Some((_, answer)) = players.locator.found().next() {
+                let Ok(Answer::Place(Some(([x, _, z], _)))) = answer else {
+                    panic!("{answer:?}");
+                };
+                return ChunkPos {
+                    x: x >> 4,
+                    z: z >> 4,
+                };
+            }
+            waited(deadline);
+        }
+    };
+    let by_terrain = fortress(&players, 1);
+
+    // Land saved there, where the terrain would have one, which has none.
+    let mut saved = blazerod_nbt::Compound::new();
+    saved.insert("status", Tag::String("minecraft:full".into()));
+    let mut structures = blazerod_nbt::Compound::new();
+    structures.insert("starts", Tag::Compound(blazerod_nbt::Compound::new()));
+    saved.insert("structures", Tag::Compound(structures));
+    let mut nbt = Vec::new();
+    blazerod_nbt::write_named(&saved, &mut nbt);
+    let folder = world.dir.dimension_dir(NETHER).unwrap().join("region");
+    std::fs::create_dir_all(&folder).unwrap();
+    let mut regions = RegionStorage::new(&folder, Compression::Deflate, false);
+    regions.write(by_terrain, &nbt).unwrap();
+    regions.close().unwrap();
+
+    players.run_console("save-off", true);
+    players.run_console(GO, true);
+    run_until(&mut players, &mut queue, |players, chunks| {
+        players.dimensions.len() == 1 && chunks > 0
+    });
+    assert!(players.dimensions[0].saver().is_held());
+    assert_ne!(fortress(&players, 2), by_terrain);
+    players.close();
+    std::fs::remove_dir_all(dir).unwrap();
 }
