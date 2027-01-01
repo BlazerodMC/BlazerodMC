@@ -130,10 +130,10 @@ impl Mob {
             .filter(|one| one.attackable && !one.gilded)
             .map(|one| (squared(from, one.position), one))
             // `isEntityAttackable`: sneaking and invisibility bring one nearer before it is
-            // noticed, invisibility not once it is the target.
+            // noticed, neither once it is the target.
             .filter(|&(away, one)| {
                 let share = if self.hunt.target == Some(one.id) {
-                    if one.crouching { 0.8 } else { 1.0 }
+                    1.0
                 } else {
                     one.visibility
                 };
