@@ -181,48 +181,91 @@ impl Game {
         if !selector.includes_entities || (selector.current_entity && !itself) {
             return self.find_players(source, selector);
         }
-        let stored = || {
-            let live = self.entities.store.entities();
-            live.filter(|entity| !entity.removed())
-        };
         match &selector.target {
             Target::Name(_) => return self.find_players(source, selector),
             // `ServerLevel.getEntity`: a removed body has left the level, like any other
             // removed entity.
-            Target::Uuid(uuid) => {
-                let found = stored().find(|entity| entity.uuid() == *uuid);
-                let found = found.map(Stored::id);
-                let mut players = self.find_players(source, selector);
-                players.retain(|&id| self.player(id).is_some_and(|p| !p.death.buried));
-                players.extend(found);
-                return players;
-            }
+            Target::Uuid(uuid) => return self.entity_of_uuid(*uuid).into_iter().collect(),
             Target::Search => {}
         }
         let from = self.search_origin(source, selector);
-        // The entities of the level, which a removed body has left, in the order they came:
-        // that of their ids.
-        let stored = || {
-            let live = self.entities.store.entities();
-            live.filter(|entity| !entity.removed())
-        };
+        // `isWorldLimited`: a position or a distance searches the level of the source
+        // alone, and without either all of them do, one after the other. `@s` is who it
+        // is wherever they are.
         let limited = selector.position.iter().any(Option::is_some)
             || selector.delta.iter().any(Option::is_some)
             || selector.distance.is_some();
-        let players = self.everyone().filter(|&(id, playing)| {
-            if limited && !self.players.contains_key(&id) {
-                return false;
+        let levels = match (selector.current_entity, source.entity) {
+            (true, Some(id)) => vec![self.elsewhere(id).unwrap_or_else(|| self.rank())],
+            _ if limited => vec![self.rank()],
+            _ => self.all_levels(),
+        };
+        let mut found = Vec::new();
+        for level in levels {
+            if found.len() >= arbitrary_limit(selector) {
+                break;
             }
+            let most = arbitrary_limit(selector) - found.len();
+            let of_level = self.in_level(level, |game| {
+                let mut of_level = game.entities_of_level(source, selector, from);
+                of_level.truncate(most);
+                of_level
+            });
+            found.extend(of_level.unwrap_or_default());
+        }
+        let found = found
+            .into_iter()
+            .map(|(id, position)| (id, squared_distance(position, from)))
+            .collect();
+        self.sort_and_limit(selector, found)
+    }
+
+    /// The ranks of the open dimensions, in vanilla's order (`getAllLevels`).
+    fn all_levels(&self) -> Vec<usize> {
+        let mut levels = self.other_levels();
+        levels.push(self.rank());
+        levels.sort_unstable();
+        levels
+    }
+
+    /// The entity with this UUID, in whichever dimension: the first in vanilla's order.
+    pub(super) fn entity_of_uuid(&self, uuid: u128) -> Option<i32> {
+        let here = (self.rank(), &self.players, &self.entities);
+        let others = self.others.iter();
+        let others = others.map(|level| (level.dimension, &level.players, &level.entities));
+        let found = std::iter::once(here)
+            .chain(others)
+            .filter_map(|(rank, players, entities)| {
+                let mut players = players.iter();
+                let player = players.find(|(_, p)| p.uuid == uuid && !p.death.buried);
+                let id = player.map(|(&id, _)| id).or_else(|| {
+                    let live = entities.store.entities();
+                    let mut live = live.filter(|entity| !entity.removed());
+                    live.find(|entity| entity.uuid() == uuid).map(Stored::id)
+                });
+                id.map(|id| (rank, id))
+            });
+        found.min_by_key(|&(rank, _)| rank).map(|(_, id)| id)
+    }
+
+    /// What of the level in the fields `selector` names, with where each is, in the order
+    /// they came: that of their ids. A removed body has left it.
+    fn entities_of_level(
+        &self,
+        source: &Source,
+        selector: &Selector,
+        from: [f64; 3],
+    ) -> Vec<(i32, [f64; 3])> {
+        let players = self.players.iter().filter(|(_, playing)| {
             !selector.current_entity
                 && !playing.death.buried
                 && matches(selector, playing, from)
                 && self.scored(selector, || playing.name.clone())
         });
-        let players = players.map(|(id, playing)| (id, playing.player.position));
-        let mut players: Vec<(i32, [f64; 3])> = players.collect();
-        players.sort_unstable_by_key(|&(id, _)| id);
-        let others = stored().filter(|entity| {
-            if selector.current_entity && source.entity != Some(entity.id()) {
+        let players = players.map(|(&id, playing)| (id, playing.player.position));
+        let live = self.entities.store.entities();
+        let others = live.filter(|entity| {
+            if entity.removed() || selector.current_entity && source.entity != Some(entity.id()) {
                 return false;
             }
             // The name is only asked for by the options which read it.
@@ -234,11 +277,9 @@ impl Game {
                 && self.scored(selector, || hyphenated(entity.uuid()))
         });
         let others = others.map(|entity| (entity.id(), entity.body().position));
-        let found: Vec<(i32, f64)> = by_id(players.into_iter(), others)
+        by_id(players, others)
             .take(arbitrary_limit(selector))
-            .map(|(id, position)| (id, squared_distance(position, from)))
-            .collect();
-        self.sort_and_limit(selector, found)
+            .collect()
     }
 
     /// `scores={...}`: each objective exists and the holder has a score in its range. The

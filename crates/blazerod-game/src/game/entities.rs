@@ -276,6 +276,10 @@ impl Tracked {
             let more = match entity {
                 Entity::Mob(mob) => {
                     let mut after = mobs::after_data(mob);
+                    // `sendPairingData`: who sits on it, then what it sits on.
+                    if !mob.riders.is_empty() {
+                        after.push(riding::passengers(mob.id, &mob.riders));
+                    }
                     if let Some(vehicle) = mob.vehicle {
                         after.push(riding::passengers(vehicle, &mob.mates));
                     }
