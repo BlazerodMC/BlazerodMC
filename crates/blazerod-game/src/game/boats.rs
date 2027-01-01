@@ -174,20 +174,20 @@ impl Game {
 
     /// Breaking a boat: it goes, and leaves its item unless `drops` says not.
     pub(super) fn break_boat(&mut self, target: i32, drops: bool) {
-        // What a table still holds is drawn, to be spilled.
-        if self.game_rules.values.entity_drops {
-            self.draw_cargo(target, None);
-        }
         // One which is broken stays in the list until the next tick.
-        let boat = self.entities.store.get_mut::<Boat>(target);
-        let Some(boat) = boat.filter(|boat| !boat.removed) else {
+        let there = self.boats().get(target).is_some_and(|boat| !boat.removed);
+        if !there {
+            return;
+        }
+        // Whoever breaks it, in creative too.
+        self.spill_cargo(target);
+        let Some(boat) = self.entities.store.get_mut::<Boat>(target) else {
             return;
         };
         boat.removed = true;
+        let riders = boat.riders.clone();
         let (at, name) = (boat.position, boat.kind.name());
         let named = boat.tag("CustomName").cloned();
-        // Taken from the boat, so that no window gets it too.
-        let cargo = boat.cargo.take();
         if drops
             && self.game_rules.values.entity_drops
             && let Some(item) = Item::from_name(name)
@@ -198,14 +198,12 @@ impl Game {
             }
             self.spawn_item(at, stack);
         }
-        // Spilled even for one who breaks it in creative (`chestVehicleRemoved`).
-        if self.game_rules.values.entity_drops {
-            for slot in cargo.iter().flatten() {
-                if let Slot::Stack(stack) = slot {
-                    self.scatter(at, stack);
-                }
-            }
+        // Gone at once (`Entity.discard`), its riders set down first: the tick passes over
+        // what is removed already.
+        for rider in riders {
+            self.dismount(rider, target);
         }
+        self.remove_entities(&[target]);
     }
 
     /// A blow of a player on a boat, as hard as their attack: gone at once in creative.

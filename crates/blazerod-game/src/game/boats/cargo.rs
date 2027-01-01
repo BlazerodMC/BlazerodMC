@@ -34,7 +34,13 @@ impl Game {
     /// Draws the loot of the chest, if it has not been: whatever looks into one makes it
     /// (`unpackChestVehicleLootTable`). False without a chest to look into.
     pub(in crate::game) fn draw_cargo(&mut self, vehicle: i32, player: Option<i32>) -> bool {
-        let Some(boat) = self.boats().get(vehicle).filter(|boat| !boat.removed) else {
+        let there = self.boats().get(vehicle).is_some_and(|boat| !boat.removed);
+        there && self.unpack_cargo(vehicle, player)
+    }
+
+    /// The same, of one which is on its way out too.
+    fn unpack_cargo(&mut self, vehicle: i32, player: Option<i32>) -> bool {
+        let Some(boat) = self.boats().get(vehicle) else {
             return false;
         };
         if boat.cargo.is_some() {
@@ -55,8 +61,32 @@ impl Game {
         })
     }
 
+    /// `chestVehicleRemoved`: what a chest holds falls out when its boat is destroyed, by
+    /// whatever way. One which is only unloaded keeps it.
+    pub(in crate::game) fn spill_cargo(&mut self, vehicle: i32) {
+        if !self.game_rules.values.entity_drops {
+            return;
+        }
+        let Some(boat) = self.boats().get(vehicle) else {
+            return;
+        };
+        let at = boat.position;
+        self.unpack_cargo(vehicle, None);
+        let boat = self.entities.store.get_mut::<Boat>(vehicle);
+        let cargo = boat.and_then(|boat| boat.cargo.take());
+        for slot in cargo.iter().flatten() {
+            if let Slot::Stack(stack) = slot {
+                self.scatter(at, stack);
+            }
+        }
+    }
+
     /// `getEntityContainer`: a chest boat whose box is in the cell, drawn among them.
     pub(in crate::game) fn cargo_at(&mut self, pos: [i32; 3]) -> Option<i32> {
+        // Every hopper asks at each tick: nothing to walk without a boat.
+        if self.boats().is_empty() {
+            return None;
+        }
         let min = pos.map(f64::from);
         let max = min.map(|c| c + 1.0);
         let mut found = Vec::new();
@@ -142,13 +172,7 @@ impl Game {
 
     /// `openCustomInventoryScreen`: the inventory key, from the seat of a chest boat.
     pub(in crate::game) fn open_ridden_cargo(&mut self, id: i32) {
-        let Some(playing) = self.players.get(&id) else {
-            return;
-        };
-        if playing.player.game_mode == GameType::Spectator {
-            return;
-        }
-        if let Some(vehicle) = playing.riding() {
+        if let Some(vehicle) = self.players.get(&id).and_then(Playing::riding) {
             self.open_cargo(id, vehicle);
         }
     }

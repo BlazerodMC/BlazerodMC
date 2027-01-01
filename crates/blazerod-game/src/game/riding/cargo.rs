@@ -7,8 +7,10 @@ use blazerod_protocol::play::serverbound::{ContainerInput, PlayerCommandAction};
 
 use super::tests::{accept, boat, told, use_it};
 use crate::boat::Boat;
+use crate::game::EntityJob;
+use crate::game::explosion::Interaction;
 use crate::game::mobs::tests::{ready, run};
-use crate::game::tests::join;
+use crate::game::tests::{advance, join};
 use crate::game::{Game, Input};
 use crate::inventory::{Slot, Stack};
 use crate::world_change::UPDATE_ALL;
@@ -62,6 +64,12 @@ fn in_chest(game: &Game, id: i32) -> i32 {
         .cargo
         .as_ref()
         .map_or(0, |held| count(&held[0]))
+}
+
+/// The diamonds in the first slot of the window of `player`.
+fn shown(game: &mut Game, player: i32) -> i32 {
+    let playing = game.players.get_mut(&player).unwrap();
+    count(&playing.player.inventory_mut().container_slots()[0])
 }
 
 fn cursor(game: &Game, player: i32) -> i32 {
@@ -119,20 +127,9 @@ fn a_taken_boat_shows_its_chest_and_both_see_one_another_at_work() {
     game.input(player, Input::Command(PlayerCommandAction::OpenInventory))
         .unwrap();
     click(&mut game, player, STORAGE);
-    game.take_out(other);
     click(&mut game, player, CHEST);
-    let shown = told(&mut game, other, |packet| match packet {
-        Clientbound::ContainerSetSlot(_) | Clientbound::ContainerSetContent(_) => Some(()),
-        _ => None,
-    });
-    game.tick();
-    let shown = !shown.is_empty()
-        || !told(&mut game, other, |packet| match packet {
-            Clientbound::ContainerSetSlot(_) | Clientbound::ContainerSetContent(_) => Some(()),
-            _ => None,
-        })
-        .is_empty();
-    assert!(shown);
+    // The other window has them before any click of its own.
+    assert_eq!(shown(&mut game, other), 5);
     // What the other took since is not handed out twice.
     click(&mut game, other, CHEST);
     click(&mut game, player, CHEST);
@@ -275,6 +272,7 @@ fn a_hopper_fills_a_chest_boat_and_who_looks_sees_it() {
         _ => None,
     });
     assert!(!shown.is_empty());
+    assert_eq!(self::shown(&mut game, player), 3);
     // What the window hands out is what is there.
     click(&mut game, player, CHEST);
     assert_eq!((in_chest(&game, id), cursor(&game, player)), (0, 3));
@@ -419,4 +417,155 @@ fn a_dispenser_launches_a_boat_on_water_and_drops_it_elsewhere() {
             }
         }
     }
+}
+
+/// What the files written say of chest boats, once all is unloaded: the diamonds of each.
+fn filed(game: &mut Game) -> Vec<i32> {
+    game.release_entities();
+    let written = game
+        .take_entity_jobs()
+        .into_iter()
+        .flat_map(|job| match job {
+            EntityJob::Write { entities, .. } => entities,
+            EntityJob::Read { .. } => Vec::new(),
+        });
+    written
+        .filter_map(|entry| Boat::load(1, &entry, 1))
+        .map(|boat| boat.cargo.map_or(-1, |held| things(&held)))
+        .collect()
+}
+
+#[test]
+fn a_chest_boat_which_is_destroyed_drops_what_it_holds_and_one_unloaded_keeps_it() {
+    type Way = fn(&mut Game, i32, i32);
+    // The way out, the diamonds which lie, the boat items, and what the file holds.
+    let ways: [(&str, Way, i32, i32, &[i32]); 7] = [
+        ("broken", |game, _, id| game.break_boat(id, true), 5, 1, &[]),
+        (
+            "broken in creative",
+            |game, player, id| {
+                run(game, "gamemode creative @a");
+                game.input(player, Input::Attack(id)).unwrap();
+            },
+            5,
+            0,
+            &[],
+        ),
+        (
+            "killed",
+            |game, _, _| {
+                run(game, "kill @e[type=oak_chest_boat]");
+            },
+            5,
+            0,
+            &[],
+        ),
+        (
+            "fallen out of the world",
+            |game, _, id| {
+                game.entities.store.get_mut::<Boat>(id).unwrap().position[1] = -200.0;
+                game.tick();
+            },
+            5,
+            0,
+            &[],
+        ),
+        (
+            "blown up",
+            |game, _, id| {
+                let at = game.boats().get(id).unwrap().position;
+                game.explode(at, 4.0, Interaction::None);
+            },
+            5,
+            1,
+            &[],
+        ),
+        (
+            "discarded",
+            |game, _, id| game.remove_entities(&[id]),
+            5,
+            0,
+            &[],
+        ),
+        // Nothing changes dimension yet: it would be as this one.
+        ("unloaded", |_, _, _| {}, 0, 0, &[5]),
+    ];
+    for (name, way, diamonds, boats, file) in ways {
+        let (mut game, player, id) = beside_a_chest_boat();
+        sneak_use(&mut game, player, id);
+        click(&mut game, player, STORAGE);
+        click(&mut game, player, CHEST);
+        game.input(player, Input::CloseContainer).unwrap();
+        way(&mut game, player, id);
+        let lying: Vec<i32> = dropped_counts(&game);
+        assert_eq!(lying, [diamonds, boats], "{name}");
+        game.tick();
+        // No second time once it has left, and nothing of it stays.
+        if name != "fallen out of the world" {
+            assert_eq!(dropped_counts(&game), [diamonds, boats], "{name}");
+        }
+        assert_eq!(filed(&mut game), file, "{name}");
+    }
+}
+
+fn dropped_counts(game: &Game) -> Vec<i32> {
+    let (diamonds, boats) = dropped(game);
+    vec![diamonds, boats]
+}
+
+#[test]
+fn a_chest_boat_killed_with_its_table_undrawn_draws_it_and_with_no_drops_keeps_quiet() {
+    let (mut game, _, id) = beside_a_chest_boat();
+    sealed(&mut game, id);
+    run(&mut game, "kill @e[type=oak_chest_boat]");
+    assert!(lying(&game) > 0);
+
+    let (mut game, _, id) = beside_a_chest_boat();
+    sealed(&mut game, id);
+    run(&mut game, "gamerule entity_drops false");
+    run(&mut game, "kill @e[type=oak_chest_boat]");
+    assert_eq!(lying(&game), 0);
+}
+
+#[test]
+fn a_spectator_looks_into_the_chest_and_changes_nothing() {
+    let (mut game, player, id) = beside_a_chest_boat();
+    game.set_cargo_slot(id, 0, Slot::Stack(Stack::plain(Item::DIAMOND, 4)));
+    run(&mut game, "gamemode spectator @a");
+    use_it(&mut game, player, id);
+    assert_eq!(game.players[&player].open_vehicle(), Some(id));
+    assert_eq!(game.players[&player].riding(), None);
+    click(&mut game, player, CHEST);
+    assert_eq!((in_chest(&game, id), cursor(&game, player)), (4, 0));
+}
+
+#[test]
+fn a_hopper_never_looks_into_a_boat_without_a_chest() {
+    let (mut game, _, id) = beside_a_chest_boat();
+    let [x, y, z] = boat(&game, id).position;
+    run(&mut game, &format!("summon oak_boat {x} {y} {z}"));
+    let cell = cell(&game, id);
+    for _ in 0..20 {
+        assert_eq!(game.cargo_at(cell), Some(id));
+    }
+}
+
+#[test]
+fn a_boat_broken_by_a_blow_leaves_the_world_and_its_rider_is_set_down() {
+    let (mut game, player, id) = beside_a_chest_boat();
+    use_it(&mut game, player, id);
+    accept(&mut game, player);
+    let other = join(&mut game, 2);
+    accept(&mut game, other);
+    advance(&mut game);
+    game.take_out(player);
+    run(&mut game, "gamemode creative @a");
+    game.input(other, Input::Attack(id)).unwrap();
+    assert!(game.boats().get(id).is_none());
+    assert_eq!(game.players[&player].riding(), None);
+    let removed = told(&mut game, player, |packet| match packet {
+        Clientbound::RemoveEntities(gone) => Some(gone),
+        _ => None,
+    });
+    assert_eq!(removed.len(), 1);
 }

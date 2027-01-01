@@ -110,13 +110,19 @@ impl Game {
         let held = self.border.holds_block(x.floor() as i32, z.floor() as i32);
         if boat.removed
             || !held
-            || playing.player.game_mode == GameType::Spectator
             || playing.player.health <= 0.0
             || !playing.reaches_to_use(&bounds, BEYOND)
         {
             return;
         }
         let chest = has_chest(boat.kind.name());
+        // A spectator sits nowhere, but looks into what has a menu (`Player.interactOn`).
+        if playing.player.game_mode == GameType::Spectator {
+            if chest {
+                self.open_cargo(id, target);
+            }
+            return;
+        }
         let seats = if chest { 1 } else { SEATS };
         let full = under || boat.riders.len() >= seats || playing.riding() == Some(target);
         // `AbstractChestBoat.interact`: the chest, for who sneaks or finds no room.
@@ -182,7 +188,7 @@ impl Game {
     }
 
     /// Off, and set down beside what was ridden.
-    fn dismount(&mut self, id: i32, vehicle: i32) {
+    pub(super) fn dismount(&mut self, id: i32, vehicle: i32) {
         let at = self.beside(id, vehicle);
         self.get_off(id);
         if let Some(at) = at
