@@ -9,6 +9,7 @@ use blazerod_world::save::GameType;
 
 use super::*;
 use crate::collision::BlockView;
+use crate::game::Input;
 use crate::game::movement::tests::{FLOOR, packets, world};
 use crate::game::place::tests::give;
 use crate::game::window::tests::use_block;
@@ -87,6 +88,8 @@ fn a_blow_blows_it_up_and_a_blast_only_takes_it() {
         let (mut game, id) = holding(GameType::Survival, Block::OBSIDIAN);
         use_block(&mut game, id, AT, false);
         let one = crystals(&game)[0].id;
+        // Beside it: the obsidian under it shields the floor.
+        run(&mut game, "setblock 5 -60 0 stone");
         packets(&mut game, id);
         let blow = DAMAGE_TYPE.registry.id(kind).unwrap();
         assert!(game.hurt_mob(one, blow, 0.0, Some(id)), "{kind}");
@@ -94,13 +97,14 @@ fn a_blow_blows_it_up_and_a_blast_only_takes_it() {
         assert!(crystals(&game).is_empty(), "{kind}");
         let mut told = packets(&mut game, id).into_iter();
         assert!(told.any(|p| matches!(p, Clientbound::Explode(_))), "{kind}");
-        let ground = game.chunks.block_state(AT[0] + 2, AT[1], AT[2]);
-        assert!(ground.is_some_and(|s| s.air()), "{kind}");
+        let beside = game.chunks.block_state(AT[0] + 2, Y, AT[2]);
+        assert!(beside.is_some_and(|s| s.air()), "{kind}");
     }
     // A blast takes one without a blast of its own.
     let (mut game, id) = holding(GameType::Survival, Block::OBSIDIAN);
     use_block(&mut game, id, AT, false);
     let one = crystals(&game)[0].id;
+    run(&mut game, "setblock 5 -60 0 stone");
     packets(&mut game, id);
     let blast = DAMAGE_TYPE.registry.id("minecraft:explosion").unwrap();
     assert!(game.hurt_mob(one, blast, 1.0, None));
@@ -108,6 +112,35 @@ fn a_blow_blows_it_up_and_a_blast_only_takes_it() {
     assert!(crystals(&game).is_empty());
     let mut told = packets(&mut game, id).into_iter();
     assert!(!told.any(|p| matches!(p, Clientbound::Explode(_))));
+    let beside = game.chunks.block_state(AT[0] + 2, Y, AT[2]);
+    assert!(beside.is_some_and(|s| s.block() == Block::STONE));
+}
+
+// The ways in, each from end to end.
+#[test]
+fn a_hand_an_arrow_a_snowball_and_a_tnt_reach_it() {
+    for line in [
+        "summon arrow 3.5 -59 2.5 {Motion:[0.0,0.0,-1.0]}",
+        "summon snowball 3.5 -59 2.5 {Motion:[0.0,0.0,-1.0]}",
+        "summon tnt 3.5 -60 2.5 {fuse:1s}",
+    ] {
+        let (mut game, id) = holding(GameType::Creative, Block::OBSIDIAN);
+        use_block(&mut game, id, AT, false);
+        run(&mut game, line);
+        for _ in 0..10 {
+            game.tick();
+        }
+        assert!(crystals(&game).is_empty(), "{line}");
+    }
+    let (mut game, id) = holding(GameType::Survival, Block::OBSIDIAN);
+    use_block(&mut game, id, AT, false);
+    let one = crystals(&game)[0].id;
+    packets(&mut game, id);
+    game.input(id, Input::Attack(one)).unwrap();
+    game.tick();
+    assert!(crystals(&game).is_empty());
+    let mut told = packets(&mut game, id).into_iter();
+    assert!(told.any(|p| matches!(p, Clientbound::Explode(_))));
 }
 
 #[test]
