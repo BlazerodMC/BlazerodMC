@@ -7,7 +7,7 @@
 | ENT-0003 | `allay` entity | reports/registries.json (entity_type) | #121 | todo | | |
 | ENT-0004 | `area_effect_cloud` entity | reports/registries.json (entity_type) | #121 | wip | | `cloud::tests::it_waits_then_looks_every_fifth_tick_and_ends` (missing: the whole entity has not been compared) |
 | ENT-0005 | `armadillo` entity | reports/registries.json (entity_type) | #121 | todo | | |
-| ENT-0006 | `armor_stand` entity | reports/registries.json (entity_type) | #121 | todo | | |
+| ENT-0006 | `armor_stand` entity | reports/registries.json (entity_type) | #121 | done | | `game::armor_stands::tests` |
 | ENT-0007 | `arrow` entity | reports/registries.json (entity_type) | #121 | wip | | `a_drawn_bow_spends_an_arrow_wears_and_shoots`, `power_makes_an_arrow_hurt_more_and_punch_throw_further`, `a_piercing_arrow_goes_through_and_stops_in_one_more` (missing: presses no button) |
 | ENT-0008 | `axolotl` entity | reports/registries.json (entity_type) | #121 | todo | | |
 | ENT-0009 | `bamboo_chest_raft` entity | reports/registries.json (entity_type) | #121 | wip | | `game::riding::cargo::who_sneaks_opens_the_chest_and_what_is_put_there_stays` (lacks: paddle sounds, pushing and picking up entities, bubble columns) |
@@ -149,7 +149,7 @@
 | ENT-0145 | `tropical_fish` entity | reports/registries.json (entity_type) | #127 | todo | | |
 | ENT-0146 | `turtle` entity | reports/registries.json (entity_type) | #127 | todo | | |
 | ENT-0147 | `vex` entity | reports/registries.json (entity_type) | #127 | todo | | |
-| ENT-0148 | `villager` entity | reports/registries.json (entity_type) | #127 | wip | #1092, #1114, #1129, #1147, #1165, #1188 | `mob::villager::tests::a_saved_villager_is_written_back_with_nothing_lost`, `game::mobs::villager_tests::a_jobless_one_shakes_its_head_at_the_main_hand_for_two_seconds` `game::mobs::attack::tests::villager::a_villager_flees_a_zombie`, `mob::brain::tests::it_stays_in_panic_while_the_one_who_hurt_it_is_within_six_blocks` (lacks: beds, jobs, trading, breeding, gossip) |
+| ENT-0148 | `villager` entity | reports/registries.json (entity_type) | #127 | wip | #1092, #1114, #1129, #1147, #1165, #1188, #1222 | `mob::villager::tests::a_saved_villager_is_written_back_with_nothing_lost`, `game::mobs::villager_tests::a_jobless_one_shakes_its_head_at_the_main_hand_for_two_seconds` `game::mobs::attack::tests::villager::a_villager_flees_a_zombie`, `mob::brain::tests::it_stays_in_panic_while_the_one_who_hurt_it_is_within_six_blocks` (lacks: jobs, trading, breeding, gossip) |
 | ENT-0149 | `vindicator` entity | reports/registries.json (entity_type) | #127 | todo | | |
 | ENT-0150 | `wandering_trader` entity | reports/registries.json (entity_type) | #127 | todo | | |
 | ENT-0151 | `warden` entity | reports/registries.json (entity_type) | #127 | todo | | |
@@ -437,7 +437,7 @@
 | ENT-0433 | Vehicles: health by accumulated damage, destruction > 40, instant in creative, item dropped with name | world/entity/vehicle/VehicleEntity.java hurtServer | #179 | wip | | `game::boats::tests::a_blow_shakes_a_boat_and_enough_of_them_give_it_back` (missing: arrows, fire and cactus do not harm a boat) |
 | ENT-0434 | Vehicles: mob explosions ignored without mob_griefing, entity_drops gamerule | world/entity/vehicle/VehicleEntity.java ignoreExplosion | #179 | done |  | `game::boats::tests::an_explosion_breaks_a_boat_but_not_that_of_a_creature_without_mob_griefing`, `game::boats::tests::a_boat_is_summoned_and_broken_without_a_drop_where_the_rule_says_so` |
 | ENT-0435 | Boat: states (water, underwater, ground, air) and buoyancy | world/entity/vehicle/boat/AbstractBoat.java floatBoat | #179 | done |  | `game::riding::afloat::a_boat_floats_at_the_surface_and_sinks_once_under_it`, `game::riding::afloat::a_boat_in_the_air_falls_and_rests_on_the_floor` |
-| ENT-0436 | Boat: control by the driver and synced paddles, sounds | world/entity/vehicle/boat/AbstractBoat.java controlBoat | #179 | wip | | `game::riding::steering::tests::the_boat_goes_where_who_steers_takes_it_and_they_with_it`, `a_boat_is_not_taken_into_a_wall`, `the_oars_show_while_somebody_steers` (missing: paddle sounds, the kick for a floating vehicle) |
+| ENT-0436 | Boat: control by the driver and synced paddles, sounds | world/entity/vehicle/boat/AbstractBoat.java controlBoat | #179 | wip | | `game::riding::steering::tests::the_boat_goes_where_who_steers_takes_it_and_they_with_it`, `a_boat_is_not_taken_into_a_wall`, `the_oars_show_while_somebody_steers` (lacks: paddle sounds) |
 | ENT-0437 | Boat: ground friction according to blocks (ice) and fall | world/entity/vehicle/boat/AbstractBoat.java getGroundFriction | #179 | wip |  | `game::riding::afloat::ice_lets_a_boat_slide_further_than_stone` (lacks: no test of a boat's fall) |
 | ENT-0438 | Boat: ejection after 60 ticks underwater | world/entity/vehicle/boat/AbstractBoat.java tick | #179 | done |  | `game::riding::afloat::a_boat_under_falling_water_lets_nobody_stay` |
 | ENT-0439 | Boat: automatic boarding of nearby entities, 2 seats (1 with chest) | world/entity/vehicle/boat/AbstractBoat.java tick | #179 | wip | | `game::riding::tests::a_second_sits_behind_the_first_and_a_third_finds_no_seat` (missing: creatures which get in, chest boats) |
@@ -492,9 +492,9 @@
 | ENT-0488 | Leash knot: attaches and detaches mobs on a fence, shears, disappears without a leash | world/entity/decoration/LeashFenceKnotEntity.java interact | #139 | todo | | |
 | ENT-0489 | Cushion: sitting down and getting up | world/entity/decoration/Cushion.java interact | #138 | todo | | |
 | ENT-0490 | Cushion: support required, destruction by fire, lava, lightning, adventure mode | world/entity/decoration/Cushion.java wouldSurviveAt | #139 | todo | | |
-| ENT-0491 | Armor stand: equipment swap according to clicked height, disabled slots | world/entity/decoration/ArmorStand.java interact | #138 | todo | | |
-| ENT-0492 | Armor stand: broken by two hits within 5 ticks, fire, explosion, arrows | world/entity/decoration/ArmorStand.java hurtServer | #138 | todo | | |
-| ENT-0493 | Armor stand: marker, small, arms, base plate, invisible, poses, NBT | world/entity/decoration/ArmorStand.java readAdditionalSaveData | #138 | todo | | |
+| ENT-0491 | Armor stand: equipment swap according to clicked height, disabled slots | world/entity/decoration/ArmorStand.java interact | #138 | done | | `game::armor_stands::tests` |
+| ENT-0492 | Armor stand: broken by two hits within 5 ticks, fire, explosion, arrows | world/entity/decoration/ArmorStand.java hurtServer | #138 | wip | | `game::armor_stands::tests` (lacks: fire, arrows) |
+| ENT-0493 | Armor stand: marker, small, arms, base plate, invisible, poses, NBT | world/entity/decoration/ArmorStand.java readAdditionalSaveData | #138 | done | | `game::armor_stands::tests` |
 | ENT-0494 | Armor stand: pushed by minecarts only | world/entity/decoration/ArmorStand.java pushEntities | #138 | todo | | |
 | ENT-0495 | Mannequin: profile, pose, description, immovable, skin layers, NBT | world/entity/decoration/Mannequin.java readAdditionalSaveData | #139 | todo | | |
 | ENT-0496 | Leash: damped elasticity, breaking distance, restoration from the save | world/entity/Leashable.java tickLeash | #133 | todo | | |
@@ -508,7 +508,7 @@
 | ENT-0504 | Spawn egg on a mob of the same type: baby | world/item/SpawnEggItem.java spawnOffspringFromSpawnEgg | #141 | done | | `an_egg_on_a_creature_of_its_kind_gives_a_young_one` |
 | ENT-0505 | Boat placement by raycast, free space required | world/item/BoatItem.java use | #140 | done |  | `game::boats::tests::a_boat_is_set_where_the_player_looks_and_leaves_their_hand`, `game::boats::tests::a_boat_is_not_set_into_a_block` |
 | ENT-0506 | Minecart placement on rail | world/item/MinecartItem.java useOn | #141 | todo | | |
-| ENT-0507 | Armor stand placement with rotation in 45° steps | world/item/ArmorStandItem.java useOn | #140 | todo | | |
+| ENT-0507 | Armor stand placement with rotation in 45° steps | world/item/ArmorStandItem.java useOn | #140 | done | | `game::armor_stands::tests` |
 | ENT-0508 | Item frame and painting placement on a face | world/item/HangingEntityItem.java useOn | #140 | done | | `game::frames::tests`, `game::frames::painting_tests` |
 | ENT-0509 | Cushion placement | world/item/CushionItem.java useOn | #140 | todo | | |
 | ENT-0510 | End crystal placement on obsidian or bedrock, restarting the fight | world/item/EndCrystalItem.java useOn | #140 | todo | | |
@@ -625,7 +625,7 @@
 | ENT-0621 | Victory: hero of the village (48000 ticks, omen level), statistics, 600-tick celebration | world/entity/raid/Raid.java tick | #169 | todo | | |
 | ENT-0622 | Raider equipment bonus according to the omen level (enchantments, witch, vindicator) | world/entity/raid/Raider.java applyRaidBuffs | #169 | todo | | |
 | ENT-0623 | raids gamerule and raid persistence (data saved per world, ids) | world/entity/raid/Raids.java tick/load | #169 | todo | | |
-| ENT-0624 | Special prices according to reputation × multiplier and hero of the village | world/entity/npc/villager/Villager.java updateSpecialPrices | #169 | todo | | |
+| ENT-0624 | Special prices according to reputation × multiplier and hero of the village | world/entity/npc/villager/Villager.java updateSpecialPrices | #169 | done | #1226 | `game::window::career_tests::a_name_and_a_hero_change_the_price` |
 | ENT-0625 | Opening trading: refused if baby, asleep, no offers; talked_to_villager statistic | world/entity/npc/villager/Villager.java mobInteract | #169 | wip | #1197 | `game::mobs::villager_tests::a_nitwit_and_one_whose_offers_are_empty_say_no`, `game::window::trading_tests::a_click_opens_the_window_and_sends_the_offers` (missing: asleep, the statistic) |
 | ENT-0626 | Restocking: twice a day, 2400 ticks apart, demand update and catch-up | world/entity/npc/villager/Villager.java restock/shouldRestock | #169 | todo | | |
 | ENT-0627 | Villager XP and levels, regeneration on level up, 3-6 orbs (+5) | world/entity/npc/villager/Villager.java rewardTradeXp | #169 | done | #1218 | `game::window::career_tests::ten_experience_bring_the_second_level_and_its_offers`, `game::window::career_tests::the_levels_are_at_10_70_150_and_250` |

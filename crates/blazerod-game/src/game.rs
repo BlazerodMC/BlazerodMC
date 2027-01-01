@@ -40,8 +40,10 @@ use crate::player_chunks::PlayerChunks;
 use crate::tracker::Tracker;
 
 pub mod access;
+mod command_storage;
 mod scoreboard;
 pub(crate) use scoreboard::{CRITERIA, SLOTS};
+mod armor_stands;
 mod arrows;
 pub(crate) mod beacons;
 mod beds;
@@ -79,6 +81,7 @@ mod droppers;
 mod drops;
 mod eating;
 pub(crate) mod effects;
+mod end_frame;
 mod entities;
 #[cfg(test)]
 mod entity_bench;
@@ -121,6 +124,8 @@ mod broken_tests;
 mod buttons;
 pub(crate) mod mobs;
 mod movement;
+#[cfg(test)]
+mod nether_frame_tests;
 mod night;
 mod orbs;
 #[cfg(test)]
@@ -147,6 +152,7 @@ mod sound_blocks;
 mod spawn_eggs;
 mod spawners;
 mod spawning;
+mod statistics;
 mod thrown;
 mod traversal;
 mod trials;
@@ -274,6 +280,8 @@ pub enum Input {
     Interact {
         target: i32,
         offhand: bool,
+        /// Where on it, from its feet.
+        location: [f64; 3],
     },
     /// The selected hotbar slot, as the client writes it.
     HeldSlot(i16),
@@ -534,6 +542,7 @@ pub struct Game {
     clocks: clock::Clocks,
     border: border::WorldBorder,
     scoreboard: scoreboard::Scoreboard,
+    command_storage: command_storage::CommandStorage,
     night: night::Night,
     weather: weather::Weather,
     game_rules: rules::Rules,
@@ -805,6 +814,10 @@ impl Playing {
             Input::ClientCommand(action) => {
                 self.acted();
                 self.death.requested |= action == 0 && self.player.health <= 0.0;
+                // `REQUEST_STATS`.
+                if action == 1 {
+                    self.send_statistics();
+                }
             }
             Input::TickEnd => {
                 if !std::mem::take(&mut self.moved_this_tick) {
@@ -928,6 +941,7 @@ impl Game {
             clocks: clock::Clocks::new(time),
             border: border::WorldBorder::new(max_world_size),
             scoreboard: scoreboard::Scoreboard::default(),
+            command_storage: command_storage::CommandStorage::default(),
             night: night::Night::default(),
             weather: weather::Weather::default(),
             game_rules: rules::Rules::default(),
@@ -1416,6 +1430,8 @@ impl Game {
             stonecutter_recipes: recipes_sent(),
         }));
         self.send_permissions(id, playing);
+        // `markAllDirty`: whatever was sent in an earlier session.
+        Arc::make_mut(&mut playing.player.statistics).mark_all_changed();
         let (settings, entries) = playing.player.book.initial();
         playing.send(&Clientbound::RecipeBookSettings(settings));
         playing.send(&Clientbound::RecipeBookAdd(packets::RecipeBookAdd {
@@ -1499,7 +1515,11 @@ impl Game {
             Input::Command(PlayerCommandAction::StopSleeping) => self.wake(id, false),
             Input::Command(PlayerCommandAction::OpenInventory) => self.open_ridden_cargo(id),
             Input::Attack(target) => self.attack_packet(id, *target),
-            Input::Interact { target, offhand } => self.interact_packet(id, *target, *offhand),
+            Input::Interact {
+                target,
+                offhand,
+                location,
+            } => self.interact_packet(id, *target, *offhand, location[1]),
             Input::Paddle(paddles) => self.paddle(id, *paddles),
             &Input::MoveVehicle {
                 position,
@@ -1774,6 +1794,7 @@ impl Game {
             playing.ticks += 1;
             playing.take_xp_delay = playing.take_xp_delay.saturating_sub(1);
             playing.damage.tick();
+            playing.count_time();
             playing.show_stuck_arrows();
             playing.charge_tick();
         }
@@ -1822,6 +1843,7 @@ impl Game {
         self.forget_viewer(id);
         self.drop_carried(&mut playing);
         self.leave_containers(&mut playing);
+        playing.count(blazerod_data::CustomStat::LEAVE_GAME, 1);
         // Saved `Motion`: the velocity the server keeps.
         playing.player.motion = playing.body.velocity;
         let removed = encoded(&Clientbound::PlayerInfoRemove(PlayerInfoRemove {

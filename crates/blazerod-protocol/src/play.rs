@@ -129,6 +129,7 @@ packet_set! {
         PLAYER_COMBAT_KILL => PlayerCombatKill(PlayerCombatKill<'a>),
         RESPAWN => Respawn(Respawn),
         FORGET_LEVEL_CHUNK => ForgetLevelChunk(ForgetLevelChunk),
+        AWARD_STATS => AwardStats(AwardStats),
         BLOCK_CHANGED_ACK => BlockChangedAck(BlockChangedAck),
         BLOCK_DESTRUCTION => BlockDestruction(BlockDestruction),
         BLOCK_EVENT => BlockEvent(BlockEvent),

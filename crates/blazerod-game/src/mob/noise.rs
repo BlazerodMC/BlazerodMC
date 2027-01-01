@@ -94,7 +94,8 @@ impl Mob {
             return;
         };
         let pitch = self.voice_pitch();
-        if let Some(sound) = voice.ambient {
+        // A sleeper says nothing (`Villager.getAmbientSound`).
+        if let Some(sound) = voice.ambient.filter(|_| self.asleep.is_none()) {
             self.noise(sound, self.volume(), pitch);
         }
     }

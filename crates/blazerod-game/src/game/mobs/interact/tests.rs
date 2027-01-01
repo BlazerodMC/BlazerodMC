@@ -24,8 +24,15 @@ fn held(game: &Game, player: i32, offhand: bool) -> i32 {
 }
 
 fn feed(game: &mut Game, player: i32, target: i32, offhand: bool) {
-    game.input(player, Input::Interact { target, offhand })
-        .unwrap();
+    game.input(
+        player,
+        Input::Interact {
+            target,
+            offhand,
+            location: [0.0; 3],
+        },
+    )
+    .unwrap();
 }
 
 #[test]
