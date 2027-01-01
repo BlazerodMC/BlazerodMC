@@ -126,6 +126,9 @@ impl Game {
             return;
         };
         playing.watch.vehicle_floating = false;
+        if let Some(mob) = self.entities.store.get_mut::<Mob>(vehicle) {
+            mob.strider.steered = false;
+        }
         if let Some(cart) = self.entities.store.get_mut::<Minecart>(vehicle) {
             cart.riders.retain(|&rider| rider != id);
             cart.riders_changed = true;
@@ -371,6 +374,7 @@ impl Game {
                         if let Some(cart) = self.entities.store.get_mut::<Minecart>(vehicle) {
                             cart.intent = intent;
                         }
+                        self.take_the_reins(id, vehicle);
                     }
                 }
                 _ => self.dismount(id, vehicle),
@@ -578,4 +582,4 @@ mod afloat;
 #[cfg(test)]
 mod cargo;
 #[cfg(test)]
-mod tests;
+pub(super) mod tests;

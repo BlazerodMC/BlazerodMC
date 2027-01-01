@@ -28,13 +28,20 @@ pub(crate) struct Anger {
 impl Mob {
     /// Whether it leaves players alone until it is made angry.
     pub(crate) fn neutral(&self) -> bool {
-        self.species.kind == EntityType::ZOMBIFIED_PIGLIN
+        matches!(
+            self.species.kind,
+            EntityType::ZOMBIFIED_PIGLIN | EntityType::ENDERMAN
+        )
     }
 
     /// `SPEED_MODIFIER_ATTACKING`, an amount added while it is angry and grown.
-    pub(super) fn anger_boost(&self) -> Option<(Identifier, usize, f64)> {
-        let angry = self.anger.angry && !self.baby();
+    pub(crate) fn anger_boost(&self) -> Option<(Identifier, usize, f64)> {
+        // An enderman's goes with its target, not with its anger, and is the larger.
+        let (angry, speed) = match self.is_enderman() {
+            true => (self.hunt.target.is_some(), f64::from(0.15_f32)),
+            false => (self.anger.angry && !self.baby(), ANGRY_SPEED),
+        };
         let id = angry.then(|| Identifier::parse("attacking").ok());
-        id.flatten().map(|id| (id, 0, ANGRY_SPEED))
+        id.flatten().map(|id| (id, 0, speed))
     }
 }

@@ -394,7 +394,7 @@ fn one_taken_too_far_is_counted_no_more() {
 
 #[test]
 fn what_the_server_lacks_is_left_out() {
-    let lacked = "minecraft:enderman";
+    let lacked = crate::game::tests::lacked_creature();
     let (mut game, _) = fight(&[(lacked, 1000), (ZOMBIE, 1)]);
     let shown = |game: &Game| species(&data(game).next.unwrap()).map(|s| s.kind.name());
     // Never drawn, however heavy.

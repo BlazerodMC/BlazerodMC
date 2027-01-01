@@ -5,6 +5,7 @@
 //! carvers. Its features come after, with its neighbours ([`NoiseGenerator::decorate`]).
 
 mod decorate;
+mod made;
 pub mod schedule;
 mod structures;
 pub mod templates;
@@ -79,6 +80,30 @@ pub trait Generator: Send + Sync {
     fn generate_beside(&self, pos: ChunkPos, _: Stored<'_>) -> (Chunk, Option<Arc<Unfinished>>) {
         self.generate(pos)
     }
+
+    /// The chunks for whose `structures` decorations have made something since the last
+    /// call, which they could not write there.
+    fn take_made(&self) -> Vec<ChunkPos> {
+        Vec::new()
+    }
+
+    /// All the chunks for which something is still to be written.
+    fn made_chunks(&self) -> Vec<ChunkPos> {
+        Vec::new()
+    }
+
+    /// Whether something is kept for the chunk `pos`, asked before its file is read.
+    fn keeps_made(&self, _: ChunkPos) -> bool {
+        false
+    }
+
+    /// Writes it into the `structures` of the chunk `pos`, and says how much there is.
+    fn write_made(&self, _: ChunkPos, _: &mut Compound) -> usize {
+        0
+    }
+
+    /// The file of `pos` has the first `written` of it: they are not kept.
+    fn forget_made(&self, _: ChunkPos, _written: usize) {}
 }
 
 /// The `structures` of a chunk which is saved, none for one which is not.
@@ -105,6 +130,26 @@ impl<G: Generator> Generator for Arc<G> {
 
     fn shape(&self) -> Shape {
         G::shape(self)
+    }
+
+    fn take_made(&self) -> Vec<ChunkPos> {
+        G::take_made(self)
+    }
+
+    fn made_chunks(&self) -> Vec<ChunkPos> {
+        G::made_chunks(self)
+    }
+
+    fn keeps_made(&self, pos: ChunkPos) -> bool {
+        G::keeps_made(self, pos)
+    }
+
+    fn write_made(&self, pos: ChunkPos, structures: &mut Compound) -> usize {
+        G::write_made(self, pos, structures)
+    }
+
+    fn forget_made(&self, pos: ChunkPos, written: usize) {
+        G::forget_made(self, pos, written);
     }
 }
 
@@ -149,6 +194,7 @@ pub struct NoiseGenerator {
     /// Where the corridors of mineshafts are whose spawner has been set: a chunk too far
     /// from the start of one to write in its file says it here.
     spawned: Mutex<HashSet<[[i32; 3]; 2]>>,
+    made: made::Made,
 }
 
 /// A climate where a world may start: the range wanted of each function, in the units of
@@ -306,6 +352,7 @@ impl NoiseGenerator {
             climates: SourceClimates::default(),
             structures: None,
             spawned: Mutex::default(),
+            made: made::Made::default(),
         };
         let origin = generator.spawn_origin();
         // The rings of the strongholds take long: side by side, once, before any chunk.
@@ -622,6 +669,26 @@ impl NoiseGenerator {
 }
 
 impl Generator for NoiseGenerator {
+    fn take_made(&self) -> Vec<ChunkPos> {
+        self.made.take_new()
+    }
+
+    fn made_chunks(&self) -> Vec<ChunkPos> {
+        self.made.chunks()
+    }
+
+    fn keeps_made(&self, pos: ChunkPos) -> bool {
+        self.made.keeps(pos)
+    }
+
+    fn write_made(&self, pos: ChunkPos, structures: &mut Compound) -> usize {
+        self.made.write(pos, structures)
+    }
+
+    fn forget_made(&self, pos: ChunkPos, written: usize) {
+        self.made.forget(pos, written);
+    }
+
     fn shape(&self) -> Shape {
         Shape {
             min_y: self.min_y,

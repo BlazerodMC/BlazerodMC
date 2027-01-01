@@ -427,6 +427,8 @@ pub(crate) struct Gait {
     pub(crate) amphibious: bool,
     /// Whether it walks on lava, and fears water instead (the maluses of `Strider`).
     pub(crate) lava: bool,
+    /// Whether no way of its leads through water (an enderman's malus).
+    pub(crate) dry: bool,
 }
 
 impl Gait {
@@ -435,6 +437,7 @@ impl Gait {
         match kind {
             Kind::Lava | Kind::Fire | Kind::FireNear if self.lava => 0.0,
             Kind::Water | Kind::WaterBorder if self.lava => -1.0,
+            Kind::Water if self.dry => -1.0,
             _ => kind.malus(),
         }
     }

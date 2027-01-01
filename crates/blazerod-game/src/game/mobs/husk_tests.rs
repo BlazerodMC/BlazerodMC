@@ -373,8 +373,12 @@ fn only_those_of_the_tag_breathe_under_water() {
     for &species in SPECIES {
         let kind = species.kind.name();
         let (mut game, _, id) = pit_of(kind, Block::WATER, "{NoAI:1b,PersistenceRequired:1b}");
-        // Before a witch has drunk her potion of water breathing.
+        // Before a witch has drunk her potion of water breathing. Held there: an enderman,
+        // which water hurts, would leave.
+        let place = game.mobs().get(id).unwrap().position;
         for _ in 0..20 {
+            let held = game.entities.store.get_mut::<Mob>(id).unwrap();
+            held.set_down_at(place);
             game.tick();
         }
         let air = game.mobs().get(id).unwrap().air;
