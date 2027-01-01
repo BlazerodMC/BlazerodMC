@@ -2109,3 +2109,38 @@ fn nothing_of_the_servers_nether_is_switched_off_without_saying_so() {
     drop(world);
     std::fs::remove_dir_all(dir).unwrap();
 }
+
+/// A search asked of the nether is made in its terrain: the fortress which the overworld
+/// has none of.
+#[test]
+fn a_search_of_the_nether_finds_a_fortress() {
+    let settings = "level-type=minecraft:normal\nexperimental-noise-terrain=true\nlevel-seed=1";
+    let (path, world, players, _requests) = flat("locate-nether", settings);
+    let locator = super::locator(&world, &players.source, &Default::default()).unwrap();
+    let search = |request, dimension| {
+        locator.ask(blazerod_game::game::LocateJob {
+            request,
+            dimension,
+            origin: [0, 70, 0],
+            asked: "minecraft:fortress".to_owned(),
+            wanted: blazerod_game::game::Wanted::Structures(vec!["minecraft:fortress"]),
+        });
+        let deadline = std::time::Instant::now() + Duration::from_secs(120);
+        loop {
+            if let Some((_, answer)) = locator.found().next() {
+                return answer.unwrap();
+            }
+            assert!(std::time::Instant::now() < deadline, "no answer");
+            std::thread::sleep(Duration::from_millis(1));
+        }
+    };
+    let there = search(1, "minecraft:the_nether");
+    let blazerod_game::game::Answer::Place(Some((_, name))) = there else {
+        panic!("{there:?}");
+    };
+    assert_eq!(name, "minecraft:fortress");
+    let here = search(2, "minecraft:overworld");
+    assert_eq!(here, blazerod_game::game::Answer::Place(None));
+    players.close();
+    std::fs::remove_dir_all(path).unwrap();
+}
