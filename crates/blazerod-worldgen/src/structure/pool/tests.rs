@@ -838,3 +838,17 @@ fn what_a_jigsaw_held_is_gone_with_it() {
     }
     assert!(checked > 0);
 }
+
+#[test]
+fn the_ancient_city_is_read_whole_from_the_prepared_data() {
+    let registries = Registries::from_entries(&entries()).unwrap();
+    let start = ["minecraft:ancient_city/city_center"];
+    let pools = Pools::load(&registries, &start).unwrap();
+    assert!(pools.can_be_saved());
+    let elements = pools.pools.iter().flat_map(|pool| &pool.elements);
+    let templates: std::collections::BTreeSet<_> = elements
+        .flat_map(Element::templates)
+        .map(|piece| piece.name.as_str())
+        .collect();
+    assert_eq!(templates.len(), 0, "{:?}", pools.features());
+}

@@ -220,7 +220,8 @@ public class Extract {
     /** The folders of {@code data/minecraft/structure} whose templates the server places. */
     static final List<String> TEMPLATES =
             List.of(
-                    "desert_well", "fossil", "igloo", "pillager_outpost", "ruined_portal", "shipwreck", "spring", "trail_ruins",
+                    "ancient_city", "desert_well", "fossil", "igloo", "pillager_outpost", "ruined_portal", "shipwreck", "spring",
+                    "trail_ruins",
                     "trial_chambers", "underwater_ruin", "village");
 
     /**
@@ -432,7 +433,7 @@ public class Extract {
                         "minecraft:furnace", "minecraft:smoker", "minecraft:blast_furnace",
                         "minecraft:brewing_stand", "minecraft:campfire", "minecraft:banner",
                         "minecraft:sign", "minecraft:vault", "minecraft:trial_spawner", "minecraft:hopper",
-                        "minecraft:dispenser", "minecraft:decorated_pot")
+                        "minecraft:dispenser", "minecraft:decorated_pot", "minecraft:comparator")
                 .contains(held.getStringOr("id", ""))) {
             throw new IllegalStateException("block entity with data");
         }

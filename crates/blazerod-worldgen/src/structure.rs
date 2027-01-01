@@ -148,7 +148,7 @@ pub enum TerrainAdjustment {
 
 /// The structures whose pieces are read, and which start nowhere until a comparison with
 /// vanilla has been made.
-const NOT_COMPARED: [&str; 0] = [];
+const NOT_COMPARED: [&str; 1] = ["minecraft:ancient_city"];
 
 /// A `worldgen/structure`.
 #[derive(Debug)]
