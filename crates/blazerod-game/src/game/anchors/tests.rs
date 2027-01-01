@@ -1,4 +1,5 @@
 use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 use blazerod_data::{Block, SoundEvent, properties};
 use blazerod_protocol::play::Clientbound;
@@ -333,4 +334,42 @@ fn a_point_set_by_command_in_the_nether_brings_back_there() {
     );
     die_and_return(&mut game, id);
     assert_eq!(whereabouts(&mut game, id), (1, [3.5, 4.1, 3.5]));
+}
+
+/// A nether which cannot be opened is tried once for each respawn, not at each tick.
+#[test]
+fn a_dimension_which_refuses_is_tried_once_for_each_respawn() {
+    let (mut game, id) = world(GameType::Survival, &[]);
+    let tries = Arc::new(AtomicUsize::new(0));
+    let counted = Arc::clone(&tries);
+    let opener = Box::new(move || {
+        counted.fetch_add(1, Ordering::SeqCst);
+        None
+    });
+    game.set_openable(NETHER, None, opener);
+    let [x, y, z] = THERE;
+    game.players.get_mut(&id).unwrap().player.respawn = Some(RespawnPoint {
+        dimension: Identifier::parse(NETHER).unwrap(),
+        position: BlockPos { x, y, z },
+        yaw: 0.0,
+        pitch: 0.0,
+        forced: false,
+    });
+    for death in 1..3 {
+        game.players.get_mut(&id).unwrap().player.health = 0.0;
+        for _ in 0..25 {
+            step(&mut game);
+        }
+        assert_eq!(tries.load(Ordering::SeqCst), death - 1);
+        game.input(id, Input::ClientCommand(0)).unwrap();
+        // The spawn's chunks have yet to come: ticks with nothing to respawn in.
+        for _ in 0..10 {
+            game.tick();
+        }
+        for _ in 0..5 {
+            step(&mut game);
+        }
+        assert!(game.players[&id].player.health > 0.0);
+        assert_eq!(tries.load(Ordering::SeqCst), death);
+    }
 }

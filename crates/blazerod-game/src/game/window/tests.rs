@@ -538,7 +538,7 @@ fn carried(game: &Game, id: i32) -> Option<Stack> {
 #[test]
 fn a_map_extended_at_the_table_gets_its_own_id_when_taken() {
     let (mut game, id) = survival(&[(0, "minecraft:paper", 8)]);
-    let old = game.maps.create([0.0, 0.0]);
+    let old = game.maps.create("minecraft:overworld", [0.0, 0.0]);
     let map = Stack::plain(Item::FILLED_MAP, 1).with_component("map_id", Some(Tag::Int(old)));
     game.players
         .get_mut(&id)

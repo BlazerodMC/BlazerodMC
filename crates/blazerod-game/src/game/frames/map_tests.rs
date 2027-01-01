@@ -134,7 +134,7 @@ fn shown(game: &mut Game, id: i32, count: usize) -> Vec<MapItemData<'static>> {
 /// A frame holding a new map around the origin, which nobody carries.
 fn framed() -> (Game, i32, i32, i32) {
     let (mut game, id, target) = read();
-    let map = game.maps.create([0.5, 0.5]);
+    let map = game.maps.create("minecraft:overworld", [0.5, 0.5]);
     let components = vec![("minecraft:map_id", Tag::Int(map))];
     give(&mut game, id, 0, "minecraft:filled_map", 1, components);
     packets(&mut game, id);
@@ -233,7 +233,7 @@ fn a_map_marks_one_frame_for_each_cell() {
 fn a_map_with_too_many_marks_goes_into_no_frame() {
     for (marks, taken) in [(256, true), (257, false)] {
         let (mut game, id, target) = read();
-        let map = game.maps.create([0.5, 0.5]);
+        let map = game.maps.create("minecraft:overworld", [0.5, 0.5]);
         for x in 0..marks {
             assert!(game.maps.mark(map, [x, 0, 0]));
         }

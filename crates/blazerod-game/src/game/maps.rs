@@ -12,7 +12,7 @@ use blazerod_protocol::{List, VarInt};
 
 use super::eating::PLAYERS_SOURCE;
 use super::treasure::is_map;
-use super::{Game, LEVELS, OVERWORLD, Out, Playing, encoded};
+use super::{Game, LEVELS, Out, Playing, encoded};
 use crate::block::Direction;
 use crate::hanging::Frame;
 use crate::inventory::{Bench, MapFacts, OFFHAND, PENDING, Post, SLOTS, Slot, Stack, item_tagged};
@@ -111,7 +111,7 @@ impl Holder {
 
 /// Where the marker of a player at `x`, `z` looking to `yaw` stands on `map`
 /// (`calculateDecorationLocationAndType`); `None` if it is not shown.
-fn icon(map: &MapData, [x, z]: [f64; 2], yaw: f32) -> Option<Icon> {
+fn icon(map: &MapData, [x, z]: [f64; 2], yaw: f32, time: i64) -> Option<Icon> {
     let blocks = f32::from(1_u8 << map.scale);
     let [dx, dz] = [(x, map.center[0]), (z, map.center[1])]
         .map(|(at, center)| (at - f64::from(center)) as f32 / blocks);
@@ -132,14 +132,27 @@ fn icon(map: &MapData, [x, z]: [f64; 2], yaw: f32) -> Option<Icon> {
     });
     let yaw = f64::from(yaw);
     let rounded = yaw + if yaw < 0.0 { -8.0 } else { 8.0 };
-    let turn = (rounded * 16.0 / 360.0) as i32 as u8 & 15;
+    let turn = match map.dimension == "minecraft:the_nether" {
+        true => spin(time),
+        false => (rounded * 16.0 / 360.0) as i32 as u8 & 15,
+    };
     Some(Icon { kind, at, turn })
+}
+
+/// `calculateRotation` in the Nether: no mark points anywhere, each turns with the time.
+fn spin(time: i64) -> u8 {
+    let s = (time / 10) as i32;
+    let mixed = s
+        .wrapping_mul(s)
+        .wrapping_mul(34_187_121)
+        .wrapping_add(s.wrapping_mul(121));
+    (mixed >> 15 & 15) as u8
 }
 
 /// Where the mark of a frame at `cell`, turned `turn` degrees, stands: on the map, or beyond
 /// its edges on one which shows all.
-fn frame_icon(map: &MapData, [x, z]: [i32; 2], turn: i32) -> Option<Icon> {
-    let stands = icon(map, [f64::from(x), f64::from(z)], turn as f32)?;
+fn frame_icon(map: &MapData, [x, z]: [i32; 2], turn: i32, time: i64) -> Option<Icon> {
+    let stands = icon(map, [f64::from(x), f64::from(z)], turn as f32, time)?;
     let shown = stands.kind == PLAYER || map.unlimited_tracking;
     shown.then_some(Icon {
         kind: FRAME,
@@ -149,7 +162,7 @@ fn frame_icon(map: &MapData, [x, z]: [i32; 2], turn: i32) -> Option<Icon> {
 
 /// Where one `mark` of a `map_decorations` stands: within the edges, or beyond them on a map
 /// which shows all.
-fn stack_mark(map: &MapData, mark: &Tag) -> Option<Icon> {
+fn stack_mark(map: &MapData, mark: &Tag, time: i64) -> Option<Icon> {
     let Tag::Compound(mark) = mark else {
         return None;
     };
@@ -157,7 +170,7 @@ fn stack_mark(map: &MapData, mark: &Tag) -> Option<Icon> {
     let kind = map_decoration(kind.as_str())?;
     let [x, z] = ["x", "z"].map(|key| mark.get(key).and_then(Tag::as_double));
     let yaw = mark.get("rotation").and_then(Tag::as_float)?;
-    let stands = icon(map, [x?, z?], yaw)?;
+    let stands = icon(map, [x?, z?], yaw, time)?;
     (stands.kind == PLAYER || map.unlimited_tracking).then_some(Icon { kind, ..stands })
 }
 
@@ -172,7 +185,7 @@ impl Open {
 
     /// The marks which `marks`, the `map_decorations` of a stack, adds to the map
     /// (`MapItemSavedData.addDecoration`).
-    fn add_marks(&mut self, marks: &Tag) {
+    fn add_marks(&mut self, marks: &Tag, time: i64) {
         let Tag::Compound(marks) = marks else {
             return;
         };
@@ -181,7 +194,7 @@ impl Open {
             if self.marks.len() >= MARKS || self.marks.contains_key(&*name) {
                 continue;
             }
-            let Some(icon) = stack_mark(&self.data, mark) else {
+            let Some(icon) = stack_mark(&self.data, mark, time) else {
                 continue;
             };
             self.marks.insert(name.to_owned(), icon);
@@ -222,7 +235,7 @@ impl Open {
     }
 
     /// The packet due to the holder `player`, if any (`HoldingPlayer.nextUpdatePacket`).
-    fn update(&mut self, id: i32, player: i32) -> Option<Out> {
+    fn update(&mut self, id: i32, player: i32, time: i64) -> Option<Out> {
         let holder = self.holders.get_mut(&player)?;
         let colors = holder.colors.take();
         let due = holder.icons_changed && {
@@ -241,7 +254,7 @@ impl Open {
             };
             let icons = self.holders.iter().filter_map(shown);
             let frames = self.data.frames();
-            let frames = frames.filter_map(|(cell, turn)| frame_icon(&self.data, cell, turn));
+            let frames = frames.filter_map(|(cell, turn)| frame_icon(&self.data, cell, turn, time));
             List(
                 self.marks
                     .values()
@@ -370,19 +383,25 @@ impl Maps {
 
     /// A new map around `at` which shows `colors` from the start and marks what is beyond its
     /// edges too (`ExplorationMapFunction`), and its id.
-    pub(super) fn chart(&mut self, at: [i32; 2], scale: u8, colors: Box<[u8; PIXELS]>) -> i32 {
+    pub(super) fn chart(
+        &mut self,
+        dimension: &str,
+        at: [i32; 2],
+        scale: u8,
+        colors: Box<[u8; PIXELS]>,
+    ) -> i32 {
         let id = self.give_out();
-        let mut data = MapData::new(OVERWORLD, at.map(f64::from), scale);
+        let mut data = MapData::new(dimension, at.map(f64::from), scale);
         data.unlimited_tracking = true;
         data.colors = colors;
         self.keep(id, data);
         id
     }
 
-    /// A new blank map around `at`, and its id.
-    pub(super) fn create(&mut self, at: [f64; 2]) -> i32 {
+    /// A new blank map of `dimension` around `at`, and its id.
+    pub(super) fn create(&mut self, dimension: &str, at: [f64; 2]) -> i32 {
         let id = self.give_out();
-        self.keep(id, MapData::new(OVERWORLD, at, 0));
+        self.keep(id, MapData::new(dimension, at, 0));
         id
     }
 }
@@ -515,7 +534,7 @@ impl Game {
         };
         let slot = playing.hand_slot(offhand);
         let at = playing.player.position;
-        let map = self.maps.create([at[0], at[2]]);
+        let map = self.maps.create(LEVELS[self.dimension], [at[0], at[2]]);
         let filled =
             Stack::plain(Item::FILLED_MAP, 1).with_component("map_id", Some(Tag::Int(map)));
         if let Some(changed) = self.filled(id, slot, filled, false)
@@ -555,7 +574,7 @@ impl Game {
             open.mark_icons();
         }
         if let Some(marks) = marks {
-            open.add_marks(&marks);
+            open.add_marks(&marks, self.time);
         }
         let mut players: Vec<i32> = self.players.keys().copied().collect();
         players.sort_unstable();
@@ -564,7 +583,7 @@ impl Game {
                 .entry(player)
                 .or_insert_with(Holder::new)
                 .framed = true;
-            if let Some(out) = open.update(map, player)
+            if let Some(out) = open.update(map, player, self.time)
                 && let Some(playing) = self.players.get_mut(&player)
             {
                 playing.out.push(out);
@@ -627,7 +646,7 @@ impl Game {
             };
             open.keep_holders(&carriers, &self.players, elsewhere);
             for (_, mark) in marks.iter().filter(|(map, _)| *map == id) {
-                open.add_marks(mark);
+                open.add_marks(mark, self.time);
             }
             let here = open.data.dimension == LEVELS[self.dimension];
             let mut moved = false;
@@ -639,7 +658,7 @@ impl Game {
                 let shown = here && open.data.tracking_position;
                 let [x, _, z] = playing.player.position;
                 let now = shown
-                    .then(|| icon(&open.data, [x, z], playing.player.yaw))
+                    .then(|| icon(&open.data, [x, z], playing.player.yaw, self.time))
                     .flatten();
                 let hidden = playing.hides_its_marker();
                 moved |= now != holder.icon || hidden != holder.hidden;
@@ -669,7 +688,7 @@ impl Game {
                             let loaded = self.chunks.get(pos)?;
                             Some((&loaded.chunk, &loaded.surface))
                         },
-                        ceiling: false,
+                        ceiling: LEVELS[self.dimension] == "minecraft:the_nether",
                     };
                     let step = holder.step;
                     if let Some(changed) = draw(&mut open.data, &level, [x, z], step) {
@@ -679,7 +698,7 @@ impl Game {
             }
             for (player, has) in carriers {
                 for _ in 0..has.stacks {
-                    let Some(out) = open.update(id, player) else {
+                    let Some(out) = open.update(id, player, self.time) else {
                         continue;
                     };
                     if let Some(playing) = self.players.get_mut(&player) {

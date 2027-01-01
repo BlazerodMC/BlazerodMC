@@ -368,6 +368,8 @@ impl Game {
         self.drop_carried(&mut playing);
         // The one who respawns is a new player, who has opened no window.
         self.leave_containers(&mut playing);
+        // Their respawn tries once again what could not be opened.
+        self.forget_refusals();
         // A removed player is not ticked: the block they were mining is left.
         playing.mining = Default::default();
         playing.death.buried = true;
@@ -407,14 +409,14 @@ impl Game {
         let point = self.players.get(&id);
         let point = point.and_then(|p| p.player.respawn.as_ref());
         let name = point.map(|point| point.dimension.clone());
-        name.and_then(|name| self.reach_rank(name.as_str()))
+        name.and_then(|name| self.reach_once(name.as_str()))
             .unwrap_or_else(|| self.spawn_rank())
     }
 
     /// `findRespawnDimension`: that of the world's spawn, else the overworld.
     fn spawn_rank(&mut self) -> usize {
         let name = self.rules.spawn.dimension.clone();
-        self.reach_rank(&name).unwrap_or(0)
+        self.reach_once(&name).unwrap_or(0)
     }
 
     /// The new player has no point (`copyRespawnPosition` is left out), and is told.

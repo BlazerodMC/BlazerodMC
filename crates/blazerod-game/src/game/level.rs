@@ -90,6 +90,8 @@ pub(super) struct Openable {
     rank: usize,
     noise_sea_level: Option<i32>,
     opener: Opener,
+    /// The last try failed.
+    refused: bool,
 }
 
 impl std::fmt::Debug for Openable {
@@ -98,8 +100,9 @@ impl std::fmt::Debug for Openable {
             rank,
             noise_sea_level,
             opener: _,
+            refused,
         } = self;
-        write!(f, "{rank} {noise_sea_level:?}")
+        write!(f, "{rank} {noise_sea_level:?} {refused}")
     }
 }
 
@@ -191,6 +194,7 @@ impl Game {
                 rank,
                 noise_sea_level,
                 opener,
+                refused: false,
             });
         }
     }
@@ -214,7 +218,9 @@ impl Game {
             return Some(rank);
         }
         let openable = self.openable.iter_mut().find(|o| o.rank == rank)?;
-        let Opened { border, tickets } = (openable.opener)()?;
+        let opened = (openable.opener)();
+        openable.refused = opened.is_none();
+        let Opened { border, tickets } = opened?;
         self.open_dimension(name);
         // Before anybody arrives and is told of it.
         if let Some(data) = border {
@@ -224,6 +230,22 @@ impl Game {
             self.in_level(rank, |level| level.load_chunk_tickets(&data));
         }
         Some(rank)
+    }
+
+    /// [`Self::reach_rank`] for what asks at each tick: one which could not be opened is not
+    /// tried again before [`Self::forget_refusals`] or another asks.
+    pub(super) fn reach_once(&mut self, name: &str) -> Option<usize> {
+        let rank = LEVELS.iter().position(|&level| level == name)?;
+        let refused = self.openable.iter().any(|o| o.rank == rank && o.refused);
+        match refused && rank != self.dimension {
+            true => None,
+            false => self.reach_rank(name),
+        }
+    }
+
+    /// What could not be opened is tried again.
+    pub(super) fn forget_refusals(&mut self) {
+        self.openable.iter_mut().for_each(|o| o.refused = false);
     }
 
     /// The names of the open dimensions beside the one in the fields.
