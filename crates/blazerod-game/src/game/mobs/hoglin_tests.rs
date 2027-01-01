@@ -9,7 +9,7 @@ use crate::game::level::tests::load;
 use crate::game::movement::tests::{FLOOR, packets, world};
 use crate::game::{Game, Input};
 use crate::inventory::{Slot, Stack};
-use crate::mob::{BABY_AGE, HOGLIN, Mob};
+use crate::mob::{BABY_AGE, HOGLIN, Mob, PIG};
 use crate::world_change::UPDATE_ALL;
 
 const Y: f64 = FLOOR;
@@ -360,4 +360,21 @@ fn one_which_something_repels_does_not_fall_in_love() {
     game.entities.store.get_mut::<Mob>(one).unwrap().pacified = 0;
     feed(&mut game, id, one);
     assert!(mob(&game, one).persistent);
+}
+
+#[test]
+fn a_young_one_which_is_fed_grows_and_stays_and_a_fed_pig_may_still_go() {
+    let (mut game, id, _) = pair();
+    let at = game.players[&id].player.position;
+    let tags = "{Age:-24000,IsImmuneToZombification:1b}";
+    let line = format!("hoglin {} {Y} {} {tags}", at[0] - 2.0, at[2]);
+    let young = summon(&mut game, &line);
+    game.tick();
+    feed(&mut game, id, young);
+    assert!(mob(&game, young).persistent);
+    assert_eq!(mob(&game, young).age, -21_619);
+    // Nothing of that for the others: a pig which is fed may still go.
+    let mut pig = Mob::new(&PIG, 1, 2, [0.0; 3]);
+    assert!(pig.feed(3).is_some());
+    assert!(!pig.persistent);
 }
