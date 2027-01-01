@@ -6,7 +6,6 @@ use std::num::NonZeroUsize;
 use std::panic::resume_unwind;
 use std::thread;
 
-use blazerod_game::generation::Generator;
 use blazerod_game::loaded_chunks::LoadedChunk;
 use blazerod_nbt::{Compound, MAX_DEPTH, Tag, write_named};
 use blazerod_world::ChunkPos;
@@ -26,14 +25,10 @@ pub fn one(
     dimension: &Dimension,
     chunk: &LoadedChunk,
     time: i64,
-    generator: &dyn Generator,
 ) -> Option<Encoded> {
     let saved = chunk.saved().filter(|_| chunk.is_unsaved())?;
     let mut root = saved.write(dimension);
     root.insert("LastUpdate", Tag::Long(time));
-    if let Some(Tag::Compound(structures)) = root.get_mut("structures") {
-        generator.write_made(chunk.chunk.pos(), structures);
-    }
     leave_out_too_deep(&mut root, chunk.chunk.pos());
     let mut nbt = Vec::new();
     write_named(&root, &mut nbt);
@@ -67,11 +62,10 @@ pub fn all(
     compression: Compression,
     dimension: &Dimension,
     chunks: &[(&LoadedChunk, i64)],
-    generator: &dyn Generator,
 ) -> Vec<Option<Encoded>> {
     let each = |part: &[(&LoadedChunk, i64)]| -> Vec<_> {
         let part = part.iter();
-        part.map(|&(chunk, time)| one(compression, dimension, chunk, time, generator))
+        part.map(|&(chunk, time)| one(compression, dimension, chunk, time))
             .collect()
     };
     // The workers and the tick have as many threads: the standard library has no priority.
