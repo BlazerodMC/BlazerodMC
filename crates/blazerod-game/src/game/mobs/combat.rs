@@ -288,19 +288,22 @@ impl Game {
                 if breeze {
                     points = 10;
                 }
-                if category == crate::mob::Category::Monster
-                    && size.is_none()
-                    && let Some(mob) = self.entities.store.get_mut::<Mob>(id)
-                {
-                    points += mob.worn_experience();
-                }
                 if young {
                     // Two and a half times, the half cut off.
                     points = points * 5 / 2;
                 }
+                // Then what it wears (`Zombie` raises its own before `Mob` adds to it); a
+                // piglin's worth is its own alone (`Piglin.getBaseExperienceReward`).
+                if category == crate::mob::Category::Monster
+                    && size.is_none()
+                    && let Some(mob) = self.entities.store.get_mut::<Mob>(id)
+                    && !mob.piglin()
+                {
+                    points += mob.worn_experience();
+                }
                 self.award_experience(at, [0.0; 3], points);
             }
-        } else if hoglin && players_doing {
+        } else if hoglin && players_doing && self.game_rules.values.mob_drops {
             // `Hoglin.shouldDropExperience`: a young one too, which gives 3.
             self.award_experience(at, [0.0; 3], 3);
         }
