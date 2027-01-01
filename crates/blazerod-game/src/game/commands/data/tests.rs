@@ -3,9 +3,13 @@ use blazerod_text::{Color, Content, english_message};
 use blazerod_world::save::GameType;
 
 use super::pretty::pretty;
-use crate::game::Game;
-use crate::game::movement::tests::world;
+use blazerod_data::properties;
+use blazerod_protocol::play::Clientbound;
+
+use crate::collision::BlockView;
+use crate::game::movement::tests::{packets, world};
 use crate::game::tests::join;
+use crate::game::{CommandRules, Game};
 
 fn flat() -> Game {
     world(GameType::Creative, &[]).0
@@ -349,7 +353,8 @@ fn data_remove_takes_out_what_the_path_names() {
     modified(&mut game, &remove("a[0]"), 1);
     assert_eq!(read(&mut game, &format!("{E}.a")), "[B; 2b]");
     modified(&mut game, &remove("s"), 1);
-    for gone in ["s", "l[0]", "no.where"] {
+    // A pattern which does not fit takes nothing out.
+    for gone in ["s", "l[0]", "no.where", "m{k:9}", "made{a:1}"] {
         failed(&mut game, &remove(gone), "commands.data.merge.failed", &[]);
     }
 }
@@ -549,15 +554,239 @@ fn data_modify_keeps_what_the_file_can_read() {
     failed(&mut game, item, "commands.setblock.failed", &[]);
 }
 
-/// A block entity which has no entry in its chunk still has its kind and its place.
+/// What a block entity without an entry in its chunk answers with.
 #[test]
-fn a_block_entity_without_an_entry_answers_with_its_place() {
+fn a_block_entity_without_an_entry_is_its_kind_and_place() {
+    let wanted = compound("{id:\"minecraft:beehive\",x:2,y:-60,z:3}");
+    let nest = blazerod_data::Block::BEE_NEST;
+    assert_eq!(super::bare(nest, [2, -60, 3]), wanted);
+}
+
+fn compound(text: &str) -> Compound {
+    match tag(text) {
+        Tag::Compound(compound) => compound,
+        other => panic!("{other:?}"),
+    }
+}
+
+/// Right of the block at 2 -60 3, and left of it.
+const READER: [i32; 3] = [3, -60, 3];
+const LAMP: [i32; 3] = [1, -60, 3];
+
+fn ticks(game: &mut Game, count: u32) {
+    for _ in 0..count {
+        game.tick();
+    }
+}
+
+/// What the comparator which reads the block at 2 -60 3 puts out.
+fn compared(game: &mut Game) -> i32 {
+    ticks(game, 5);
+    let entry = game.chunks.synced_block_entity(READER).unwrap();
+    match entry.get("OutputSignal") {
+        Some(&Tag::Int(signal)) => signal,
+        _ => 0,
+    }
+}
+
+fn lit(game: &Game) -> bool {
+    let [x, y, z] = LAMP;
+    let state = game.chunks.block_state(x, y, z).expect("loaded");
+    state.get(properties::LIT) == Some(true)
+}
+
+/// Whether `id` is told of the block entity at 2 -60 3, and the music events it gets.
+fn told(game: &mut Game, id: i32) -> (bool, Vec<i32>) {
+    ticks(game, 1);
+    let mut entity = false;
+    let mut music = Vec::new();
+    for packet in packets(game, id) {
+        match packet {
+            Clientbound::BlockEntityData(data) => {
+                entity |= [data.position.x, data.position.y, data.position.z] == [2, -60, 3];
+            }
+            Clientbound::LevelEvent(event) if event.event == 1010 || event.event == 1011 => {
+                music.push(event.event);
+            }
+            _ => {}
+        }
+    }
+    (entity, music)
+}
+
+/// Each block entity which shows, sounds or gives a signal beside its data: what `data` changes
+/// is seen by comparators and by clients.
+#[test]
+fn what_data_changes_is_told_to_comparators_and_clients() {
+    let stone = "{Items:[{Slot:0b,id:\"minecraft:stone\",count:64}]}";
+    // The block, the change, what the comparator puts out before and after, and whether
+    // clients are sent its data.
+    for (block, change, before, after, shown) in [
+        ("chest", stone, 0, 1, false),
+        ("furnace", stone, 0, 5, false),
+        ("hopper", stone, 0, 3, false),
+        ("dropper", stone, 0, 2, false),
+        (
+            "decorated_pot",
+            "{item:{id:\"minecraft:stone\",count:64}}",
+            0,
+            15,
+            true,
+        ),
+        (
+            "chiseled_bookshelf",
+            "{last_interacted_slot:2}",
+            0,
+            3,
+            false,
+        ),
+        (
+            "campfire",
+            "{Items:[{Slot:0b,id:\"minecraft:beef\"}]}",
+            0,
+            0,
+            true,
+        ),
+        (
+            "oak_sign",
+            "{front_text:{messages:[\"a\",\"\",\"\",\"\"]}}",
+            0,
+            0,
+            true,
+        ),
+        ("beacon", "{primary_effect:\"minecraft:haste\"}", 0, 0, true),
+        (
+            "spawner",
+            "{SpawnData:{entity:{id:\"minecraft:pig\"}}}",
+            0,
+            0,
+            true,
+        ),
+    ] {
+        let (mut game, id) = world(GameType::Creative, &[]);
+        run(&mut game, &format!("setblock 2 -60 3 minecraft:{block}"));
+        run(
+            &mut game,
+            "setblock 3 -60 3 minecraft:comparator[facing=west]",
+        );
+        assert_eq!(compared(&mut game), before, "{block}");
+        packets(&mut game, id);
+        modified(&mut game, &format!("data merge block 2 -60 3 {change}"), 1);
+        assert_eq!(told(&mut game, id).0, shown, "{block}");
+        assert_eq!(compared(&mut game), after, "{block}");
+    }
+}
+
+#[test]
+fn a_song_stops_when_data_takes_its_disc() {
+    let disc = "RecordItem:{id:\"minecraft:music_disc_13\",count:1}";
+    let playing = || {
+        let (mut game, id) = world(GameType::Creative, &[]);
+        let placed =
+            format!("setblock 2 -60 3 minecraft:jukebox{{{disc},ticks_since_song_started:0L}}");
+        // The comparator first: what data brings is told to it.
+        run(
+            &mut game,
+            "setblock 3 -60 3 minecraft:comparator[facing=west]",
+        );
+        run(&mut game, &placed);
+        run(&mut game, "setblock 1 -60 3 minecraft:redstone_lamp");
+        // A song set by data is told to no neighbour: a block beside the lamp has it look.
+        run(&mut game, "setblock 1 -60 2 minecraft:stone");
+        ticks(&mut game, 8);
+        assert!(lit(&game));
+        assert_eq!(compared(&mut game), 1);
+        packets(&mut game, id);
+        (game, id)
+    };
+    for (change, after) in [
+        ("remove block 2 -60 3 RecordItem", 0),
+        (
+            "merge block 2 -60 3 {RecordItem:{id:\"minecraft:music_disc_cat\",count:1},\
+             ticks_since_song_started:999999L}",
+            2,
+        ),
+    ] {
+        let (mut game, id) = playing();
+        modified(&mut game, &format!("data {change}"), 1);
+        assert_eq!(told(&mut game, id).1, [1011], "{change}");
+        ticks(&mut game, 8);
+        assert!(!lit(&game), "{change}");
+        assert_eq!(compared(&mut game), after, "{change}");
+    }
+    // The song of the disc which stays goes on, whether its progress is said or not.
+    let (mut game, id) = playing();
+    modified(
+        &mut game,
+        "data remove block 2 -60 3 ticks_since_song_started",
+        1,
+    );
+    assert_eq!(told(&mut game, id).1, Vec::<i32>::new());
+    assert!(read(&mut game, "ticks_since_song_started") != "0L");
+    ticks(&mut game, 8);
+    assert!(lit(&game));
+    modified(
+        &mut game,
+        "data merge block 2 -60 3 {ticks_since_song_started:100L}",
+        1,
+    );
+    assert_eq!(told(&mut game, id).1, Vec::<i32>::new());
+    assert!(read(&mut game, "ticks_since_song_started").starts_with("10"));
+}
+
+#[test]
+fn a_beacon_keeps_its_levels_through_a_change() {
     let mut game = flat();
-    let nest = blazerod_data::Block::BEE_NEST.default_state();
-    let chunk = blazerod_world::ChunkPos { x: 0, z: 0 };
-    game.set_block(chunk, (2, -60, 3), nest);
-    let (told, result) = run(&mut game, "data get block 2 -60 3");
-    let shown = "{id: \"minecraft:beehive\", x: 2, y: -60, z: 3}";
-    let wanted = said("commands.data.block.query", &["2", "-60", "3", shown]);
-    assert_eq!((told, result), (wanted, Some(1)));
+    for x in 1..=3 {
+        for z in 2..=4 {
+            run(
+                &mut game,
+                &format!("setblock {x} -61 {z} minecraft:iron_block"),
+            );
+        }
+    }
+    run(&mut game, "setblock 2 -60 3 minecraft:beacon");
+    ticks(&mut game, 100);
+    assert_eq!(read(&mut game, "Levels"), "1");
+    modified(
+        &mut game,
+        "data merge block 2 -60 3 {CustomName:\"Lamp\"}",
+        1,
+    );
+    assert_eq!(read(&mut game, "Levels"), "1");
+    // Nor are they taken from the data.
+    modified(&mut game, "data merge block 2 -60 3 {Levels:4}", 1);
+    assert_eq!(read(&mut game, "Levels"), "1");
+}
+
+#[test]
+fn a_merge_goes_into_the_compounds() {
+    let mut game = spawner();
+    let merge = "data merge block 2 -60 3 {SpawnData:{entity:{s:\"z\"}}}";
+    modified(&mut game, merge, 1);
+    assert_eq!(read(&mut game, &format!("{E}.s")), "\"z\"");
+    assert_eq!(read(&mut game, &format!("{E}.l")), "[1, 2, 3]");
+}
+
+#[test]
+fn operators_are_told_of_a_change() {
+    let (mut game, id) = world(GameType::Creative, &[]);
+    game.set_command_rules(CommandRules {
+        operators: [(1, 2)].into_iter().collect(),
+        ..CommandRules::default()
+    });
+    run(&mut game, "setblock 2 -60 3 minecraft:chest");
+    packets(&mut game, id);
+    run(&mut game, "data merge block 2 -60 3 {CustomName:\"A\"}");
+    game.tick();
+    let told = packets(&mut game, id)
+        .into_iter()
+        .any(|packet| match packet {
+            Clientbound::SystemChat(chat) => {
+                let bytes = chat.content.0;
+                bytes.windows(15).any(|at| at == b"chat.type.admin")
+            }
+            _ => false,
+        });
+    assert!(told);
 }

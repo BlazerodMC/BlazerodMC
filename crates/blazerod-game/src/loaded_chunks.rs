@@ -42,7 +42,7 @@ mod workers;
 
 pub(crate) use containers::News;
 pub(crate) use containers::chunk_of;
-pub(crate) use jukeboxes::{STOP as STOP_MUSIC, song_of};
+pub(crate) use jukeboxes::{STOP as STOP_MUSIC, keep_song, song_of};
 pub(crate) use lecterns::{page, page_count};
 pub(crate) use pistons::Moving;
 
