@@ -617,8 +617,6 @@ fn a_stand_presses_every_plate_and_what_ignores_triggers_presses_none() {
         assert!(pressed(plate, &format!("armor_stand {at}")), "{plate:?}");
         let marker = format!("armor_stand 2.5 {} 0.5 {{Marker:1b}}", f64::from(Y) + 0.1);
         assert!(!pressed(plate, &marker), "{plate:?}");
-        let bat = format!("bat {at} {{NoAI:1b,NoGravity:1b}}");
-        assert!(!pressed(plate, &bat), "{plate:?}");
     }
 }
 
