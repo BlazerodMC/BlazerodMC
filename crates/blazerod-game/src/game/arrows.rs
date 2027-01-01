@@ -300,12 +300,18 @@ impl Game {
                 section([x - 2.0, y - 4.0, z - 2.0]),
                 section([a + 2.0, b + 2.0, c + 2.0]),
                 None,
-                |_, entity| {
-                    let Entity::Mob(mob) = entity else {
-                        return false;
-                    };
-                    looked.set(looked.get() + 1);
-                    !mob.dead() && meets(mob.bounds(), area)
+                |_, entity| match entity {
+                    Entity::Mob(mob) => {
+                        looked.set(looked.get() + 1);
+                        !mob.dead() && meets(mob.bounds(), area)
+                    }
+                    // What a projectile sends back.
+                    Entity::Fireball(ball) => {
+                        ball.kind == EntityType::FIREBALL
+                            && ball.id != id
+                            && meets(ball.bounds(), area)
+                    }
+                    _ => false,
                 },
                 &mut found,
             );
@@ -320,6 +326,15 @@ impl Game {
                         uuid: mob.uuid,
                         position: mob.position,
                         bounds: mob.bounds(),
+                        hittable: true,
+                        player: false,
+                        spared: false,
+                    }),
+                    Entity::Fireball(ball) => Some(Target {
+                        id: ball.id,
+                        uuid: ball.uuid,
+                        position: ball.position,
+                        bounds: ball.bounds(),
                         hittable: true,
                         player: false,
                         spared: false,
@@ -413,6 +428,13 @@ impl Game {
                     arrow.turn_back([1.0; 3], random);
                 }
                 return;
+            }
+            // A large fireball is sent back, and the arrow falls off what it could not hurt.
+            let arrow = self.entities.store.get::<Arrow>(arrow_id);
+            if let Some((owner, pickup)) = arrow.map(|arrow| (arrow.owner, arrow.pickup))
+                && self.redirect_fireball(target, owner)
+            {
+                return self.bounce(arrow_id, at, pickup);
             }
             let Some(arrow) = self.entities.store.get_mut::<Arrow>(arrow_id) else {
                 return;

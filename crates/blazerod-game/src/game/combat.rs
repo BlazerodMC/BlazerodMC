@@ -23,6 +23,7 @@ use super::arrows;
 use super::{Game, Playing};
 use crate::collision::Bounds;
 use crate::entity_data::SPRINT;
+use crate::fireball::Fireball;
 use crate::inventory::{Slot, Stack};
 use crate::loaded_chunks::LoadedChunks;
 use crate::mirror::lp;
@@ -353,7 +354,12 @@ impl Game {
         if self.frames().get(target).is_some() {
             return self.punch_frame(id, target);
         }
-        let (bounds, at, living) = if let Some(them) = self.players.get(&target) {
+        let ball = self.entities.store.get::<Fireball>(target);
+        let ball = ball.map(|ball| (ball.bounds(), ball.position));
+        let is_ball = ball.is_some();
+        let (bounds, at, living) = if let Some((bounds, at)) = ball {
+            (bounds, at, false)
+        } else if let Some(them) = self.players.get(&target) {
             // Their body is gone.
             if them.death.buried {
                 return;
@@ -394,6 +400,14 @@ impl Game {
         }
         if vehicle {
             self.hit_boat(id, target, weapon.as_ref());
+            return;
+        }
+        if is_ball {
+            // A small one is attackable and nothing comes of it.
+            let owner = Some(playing.uuid);
+            if self.redirect_fireball(target, owner) {
+                self.attack_sound(id, SoundEvent::ENTITY_PLAYER_ATTACK_NODAMAGE);
+            }
             return;
         }
         if !living || target == id {

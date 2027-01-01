@@ -285,6 +285,9 @@ impl Game {
     /// `onHitEntity`: no damage, yet a creature flinches and is pushed. A player does too if
     /// the item is one of those which do (`Player.hurtServer`), as a snowball.
     fn hit_by_thrown(&mut self, hit: &Hit, target: i32) {
+        if self.redirect_fireball(target, hit.owner) {
+            return;
+        }
         let mut owners = self.players.iter();
         let shooter = owners
             .find(|(_, playing)| Some(playing.uuid) == hit.owner)
