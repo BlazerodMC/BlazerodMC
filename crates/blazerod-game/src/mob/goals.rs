@@ -3,7 +3,7 @@
 
 use std::f64::consts::TAU;
 
-use blazerod_data::MobEffect;
+use blazerod_data::{EntityType, MobEffect};
 use blazerod_worldgen::random::{LegacyRandom, RandomSource};
 
 use super::Mob;
@@ -437,7 +437,12 @@ impl Mob {
             if let Some(player) = self.target_of(seen) {
                 self.walk_to(seen, collider, player.position, modifier);
             }
-            (self.hunt.recalc, self.hunt.cooldown, self.hunt.raising) = (0, 0, 0);
+            (self.hunt.recalc, self.hunt.raising) = (0, 0);
+            // A zoglin's rest is a memory of its brain (`ATTACK_COOLING_DOWN`), which no
+            // new start ends.
+            if self.species.kind != EntityType::ZOGLIN {
+                self.hunt.cooldown = 0;
+            }
             self.hunt.pathed = None;
             // A zombie's first tick takes it back until its arms have been up a while.
             self.hunt.aggressive = true;

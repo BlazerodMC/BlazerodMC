@@ -131,10 +131,10 @@ fn the_toss_goes_away_from_it_turned_by_the_angle_drawn() {
 }
 
 /// The ticks between the blows of a zoglin on a player who stays.
-fn waits(tags: &str) -> Vec<usize> {
+fn waits(kind: &str, tags: &str) -> Vec<usize> {
     let (mut game, id) = hard(GameType::Survival);
     let at = game.players[&id].player.position;
-    let line = format!("zoglin {} {Y} {} {tags}", at[0] + 1.0, at[2]);
+    let line = format!("{kind} {} {Y} {} {tags}", at[0] + 1.0, at[2]);
     let zoglin = summon(&mut game, &line);
     let mut blows = Vec::new();
     for tick in 0..400 {
@@ -156,15 +156,22 @@ fn waits(tags: &str) -> Vec<usize> {
 
 #[test]
 fn a_grown_one_waits_40_ticks_between_blows_and_a_young_one_15() {
-    let grown = waits("{IsBaby:0b}");
+    let grown = waits("zoglin", "{IsBaby:0b}");
     assert_eq!(grown.len(), 3);
     assert!(grown.iter().all(|&wait| wait >= 40), "{grown:?}");
     // A player hurt is not hurt again for 10 ticks, less than its 15.
-    let young = waits("{IsBaby:1b}");
+    let young = waits("zoglin", "{IsBaby:1b}");
     assert_eq!(young.len(), 3);
     assert!(
         young.iter().all(|&wait| (15..40).contains(&wait)),
         "{young:?}"
+    );
+    // A zombie rests as before: a goal of 20 ticks.
+    let zombie = waits("zombie", "{IsBaby:0b}");
+    assert_eq!(zombie.len(), 3);
+    assert!(
+        zombie.iter().all(|&wait| (20..40).contains(&wait)),
+        "{zombie:?}"
     );
 }
 
