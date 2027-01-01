@@ -18,6 +18,7 @@ mod drowned;
 mod husk;
 mod pig;
 mod sheep;
+mod silverfish;
 mod skeleton;
 mod slime;
 mod spider;
@@ -35,6 +36,7 @@ pub(crate) use drowned::IN_WATER as DROWNED_IN_WATER;
 pub use husk::HUSK;
 pub use pig::PIG;
 pub use sheep::SHEEP;
+pub use silverfish::SILVERFISH;
 pub use skeleton::SKELETON;
 pub use slime::SLIME;
 pub use spider::{CAVE_SPIDER, SPIDER};
@@ -259,7 +261,7 @@ pub struct Species {
 }
 
 /// The species the server has.
-pub(crate) const SPECIES: [&Species; 16] = [
+pub(crate) const SPECIES: [&Species; 17] = [
     &BOGGED,
     &CHICKEN,
     &COW,
@@ -268,6 +270,7 @@ pub(crate) const SPECIES: [&Species; 16] = [
     &HUSK,
     &PIG,
     &SHEEP,
+    &SILVERFISH,
     &SKELETON,
     &SLIME,
     &SPIDER,

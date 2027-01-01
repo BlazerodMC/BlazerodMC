@@ -196,7 +196,7 @@ fn data_of_another_type_is_left_and_data_not_read_keeps_the_item() {
             "minecraft:command_block",
             "command_block",
         ),
-        (GameType::Survival, 0, "minecraft:beehive", "beehive"),
+        (GameType::Survival, 0, "minecraft:conduit", "conduit"),
     ] {
         let data = format!("{{id:'{kind}',a:1}}");
         let (game, id) = place(mode, op, item, &data);

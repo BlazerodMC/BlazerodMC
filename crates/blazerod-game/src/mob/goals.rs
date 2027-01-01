@@ -58,6 +58,10 @@ pub enum Goal {
     LookAround,
     /// `EatBlockGoal`.
     EatGrass,
+    /// `SilverfishWakeUpFriendsGoal`.
+    CallFriends,
+    /// `SilverfishMergeWithStoneGoal`, a `RandomStrollGoal`, with its speed.
+    Hide(f64),
     /// What a cube does: afloat, after its target, a way drawn, and hopping on.
     CubeFloat,
     CubeAttack,
@@ -69,7 +73,8 @@ impl Goal {
     fn controls(self) -> u8 {
         match self {
             Self::Float => JUMP,
-            Self::Swell => MOVE,
+            Self::Swell | Self::Hide(_) => MOVE,
+            Self::CallFriends => 0,
             Self::Leap(_) => JUMP | MOVE,
             Self::Panic(_) | Self::Stroll(_) => MOVE,
             Self::LookAtPlayer(_) => LOOK,
@@ -98,6 +103,8 @@ impl Goal {
                 | Self::Tempt(_)
                 | Self::FollowParent(_)
                 | Self::Stroll(_)
+                | Self::CallFriends
+                | Self::Hide(_)
                 | Self::EatGrass
                 | Self::CubeTurn
                 | Self::CubeHop
@@ -128,7 +135,7 @@ pub(crate) struct Ai {
     pub(super) courting: u8,
     pub(super) way_in: u8,
     /// Where `Panic` or `Stroll` goes.
-    spot: [f64; 3],
+    pub(super) spot: [f64; 3],
 }
 
 impl Ai {
@@ -293,6 +300,8 @@ impl Mob {
             }
             Goal::LookAround => self.ai.random.next_float() < 0.02,
             Goal::EatGrass => self.may_graze(seen),
+            Goal::CallFriends => self.looks_for_friends(),
+            Goal::Hide(_) => self.may_hide(seen),
             Goal::CubeFloat => seen.fluids.0 > 0.0 || seen.fluids.1 > 0.0,
             Goal::CubeAttack => self.target_of(seen).is_some(),
             Goal::CubeTurn => {
@@ -374,6 +383,8 @@ impl Mob {
             Goal::Leap(_) => !self.on_ground,
             Goal::LookAround => self.ai.look_time >= 0,
             Goal::EatGrass => self.ai.bite > 0,
+            Goal::CallFriends => self.looks_for_friends(),
+            Goal::Hide(_) => self.strolls_still(),
             Goal::CubeAttack => self.target_of(seen).is_some() && self.goes_on_chasing(),
             Goal::CubeFloat | Goal::CubeTurn | Goal::CubeHop => self.may_start(goal, seen),
         }
@@ -382,6 +393,12 @@ impl Mob {
     fn start<V: BlockView>(&mut self, goal: Goal, seen: &Seen<V>, collider: &mut Collider) {
         if let Goal::Panic(modifier) | Goal::Stroll(modifier) = goal {
             self.walk_to(seen, collider, self.ai.spot, modifier);
+            return;
+        }
+        if let Goal::Hide(modifier) = goal {
+            if !self.hide() {
+                self.walk_to(seen, collider, self.ai.spot, modifier);
+            }
             return;
         }
         if let Goal::Leap(up) = goal {
@@ -428,6 +445,8 @@ impl Mob {
             | Goal::Breed(_)
             | Goal::Tempt(_)
             | Goal::Stroll(_)
+            | Goal::CallFriends
+            | Goal::Hide(_)
             | Goal::EatGrass => {}
             Goal::FollowParent(_) => self.ai.way_in = 0,
             // Counted every other tick (`adjustedTickDelay`).
@@ -446,7 +465,12 @@ impl Mob {
         let goal = self.species.goals[at].1;
         if matches!(
             goal,
-            Goal::Panic(_) | Goal::Attack(_) | Goal::Bite(_) | Goal::Tempt(_) | Goal::Stroll(_)
+            Goal::Panic(_)
+                | Goal::Attack(_)
+                | Goal::Bite(_)
+                | Goal::Tempt(_)
+                | Goal::Stroll(_)
+                | Goal::Hide(_)
         ) {
             self.walk.stop();
         }
@@ -500,7 +524,8 @@ impl Mob {
 
     fn act<V: BlockView>(&mut self, goal: Goal, seen: &Seen<V>, collider: &mut Collider) {
         match goal {
-            Goal::Panic(_) | Goal::Stroll(_) | Goal::Leap(_) => {}
+            Goal::Panic(_) | Goal::Stroll(_) | Goal::Hide(_) | Goal::Leap(_) => {}
+            Goal::CallFriends => self.go_on_looking(),
             Goal::EatGrass => self.go_on_grazing(),
             Goal::CubeFloat => {
                 if self.ai.random.next_float() < 0.8 {

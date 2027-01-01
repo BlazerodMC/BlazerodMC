@@ -92,7 +92,7 @@ pub(crate) fn aged_head(
 }
 pub(crate) use ticking::{Ticked, asks_tick, is_stalactite, tick, tick_delay};
 pub(crate) use update::{can_survive, connected, update_shape};
-pub(crate) use used::{held_down, used};
+pub(crate) use used::{burst, held_down, used};
 
 /// The level event, with its data, of a block which is heard or seen as it is written
 /// (`onPlace` of the sniffer egg and of the turtle egg), from what it stands on.
