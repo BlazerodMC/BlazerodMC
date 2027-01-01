@@ -47,7 +47,7 @@ impl Game {
         let store = &self.entities.store;
         match store.index(target).map(|at| store.entry(at).entity.key()) {
             Some(Key::Frame) => return self.use_frame(id, target, offhand),
-            Some(Key::Boat(blazerod_data::EntityType::MINECART)) => {
+            Some(Key::Minecart) => {
                 return self.board_cart(id, target);
             }
             Some(Key::Boat(_)) => return self.board(id, target),

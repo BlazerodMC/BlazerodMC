@@ -82,5 +82,5 @@ fn a_cart_goes_where_vanillas_goes() {
             }
         }
     }
-    assert_eq!(cases, 28);
+    assert_eq!(cases, 33);
 }

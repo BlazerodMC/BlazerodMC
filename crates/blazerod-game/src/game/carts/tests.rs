@@ -1,4 +1,5 @@
 use blazerod_data::{Block, BlockState, Item};
+use blazerod_nbt::{Compound, Tag};
 use blazerod_protocol::BlockPos;
 use blazerod_protocol::play::serverbound::{Direction as Face, Input as PlayerKeys};
 
@@ -345,4 +346,13 @@ fn a_blast_throws_a_cart_which_it_does_not_break() {
     );
     game.tick();
     assert!(of(&game, id).position[0] > 5.5);
+}
+
+#[test]
+fn a_cart_with_somebody_in_its_entry_is_not_taken_apart() {
+    let mut entry = Minecart::new(1, 9, [2.5, -60.0, 2.5]).save();
+    let mut sitter = Compound::new();
+    sitter.insert("id", Tag::String("minecraft:villager".into()));
+    entry.insert("Passengers", Tag::List(vec![Tag::Compound(sitter)]));
+    assert!(Minecart::load(1, &entry, 1).is_none());
 }

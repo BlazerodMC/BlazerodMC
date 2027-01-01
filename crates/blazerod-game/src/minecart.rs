@@ -8,10 +8,9 @@ mod track;
 
 use std::ops::{Deref, DerefMut};
 
-use blazerod_data::Fluid;
-
-use crate::body::{Body, state_at};
+use crate::body::Body;
 use crate::collision::{BlockView, Collider};
+use crate::fluid::{current, wets};
 
 /// `sized`.
 const WIDTH: f64 = 0.98_f32 as f64;
@@ -40,6 +39,8 @@ pub struct Minecart {
     pub(crate) riders_changed: bool,
     /// The way its rider holds the keys towards (`getLastClientMoveIntent`), as `[x, z]`.
     pub(crate) intent: [f64; 2],
+    /// Whether it was in water after its last movement (`isInWater`).
+    wet: bool,
     /// The entry it was read from, for what is not held here.
     saved: Option<Box<blazerod_nbt::Compound>>,
 }
@@ -76,6 +77,7 @@ impl Minecart {
             riders: Vec::new(),
             riders_changed: false,
             intent: [0.0; 2],
+            wet: false,
             saved: None,
         }
     }
@@ -106,17 +108,32 @@ impl Minecart {
             self.dirty = true;
         }
         let from = self.body.position;
-        let cell = from.map(|c| c.floor() as i32);
-        let wet = state_at(world, cell).fluid() == Fluid::WATER;
+        let wet = self.wet;
         self.body.velocity[1] -= GRAVITY[usize::from(wet)];
         match track::under(world, from) {
             Some(rail) => track::roll(self, world, collider, rail, wet),
             None => self.leave_track(world, collider, wet),
         }
         self.turn_to(from);
+        self.meet_water(world);
         if self.body.position[1] < f64::from(min_y - 64) {
             self.removed = true;
         }
+    }
+
+    /// `updateFluidInteraction`: after its movement, water takes it along.
+    fn meet_water(&mut self, world: &impl BlockView) {
+        let bounds = self.body.bounds();
+        self.wet = wets(world, bounds);
+        let mut push = current(world, bounds);
+        let [vx, vy, vz] = self.body.velocity;
+        let length = push.iter().map(|c| c * c).sum::<f64>().sqrt();
+        // What hardly moves is still moved a little (`applyCurrentsTo`).
+        let still = (vx + push[0]).powi(2) + (vz + push[2]).powi(2) < 9.0e-6;
+        if still && length > f64::from(1.0e-5_f32) && length < 0.004_500_000_000_000_000_5 {
+            push = push.map(|c| c / length * 0.004_500_000_000_000_000_5);
+        }
+        self.body.velocity = [vx + push[0], vy + push[1], vz + push[2]];
     }
 
     /// `comeOffTrack`.

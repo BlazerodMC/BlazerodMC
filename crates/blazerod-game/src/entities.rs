@@ -119,6 +119,7 @@ pub(crate) enum Key {
     Frame,
     WindCharge,
     ArmorStand,
+    Minecart,
 }
 
 /// A variant of [`Entity`], to ask the list for those of one kind.
@@ -264,7 +265,7 @@ impl Entity {
             Self::Falling(_) => Key::Falling,
             Self::Tnt(_) => Key::Tnt,
             Self::Boat(boat) => Key::Boat(boat.kind),
-            Self::Minecart(_) => Key::Boat(EntityType::MINECART),
+            Self::Minecart(_) => Key::Minecart,
             Self::Bolt(_) => Key::Bolt,
             Self::Rocket(_) => Key::Rocket,
             Self::Bobber(_) => Key::Bobber,

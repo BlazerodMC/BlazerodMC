@@ -35,6 +35,11 @@ impl Minecart {
         if name.to_string_lossy() != EntityType::MINECART.name() {
             return None;
         }
+        // Who sits in it is only in this entry, and would go with the cart when it is
+        // destroyed: not ours until creatures sit in vehicles.
+        if data.get("Passengers").is_some() {
+            return None;
+        }
         let position: [f64; 3] = numbers(data.get("Pos"))?;
         if !position.iter().all(|n| n.is_finite()) {
             return None;
