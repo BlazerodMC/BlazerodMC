@@ -1,0 +1,9 @@
+/target
+/.ref/
+/run/
+/data/generated/
+/.claude/worktrees/
+/.claude/settings.local.json
+# Logs of vanilla classes run for vectors, and of a server started here.
+logs/
+*.log
