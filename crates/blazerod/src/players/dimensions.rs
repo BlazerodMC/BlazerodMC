@@ -169,6 +169,10 @@ impl Players {
         let noise_sea_level = noise.as_ref().map(|noise| noise.sea_level());
         let opener = self.opener(NETHER, noise);
         self.game.set_openable(NETHER, noise_sea_level, opener);
+        // What is forced there stays loaded with nobody in it: it is opened for that.
+        if super::forces_chunks(&self.dir, NETHER) {
+            self.game.reach_dimension(NETHER);
+        }
         let elsewhere = self.elsewhere.lock();
         elsewhere
             .unwrap_or_else(PoisonError::into_inner)

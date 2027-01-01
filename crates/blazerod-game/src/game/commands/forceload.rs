@@ -181,7 +181,10 @@ impl Game {
         let message = match forced.len() {
             0 => {
                 let message = Text::translatable("commands.forceload.added.none").arg(dimension);
-                return self.fail(source, message, output);
+                // Said as a failure, but the command gives 0 back without throwing.
+                self.fail(source, message, output);
+                output.result = Some(0);
+                return;
             }
             1 => Text::translatable("commands.forceload.list.single")
                 .arg(dimension)

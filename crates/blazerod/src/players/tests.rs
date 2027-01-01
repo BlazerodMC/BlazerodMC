@@ -2328,3 +2328,25 @@ fn forced_chunks_are_saved_and_forced_again() {
     players.close();
     std::fs::remove_dir_all(path).unwrap();
 }
+
+/// The nether is opened at start for the chunks forced there, with nobody going to it.
+#[test]
+fn a_nether_with_forced_chunks_is_opened_at_start() {
+    let (path, world, mut players, _requests) = flat("forceload-nether", "");
+    offering(&mut players);
+    assert!(players.game.open_dimensions().is_empty());
+    let output = players.run_console("execute in the_nether run forceload add 100 100", true);
+    assert_eq!(output.result, Some(1), "{:?}", output.lines);
+    players.tick();
+    players.close();
+    drop(world);
+    let (_world, mut players, _requests) = reopen(&path, "");
+    assert!(players.game.open_dimensions().is_empty());
+    offering(&mut players);
+    assert_eq!(players.game.open_dimensions(), [NETHER]);
+    players.tick();
+    let output = players.run_console("execute in the_nether run forceload query 100 100", true);
+    assert_eq!(output.result, Some(1), "{:?}", output.lines);
+    players.close();
+    std::fs::remove_dir_all(path).unwrap();
+}

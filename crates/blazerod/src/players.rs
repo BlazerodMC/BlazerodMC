@@ -198,9 +198,6 @@ fn compression(config: &Config) -> Compression {
     })
 }
 
-/// `world_clocks.dat`, `weather.dat` and the overworld's `world_border.dat`. Unreadable data is
-/// set aside: the clocks then start again from the game time, the weather clear and the border
-/// the default one.
 /// Whether the saved tickets of the dimension hold any.
 fn forces_chunks(dir: &WorldDir, dimension: &str) -> bool {
     let data = dir.load_saved_data(Some(dimension), CHUNK_TICKETS);
@@ -210,6 +207,9 @@ fn forces_chunks(dir: &WorldDir, dimension: &str) -> bool {
     matches!(data.get("tickets"), Some(Tag::List(list)) if !list.is_empty())
 }
 
+/// `world_clocks.dat`, `weather.dat` and the overworld's `world_border.dat`. Unreadable data is
+/// set aside: the clocks then start again from the game time, the weather clear and the border
+/// the default one.
 fn load_world_state(
     dir: &WorldDir,
     dimension: Option<&str>,
@@ -438,10 +438,6 @@ pub fn open(config: &Config, world: &World, lists: Lists) -> io::Result<(Gate, O
     if let Some(noise) = &world.nether {
         if dimensions::nether_is_open(noise.missing()) {
             players.offer_nether(Some(noise.clone()));
-            // What is forced there stays loaded with nobody in it: it is opened for that.
-            if forces_chunks(&world.dir, dimensions::NETHER) {
-                players.game.reach_dimension(dimensions::NETHER);
-            }
         } else {
             let lacks = noise.missing().join(", ");
             log::warn!("The Nether is not open: its land still lacks {lacks}");

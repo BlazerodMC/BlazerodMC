@@ -51,7 +51,7 @@ fn chunks_are_forced_listed_and_released_in_their_dimension() {
     assert_eq!(told, wanted);
     assert_eq!(run(&mut game, "forceload remove 0 0").1, None);
     assert_eq!(run(&mut game, "forceload remove all").1, Some(0));
-    assert_eq!(run(&mut game, "forceload query").1, None);
+    assert_eq!(run(&mut game, "forceload query").1, Some(0));
     let (_, kept) = run(&mut game, "execute in the_nether run forceload query");
     assert_eq!(kept, Some(1));
 }
@@ -113,5 +113,5 @@ fn forced_chunks_are_saved_as_vanilla_saves_them_and_read_back() {
     let data = other.take_chunk_tickets().expect("something to save");
     let (mut third, _) = world(GameType::Creative, &[]);
     assert!(third.load_chunk_tickets(&data));
-    assert_eq!(run(&mut third, "forceload query").1, None);
+    assert_eq!(run(&mut third, "forceload query").1, Some(0));
 }
