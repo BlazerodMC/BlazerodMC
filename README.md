@@ -80,8 +80,8 @@ Type `stop` to save and stop.
 | For | Commands |
 |---|---|
 | Players | `/help`, `/list`, `/me`, `/msg`, `/tell`, `/w`, `/random`, `/trigger` |
-| Operators | `/advancement`, `/attribute`, `/clear`, `/clone`, `/damage`, `/data get|merge|modify|remove`, `/effect`, `/enchant`, `/execute`, `/experience`, `/xp`, `/fill`, `/forceload`, `/gamemode`, `/gamerule`, `/give`, `/kill`, `/locate`, `/particle`, `/playsound`, `/recipe`, `/rotate`, `/say`, `/scoreboard`, `/setblock`, `/setworldspawn`, `/spawnpoint`, `/stopsound`, `/summon`, `/tag`, `/teleport`, `/tellraw`, `/time`, `/title`, `/tp`, `/weather`, `/worldborder` |
-| Administration | `/op`, `/deop`, `/whitelist`, `/kick`, `/ban`, `/ban-ip`, `/pardon`, `/pardon-ip`, `/banlist`, `/save-all`, `/save-off`, `/save-on`, `/difficulty`, `/defaultgamemode`, `/setidletimeout`, `/seed`, `/tick query|rate|sprint`, `/stop` |
+| Operators | `/advancement`, `/attribute`, `/clear`, `/clone`, `/damage`, `/data get\|merge\|modify\|remove`, `/effect`, `/enchant`, `/execute`, `/experience`, `/xp`, `/fill`, `/forceload`, `/gamemode`, `/gamerule`, `/give`, `/kill`, `/locate`, `/particle`, `/playsound`, `/recipe`, `/rotate`, `/say`, `/scoreboard`, `/setblock`, `/setworldspawn`, `/spawnpoint`, `/stopsound`, `/summon`, `/tag`, `/teleport`, `/tellraw`, `/time`, `/title`, `/tp`, `/weather`, `/worldborder` |
+| Administration | `/op`, `/deop`, `/whitelist`, `/kick`, `/ban`, `/ban-ip`, `/pardon`, `/pardon-ip`, `/banlist`, `/save-all`, `/save-off`, `/save-on`, `/difficulty`, `/defaultgamemode`, `/setidletimeout`, `/seed`, `/tick query\|rate\|sprint`, `/stop` |
 
 In the console, name the player: `gamemode creative <name>`.
 
