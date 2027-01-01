@@ -22,7 +22,8 @@ pub(crate) struct Unsupported;
 
 /// The blocks whose entry this server reads, beside the containers, signs and what
 /// `block_entity::kind` names with one of these.
-const READ: [&str; 9] = [
+const READ: [&str; 10] = [
+    "minecraft:beehive",
     "minecraft:banner",
     "minecraft:shelf",
     "minecraft:vault",
@@ -224,6 +225,8 @@ pub(crate) fn load(
         let signal = data.get("OutputSignal").and_then(number);
         let signal = Tag::Int(signal.map_or(0, |signal| signal as i32));
         entry.insert("OutputSignal", signal);
+    } else if block == Block::BEEHIVE || block == Block::BEE_NEST {
+        hive_fields(data, &mut entry);
     } else if block == Block::BEACON {
         beacon_fields(data, &mut entry)?;
     } else if block == Block::JUKEBOX {
@@ -266,6 +269,22 @@ fn named(data: &Compound, entry: &mut Compound) -> Result<(), Unsupported> {
         entry.insert("CustomName", name.to_nbt());
     }
     Ok(())
+}
+
+/// `BeehiveBlockEntity.loadAdditional`: the bees kept, as they are, and the flower they know.
+fn hive_fields(data: &Compound, entry: &mut Compound) {
+    let bees = match data.get("bees") {
+        Some(Tag::List(bees)) if bees.iter().all(|bee| matches!(bee, Tag::Compound(_))) => {
+            bees.clone()
+        }
+        _ => Vec::new(),
+    };
+    entry.insert("bees", Tag::List(bees));
+    if let Some(flower @ Tag::IntArray(at)) = data.get("flower_pos")
+        && at.len() == 3
+    {
+        entry.insert("flower_pos", flower.clone());
+    }
 }
 
 /// `BeaconBlockEntity.loadAdditional`: its powers, name and lock. The levels are measured again.

@@ -141,10 +141,12 @@ fn entry_fields(block: Block, stack: &Stack) -> Option<Compound> {
     let Some(Tag::Compound(components)) = stack.kind.raw.get("components") else {
         return None;
     };
-    // Loaded on its own (`item_data`).
+    // Loaded on its own (`item_data`), or in the state of the block ([`with_block_state`]).
     let loaded = |name: &JavaString| {
-        Identifier::parse(&name.to_string_lossy())
-            .is_ok_and(|id| id.as_str() == "minecraft:block_entity_data")
+        Identifier::parse(&name.to_string_lossy()).is_ok_and(|id| {
+            let apart = ["minecraft:block_entity_data", "minecraft:block_state"];
+            apart.contains(&id.as_str())
+        })
     };
     if components.iter().all(|(name, _)| loaded(name)) {
         return Some(Compound::new());
@@ -153,6 +155,21 @@ fn entry_fields(block: Block, stack: &Stack) -> Option<Compound> {
         Some(_) => container::from_components(block, components),
         None => block_entity::from_components(block_entity::kind(block)?, components),
     }
+}
+
+/// `state` with what the `block_state` component of `stack` sets (`BlockItemStateProperties`):
+/// a property which the block does not have, or a value which it cannot take, is passed over.
+fn with_block_state(mut state: BlockState, stack: &Stack) -> BlockState {
+    let Some(Tag::Compound(set)) = stack.component("block_state") else {
+        return state;
+    };
+    for (name, value) in set.iter() {
+        if let Tag::String(value) = value {
+            let (name, value) = (name.to_string_lossy(), value.to_string_lossy());
+            state = state.with_property(&name, &value).unwrap_or(state);
+        }
+    }
+    state
 }
 
 /// The `block_entity_data` which `stack` brings to `block`, `None` if it brings none: that of
@@ -272,6 +289,7 @@ impl Game {
             || self.use_flower_pot(id, click)
             || self.use_composter(id, click)
             || self.use_snack(id, click)
+            || self.use_hive(id, click)
             || self.use_campfire(id, click)
             || self.use_vault(id, click)
             || self.use_lectern(id, click)
@@ -615,10 +633,6 @@ impl Game {
             return grew;
         }
         let held = stack.clone();
-        // `block_state` changes the block, which is not applied.
-        if stack.has_component("block_state") {
-            return false;
-        }
         let patched = stack.has_patch();
         let consumes = !playing.player.abilities.instabuild;
         // `canUseGameMasterBlocks`.
@@ -651,6 +665,7 @@ impl Game {
         };
         // `getStateForPlacement(RandomSource)`: a head of kelp or of vines laid by hand.
         placed.state = block::placed_age(placed.state, &mut self.loot.level);
+        placed.state = with_block_state(placed.state, &held);
         // A block entity keeps the components of its stack (`applyComponentsFromItemStack`): only
         // the containers and the banners take them, placing any other would lose them.
         let mut fields = None;

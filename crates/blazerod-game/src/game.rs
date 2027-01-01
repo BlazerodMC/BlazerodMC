@@ -102,6 +102,7 @@ mod frames;
 mod freezing;
 mod furnaces;
 mod hazards;
+mod hives;
 mod hoppers;
 mod hunger;
 mod ignite;

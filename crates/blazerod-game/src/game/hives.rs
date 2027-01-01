@@ -5,9 +5,10 @@ use blazerod_data::{Block, Item, SoundEvent, properties};
 use blazerod_protocol::BlockPos;
 use blazerod_world::save::GameType;
 
-use super::Game;
-use super::place::{BLOCKS_SOURCE, Click, OFFHAND, SHIFT};
-use crate::inventory::{Slot, Stack};
+use super::place::{BLOCKS_SOURCE, Click};
+use super::{Game, SHIFT};
+use crate::collision::BlockView;
+use crate::inventory::{OFFHAND, Slot, Stack};
 
 impl Game {
     /// Whether the clicked block is a full hive and the hand holds what empties it.
@@ -33,7 +34,7 @@ impl Game {
         let Slot::Stack(held) = &playing.player.inventory().slots[slot] else {
             return false;
         };
-        let at = playing.position();
+        let at = playing.player.position;
         match held.kind.item {
             Item::SHEARS => {
                 let shears = held.clone();
@@ -73,3 +74,6 @@ impl Game {
         }
     }
 }
+
+#[cfg(test)]
+mod tests;
