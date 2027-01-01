@@ -1248,3 +1248,156 @@ fn a_village_is_not_built_beside_land_saved_without_it() {
     assert_eq!(paths(&cut[at.unwrap()]), 0);
     assert!(cut.iter().any(|chunk| paths(chunk) > 0));
 }
+
+/// A part of a fortress as a file holds it.
+struct Part {
+    id: String,
+    bounds: Vec<i32>,
+    turned: i32,
+    spawner: bool,
+    needs_chest: bool,
+}
+
+impl Part {
+    fn read(structures: &Compound) -> Vec<Self> {
+        let compound = |of: &Compound, key: &str| match of.get(key) {
+            Some(Tag::Compound(found)) => found.clone(),
+            _ => panic!("no {key}"),
+        };
+        let start = compound(&compound(structures, "starts"), "minecraft:fortress");
+        let Some(Tag::List(children)) = start.get("Children") else {
+            panic!("no parts");
+        };
+        let part = |child: &Tag| {
+            let Tag::Compound(child) = child else {
+                panic!("no part");
+            };
+            let Some(Tag::String(id)) = child.get("id") else {
+                panic!("no id");
+            };
+            let Some(Tag::IntArray(bounds)) = child.get("BB") else {
+                panic!("no box");
+            };
+            let Some(&Tag::Int(turned)) = child.get("O") else {
+                panic!("no way");
+            };
+            let flag = |key: &str| matches!(child.get(key), Some(Tag::Byte(1)));
+            Part {
+                id: id.to_string_lossy().to_string(),
+                bounds: bounds.clone(),
+                turned,
+                spawner: flag("Mob"),
+                needs_chest: flag("Chest"),
+            }
+        };
+        children.iter().map(part).collect()
+    }
+
+    /// `StructurePiece.getWorldPos`, by the way it is turned.
+    fn at(&self, [x, y, z]: [i32; 3]) -> [i32; 3] {
+        let [x0, y0, z0, x1, _, z1] = self.bounds[..] else {
+            panic!("no box");
+        };
+        let [x, z] = match self.turned {
+            0 => [x0 + x, z0 + z],
+            1 => [x1 - z, z0 + x],
+            2 => [x0 + x, z1 - z],
+            _ => [x0 + z, z0 + x],
+        };
+        [x, y0 + y, z]
+    }
+}
+
+/// A fortress built in two runs of a server, half of its chunks in each: every spawner and
+/// every chest of its parts is there, once as a part has one place for it, and the file of
+/// the chunk of its start says so for the parts next to it (further ones are not written
+/// back).
+#[test]
+fn a_fortress_of_two_runs_has_each_spawner_and_chest() {
+    let text = |text: &str| Tag::String(text.into());
+    let source = compound([
+        ("type", text("minecraft:multi_noise")),
+        ("preset", text("minecraft:nether")),
+    ]);
+    let generator = compound([
+        ("type", text("minecraft:noise")),
+        ("settings", text("minecraft:nether")),
+        ("biome_source", Tag::Compound(source)),
+    ]);
+    let stem = compound([
+        ("type", text("minecraft:the_nether")),
+        ("generator", Tag::Compound(generator)),
+    ]);
+    let noise = Arc::new(NoiseGenerator::new(&stem, 899, 0, 256).unwrap());
+    let found = noise.closest_structure([0, 64, 0], &["minecraft:fortress"]);
+    let ([x, _, z], _) = found.unwrap();
+    let at = ChunkPos {
+        x: x >> 4,
+        z: z >> 4,
+    };
+    let (_, unfinished) = blazerod_game::generation::Generator::generate(&*noise, at);
+    // The chunks of the spawners and of the chests, and the start's.
+    let mut wanted = vec![at];
+    let mut places = Vec::new();
+    for part in Part::read(&unfinished.unwrap().structures) {
+        let (block, local) = match part.id.as_str() {
+            "minecraft:nemt" => (Block::SPAWNER, [3, 5, 5]),
+            "minecraft:nesclt" if part.needs_chest => (Block::CHEST, [3, 2, 3]),
+            "minecraft:nescrt" if part.needs_chest => (Block::CHEST, [1, 2, 3]),
+            _ => continue,
+        };
+        let pos = part.at(local);
+        let chunk = ChunkPos {
+            x: pos[0] >> 4,
+            z: pos[2] >> 4,
+        };
+        places.push((block, pos, chunk, part.bounds));
+        if !wanted.contains(&chunk) {
+            wanted.push(chunk);
+        }
+    }
+    assert!(places.iter().any(|place| place.0 == Block::SPAWNER));
+    assert!(places.iter().any(|place| place.0 == Block::CHEST));
+
+    let dir = test_dir("generate-fortress");
+    let build = |chunks: &[ChunkPos]| {
+        let server = Server::with(noise.clone(), &dir, 4);
+        let mut loader = super::super::Loader::start(&server.source).unwrap();
+        let changes = chunks.iter().map(|&pos| (pos, true)).collect();
+        loader.request(changes, vec![at]);
+        let mut got = 0;
+        while got < chunks.len() {
+            got += loader.arrived().count();
+            thread::park_timeout(Duration::from_millis(10));
+        }
+        server.close();
+    };
+    build(&wanted[..wanted.len().div_ceil(2)]);
+    build(&wanted);
+
+    let server = Server::with(noise.clone(), &dir, 1);
+    let dimension = super::super::dimension_of(blazerod_game::generation::Shape::NETHER);
+    let saved = |pos: ChunkPos| {
+        let nbt = server.source.regions().regions.read(pos).unwrap().unwrap();
+        super::super::decode(&nbt, pos, &dimension).unwrap()
+    };
+    let kept = Part::read(saved(at).structures().unwrap());
+    let mut near_ones = 0;
+    for (block, [x, y, z], chunk, bounds) in places {
+        let found = saved(chunk).chunk().block(x & 15, y, z & 15).block();
+        assert_eq!(found, block, "{bounds:?}");
+        if (chunk.x - at.x).abs() > 1 || (chunk.z - at.z).abs() > 1 {
+            continue;
+        }
+        near_ones += 1;
+        let part = kept.iter().find(|part| part.bounds == bounds).unwrap();
+        let made = if block == Block::SPAWNER {
+            part.spawner
+        } else {
+            !part.needs_chest
+        };
+        assert!(made, "{bounds:?}");
+    }
+    server.close();
+    assert!(near_ones > 0);
+}
