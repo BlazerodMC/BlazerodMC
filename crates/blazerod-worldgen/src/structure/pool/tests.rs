@@ -853,3 +853,27 @@ fn the_bastions_are_read_whole_from_the_prepared_data() {
     let pools = Pools::load(&registries, &["minecraft:bastion/starts"]).unwrap();
     assert!(pools.can_be_saved());
 }
+
+/// `axis_aligned_linear_pos`: the chance goes with the distance from the pivot along its
+/// axis alone, from none where it starts to certain where it ends, and stays there.
+#[test]
+fn a_position_test_draws_by_the_distance_along_its_axis() {
+    let along = Along {
+        chances: [0.0, 1.0],
+        distances: [10, 50],
+        axis: 1,
+    };
+    let pivot = [0, 64, 0];
+    let held = |pos: [i32; 3]| {
+        let mut random = LegacyRandom::new(7);
+        (0..200)
+            .filter(|_| along.holds(pos, pivot, &mut random))
+            .count()
+    };
+    assert_eq!(held([1000, 64, 1000]), 0);
+    assert_eq!(held([0, 74, 0]), 0);
+    assert_eq!(held([0, 114, 0]), 200);
+    assert_eq!(held([0, -200, 0]), 200);
+    let half = held([0, 94, 0]);
+    assert!((70..130).contains(&half), "{half}");
+}
