@@ -1,11 +1,13 @@
 use blazerod_data::Item;
+use blazerod_data::synced::DAMAGE_TYPE;
 use blazerod_nbt::Tag;
 use blazerod_protocol::play::entity::EntityValue;
 use blazerod_worldgen::random::LegacyRandom;
 
-use crate::game::mobs::tests::{ready, run};
+use crate::game::mobs::tests::{ready, received, run};
 use crate::game::{Game, Input};
 use crate::inventory::{Slot, Stack};
+use crate::item_entity::ItemEntity;
 use crate::mob::PIGLIN;
 use crate::mob::{Mob, Pack};
 
@@ -670,16 +672,16 @@ fn what_is_not_wanted_is_left_lying() {
         (
             "{PersistenceRequired:1b,IsBaby:1b}",
             "minecraft:gold_ingot",
-            3.0,
+            0.0,
             true,
         ),
-        (GROWN, "minecraft:iron_ingot", 3.0, true),
+        (GROWN, "minecraft:iron_ingot", 0.0, true),
         (GROWN, "minecraft:gold_ingot", 12.0, true),
-        (GROWN, "minecraft:gold_ingot", 3.0, false),
+        (GROWN, "minecraft:gold_ingot", 0.0, false),
         (
             "{PersistenceRequired:1b,CanPickUpLoot:0b}",
             "minecraft:gold_ingot",
-            3.0,
+            0.0,
             true,
         ),
     ] {
@@ -690,14 +692,58 @@ fn what_is_not_wanted_is_left_lying() {
         // It would stroll nearer: held where it is.
         let from = mob(&game, piglin).position;
         for _ in 0..100 {
-            game.entities.store.get_mut::<Mob>(piglin).unwrap().position = from;
+            if south > 1.0 {
+                game.entities.store.get_mut::<Mob>(piglin).unwrap().position = from;
+            }
             game.tick();
+            assert!(
+                !mob(&game, piglin).admiring(),
+                "{data} {item} {south} {rule}"
+            );
         }
         assert!(
             !mob(&game, piglin).holds_in_offhand(),
             "{data} {item} {south} {rule}"
         );
         assert_eq!(lying(&game), 3);
+    }
+}
+
+#[test]
+fn an_ingot_is_taken_once_it_may_be_and_all_are_shown_it() {
+    let (mut game, player, piglin) = strewn(GROWN, "minecraft:gold_ingot", 1, 0.0);
+    let item = game.items().iter().next().unwrap().id;
+    game.entities
+        .store
+        .get_mut::<ItemEntity>(item)
+        .unwrap()
+        .pickup_delay = 100;
+    for _ in 0..90 {
+        game.tick();
+    }
+    assert!(!mob(&game, piglin).holds_in_offhand());
+    received(&mut game, player);
+    for _ in 0..60 {
+        game.tick();
+    }
+    assert!(mob(&game, piglin).holds_currency());
+    // The last of the pile: nothing is left of it.
+    assert_eq!(game.items().iter().count(), 0);
+    assert!(
+        received(&mut game, player)
+            .join("\n")
+            .contains("TakeItemEntity")
+    );
+}
+
+#[test]
+fn one_a_player_has_hit_takes_no_gold_for_a_while() {
+    let (mut game, player, piglin) = strewn(GROWN, "minecraft:gold_ingot", 1, 0.0);
+    let generic = DAMAGE_TYPE.registry.id("minecraft:player_attack").unwrap();
+    assert!(game.hurt_mob(piglin, generic, 1.0, Some(player)));
+    for _ in 0..100 {
+        game.tick();
+        assert!(!mob(&game, piglin).holds_in_offhand());
     }
 }
 
