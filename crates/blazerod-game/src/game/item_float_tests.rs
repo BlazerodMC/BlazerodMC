@@ -109,3 +109,26 @@ fn a_slow_thing_is_pushed_at_least_so_hard() {
     let push = |velocity| crate::fluid::push(&view, body.bounds(), velocity, false);
     assert!((push([0.0; 3])[0] - 0.014).abs() < 1.0e-9);
 }
+
+#[test]
+fn running_water_carries_an_orb() {
+    let mut game = tank(None);
+    let water = Block::WATER.default_state();
+    for (x, level) in (2..8).zip(0..) {
+        let state = water.set(properties::LEVEL, level).unwrap();
+        game.chunks.change_block([x, -60, 3], state, UPDATE_ALL);
+    }
+    // Out of sight of the player, who would draw it.
+    game.run_console("gamemode spectator @a", true);
+    game.run_console("summon experience_orb 3.5 -60 3.5 {Value:1}", true);
+    for _ in 0..20 {
+        game.tick();
+    }
+    let mut orbs = game
+        .entities
+        .store
+        .of::<crate::experience_orb::ExperienceOrb>()
+        .iter();
+    let x = orbs.next().unwrap().position[0];
+    assert!(x > 4.0, "{x}");
+}
