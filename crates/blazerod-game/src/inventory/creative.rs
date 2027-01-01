@@ -936,10 +936,8 @@ mod tests {
         assert_eq!(wire_stack(&stack).added[0].kind(), Kind::CONTAINER);
         // No length prefix here: what follows an unread value cannot be skipped.
         assert_eq!(
-            held(1, Kind::LODESTONE_TRACKER, &[8, 0, 1, b'a']),
-            Ok(Creative::Refused(Refusal::Component(
-                Kind::LODESTONE_TRACKER
-            )))
+            held(1, Kind::RECIPES, &[8, 0, 1, b'a']),
+            Ok(Creative::Refused(Refusal::Component(Kind::RECIPES)))
         );
         // A count that the file format refuses.
         assert!(held(100, Kind::DAMAGE, &[3]).is_err());
@@ -959,12 +957,10 @@ mod tests {
 
     #[test]
     fn what_cannot_be_kept_is_refused() {
-        let name: &[(DataComponentType, &[u8])] = &[(Kind::LODESTONE_TRACKER, &[8, 0, 1, b'a'])];
+        let name: &[(DataComponentType, &[u8])] = &[(Kind::RECIPES, &[8, 0, 1, b'a'])];
         assert_eq!(
             ask("minecraft:stone", 1, name),
-            Ok(Creative::Refused(Refusal::Component(
-                Kind::LODESTONE_TRACKER
-            )))
+            Ok(Creative::Refused(Refusal::Component(Kind::RECIPES)))
         );
         // A compound nested to the depth a packet allows, too deep once in a player file.
         let mut deep = vec![10];
