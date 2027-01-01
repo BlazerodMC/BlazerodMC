@@ -168,6 +168,18 @@ impl Mob {
         said.map_or(USUAL, |chance| chance as f32)
     }
 
+    /// `Mob.getBaseExperienceReward`: one to three more for each piece still worn which is
+    /// not one it keeps for good.
+    pub(crate) fn worn_experience(&mut self) -> i32 {
+        let mut points = 0;
+        for slot in SLOTS {
+            if self.equipped(slot).is_some() && self.drop_chance(slot) <= 1.0 {
+                points += 1 + self.ai.random.next_int_bounded(3);
+            }
+        }
+        points
+    }
+
     /// `dropCustomDeathLoot`: takes off what falls from the body of one which died, by a
     /// player's doing or not, with `looting` levels in that player's hand.
     pub(crate) fn fallen_equipment(&mut self, by_player: bool, looting: i32) -> Vec<Stack> {

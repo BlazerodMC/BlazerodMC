@@ -54,7 +54,7 @@ fn what_is_held_is_kept_whole_or_falls_worn_by_its_chance() {
     assert_eq!(found.len(), 1);
     assert_eq!(found[0].0, Item::IRON_SWORD);
     assert!(
-        found[0].1.is_some_and(|wear| (1..250).contains(&wear)),
+        found[0].1.is_some_and(|wear| (1..=250).contains(&wear)),
         "{found:?}"
     );
     // Without a player nothing falls, unless it is preserved: then as it was.
@@ -94,4 +94,24 @@ fn by_default_it_falls_now_and_then_and_more_with_looting() {
     assert!((25..=85).contains(&plain), "{plain}");
     let looted = count("[enchantments={'minecraft:looting':30}]");
     assert!(looted > 150, "{looted}");
+}
+
+#[test]
+fn what_stays_on_the_body_is_worth_experience() {
+    let points = |chance: &str| {
+        let (mut game, player) = ready("midnight", "creative");
+        let there = beside(&game, player, 0, 6);
+        let worn = "equipment:{mainhand:{id:'minecraft:stick',count:1},\
+                    head:{id:'minecraft:iron_helmet',count:1}}";
+        let data = format!("{{{worn},drop_chances:{{mainhand:{chance},head:{chance}}}}}");
+        let id = summon(&mut game, "zombie", there, &data);
+        let kind = DAMAGE_TYPE.registry.id("minecraft:player_attack").unwrap();
+        game.hurt_mob(id, kind, 1000.0, Some(player));
+        let orbs = game.orbs();
+        orbs.iter().map(|orb| orb.value * orb.count).sum::<i32>()
+    };
+    // Five for a zombie, and one to three for each of two pieces which stay.
+    assert!((7..=11).contains(&points("0.0f")));
+    // What is kept for good falls, and counts for nothing.
+    assert_eq!(points("2.0f"), 5);
 }

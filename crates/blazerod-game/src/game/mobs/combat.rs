@@ -286,6 +286,12 @@ impl Game {
                 if breeze {
                     points = 10;
                 }
+                if category == crate::mob::Category::Monster
+                    && size.is_none()
+                    && let Some(mob) = self.entities.store.get_mut::<Mob>(id)
+                {
+                    points += mob.worn_experience();
+                }
                 if young {
                     // Two and a half times, the half cut off.
                     points = points * 5 / 2;
