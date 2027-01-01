@@ -31,7 +31,8 @@ fn chunks_are_forced_listed_and_released_in_their_dimension() {
     assert_eq!(told, wanted);
     assert_eq!(run(&mut game, "forceload add 0 0").1, None);
     let (told, _) = run(&mut game, "forceload query");
-    let list = "[-1, -1], [0, -1], [-1, 0], [0, 0], [-1, 1], [0, 1]";
+    // By the packed position: `z` first, and `x` without its sign.
+    let list = "[0, -1], [-1, -1], [0, 0], [-1, 0], [0, 1], [-1, 1]";
     let wanted = said("commands.forceload.list.multiple", &["6", OVERWORLD, list]);
     assert_eq!(told, wanted);
     let (told, result) = run(&mut game, "forceload query -1 31");

@@ -256,6 +256,7 @@ static TREE: LazyLock<Tree<Action>> = LazyLock::new(|| {
     enchant::register(&mut tree, root);
     experience::register(&mut tree, root);
     fill::register(&mut tree, root);
+    forceload::register(&mut tree, root);
     let gamemode = tree.literal(root, "gamemode");
     tree.require(gamemode, 2);
     let mode = tree.argument(gamemode, "gamemode", ArgumentType::GameMode);
@@ -316,7 +317,6 @@ static TREE: LazyLock<Tree<Action>> = LazyLock::new(|| {
     }
     particle::register(&mut tree, root);
     sound::register_play(&mut tree, root);
-    forceload::register(&mut tree, root);
     random::register(&mut tree, root);
     recipe::register(&mut tree, root);
     rotate::register(&mut tree, root);

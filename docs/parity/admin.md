@@ -247,7 +247,7 @@
 | ADM-0243 | `/fetchprofile` command | reports/commands.json | #253 | todo | | |
 | ADM-0244 | `/fill` command | reports/commands.json | #253 | wip | | `game::commands::fill::tests::a_box_is_filled_whatever_the_order_of_its_corners`, `command::block::tests::filters_are_read_and_completed_as_vanilla_does` (lacks: the data of some block entities is refused; a chunk which is not loaded between the two corners is left as it is) |
 | ADM-0245 | `/fillbiome` command | reports/commands.json | #254 | todo | | |
-| ADM-0246 | `/forceload` command | reports/commands.json | #254 | todo | | |
+| ADM-0246 | `/forceload` command | reports/commands.json | #254 | done | | `game::commands::forceload_tests::chunks_are_forced_listed_and_released_in_their_dimension`, `players::tests::forced_chunks_are_saved_and_forced_again` |
 | ADM-0247 | `/function` command | reports/commands.json | #254 | todo | | |
 | ADM-0248 | `/gamemode` command | reports/commands.json | #254 | wip | #638 | `game::commands::tests::gamemode_changes_the_mode_and_says_so`, `game::commands::tests::the_packets_are_those_of_vanilla` (lacks: the target is told whatever `send_command_feedback` says, ADM-0438) |
 | ADM-0249 | `/gamerule` command | reports/commands.json | #254 | done | #698 | game::commands::gamerule::tests::a_rule_is_queried_and_set_under_both_names |
@@ -435,7 +435,7 @@
 | ADM-0431 | Fetchprofile: asynchronous resolution off the server thread, response with clickable actions | server/commands/FetchProfileCommand.java resolveName | #249 | todo | | |
 | ADM-0432 | Fillbiome: limited volume, loaded chunks required, biomes resent to clients | server/commands/FillBiomeCommand.java fill | #249 | todo | | |
 | ADM-0433 | Fill: volume limited by max_block_modifications, replace, keep, outline, hollow, destroy, strict modes | server/commands/FillCommand.java fillBlocks | #249 | done | | `game::commands::fill::tests::outline_and_hollow_leave_and_empty_the_inside`, `game::commands::fill::tests::keep_and_replace_choose_the_blocks`, `game::commands::fill::tests::destroy_drops_what_was_there_and_counts_what_it_broke`, `game::commands::fill::tests::the_neighbours_are_updated_once_all_is_written_unless_strict`, `game::commands::fill::tests::the_volume_is_bounded_by_the_game_rule` |
-| ADM-0434 | Forceload: 256 chunks max per command, limits ±30 million | server/commands/ForceLoadCommand.java changeForceLoad | #249 | todo | | |
+| ADM-0434 | Forceload: 256 chunks max per command, limits ±30 million | server/commands/ForceLoadCommand.java changeForceLoad | #249 | done | | `game::commands::forceload_tests::a_command_forces_256_chunks_of_the_world_at_most` |
 | ADM-0435 | Function: executed at gamemaster level at most, output suppressed | server/commands/FunctionCommand.java modifySenderForExecution | #249 | todo | | |
 | ADM-0436 | Function on a tag: sum of the returns; with return, the first return ends the caller | server/commands/FunctionCommand.java queueFunctions | #249 | todo | | |
 | ADM-0437 | Function: macro arguments from a compound or from data, instantiation failure reported | server/commands/FunctionCommand.java instantiateAndQueueFunctions | #249 | todo | | |
