@@ -19,6 +19,12 @@ pub(crate) struct Bastion {
 }
 
 impl Bastion {
+    /// Without its creatures.
+    pub(crate) fn chests_and_spawners(mut self) -> Self {
+        self.wanted.retain(|line| line.starts_with("minecraft:"));
+        self
+    }
+
     /// Panics unless `found` is what vanilla's holds, each once.
     pub(crate) fn holds(mut self, mut found: Vec<String>) {
         found.sort();

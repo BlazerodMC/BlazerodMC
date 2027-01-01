@@ -1414,18 +1414,14 @@ fn nether_noise_of(seed: i64) -> Arc<NoiseGenerator> {
     Arc::new(NoiseGenerator::new(&stem, seed, 0, 256).unwrap())
 }
 
-/// The three larger bastions of `bastions.txt`, built through a server which is stopped
-/// half way and started again: their chests, spawner and creatures are vanilla's, each
-/// once. The smallest is held by the player's test
-/// (`a_player_sees_the_creatures_of_a_bastion_once_and_after_a_restart`). Slow, so asked
-/// for by name in CI.
+/// The four bastions of `bastions.txt`, built through a server which is stopped half way
+/// and started again: their chests, spawner and creatures are vanilla's, each once. Slow,
+/// so asked for by name in CI.
 #[test]
 #[ignore = "slow; CI runs it in `test worldgen`"]
-fn the_other_bastions_hold_what_vanillas_world_holds() {
+fn the_four_bastions_hold_what_vanillas_world_holds() {
     let noise = nether_noise_of(2);
-    let mut expected = bastions();
-    expected.retain(|bastion| bastion.kind != "units");
-    assert_eq!(expected.len(), 3);
+    let expected = bastions();
 
     let cores = thread::available_parallelism().unwrap().get();
     let dir = test_dir("generate-bastions");

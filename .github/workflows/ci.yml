@@ -67,7 +67,7 @@ jobs:
         if: matrix.name != 'fmt'
       - run: cargo ${{ matrix.cmd }}
       # Too slow for the other tests of the server, which every change waits for.
-      - run: cargo test -p blazerod --bin blazerod -- --ignored the_other_bastions
+      - run: cargo test -p blazerod --bin blazerod -- --ignored the_four_bastions
         if: matrix.name == 'test worldgen'
       # Code under `debug_assertions` is not there in a release build, which nothing else compiles.
       - run: cargo clippy --release -- -D warnings
