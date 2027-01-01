@@ -13,6 +13,7 @@ mod blaze;
 mod bow;
 mod brain;
 mod breeze;
+mod ghast;
 pub(crate) use brain::Ask;
 mod control;
 pub(crate) mod convert;
@@ -174,6 +175,7 @@ pub struct Mob {
     pub(crate) witch: witch::Witch,
     pub(crate) cube: cube::Cube,
     pub(crate) blaze: blaze::Blaze,
+    pub(crate) ghast: ghast::Ghast,
     pub(crate) anger: anger::Anger,
     pub(crate) breeze: breeze::Breeze,
     pub(crate) silverfish: silverfish::Silverfish,
@@ -382,6 +384,7 @@ impl Mob {
             witch: witch::Witch::default(),
             cube: cube::Cube::default(),
             blaze: blaze::Blaze::default(),
+            ghast: ghast::Ghast::default(),
             anger: anger::Anger::default(),
             breeze: breeze::Breeze::default(),
             silverfish: silverfish::Silverfish::default(),
@@ -853,6 +856,9 @@ impl Mob {
             if self.is_breeze() {
                 self.tick_breeze(&seen, collider);
             }
+            if self.is_ghast() {
+                self.push_on(&seen, collider);
+            }
             self.watch_target(&seen);
             self.navigate(&seen);
             // A strider walks on lava as on the ground (`canStandOnFluid`).
@@ -885,7 +891,9 @@ impl Mob {
             }
             let whole = if self.no_gravity { 0.0 } else { GRAVITY };
             let strides = self.is_strider();
-            let covered = if water > 0.0 || lava > 0.0 && !strides {
+            let covered = if self.is_ghast() {
+                self.glide(world, collider, (water, lava))
+            } else if water > 0.0 || lava > 0.0 && !strides {
                 self.swim(
                     world,
                     collider,
