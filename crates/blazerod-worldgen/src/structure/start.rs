@@ -15,7 +15,7 @@ use super::{
 use crate::{
     biome::BiomeSource,
     feature::Features,
-    random::{LegacyRandom, Random, WorldgenRandom},
+    random::{LegacyRandom, Random, RandomSource, WorldgenRandom},
     region::Region,
     terrain::{Substance, Terrain},
 };

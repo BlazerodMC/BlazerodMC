@@ -5,10 +5,10 @@ use std::{num::NonZeroUsize, path::Path};
 use blazerod_data::synced::WORLDGEN_BIOME;
 use blazerod_nbt::{Compound, Tag};
 use blazerod_worldgen::{
-    biome::{Biome, BiomeSource},
+    biome::BiomeSource,
     density::Registries,
     structure::{Structures, nbt::write_start},
-    terrain::Terrain,
+    terrain::{Biome, Terrain},
 };
 use serde_json::json;
 
@@ -58,7 +58,10 @@ fn nether_fossils_start_as_vanillas_do() {
         write_start(&mut held, "minecraft:nether_fossil", start);
         let piece = piece(&held);
         let template = format!("minecraft:nether_fossils/fossil_{fossil}");
-        assert_eq!(piece.get("Template"), Some(&Tag::String(template.into())));
+        assert_eq!(
+            piece.get("Template"),
+            Some(&Tag::String(template.as_str().into()))
+        );
         assert_eq!(piece.get("Rot"), Some(&Tag::String(rotation.into())));
         for (key, at) in ["TPX", "TPY", "TPZ"].into_iter().zip(position) {
             assert_eq!(piece.get(key), Some(&Tag::Int(at)), "{chunk:?} {key}");
