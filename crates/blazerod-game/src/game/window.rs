@@ -12,10 +12,11 @@ use blazerod_text::{Color, Text};
 use blazerod_world::save::GameType;
 use blazerod_worldgen::random::RandomSource;
 
+use super::breaking::GUARDED;
 use super::movement::View;
 use super::place::BLOCKS_SOURCE;
 use super::{Game, Playing, beacons, system_overlay};
-use crate::block::{Direction, connected, copper};
+use crate::block::{Direction, connected, copper, has_tag};
 use crate::collision::{BlockView, Bounds};
 use crate::container;
 use crate::furnace::{FurnaceKind, RESULT};
@@ -477,6 +478,10 @@ impl Game {
         if state.block().class() == "ShulkerBoxBlock" && !self.lid_room(id, pos, state) {
             return;
         }
+        // A locked one too (`ChestBlock.useWithoutItem`).
+        if has_tag(state.block(), GUARDED) {
+            self.anger_piglins(id, true);
+        }
         let at = |pos: BlockPos| [pos.x, pos.y, pos.z];
         let entity = |pos| self.chunks.block_entity(at(pos));
         let mut entities = vec![entity(first)];
@@ -627,6 +632,7 @@ impl Game {
         let mut held = playing.player.inventory().ender;
         let title = Text::translatable("container.enderchest");
         self.open_menu(id, CHEST_MENU, &title, Open::Ender(pos), &mut held);
+        self.anger_piglins(id, true);
     }
 
     /// `ServerPlayer.openMenu`, `held` being what the containers shown hold.
