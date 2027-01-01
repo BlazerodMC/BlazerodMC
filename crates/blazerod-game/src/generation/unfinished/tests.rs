@@ -590,7 +590,7 @@ fn a_template_s_block_entity_keeps_what_it_holds() {
         let mut bytes = Vec::new();
         blazerod_nbt::write_named(&held, &mut bytes);
         assert!(decoration.set_block(at, state(block), 2));
-        decoration.set_block_data(at, bytes.leak());
+        decoration.set_block_data(at, bytes);
         for (key, value) in [("x", at[0]), ("y", at[1]), ("z", at[2])] {
             held.insert(key, Tag::Int(value));
         }
@@ -662,7 +662,7 @@ fn a_loot_table_is_saved_for_each_container_beside_what_it_holds() {
         let block = Block::from_name(block).unwrap();
         assert!(decoration.set_block(at(i), state(block), 2));
     }
-    decoration.set_block_data(pot, bytes.leak());
+    decoration.set_block_data(pot, bytes);
     for (saved, chunk) in saved.iter_mut().zip(chunks) {
         keep(saved, chunk, false);
         let pos = saved.chunk().pos();
