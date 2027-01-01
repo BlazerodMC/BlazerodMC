@@ -10,7 +10,7 @@ use super::*;
 use crate::game::tests::{game_with, join, wild};
 use crate::game::{Input, Rules};
 use crate::loaded_chunks::LoadedChunk;
-use crate::mob::{CHICKEN, COW, PIG, Pack, SHEEP, SLIME, ZOMBIE};
+use crate::mob::{CHICKEN, COW, DROWNED, PIG, Pack, SHEEP, SLIME, ZOMBIE};
 use crate::world_change::UPDATE_ALL;
 use blazerod_data::EntityType;
 use blazerod_world::save::Difficulty;
@@ -488,4 +488,23 @@ fn a_block_beside_the_place_keeps_a_slime_from_appearing() {
     game.chunks
         .change_block([41, -60, 40], Block::STONE.default_state(), UPDATE_ALL);
     assert!(!appears(&mut game));
+}
+
+/// A drowned takes no ground: it takes water, which nothing else does.
+#[test]
+fn a_drowned_is_placed_in_water_and_not_on_the_ground() {
+    let (mut game, _) = on(Block::STONE);
+    game.set_noise_terrain(63);
+    game.set_day_time(MIDNIGHT);
+    let pos = [30, -60, 0];
+    let stands = |game: &mut Game| (0..3000).any(|_| game.on_ground(&DROWNED, pos));
+    assert!(!stands(&mut game));
+    for y in [-60, -59] {
+        let state = Block::WATER.default_state();
+        game.chunks.change_block([30, y, 0], state, UPDATE_ALL);
+    }
+    assert!(!stands(&mut game), "dry below");
+    let state = Block::WATER.default_state();
+    game.chunks.change_block([30, -61, 0], state, UPDATE_ALL);
+    assert!(stands(&mut game));
 }

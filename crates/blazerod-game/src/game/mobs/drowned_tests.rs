@@ -5,7 +5,7 @@ use blazerod_data::synced::DAMAGE_TYPE;
 use blazerod_data::{Block, EntityType, Item, SoundEvent};
 use blazerod_nbt::Tag;
 
-use super::husk_tests::{beside, conversions, last, pit_of, ready, set, summon};
+use super::husk_tests::{beside, conversions, last, pit_of, ready, run, set, summon};
 use super::*;
 use crate::game::spawning::slime::tests::world;
 use crate::mob::DROWNED;
@@ -193,4 +193,117 @@ fn a_zombie_under_water_lives_to_be_a_drowned_which_lives_there() {
     }
     let later = last(&game);
     assert_eq!((later.health, later.air), (drowned.health, 300));
+}
+
+/// A pool of stone walls `deep` blocks deep, three across, its middle `south` of the player.
+/// Its floor is the ground.
+fn pool(game: &mut Game, player: i32, south: i32, deep: i32) -> [i32; 3] {
+    let [x, y, z] = beside(game, player, 0, south);
+    for (east, over, block) in [(2, deep - 1, "stone"), (1, deep - 1, "water")] {
+        let line = format!(
+            "fill {} {y} {} {} {} {} {block}",
+            x - east,
+            z - east,
+            x + east,
+            y + over,
+            z + east
+        );
+        run(game, &line);
+    }
+    [x, y, z]
+}
+
+#[test]
+fn a_dry_drowned_goes_to_the_water_by_day() {
+    let (mut game, player) = ready("noon", "spectator");
+    let at = beside(&game, player, 0, 12);
+    // Level with the ground: water to walk into.
+    for dx in -2..=2 {
+        for dz in -2..=2 {
+            set(&mut game, [at[0] + dx, at[1] - 1, at[2] + dz], Block::WATER);
+        }
+    }
+    let there = [at[0] - 7, at[1], at[2]];
+    let id = summon(&mut game, "drowned", there, "{PersistenceRequired:1b}");
+    // Out of the sun, which would burn it on the way.
+    for dx in -8..=3 {
+        for dz in -3..=3 {
+            set(&mut game, [at[0] + dx, at[1] + 3, at[2] + dz], Block::GLASS);
+        }
+    }
+    let wet = (0..600).any(|_| {
+        game.tick();
+        game.mobs().get(id).is_some_and(|mob| mob.in_water)
+    });
+    assert!(wet, "{:?}", game.mobs().get(id).map(|mob| mob.position));
+}
+
+#[test]
+fn a_drowned_goes_ashore_by_night() {
+    let (mut game, player) = ready("midnight", "spectator");
+    let [x, y, z] = pool(&mut game, player, 6, 1);
+    let id = summon(&mut game, "drowned", [x, y, z], "{PersistenceRequired:1b}");
+    let ashore = (0..1200).any(|_| {
+        game.tick();
+        let mob = game.mobs().get(id).unwrap();
+        !mob.in_water && mob.on_ground && mob.position[1] >= f64::from(y) + 1.0
+    });
+    assert!(ashore, "{:?}", game.mobs().get(id).unwrap().position);
+}
+
+#[test]
+fn a_drowned_deep_down_swims_up_by_night() {
+    let (mut game, player) = ready("midnight", "spectator");
+    game.set_noise_terrain(63);
+    let [x, y, z] = pool(&mut game, player, 6, 8);
+    let id = summon(&mut game, "drowned", [x, y, z], "{PersistenceRequired:1b}");
+    let up = (0..600).any(|_| {
+        game.tick();
+        game.mobs().get(id).unwrap().position[1] > f64::from(y) + 5.0
+    });
+    assert!(up, "{:?}", game.mobs().get(id).unwrap().position);
+}
+
+/// Whom it is after floats above it: it swims up to them, and its pose is told.
+#[test]
+fn a_drowned_swims_at_a_player_in_the_water() {
+    let (mut game, player) = ready("midnight", "survival");
+    let [x, y, z] = pool(&mut game, player, 0, 8);
+    let playing = game.players.get_mut(&player).unwrap();
+    playing.player.position = [f64::from(x) + 0.5, f64::from(y) + 6.0, f64::from(z) + 0.5];
+    let id = summon(&mut game, "drowned", [x, y, z], "{PersistenceRequired:1b}");
+    let mut swam = false;
+    let reached = (0..600).any(|_| {
+        game.tick();
+        let playing = game.players.get_mut(&player).unwrap();
+        playing.player.position[1] = f64::from(y) + 6.0;
+        let mob = game.mobs().get(id).unwrap();
+        swam |= mob.swimming();
+        mob.position[1] > f64::from(y) + 4.0
+    });
+    assert!(
+        reached && swam,
+        "{:?}",
+        game.mobs().get(id).unwrap().position
+    );
+}
+
+#[test]
+fn water_both_at_the_place_and_under_it_is_asked() {
+    let (mut game, player) = ready("midnight", "spectator");
+    game.set_noise_terrain(63);
+    let at = beside(&game, player, 3, 3);
+    let holds = |game: &mut Game, dy: i32| {
+        let pos = [at[0], at[1] + dy, at[2]];
+        (0..3000).any(|_| game.rule_holds(&DROWNED, pos))
+    };
+    // Water under a dry place.
+    set(&mut game, at, Block::WATER);
+    assert!(!holds(&mut game, 1));
+    // Water over dry ground.
+    set(&mut game, at, Block::AIR);
+    set(&mut game, [at[0], at[1] + 1, at[2]], Block::WATER);
+    assert!(!holds(&mut game, 1));
+    set(&mut game, at, Block::WATER);
+    assert!(holds(&mut game, 1));
 }
