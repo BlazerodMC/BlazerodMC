@@ -240,8 +240,8 @@ impl Game {
                 .arg(Text::literal(name))
                 .arg(reason_message(reason));
             self.succeed(source, message, true, banned, output);
-            let online = self.players.iter().find(|(_, p)| p.uuid == uuid);
-            if let Some((&id, _)) = online {
+            let online = self.entity_id(uuid);
+            if let Some(id) = online {
                 self.dismissed.push((id, Text::translatable(BANNED)));
             }
         }
@@ -259,7 +259,7 @@ impl Game {
         reason: Option<&str>,
         output: &mut ConsoleOutput,
     ) {
-        let listed = self.listed().map(|(id, p)| (id, p.uuid));
+        let listed = self.everyone().map(|(id, p)| (id, p.uuid));
         let online: Vec<(i32, u128)> = listed.collect();
         let Some(access) = &mut self.access else {
             return;
@@ -269,7 +269,8 @@ impl Game {
             Ok(ip) => Some(ip.to_canonical().to_string()),
             Err(_) => {
                 let named = |p: &&Playing| p.name.eq_ignore_ascii_case(target);
-                let player = self.players.values().find(named);
+                let others = self.others.iter().flat_map(|level| level.players.values());
+                let player = self.players.values().chain(others).find(named);
                 player.and_then(|p| access.address(p.uuid))
             }
         };
@@ -370,8 +371,11 @@ impl Game {
         if !access.enforces_whitelist() || !access.using_whitelist() {
             return;
         }
-        for (&id, playing) in &self.players {
-            let uuid = playing.uuid;
+        let all: Vec<(i32, u128)> = self.everyone().map(|(id, p)| (id, p.uuid)).collect();
+        let Some(access) = &self.access else {
+            return;
+        };
+        for (id, uuid) in all {
             // The file only: an operator who is not in it leaves too.
             if !access.listed(uuid) {
                 self.expelled.push((id, NOT_WHITELISTED));
@@ -386,6 +390,9 @@ impl Game {
             let triggers = all.filter(|one| one.criterion == Criterion::Trigger);
             return triggers.map(|one| one.name.clone()).collect();
         }
+        if offer == Offer::Storage {
+            return self.command_storage.ids();
+        }
         if offer == Offer::Sequences {
             return self.loot.sequences.names().map(str::to_owned).collect();
         }
@@ -393,11 +400,15 @@ impl Game {
             return Vec::new();
         };
         let online = |keep: &dyn Fn(u128) -> bool| {
-            let kept = self.players.values().filter(|p| keep(p.uuid));
+            let kept = self.everyone().map(|(_, p)| p).filter(|p| keep(p.uuid));
             kept.map(|p| p.name.clone()).collect()
         };
         match offer {
-            Offer::Online | Offer::Sequences | Offer::Triggers | Offer::AllTriggers => Vec::new(),
+            Offer::Online
+            | Offer::Storage
+            | Offer::Sequences
+            | Offer::Triggers
+            | Offer::AllTriggers => Vec::new(),
             Offer::Banned => access.bans().into_iter().map(|b| b.name).collect(),
             Offer::BannedIps => access.ip_bans().into_iter().map(|b| b.name).collect(),
             Offer::Ops => access.op_names(),

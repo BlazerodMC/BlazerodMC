@@ -99,6 +99,41 @@ fn speed(velocity: [f64; 3]) -> f64 {
     velocity[0].hypot(velocity[2])
 }
 
+/// What a cart on a rail collides with (`MinecartCollisionContext`): all but the block under
+/// the rail and the one its slope climbs into.
+struct Through<'a, V> {
+    world: &'a V,
+    open: [Option<[i32; 3]>; 2],
+}
+
+impl<V: BlockView> BlockView for Through<'_, V> {
+    fn block_state(&self, x: i32, y: i32, z: i32) -> Option<BlockState> {
+        if self.open.contains(&Some([x, y, z])) {
+            return Some(Block::AIR.default_state());
+        }
+        self.world.block_state(x, y, z)
+    }
+
+    fn border(&self) -> Option<[f64; 4]> {
+        self.world.border()
+    }
+}
+
+fn through<V: BlockView>(world: &V, rail: Rail) -> Through<'_, V> {
+    let [x, y, z] = rail.cell;
+    let ahead = match rail.shape {
+        Shape::AscendingEast => Some([x + 1, y, z]),
+        Shape::AscendingWest => Some([x - 1, y, z]),
+        Shape::AscendingNorth => Some([x, y, z - 1]),
+        Shape::AscendingSouth => Some([x, y, z + 1]),
+        _ => None,
+    };
+    Through {
+        world,
+        open: [Some([x, y - 1, z]), ahead],
+    }
+}
+
 /// `Entity.move` by `step`: what runs into something loses that part of its velocity.
 fn move_by(body: &mut Body, world: &impl BlockView, collider: &mut Collider, step: [f64; 3]) {
     let kept = std::mem::replace(&mut body.velocity, step);
@@ -147,8 +182,17 @@ pub(super) fn roll(
     }
     let pace = speed(*velocity).min(2.0);
     *velocity = [pace * run_x / length, velocity[1], pace * run_z / length];
+    // A rider who holds a key starts a cart which all but stands, and takes the brake off.
+    let mut brake = powered && !boost;
+    let [to_x, to_z] = cart.intent;
+    if !cart.riders.is_empty() && to_x * to_x + to_z * to_z > 0.0 && speed(*velocity).powi(2) < 0.01
+    {
+        velocity[0] += to_x * 0.001;
+        velocity[2] += to_z * 0.001;
+        brake = false;
+    }
     // An unpowered powered rail brakes.
-    if powered && !boost {
+    if brake {
         *velocity = if speed(*velocity) < 0.03 {
             [0.0; 3]
         } else {
@@ -168,12 +212,14 @@ pub(super) fn roll(
         from[2] + (to[2] - from[2]) * progress,
     ];
     let most = most_speed(wet);
+    let ridden = !cart.riders.is_empty();
+    let share = if ridden { 0.75 } else { 1.0 };
     let step = [
-        cart.body.velocity[0].clamp(-most, most),
+        (cart.body.velocity[0] * share).clamp(-most, most),
         0.0,
-        cart.body.velocity[2].clamp(-most, most),
+        (cart.body.velocity[2] * share).clamp(-most, most),
     ];
-    move_by(&mut cart.body, world, collider, step);
+    move_by(&mut cart.body, &through(world, rail), collider, step);
     // Off the low end of a slope, it is a block lower.
     let [x, _, z] = cart.body.position.map(|c| c.floor() as i32);
     let low = [first, second]
@@ -182,10 +228,11 @@ pub(super) fn roll(
     if let Some(end) = low {
         cart.body.position[1] += f64::from(end[1]);
     }
-    // `applyNaturalSlowdown` of an empty cart.
+    // `applyNaturalSlowdown`.
     let [vx, _, vz] = cart.body.velocity;
+    let slow = if ridden { 0.997 } else { 0.96 };
     let water = if wet { f64::from(0.95_f32) } else { 1.0 };
-    cart.body.velocity = [vx * 0.96 * water, 0.0, vz * 0.96 * water];
+    cart.body.velocity = [vx * slow * water, 0.0, vz * slow * water];
     if let (Some(was), Some(now)) = (was, on_rail(world, cart.body.position)) {
         let fall = (was[1] - now[1]) * 0.05;
         let pace = speed(cart.body.velocity);

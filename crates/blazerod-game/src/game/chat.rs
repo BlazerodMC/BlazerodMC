@@ -13,6 +13,8 @@ use blazerod_protocol::{ByteArray, List, McString, RawNbt, Uuid, VarInt};
 use blazerod_text::{Color, Text};
 
 use super::commands::network_nbt;
+use super::level::Level;
+use super::travel;
 use super::{Clientbound, Error, Game, Out, Playing, decorated_name, encoded, system_chat};
 
 /// A message whose signature the connection has verified, in its place in the chain.
@@ -65,9 +67,7 @@ impl Game {
             players: vec![playing.info()],
         }));
         let Ok(update) = update else { return };
-        for playing in self.players.values_mut() {
-            playing.out.push(update.clone());
-        }
+        self.broadcast(&update);
     }
 
     /// `handleChat`: `signed` is what the connection verified, for a player with a chat
@@ -164,7 +164,7 @@ impl Game {
             name: RawNbt(&name),
             target_name: target.as_deref().map(RawNbt),
         };
-        for playing in readers(&mut self.players, to) {
+        for playing in readers(&mut self.players, &mut self.others, to) {
             packet.global_index = VarInt(playing.chat_index);
             playing.chat_index = playing.chat_index.wrapping_add(1);
             let out = match (encoded(&Clientbound::PlayerChat(packet.clone())), signed) {
@@ -187,13 +187,13 @@ pub(super) struct Bound<'a> {
 }
 
 /// The players a chat message reaches, of `to` or of all: `acceptsChatMessages`.
-pub(super) fn readers(
-    players: &mut BTreeMap<i32, Playing>,
+pub(super) fn readers<'a>(
+    players: &'a mut BTreeMap<i32, Playing>,
+    others: &'a mut [Level],
     to: Option<i32>,
-) -> impl Iterator<Item = &mut Playing> {
-    let asked = players
-        .iter_mut()
-        .filter(move |(id, _)| to.is_none_or(|to| to == **id));
+) -> impl Iterator<Item = &'a mut Playing> {
+    let asked =
+        travel::everyone_mut(players, others).filter(move |&(id, _)| to.is_none_or(|to| to == id));
     let reading = |p: &&mut Playing| p.client.chat_visibility == ChatVisibility::Full;
     asked.map(|(_, playing)| playing).filter(reading)
 }

@@ -347,6 +347,9 @@ impl Game {
             return;
         }
         playing.acted();
+        if self.armor_stands().get(target).is_some() {
+            return self.punch_armor_stand(id, target);
+        }
         if self.frames().get(target).is_some() {
             return self.punch_frame(id, target);
         }
@@ -528,7 +531,7 @@ impl Game {
             self.damage_item(id, slot, amount);
         }
         self.after_blow(target, weapon);
-        self.damage_indicator(target, health);
+        self.damage_dealt(id, target, health);
         // `causeFoodExhaustion`.
         if let Some(playing) = self.players.get_mut(&id)
             && !playing.player.abilities.invulnerable

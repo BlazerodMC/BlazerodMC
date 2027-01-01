@@ -1,7 +1,7 @@
 //! Who sits in what (`Entity.startRiding`, `stopRiding`): a player in a seat of a boat.
 //! [`Playing::riding`] is the one place which says it.
 
-use blazerod_data::Fluid;
+use blazerod_data::{CustomStat, Fluid};
 use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::entity::SetPassengers;
 use blazerod_protocol::{List, VarInt};
@@ -10,9 +10,11 @@ use blazerod_worldgen::mth::{cos, sin};
 
 use super::movement::View;
 use super::{Game, Out, Playing, encoded};
+use crate::block::{Direction, horizontal};
 use crate::boat::{Boat, has_chest};
 use crate::collision::{BlockView, Bounds, Mover};
 use crate::entity_data::SHIFT;
+use crate::minecart::Minecart;
 
 /// `getMaxPassengers`.
 const SEATS: usize = 2;
@@ -25,11 +27,17 @@ const HEIGHTS: [f64; 3] = [1.8, 1.5, 0.6];
 /// The width of a player.
 const WIDE: f64 = 0.6;
 
-pub(super) fn passengers(boat: &Boat) -> Clientbound<'static> {
+pub(super) fn passengers(vehicle: i32, riders: &[i32]) -> Clientbound<'static> {
     Clientbound::SetPassengers(SetPassengers {
-        vehicle: VarInt(boat.id),
-        passengers: List(boat.riders.iter().map(|&id| VarInt(id)).collect()),
+        vehicle: VarInt(vehicle),
+        passengers: List(riders.iter().map(|&id| VarInt(id)).collect()),
     })
+}
+
+/// Where the feet of who sits in a minecart are (`passengerAttachments`).
+fn cart_seat(cart: &Minecart) -> [f64; 3] {
+    let [x, y, z] = cart.position;
+    [x, y + f64::from(0.1875_f32) - SITS, z]
 }
 
 /// Where the feet of `rider` are on `boat` (`positionRider`, `getPassengerAttachmentPoint`).
@@ -61,6 +69,21 @@ impl Playing {
     pub(super) fn riding(&self) -> Option<i32> {
         self.vehicle
     }
+
+    /// The way the keys held point, over the ground (`getInputVector`).
+    fn move_intent(&self) -> [f64; 2] {
+        let axis = |plus: bool, minus: bool| f64::from(i8::from(plus) - i8::from(minus));
+        let keys = self.keys;
+        let mut left = axis(keys.left, keys.right);
+        let mut forward = axis(keys.forward, keys.backward);
+        let length = left.hypot(forward);
+        if length > 1.0 {
+            (left, forward) = (left / length, forward / length);
+        }
+        let yaw = self.player.yaw * (std::f32::consts::PI / 180.0);
+        let [sin, cos] = [f64::from(sin(yaw)), f64::from(cos(yaw))];
+        [left * cos - forward * sin, forward * cos + left * sin]
+    }
 }
 
 impl Game {
@@ -74,10 +97,20 @@ impl Game {
             return;
         };
         playing.watch.vehicle_floating = false;
+        if let Some(cart) = self.entities.store.get_mut::<Minecart>(vehicle) {
+            cart.riders.retain(|&rider| rider != id);
+            cart.riders_changed = true;
+            cart.intent = [0.0; 2];
+            playing
+                .out
+                .extend(encoded(&passengers(vehicle, &cart.riders)).ok());
+        }
         if let Some(boat) = self.entities.store.get_mut::<Boat>(vehicle) {
             boat.riders.retain(|&rider| rider != id);
             boat.riders_changed = true;
-            playing.out.extend(encoded(&passengers(boat)).ok());
+            playing
+                .out
+                .extend(encoded(&passengers(vehicle, &boat.riders)).ok());
             // Nobody left to pull the oars.
             if boat.riders.is_empty() && boat.paddles != [false; 2] {
                 boat.paddles = [false; 2];
@@ -89,9 +122,48 @@ impl Game {
     /// Where a rider is saved: on top of what they sit in, as their seat may be in the ground.
     /// Vanilla saves the vehicle with them, which is not done yet.
     pub(super) fn ashore(&self, id: i32) -> Option<[f64; 3]> {
-        let boat = self.boats().get(self.players.get(&id)?.riding()?)?;
-        let [x, _, z] = boat.position;
-        Some([x, boat.body.bounds().max[1], z])
+        let vehicle = self.players.get(&id)?.riding()?;
+        let body = match self.minecarts().get(vehicle) {
+            Some(cart) => &cart.body,
+            None => &self.boats().get(vehicle)?.body,
+        };
+        let [x, _, z] = body.position;
+        Some([x, body.bounds().max[1], z])
+    }
+
+    /// `Minecart.interact`: the one seat, for who does not sneak.
+    pub(super) fn board_cart(&mut self, id: i32, target: i32) {
+        let Some(playing) = self.players.get(&id) else {
+            return;
+        };
+        let Some(cart) = self.minecarts().get(target) else {
+            return;
+        };
+        let [x, _, z] = cart.position;
+        let held = self.border.holds_block(x.floor() as i32, z.floor() as i32);
+        if cart.removed
+            || !held
+            || !cart.riders.is_empty()
+            || playing.body.data.flag(SHIFT)
+            || playing.player.game_mode == GameType::Spectator
+            || playing.player.health <= 0.0
+            || !playing.reaches_to_use(&cart.body.bounds(), BEYOND)
+        {
+            return;
+        }
+        self.get_off(id);
+        let Some(cart) = self.entities.store.get_mut::<Minecart>(target) else {
+            return;
+        };
+        cart.riders.push(id);
+        cart.riders_changed = true;
+        let at = cart_seat(cart);
+        if let Some(playing) = self.players.get_mut(&id) {
+            playing.player.position = at;
+            playing.player.fall_distance = 0.0;
+            playing.teleport();
+            playing.vehicle = Some(target);
+        }
     }
 
     /// `AbstractBoat.interact`: a seat for who uses the boat without sneaking.
@@ -170,16 +242,30 @@ impl Game {
             let off = playing.body.data.flag(SHIFT)
                 || playing.player.health <= 0.0
                 || playing.player.game_mode == GameType::Spectator;
+            // Where the seat is, and what the distance ridden counts as.
+            let cart = self.minecarts().get(vehicle).filter(|cart| !cart.removed);
             let boat = self.boats().get(vehicle);
             let boat = boat.filter(|boat| !boat.removed && !boat.swamped());
-            match boat {
-                Some(boat) if !off => {
-                    let at = seat(boat, id);
+            let seat = match (cart, boat) {
+                (Some(cart), _) => Some((cart_seat(cart), CustomStat::MINECART_ONE_CM)),
+                (None, Some(boat)) => Some((seat(boat, id), CustomStat::BOAT_ONE_CM)),
+                (None, None) => None,
+            };
+            match seat {
+                Some((at, stat)) if !off => {
                     if let Some(playing) = self.players.get_mut(&id) {
+                        // `checkRidingStatistics`.
+                        let from = playing.player.position;
+                        let moved: f64 = (0..3).map(|a| (at[a] - from[a]).powi(2)).sum();
+                        playing.count_scaled(stat, moved.sqrt(), 100.0);
                         // The chunks around them, and who sees them, follow.
                         playing.body.moved |= playing.player.position != at;
                         playing.player.position = at;
                         playing.player.fall_distance = 0.0;
+                        let intent = playing.move_intent();
+                        if let Some(cart) = self.entities.store.get_mut::<Minecart>(vehicle) {
+                            cart.intent = intent;
+                        }
                     }
                 }
                 _ => self.dismount(id, vehicle),
@@ -207,6 +293,9 @@ impl Game {
         if playing.player.health <= 0.0 {
             return None;
         }
+        if self.minecarts().get(vehicle).is_some() {
+            return self.beside_cart(vehicle);
+        }
         let yaw = playing.player.yaw * (std::f32::consts::PI / 180.0);
         let boat = self.boats().get(vehicle)?;
         let [x, _, z] = boat.position;
@@ -226,6 +315,51 @@ impl Game {
             for height in HEIGHTS {
                 for floor in floors.into_iter().flatten() {
                     let at = [tx, floor, tz];
+                    if self.free_for_a_player(at, height) {
+                        return Some(at);
+                    }
+                }
+            }
+        }
+        Some([x, top, z])
+    }
+
+    /// `getDismountLocationForPassenger` of a minecart: a floor in one of the cells around
+    /// it, its sides first, else its top.
+    fn beside_cart(&mut self, vehicle: i32) -> Option<[f64; 3]> {
+        let cart = self.minecarts().get(vehicle)?;
+        let [x, _, z] = cart.position;
+        let top = cart.body.bounds().max[1];
+        let [cx, cy, cz] = cart.position.map(|c| c.floor() as i32);
+        // `getMotionDirection`.
+        let mut forward = horizontal(cart.yaw);
+        if cart.flipped {
+            forward = forward.opposite();
+        }
+        let forward = forward.clockwise();
+        let step = |direction: Direction| {
+            let [dx, _, dz] = direction.from([0; 3]);
+            [dx, dz]
+        };
+        let [right, back] = [forward.clockwise(), forward.opposite()];
+        let left = right.opposite();
+        let [f, b, r, l] = [forward, back, right, left].map(step);
+        let both = |a: [i32; 2], b: [i32; 2]| [a[0] + b[0], a[1] + b[1]];
+        let around = [r, l, both(b, r), both(b, l), both(f, r), both(f, l), b, f];
+        // Standing, crouching and swimming, and the levels each may go to.
+        let poses: [(f64, &[i32]); 3] = [(1.8, &[0, 1, -1]), (1.5, &[0, 1, -1]), (0.6, &[0, 1])];
+        for (height, levels) in poses {
+            for &level in levels {
+                for [dx, dz] in around {
+                    let cell = [cx + dx, cy + level, cz + dz];
+                    let Some(floor) = self.floor_of(cell) else {
+                        continue;
+                    };
+                    let at = [
+                        f64::from(cell[0]) + 0.5,
+                        f64::from(cell[1]) + floor,
+                        f64::from(cell[2]) + 0.5,
+                    ];
                     if self.free_for_a_player(at, height) {
                         return Some(at);
                     }
@@ -271,8 +405,11 @@ impl Game {
     /// Who sits in the vehicle of `id`, for one who has just been shown that player.
     pub(super) fn passengers_of_the_vehicle(&self, id: i32) -> Option<Out> {
         let vehicle = self.players.get(&id)?.riding()?;
-        let boat = self.boats().get(vehicle)?;
-        encoded(&passengers(boat)).ok()
+        let riders = match self.minecarts().get(vehicle) {
+            Some(cart) => &cart.riders,
+            None => &self.boats().get(vehicle)?.riders,
+        };
+        encoded(&passengers(vehicle, riders)).ok()
     }
 }
 

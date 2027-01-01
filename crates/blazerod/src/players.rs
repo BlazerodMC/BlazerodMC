@@ -41,8 +41,8 @@ use crate::light::{Light, Lit};
 use crate::lists::Lists;
 use crate::locate::{Broken, Locator};
 use crate::storage::{
-    Arrivals, GAME_RULES, RANDOM_SEQUENCES, SCOREBOARD, Storage, WEATHER, WORLD_BORDER,
-    WORLD_CLOCKS, Written, random,
+    Arrivals, COMMAND_STORAGE, GAME_RULES, RANDOM_SEQUENCES, SCOREBOARD, Storage, WEATHER,
+    WORLD_BORDER, WORLD_CLOCKS, Written, random,
 };
 use crate::world::{self, World};
 use blazerod_game::game::Wanted;
@@ -147,6 +147,11 @@ pub struct Players {
     /// The disk of the world, whose warnings the tick sends.
     disk: Arc<crate::disk::Disk>,
     entity_files: EntityFiles,
+    /// The files of the other dimensions which are open.
+    dimensions: Vec<dimensions::Files>,
+    /// What the files of another dimension are opened with.
+    dir: Arc<WorldDir>,
+    writing: (Compression, bool),
     /// `level.dat` as read at the start: only its time changes while running.
     level: LevelData,
     /// The game mode of who arrives, which the file thread reads.
@@ -338,6 +343,9 @@ pub fn open(config: &Config, world: &World, lists: Lists) -> io::Result<(Gate, O
             config.sync_chunk_writes,
             source.disk.clone(),
         )?,
+        dimensions: Vec::new(),
+        dir: world.dir.clone(),
+        writing: (compression(config), config.sync_chunk_writes),
         level: level.clone(),
         requests,
         sessions: Vec::new(),
@@ -394,6 +402,13 @@ pub fn open(config: &Config, world: &World, lists: Lists) -> io::Result<(Gate, O
         "Objectives and scores",
         |data| game.load_scoreboard(data),
     )?;
+    let namespaces = world.dir.saved_data_namespaces(COMMAND_STORAGE);
+    for namespace in namespaces.map_err(io::Error::other)? {
+        let id = format!("{namespace}:{COMMAND_STORAGE}");
+        load_world_state(&world.dir, None, &id, "The command storage", |data| {
+            game.load_command_storage(&namespace, data)
+        })?;
+    }
     let rules = command_rules(config, lists.operators());
     players.game.set_command_rules(rules);
     players.game.set_access(Box::new(lists));
@@ -438,9 +453,11 @@ impl Players {
         let requests: Vec<_> = std::iter::from_fn(|| self.requests.try_recv().ok())
             .take(REQUESTS)
             .collect();
-        let applied = self.light.applied();
-        let arrived = self.light.arrived();
-        self.take_light(arrived, applied);
+        self.each_dimension(|players| {
+            let applied = players.light.applied();
+            let arrived = players.light.arrived();
+            players.take_light(arrived, applied);
+        });
         let mut sessions = std::mem::take(&mut self.sessions);
         sessions.retain_mut(|session| self.serve(session));
         self.sessions = sessions;
@@ -451,12 +468,16 @@ impl Players {
             }
         }
         self.admit_waiting();
-        self.take_entities_read();
-        let changes = self.game.take_chunk_requests();
-        self.write_entities();
-        // Before the light thread hears of them: a chunk asked again is found there.
-        self.save_chunks();
-        self.light.request(changes, self.game.chunk_centers());
+        self.each_dimension(|players| {
+            players.take_entities_read();
+            let changes = players.game.take_chunk_requests();
+            players.write_entities();
+            // Before the light thread hears of them: a chunk asked again is found there.
+            players.save_chunks();
+            let centers = players.game.chunk_centers();
+            players.light.request(changes, centers);
+        });
+        self.close_idle_dimensions();
         self.game.len()
     }
 
@@ -836,7 +857,7 @@ impl Players {
             since = Instant::now();
         };
         // What no player will see is not made, and the light does not wait for it.
-        self.source.halt_generation();
+        self.each_dimension(|players| players.source.halt_generation());
         let mut told = Vec::new();
         for mut session in std::mem::take(&mut self.sessions) {
             if let Some((mut join, _)) = session.joining.take() {
@@ -867,22 +888,24 @@ impl Players {
         done("players saved");
         // What the light thread has answered by now: those chunks are then written once, with
         // their light, and those it found outdated are on disk before the wait.
-        let applied = self.light.applied();
-        let arrived = self.light.arrived_so_far();
-        self.take_light(arrived, applied);
-        // What changed goes to the writers before the wait for the light, which the process may
-        // not outlive: Windows gives a closed console window 5 s (#543).
-        self.save_chunks();
-        let (chunks, time) = self.game.take_chunks_before_light(Instant::now());
-        self.hand_over(chunks, time);
-        // `stopServer` turns saving back on. Only now, so that what players changed and is
-        // still loaded leaves with the rest of it, before the new terrain.
-        self.saver.hold(false);
-        self.game.release_entities();
-        self.write_entities();
+        self.each_dimension(|players| {
+            let applied = players.light.applied();
+            let arrived = players.light.arrived_so_far();
+            players.take_light(arrived, applied);
+            // What changed goes to the writers before the wait for the light, which the
+            // process may not outlive: Windows gives a closed console window 5 s (#543).
+            players.save_chunks();
+            let (chunks, time) = players.game.take_chunks_before_light(Instant::now());
+            players.hand_over(chunks, time);
+            // `stopServer` turns saving back on. Only now, so that what players changed and is
+            // still loaded leaves with the rest of it, before the new terrain.
+            players.saver.hold(false);
+            players.game.release_entities();
+            players.write_entities();
+            players.save_border();
+        });
         self.save_level();
         self.save_sequences();
-        self.save_border();
         self.save_world_state();
         #[cfg(test)]
         if let Some(look) = self.before_the_light.take() {
@@ -890,13 +913,17 @@ impl Players {
         }
         done("chunks handed to the writers");
         // Then again what was written without its light, or has changed with it.
-        let arrived = self.light.drain();
-        done("light waited for");
-        let applied = self.light.applied();
-        self.take_light(arrived, applied);
-        self.game.unload_chunks();
-        self.save_chunks();
-        done("chunks unloaded");
+        self.each_dimension(|players| {
+            let arrived = players.light.drain();
+            let applied = players.light.applied();
+            players.take_light(arrived, applied);
+            players.game.unload_chunks();
+            players.save_chunks();
+        });
+        done("light waited for, chunks unloaded");
+        for files in std::mem::take(&mut self.dimensions) {
+            files.close();
+        }
         self.light.close();
         done("light thread ended");
         // Before the writer, which waits for it.
@@ -990,20 +1017,20 @@ impl Players {
         // `saveEverything` writes the players first; here the chunk writer waits for them, not
         // the tick.
         self.written = Some(self.storage.written());
-        self.save_chunks();
-        // The writer holds them back by itself after `save-off`.
-        let (chunks, time) = self.game.take_changed_chunks(Instant::now());
-        self.hand_over(chunks, time);
-        if level {
-            self.game.save_entities();
-        }
-        // Also what unloading asked, which `save-off` leaves to be written.
-        self.write_entities();
+        self.each_dimension(|players| {
+            players.save_chunks();
+            // The writer holds them back by itself after `save-off`.
+            let (chunks, time) = players.game.take_changed_chunks(Instant::now());
+            players.hand_over(chunks, time);
+            if level {
+                players.game.save_entities();
+                players.save_border();
+            }
+            // Also what unloading asked, which `save-off` leaves to be written.
+            players.write_entities();
+        });
         self.save_level();
         self.save_sequences();
-        if level {
-            self.save_border();
-        }
         self.save_world_state();
         // `saveEverything`.
         self.disk.check();
@@ -1011,7 +1038,7 @@ impl Players {
 
     fn save_border(&mut self) {
         if let Some(data) = self.game.take_border() {
-            self.storage.save_border(data);
+            self.storage.save_border(self.game.dimension(), data);
         }
     }
 
@@ -1027,6 +1054,10 @@ impl Players {
         }
         if let Some(data) = self.game.take_scoreboard() {
             self.storage.save_scoreboard(data);
+        }
+        let namespaces = self.game.take_command_storage();
+        if !namespaces.is_empty() {
+            self.storage.save_command_storage(namespaces);
         }
     }
 
@@ -1098,9 +1129,11 @@ impl Players {
         }
         // `ChunkMap.tick` saves nothing eagerly after `save-off`.
         if self.game.saves_world() {
-            let max = SAVES_PER_TICK.min(self.saver.room(ACTIVE_WRITES));
-            let (chunks, time) = self.game.take_due_chunks(Instant::now(), max);
-            self.hand_over(chunks, time);
+            self.each_dimension(|players| {
+                let max = SAVES_PER_TICK.min(players.saver.room(ACTIVE_WRITES));
+                let (chunks, time) = players.game.take_due_chunks(Instant::now(), max);
+                players.hand_over(chunks, time);
+            });
         }
         // One packet a tick, whatever failed since the last one.
         if self.disk.take_warnings() > 0 {
@@ -1122,7 +1155,8 @@ impl Players {
     /// `disconnect`, the game mode of who arrives, `save-off`, `save-on` and `save-all`.
     fn after_commands(&mut self, output: &mut ConsoleOutput) {
         // From here on the chunks stay in memory, where vanilla does not unload them.
-        self.saver.hold(!self.game.saves_world());
+        let hold = !self.game.saves_world();
+        self.each_dimension(|players| players.saver.hold(hold));
         for (id, reason) in self.game.take_dismissed() {
             self.put_out(id, reason);
         }
@@ -1147,12 +1181,14 @@ impl Players {
         if flush {
             // `PersistentEntitySectionManager.saveAll` waits for the chunks being loaded, whose
             // entities cannot be written before.
-            self.write_entities();
-            self.entity_files.flush();
-            self.take_entities_read();
+            self.each_dimension(|players| {
+                players.write_entities();
+                players.entity_files.flush();
+                players.take_entities_read();
+            });
         }
         self.save_everything(true);
-        self.saver.write_held();
+        self.each_dimension(|players| players.saver.write_held());
         // What is still held back is in a chunk which cannot be read, where vanilla waits for
         // ever.
         let written = !flush || self.flush_disk() && !self.game.entities_held_back();
@@ -1166,9 +1202,13 @@ impl Players {
     /// not be. All are waited for, whatever the others say.
     fn flush_disk(&mut self) -> bool {
         let players = self.storage.flush();
-        let chunks = self.saver.flush();
-        let entities = self.entity_files.flush();
-        players && chunks && entities
+        let mut written = players;
+        self.each_dimension(|players| {
+            let chunks = players.saver.flush();
+            let entities = players.entity_files.flush();
+            written &= chunks && entities;
+        });
+        written
     }
 
     fn put_out(&mut self, id: i32, reason: Text) {
@@ -1254,3 +1294,5 @@ fn game_batch(game: &mut Game, id: i32) -> Vec<ToClient> {
 
 #[cfg(test)]
 mod tests;
+
+mod dimensions;

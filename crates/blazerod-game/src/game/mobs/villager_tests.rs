@@ -39,6 +39,7 @@ fn click(game: &mut Game, player: i32, id: i32, offhand: bool) -> String {
         Input::Interact {
             target: id,
             offhand,
+            location: [0.0; 3],
         },
     )
     .unwrap();

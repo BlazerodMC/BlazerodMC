@@ -23,6 +23,7 @@ use blazerod_text::{Arg, Color, Text};
 use blazerod_world::save::{Difficulty, hyphenated};
 
 use super::chat::{Bound, SignedChat, not_secure, readers};
+use super::travel;
 use super::{Clientbound, Error, Game, Out, Playing, decorated_name, encoded, system_chat};
 use crate::command::{ArgumentType, Offer, Selector, Stage, SyntaxError, Tree, Value};
 use admin::{Bans, Whitelist};
@@ -146,6 +147,8 @@ struct Source {
     chat: Option<SignedChat>,
     /// Where `execute store` puts what comes of the command.
     stores: Vec<Arc<execute::Store>>,
+    /// The dimension `execute in` gave it, if any.
+    dimension: Option<usize>,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -476,7 +479,7 @@ impl Game {
 
     /// `DedicatedServer.sendLowDiskSpaceWarning`: to the administrators (level 3).
     pub fn warn_low_disk_space(&mut self) {
-        for playing in self.players.values_mut() {
+        for (_, playing) in travel::everyone_mut(&mut self.players, &mut self.others) {
             if self.commands.level(playing.uuid) >= 3 {
                 playing.send(&Clientbound::LowDiskSpaceWarning(LowDiskSpaceWarning {}));
             }
@@ -505,9 +508,11 @@ impl Game {
             anchored: false,
             forked: false,
             stores: Vec::new(),
+            dimension: None,
         };
         let mut output = ConsoleOutput::default();
         self.run(&source, command, &mut output);
+        self.apply_travels();
         output
     }
 
@@ -528,12 +533,14 @@ impl Game {
             anchored: false,
             forked: false,
             stores: Vec::new(),
+            dimension: None,
         };
         let mut output = ConsoleOutput {
             reply: Some(String::new()),
             ..ConsoleOutput::default()
         };
         self.run(&source, command, &mut output);
+        self.apply_travels();
         output
     }
 
@@ -557,6 +564,7 @@ impl Game {
             anchored: false,
             forked: false,
             stores: Vec::new(),
+            dimension: None,
         };
         let command = command.strip_prefix('/').unwrap_or(command);
         self.run(&source, command, &mut ConsoleOutput::default());
@@ -589,6 +597,7 @@ impl Game {
             anchored: false,
             forked: false,
             stores: Vec::new(),
+            dimension: None,
         };
         let mut output = ConsoleOutput::default();
         self.run(&source, command, &mut output);
@@ -623,7 +632,7 @@ impl Game {
         if self.players.values().all(|p| p.suggestion.is_none()) {
             return;
         }
-        let names: Vec<String> = self.players.values().map(|p| p.name.clone()).collect();
+        let names: Vec<String> = self.everyone().map(|(_, p)| p.name.clone()).collect();
         let names: Vec<&str> = names.iter().map(String::as_str).collect();
         let asked: Vec<_> = self
             .players
@@ -680,11 +689,9 @@ impl Game {
         let Ok(packet) = system_chat(message).or_else(|_| not_delivered(message)) else {
             return;
         };
-        for id in ids {
+        for (id, playing) in travel::everyone_mut(&mut self.players, &mut self.others) {
             // `ServerPlayer.acceptsSystemMessages`.
-            if let Some(playing) = self.players.get_mut(id)
-                && playing.client.chat_visibility != ChatVisibility::Hidden
-            {
+            if ids.contains(&id) && playing.client.chat_visibility != ChatVisibility::Hidden {
                 playing.out.push(packet.clone());
             }
         }
@@ -749,6 +756,15 @@ impl Game {
             Some((_, Value::String(text))) => text.as_str(),
             _ => "",
         };
+        // Of the other commands, `execute in` is followed by none yet: they would act here.
+        let elsewhere = source.dimension.filter(|&there| there != self.rank());
+        if let Some(there) = elsewhere
+            && !matches!(stage.command, Some(Action::Teleport))
+        {
+            let name = super::LEVELS[there];
+            let refused = Text::translatable("argument.dimension.invalid").arg(name);
+            return self.fail(source, refused, output);
+        }
         match stage.command {
             Some(Action::Effect(kind)) => {
                 self.effect_command(source, *kind, &stage.arguments, output);
@@ -985,7 +1001,7 @@ impl Game {
     /// `ListPlayersCommand`.
     fn list(&mut self, source: &Source, uuids: bool, output: &mut ConsoleOutput) {
         let message = self.list_message(uuids);
-        output.result = Some(admin::count(self.players.len()));
+        output.result = Some(admin::count(self.len()));
         self.reply(source, &message, output);
     }
 
@@ -1000,8 +1016,8 @@ impl Game {
                 .arg(name)
                 .arg(uuid)
         };
-        let list = format_list(self.listed().map(|(_, playing)| name(playing)).collect());
-        let online = i32::try_from(self.players.len()).unwrap_or(i32::MAX);
+        let list = format_list(self.everyone().map(|(_, playing)| name(playing)).collect());
+        let online = i32::try_from(self.len()).unwrap_or(i32::MAX);
         Text::translatable("commands.list.players")
             .arg(online)
             .arg(self.rules.max_players)
@@ -1089,7 +1105,7 @@ impl Game {
                 self.send_player_chat(bound, sender, message, chat, to);
             }
         } else if let Some(packet) = disguised(bound, message) {
-            for playing in readers(&mut self.players, to) {
+            for playing in readers(&mut self.players, &mut self.others, to) {
                 playing.out.push(packet.clone());
             }
         }
@@ -1104,7 +1120,7 @@ impl Game {
         shown.style_mut().italic = Some(true);
         if let Ok(packet) = system_chat(&shown) {
             let operators = &self.commands.operators;
-            for (&id, playing) in &mut self.players {
+            for (id, playing) in travel::everyone_mut(&mut self.players, &mut self.others) {
                 // `ServerPlayer.acceptsSystemMessages`.
                 if Some(id) != source.player
                     && operators.contains_key(&playing.uuid)

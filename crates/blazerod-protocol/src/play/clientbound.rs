@@ -579,6 +579,23 @@ packet! {
 }
 
 packet! {
+    /// `ClientboundAwardStatsPacket`: the statistics which changed since the client last asked.
+    pub struct AwardStats {
+        pub stats: List<StatCount>,
+    }
+}
+
+packet! {
+    pub struct StatCount {
+        /// Id in the `stat_type` registry.
+        pub kind: VarInt,
+        /// Id in the registry which the type counts.
+        pub value: VarInt,
+        pub count: VarInt,
+    }
+}
+
+packet! {
     /// `ClientboundBlockDestructionPacket`: the cracks a player makes on a block.
     pub struct BlockDestruction {
         pub entity_id: VarInt,

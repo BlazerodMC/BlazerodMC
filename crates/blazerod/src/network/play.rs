@@ -576,7 +576,7 @@ fn input(packet: Serverbound) -> Option<Input> {
             rotation: [p.y_rot, p.x_rot],
         },
         Serverbound::PlayerAbilities(p) => Input::Flying(p.flags.flying),
-        Serverbound::PlayerInput(p) => Input::Sneak(p.input.shift),
+        Serverbound::PlayerInput(p) => Input::Keys(p.input),
         Serverbound::MoveVehicle(p) => Input::MoveVehicle {
             position: [p.x, p.y, p.z],
             rotation: [p.y_rot, p.x_rot],
@@ -589,6 +589,7 @@ fn input(packet: Serverbound) -> Option<Input> {
         Serverbound::Interact(p) => Input::Interact {
             target: p.entity_id.0,
             offhand: p.hand == InteractionHand::OffHand,
+            location: [p.location.x, p.location.y, p.location.z],
         },
         Serverbound::SetCarriedItem(p) => Input::HeldSlot(p.slot),
         Serverbound::PlayerAction(p) => Input::Action {

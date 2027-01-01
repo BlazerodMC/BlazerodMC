@@ -5,7 +5,9 @@
 //! an entity is paired with the players in range as it is created; visibility is re-examined when
 //! it changes section and when a player moves; its changes go out after all entities have ticked.
 
+use super::armor_stands;
 use super::frames;
+use crate::armor_stand::ArmorStand;
 use crate::block::Direction;
 use crate::hanging::Frame;
 use std::collections::BTreeMap;
@@ -129,6 +131,7 @@ fn state(entity: &Entity) -> State {
             Entity::Tnt(tnt) => (0.0, 0.0, 0.0, tnt.needs_sync),
             Entity::Boat(boat) => (boat.yaw, 0.0, 0.0, boat.needs_sync),
             Entity::Minecart(cart) => (cart.yaw, 0.0, 0.0, cart.needs_sync),
+            Entity::ArmorStand(stand) => (stand.yaw, 0.0, stand.yaw, stand.needs_sync),
             Entity::Bolt(_) | Entity::OminousItem(_) => (0.0, 0.0, 0.0, false),
             Entity::Frame(frame) => {
                 let (yaw, pitch) = frame_angles(frame);
@@ -169,6 +172,7 @@ impl Tracked {
             Entity::Tnt(_) => EntityType::TNT,
             Entity::Boat(boat) => boat.kind,
             Entity::Minecart(_) => EntityType::MINECART,
+            Entity::ArmorStand(_) => ArmorStand::kind(),
             Entity::Bolt(_) => EntityType::LIGHTNING_BOLT,
             Entity::OminousItem(_) => EntityType::OMINOUS_ITEM_SPAWNER,
             Entity::Frame(frame) => frame.kind(),
@@ -211,6 +215,10 @@ impl Tracked {
             Entity::Tnt(entity) => (Mirror::orb(id, interval, &now), tnt::data(entity)),
             Entity::Boat(boat) => (Mirror::new(id, interval, &now), boats::data(boat)),
             Entity::Minecart(cart) => (Mirror::new(id, interval, &now), carts::data(cart)),
+            Entity::ArmorStand(stand) => (
+                Mirror::living(id, interval, &now),
+                armor_stands::data(stand),
+            ),
             Entity::Frame(frame) => (
                 Mirror::falling(id, interval, &now, frame.facing as i32),
                 frames::data(frame),
@@ -265,7 +273,13 @@ impl Tracked {
             let data = (!self.data.is_empty()).then(|| self.set_data());
             let more = match entity {
                 Entity::Mob(mob) => mobs::after_data(mob),
-                Entity::Boat(boat) if !boat.riders.is_empty() => vec![riding::passengers(boat)],
+                Entity::ArmorStand(stand) => armor_stands::after_data(stand),
+                Entity::Boat(boat) if !boat.riders.is_empty() => {
+                    vec![riding::passengers(boat.id, &boat.riders)]
+                }
+                Entity::Minecart(cart) if !cart.riders.is_empty() => {
+                    vec![riding::passengers(cart.id, &cart.riders)]
+                }
                 _ => Vec::new(),
             };
             let packets = [Some(bundle()), Some(add), data].into_iter().flatten();
@@ -298,14 +312,31 @@ impl Tracked {
             Entity::Minecart(cart) => cart.dirty.then(|| carts::data(cart)),
             Entity::Bobber(bobber) => bobber.dirty.then(|| fishing::data(bobber)),
             Entity::Frame(frame) => frame.dirty.then(|| frames::data(frame)),
+            // Its shape and pose are set when it is made.
+            Entity::ArmorStand(_) => None,
         };
-        // Who sits in it is told at once.
-        if let Entity::Boat(boat) = entity
-            && std::mem::take(&mut boat.riders_changed)
+        // What it wears changed: those who see it are told, and a newcomer gets it as it is.
+        if let Entity::ArmorStand(stand) = entity
+            && let Some(packet) = armor_stands::changes(stand)
         {
             out.push(Update {
                 to_self: false,
-                packet: riding::passengers(boat),
+                packet,
+            });
+            self.appearance = None;
+        }
+        // Who sits in it is told at once.
+        let seated = match entity {
+            Entity::Boat(boat) => std::mem::take(&mut boat.riders_changed)
+                .then(|| riding::passengers(boat.id, &boat.riders)),
+            Entity::Minecart(cart) => std::mem::take(&mut cart.riders_changed)
+                .then(|| riding::passengers(cart.id, &cart.riders)),
+            _ => None,
+        };
+        if let Some(packet) = seated {
+            out.push(Update {
+                to_self: false,
+                packet,
             });
             self.appearance = None;
         }
@@ -358,6 +389,7 @@ impl Tracked {
             Entity::Tnt(tnt) => (tnt.needs_sync, tnt.dirty) = (false, false),
             Entity::Boat(boat) => (boat.needs_sync, boat.dirty) = (false, false),
             Entity::Minecart(cart) => (cart.needs_sync, cart.dirty) = (false, false),
+            Entity::ArmorStand(stand) => stand.needs_sync = false,
             Entity::Bolt(_) | Entity::OminousItem(_) => {},
             Entity::Frame(frame) => frame.dirty = false,
         })
@@ -495,6 +527,15 @@ impl Game {
         let store = &mut self.entities.store;
         if let Some(at) = store.index(id) {
             store.reindex(at, &|chunk| listed(chunks, tickets, chunk));
+        }
+    }
+
+    /// Takes out whatever is marked as removed and still listed, whoever marked it and
+    /// whenever (`Entity.discard`): at the end of the tick, and before a file is written.
+    pub(super) fn remove_marked(&mut self) {
+        let marked = self.entities.store.marked();
+        if !marked.is_empty() {
+            self.remove_entities(&marked);
         }
     }
 

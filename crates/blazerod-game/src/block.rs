@@ -22,6 +22,7 @@ mod chorus;
 mod concrete;
 mod connect;
 mod context;
+pub(crate) use context::horizontal;
 pub(crate) mod copper;
 mod coral;
 mod dripleaf;

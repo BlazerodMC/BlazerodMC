@@ -124,9 +124,21 @@ pub struct Reader {
 
 impl Source {
     pub fn new(dir: &WorldDir, generator: impl Generator + 'static) -> Result<Self, Error> {
+        let disk = Arc::new(Disk::new(dir.root().to_owned()));
+        Self::of_dimension(dir, "minecraft:overworld", generator, disk)
+    }
+
+    /// The chunks of this dimension, `disk` being the one of the world, whose warnings are
+    /// sent once for every dimension.
+    pub fn of_dimension(
+        dir: &WorldDir,
+        dimension: &str,
+        generator: impl Generator + 'static,
+        disk: Arc<Disk>,
+    ) -> Result<Self, Error> {
         Ok(Self {
             generator: Box::new(generator),
-            folder: dir.dimension_dir("minecraft:overworld")?.join("region"),
+            folder: dir.dimension_dir(dimension)?.join("region"),
             copying: Mutex::new(()),
             unsaved: Mutex::default(),
             together: Mutex::default(),
@@ -143,7 +155,7 @@ impl Source {
             #[cfg(test)]
             halted: AtomicBool::new(false),
             written: RwLock::new(0),
-            disk: Arc::new(Disk::new(dir.root().to_owned())),
+            disk,
             generation: OnceLock::new(),
             time: AtomicI64::new(0),
         })

@@ -515,6 +515,32 @@ fn a_new_world_has_the_suspicious_gravel_of_its_trail_ruins() {
     server.close();
 }
 
+/// The banners of the watchtower vanilla 26.4.1 locates at 96, 3168 in seed 899 are
+/// saved with the name and the rarity which make them ominous, as their template has them.
+#[test]
+fn a_new_world_has_the_ominous_banners_of_its_outposts() {
+    let chunk = ChunkPos { x: 5, z: 197 };
+    let dir = test_dir("generate-outpost");
+    let noise = noise_of(899);
+    let server = Server::with(noise.clone(), &dir, 3);
+    server.blocks(&[chunk]);
+    server.close();
+    let server = Server::with(noise, &dir, 1);
+    let saved = server.saved(chunk).unwrap();
+    let banner = saved.block_entity(81, 82, 3158).expect("a banner");
+    let Some(Tag::Compound(components)) = banner.get("components") else {
+        panic!("{banner:?}");
+    };
+    let rarity = components.get("minecraft:rarity");
+    assert_eq!(rarity, Some(&Tag::String("uncommon".into())));
+    let Some(Tag::Compound(name)) = components.get("minecraft:item_name") else {
+        panic!("{banner:?}");
+    };
+    let key = "block.minecraft.ominous_banner";
+    assert_eq!(name.get("translate"), Some(&Tag::String(key.into())));
+    server.close();
+}
+
 /// A wreck of a new world which starts in the chunk [-17, -13] and, turned, reaches the
 /// one west of it: that one is decorated first and alone, sets the height of the wreck in
 /// the file of its start, and the second run goes on at the same height.

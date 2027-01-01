@@ -2,6 +2,8 @@
 //! the ground where there is none. The game places and breaks it (`game/carts.rs`).
 
 mod nbt;
+#[cfg(test)]
+mod tests;
 mod track;
 
 use std::ops::{Deref, DerefMut};
@@ -12,8 +14,8 @@ use crate::body::{Body, state_at};
 use crate::collision::{BlockView, Collider};
 
 /// `sized`.
-const WIDTH: f64 = 0.98;
-const HEIGHT: f64 = 0.7;
+const WIDTH: f64 = 0.98_f32 as f64;
+const HEIGHT: f64 = 0.7_f32 as f64;
 /// `getDefaultGravity`, out of water and in it.
 const GRAVITY: [f64; 2] = [0.04, 0.005];
 
@@ -33,6 +35,11 @@ pub struct Minecart {
     /// What it shows has changed.
     pub(crate) dirty: bool,
     pub(crate) removed: bool,
+    /// Who sits in it, one at most, and whether that has changed. Not saved.
+    pub(crate) riders: Vec<i32>,
+    pub(crate) riders_changed: bool,
+    /// The way its rider holds the keys towards (`getLastClientMoveIntent`), as `[x, z]`.
+    pub(crate) intent: [f64; 2],
     /// The entry it was read from, for what is not held here.
     saved: Option<Box<blazerod_nbt::Compound>>,
 }
@@ -66,6 +73,9 @@ impl Minecart {
             needs_sync: false,
             dirty: false,
             removed: false,
+            riders: Vec::new(),
+            riders_changed: false,
+            intent: [0.0; 2],
             saved: None,
         }
     }

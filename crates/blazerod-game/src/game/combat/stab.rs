@@ -305,7 +305,7 @@ impl Game {
         if hurt {
             self.after_blow(target, weapon.as_ref());
         }
-        self.damage_indicator(target, health);
+        self.damage_dealt(id, target, health);
         if let Some(playing) = self.players.get_mut(&id)
             && !playing.player.abilities.invulnerable
         {

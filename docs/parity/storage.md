@@ -46,7 +46,7 @@
 | STO-0042 | Persistence of the fight state | world/level/dimension/end/EnderDragonFight.java createDefault | #40 | todo | | |
 | STO-0043 | Persistent custom boss bars | server/bossevents/CustomBossEvents.java load | #39 | todo | | |
 | STO-0044 | Persistence of the scoreboard | world/scores/ScoreboardSaveData.java setData | #41 | done | #1070 | `players::tests::the_scoreboard_of_a_world_is_read_and_saved` |
-| STO-0045 | Command storage (/data storage) by namespace | world/level/storage/CommandStorage.java set | #41 | todo | | |
+| STO-0045 | Command storage (/data storage) by namespace | world/level/storage/CommandStorage.java set | #41 | done | | `players::tests::the_command_storage_of_a_world_is_read_and_saved`, `game::commands::data::tests::the_storage_keeps_what_is_put_under_an_id` |
 | STO-0046 | Map identifiers and persistence | world/level/saveddata/maps/MapIndex.java getNextMapId | #41 | done | #873 | `players::tests::maps_and_their_ids_survive_a_stop_of_the_server` |
 | STO-0047 | NBT persistence of the spawner | world/level/BaseSpawner.java save | #39 | done | #985 | `spawner::tests::what_is_written_is_read_the_same`, `game::spawners::tests::its_count_down_is_written_and_a_removed_block_takes_it_away` |
 | STO-0048 | DataVersion written in each saved data (current 5141) and read with a type-specific default value | util/datafix/DataFixTypes.java wrapCodec | #42 | done |  | `blazerod_world::save::tests::saved_data_paths_and_formats`, `blazerod_world::save::tests::a_missing_data_version_takes_vanillas_default` |

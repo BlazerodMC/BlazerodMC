@@ -112,7 +112,7 @@ impl Game {
                 .arg(needed)
         };
         if let Ok(message) = system_overlay(&message) {
-            self.broadcast(&message);
+            self.broadcast_level(&message);
         }
     }
 }

@@ -25,7 +25,13 @@ const BEYOND: f64 = 3.0;
 impl Game {
     /// `interact`: `target` is what the client says, which may be anything. Only food and spawn
     /// eggs do something yet.
-    pub(in crate::game) fn interact_packet(&mut self, id: i32, target: i32, offhand: bool) {
+    pub(in crate::game) fn interact_packet(
+        &mut self,
+        id: i32,
+        target: i32,
+        offhand: bool,
+        height: f64,
+    ) {
         if self.expelled.iter().any(|&(who, _)| who == id) {
             return;
         }
@@ -41,7 +47,11 @@ impl Game {
         let store = &self.entities.store;
         match store.index(target).map(|at| store.entry(at).entity.key()) {
             Some(Key::Frame) => return self.use_frame(id, target, offhand),
+            Some(Key::Boat(blazerod_data::EntityType::MINECART)) => {
+                return self.board_cart(id, target);
+            }
             Some(Key::Boat(_)) => return self.board(id, target),
+            Some(Key::ArmorStand) => return self.use_armor_stand(id, target, offhand, height),
             _ => {}
         }
         let Some(mob) = self.entities.store.get::<Mob>(target) else {
@@ -154,7 +164,7 @@ impl Game {
         let Some(mob) = self.entities.store.get::<Mob>(target) else {
             return false;
         };
-        if !mob.villager() || self.has_customer(target) {
+        if !mob.villager() || mob.asleep.is_some() || self.has_customer(target) {
             return false;
         }
         let young = mob.baby();

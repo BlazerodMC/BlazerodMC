@@ -1,12 +1,12 @@
 use blazerod_data::{Block, BlockState, Item};
 use blazerod_protocol::BlockPos;
-use blazerod_protocol::play::serverbound::Direction as Face;
+use blazerod_protocol::play::serverbound::{Direction as Face, Input as PlayerKeys};
 
 use crate::game::mobs::tests::{ready, run};
+use crate::game::tests::join;
 use crate::game::{Game, Input};
 use crate::inventory::{Slot, Stack};
 use crate::minecart::Minecart;
-use crate::world_change::UPDATE_ALL;
 
 /// The flat floor is at -61: rails lie in the layer over it.
 const Y: i32 = -60;
@@ -19,6 +19,16 @@ fn rail(block: Block, shape: &str) -> BlockState {
 /// With no update: what is laid stays as it is laid.
 fn lay(game: &mut Game, at: [i32; 3], state: BlockState) {
     game.chunks.change_block(at, state, 2 | 16);
+}
+
+/// A redstone block under a powered rail keeps it powered.
+fn power(game: &mut Game, at: [i32; 3], on: bool) {
+    let block = if on {
+        Block::REDSTONE_BLOCK
+    } else {
+        Block::STONE
+    };
+    lay(game, at, block.default_state());
 }
 
 /// A straight line of rails from `x = 2` to `x = 12` on `z = 5`, of `block`.
@@ -52,6 +62,7 @@ fn click(game: &mut Game, player: i32, [x, y, z]: [i32; 3]) {
         offhand: false,
     };
     game.input(player, input).unwrap();
+    game.tick();
 }
 
 fn of(game: &Game, id: i32) -> &Minecart {
@@ -128,6 +139,7 @@ fn a_powered_rail_drives_a_cart_and_an_unpowered_one_stops_it() {
     for (on, faster) in [(true, true), (false, false)] {
         let (mut game, _) = line(Block::RAIL);
         for x in 2..=12 {
+            power(&mut game, [x, Y - 1, 5], on);
             lay(&mut game, [x, Y, 5], powered(on));
         }
         let id = cart(&mut game, [3.5, FLOOR, 5.5], [0.2, 0.0, 0.0]);
@@ -148,6 +160,7 @@ fn a_powered_rail_starts_a_cart_away_from_a_solid_block() {
         let (mut game, _) = ready();
         let on = rail(Block::POWERED_RAIL, "east_west");
         let on = on.with_property("powered", "true").unwrap();
+        power(&mut game, [3, Y - 1, 5], true);
         lay(&mut game, [3, Y, 5], on);
         lay(&mut game, [block, Y, 5], Block::STONE.default_state());
         let id = cart(&mut game, [3.5, FLOOR, 5.5], [0.0; 3]);
@@ -179,6 +192,7 @@ fn a_cart_is_set_on_a_rail_by_hand_and_breaks_back_into_its_item() {
         let (mut game, player) = line(Block::RAIL);
         let mode = if creative { "creative" } else { "survival" };
         run(&mut game, &format!("gamemode {mode} @a"));
+        game.input(player, Input::Loaded).unwrap();
         let slot = usize::from(game.players[&player].player.selected_slot);
         let playing = game.players.get_mut(&player).unwrap();
         playing.player.position = [2.5, -60.0, 5.5];
@@ -223,4 +237,87 @@ fn a_cart_is_saved_with_the_end_it_leads_with() {
         (loaded.yaw, loaded.flipped, loaded.position),
         (one.yaw, one.flipped, one.position)
     );
+}
+
+/// Sat in, by the use of it.
+fn aboard(at: [f64; 3]) -> (Game, i32, i32) {
+    let (mut game, player) = line(Block::RAIL);
+    game.input(player, Input::Loaded).unwrap();
+    run(&mut game, "gamemode survival @a");
+    let playing = game.players.get_mut(&player).unwrap();
+    playing.player.position = [at[0], -60.0, at[2] + 1.0];
+    let id = cart(&mut game, at, [0.0; 3]);
+    game.tick();
+    use_it(&mut game, player, id);
+    (game, player, id)
+}
+
+fn use_it(game: &mut Game, player: i32, target: i32) {
+    let input = Input::Interact {
+        target,
+        offhand: false,
+        location: [0.0; 3],
+    };
+    game.input(player, input).unwrap();
+}
+
+fn keys(forward: bool, shift: bool) -> Input {
+    Input::Keys(PlayerKeys {
+        forward,
+        shift,
+        ..PlayerKeys::default()
+    })
+}
+
+#[test]
+fn who_uses_a_cart_sits_in_it_and_rides_it_along_the_rail() {
+    let (mut game, player, id) = aboard([3.5, FLOOR, 5.5]);
+    assert_eq!(of(&game, id).riders, [player]);
+    game.entities
+        .store
+        .get_mut::<Minecart>(id)
+        .unwrap()
+        .velocity = [0.3, 0.0, 0.0];
+    ticks(&mut game, 10);
+    // The seat is where the cart was as the tick began.
+    let before = of(&game, id).position[0];
+    game.tick();
+    let [x, y, z] = game.players[&player].player.position;
+    assert_eq!([x, z], [before, 5.5]);
+    assert!((y - (FLOOR + 0.1875 - 0.6)).abs() < 1.0e-6, "{y}");
+    assert!(before > 5.0, "{before}");
+}
+
+#[test]
+fn a_rider_who_pushes_forward_starts_a_cart_and_who_sneaks_gets_out() {
+    let (mut game, player, id) = aboard([3.5, FLOOR, 5.5]);
+    // Looking east.
+    game.players.get_mut(&player).unwrap().player.yaw = -90.0;
+    game.input(player, keys(true, false)).unwrap();
+    ticks(&mut game, 20);
+    assert!(
+        of(&game, id).position[0] > 3.6,
+        "{:?}",
+        of(&game, id).position
+    );
+    game.input(player, keys(false, true)).unwrap();
+    game.tick();
+    assert!(of(&game, id).riders.is_empty());
+    assert!(game.players[&player].riding().is_none());
+    // Beside the cart, on the floor.
+    let [x, y, z] = game.players[&player].player.position;
+    assert_eq!(y, -60.0);
+    assert!((z - 5.5).abs() == 1.0, "{x} {z}");
+}
+
+#[test]
+fn a_cart_has_one_seat_and_a_broken_one_puts_its_rider_down() {
+    let (mut game, player, id) = aboard([3.5, FLOOR, 5.5]);
+    let other = join(&mut game, 2);
+    game.input(other, Input::Loaded).unwrap();
+    use_it(&mut game, other, id);
+    assert_eq!(of(&game, id).riders, [player]);
+    game.break_cart(id, true);
+    assert!(game.players[&player].riding().is_none());
+    assert!(game.minecarts().is_empty());
 }

@@ -254,7 +254,7 @@ fn template(piece: &Piece) -> Option<&str> {
     match &piece.kind {
         PieceKind::Jigsaw(part) => match &part.element {
             Named::Template { location, .. } => Some(location),
-            Named::Feature(_) => None,
+            Named::Feature(_) | Named::List(_) => None,
         },
         _ => None,
     }
@@ -637,6 +637,48 @@ fn the_templates_of_a_village_are_written_as_vanilla_writes_them() {
     assert_eq!(villages, 12);
 }
 
+/// Both templates of a list are written, the second over the first: the watchtower of
+/// the outpost vanilla 26.4.1 locates at 96, 3168 in seed 899 is cobblestone, mossy
+/// where the overgrown one, rotted down to one block in twenty, was left.
+#[test]
+fn the_two_templates_of_a_watchtower_are_written() {
+    let registries = registries();
+    let world = world_of(&registries, 899, "minecraft:pillager_outposts", |_| {});
+    let starts = world
+        .terrain
+        .structure_starts(&world.state, &world.source, [6, 198]);
+    let mut start = starts.into_iter().next().expect("an outpost");
+    let tower = start.pieces.iter().find_map(|piece| match &piece.kind {
+        PieceKind::Jigsaw(part) if matches!(part.element, Named::List(_)) => Some(piece.bounds),
+        _ => None,
+    });
+    let tower = tower.expect("a tower");
+    let middle = [0, 2].map(|a| (tower.min[a] + tower.max[a]) >> 5);
+    let mut protos: [ProtoChunk; 9] = std::array::from_fn(|i| {
+        let [dx, dz] = [i as i32 % 3 - 1, i as i32 / 3 - 1];
+        flat([middle[0] + dx, middle[1] + dz])
+    });
+    let mut random = WorldgenRandom::new(Random::Xoroshiro(XoroshiroRandom::new(0)));
+    let structures = world.state.structures();
+    let connect = |_: &Region<'_>, _: [i32; 3], state, _: usize, _| state;
+    start.place_from(
+        Some((&structures.pools, &world.features)),
+        &world.terrain,
+        &mut Region::new(&mut protos),
+        &mut random,
+        &connect,
+    );
+    let chunk = protos[4].chunk();
+    let count = |block: Block| {
+        let heights = tower.min[1]..=tower.max[1];
+        let places = heights.flat_map(|y| (0..256).map(move |i| [i % 16, y, i / 16]));
+        let found = places.filter(|&[x, y, z]| chunk.block(x, y, z).block() == block);
+        found.count()
+    };
+    let [plain, mossy] = [Block::COBBLESTONE, Block::MOSSY_COBBLESTONE].map(count);
+    assert!(mossy > 0 && plain > mossy, "{plain} {mossy}");
+}
+
 /// How many entities of a piece's template are written. As in vanilla, a piece is placed
 /// only in the chunks its box meets: an entity saved outside its template, turned over the
 /// edge of such a chunk, is lost (some villager babies and cats).
@@ -726,7 +768,7 @@ fn of_the_jigsaw_structures_those_compared_with_vanilla_are_switched_on() {
         .map(|structure| structure.name.as_str())
         .collect();
     let villages = ["desert", "plains", "savanna", "snowy", "taiga"];
-    let mut expected = ["trail_ruins", "trial_chambers"]
+    let mut expected = ["pillager_outpost", "trail_ruins", "trial_chambers"]
         .map(|name| format!("minecraft:{name}"))
         .to_vec();
     expected.extend(villages.map(|kind| format!("minecraft:village_{kind}")));

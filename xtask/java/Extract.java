@@ -220,7 +220,7 @@ public class Extract {
     /** The folders of {@code data/minecraft/structure} whose templates the server places. */
     static final List<String> TEMPLATES =
             List.of(
-                    "desert_well", "fossil", "igloo", "ruined_portal", "shipwreck", "spring", "trail_ruins",
+                    "desert_well", "fossil", "igloo", "pillager_outpost", "ruined_portal", "shipwreck", "spring", "trail_ruins",
                     "trial_chambers", "underwater_ruin", "village");
 
     /**

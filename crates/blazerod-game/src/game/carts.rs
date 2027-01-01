@@ -83,6 +83,7 @@ impl Game {
             return;
         };
         cart.removed = true;
+        let riders = cart.riders.clone();
         let at = cart.position;
         let named = cart.tag("CustomName").cloned();
         if drops && self.game_rules.values.entity_drops {
@@ -91,6 +92,9 @@ impl Game {
                 stack = stack.with_component("custom_name", Some(named));
             }
             self.spawn_item(at, stack);
+        }
+        for rider in riders {
+            self.dismount(rider, target);
         }
         self.remove_entities(&[target]);
     }

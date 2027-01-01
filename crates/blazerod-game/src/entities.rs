@@ -10,6 +10,7 @@ use blazerod_data::{EntityType, Item};
 use blazerod_nbt::Compound;
 use blazerod_worldgen::random::LegacyRandom;
 
+use crate::armor_stand::ArmorStand;
 use crate::arrow::Arrow;
 use crate::boat::Boat;
 use crate::bobber::Bobber;
@@ -50,6 +51,7 @@ macro_rules! each {
             Entity::OminousItem($one) => $what,
             Entity::Frame($one) => $what,
             Entity::WindCharge($one) => $what,
+            Entity::ArmorStand($one) => $what,
         }
     };
 }
@@ -83,6 +85,7 @@ pub enum Entity {
     OminousItem(Box<OminousItem>),
     Frame(Box<Frame>),
     WindCharge(Box<WindCharge>),
+    ArmorStand(Box<ArmorStand>),
 }
 
 /// What a piston does to an entity in the way of what it moves.
@@ -94,7 +97,7 @@ pub(crate) enum PistonReaction {
 }
 
 /// The number of variants of [`Entity`].
-const KINDS: usize = 16;
+pub(crate) const KINDS: usize = 17;
 
 /// What shares a part of a section, for those that look for their likes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -115,6 +118,7 @@ pub(crate) enum Key {
     OminousItem,
     Frame,
     WindCharge,
+    ArmorStand,
 }
 
 /// A variant of [`Entity`], to ask the list for those of one kind.
@@ -169,10 +173,11 @@ kind!(Bolt, Bolt, 8);
 kind!(Bobber, Bobber, 9);
 kind!(Rocket, Rocket, 10);
 kind!(Boat, Boat, 11);
-kind!(Minecart, Minecart, 15);
+kind!(Minecart, Minecart, 16);
 kind!(OminousItem, OminousItem, 12);
 kind!(Frame, Frame, 13);
 kind!(WindCharge, WindCharge, 14);
+kind!(ArmorStand, ArmorStand, 15);
 
 impl Entity {
     /// None for what is not of a kind we can hold: the caller keeps it as it is.
@@ -192,6 +197,7 @@ impl Entity {
             .or_else(|| OminousItem::load(id, data, new_uuid).map(Self::from))
             .or_else(|| Frame::load(id, data, new_uuid).map(Self::from))
             .or_else(|| WindCharge::load(id, data, new_uuid).map(Self::from))
+            .or_else(|| ArmorStand::load(id, data, new_uuid).map(Self::from))
     }
 
     /// The entry of the entity list of its chunk.
@@ -238,6 +244,8 @@ impl Entity {
             | Self::Minecart(_)
             // Which does not move: a piston takes it down.
             | Self::Frame(_) => PistonReaction::Push,
+            Self::ArmorStand(stand) if stand.marker => PistonReaction::Ignore,
+            Self::ArmorStand(_) => PistonReaction::Push,
         }
     }
 
@@ -263,6 +271,7 @@ impl Entity {
             Self::OminousItem(_) => Key::OminousItem,
             Self::Frame(_) => Key::Frame,
             Self::WindCharge(_) => Key::WindCharge,
+            Self::ArmorStand(_) => Key::ArmorStand,
         }
     }
 
@@ -284,11 +293,12 @@ impl Entity {
             | Self::Minecart(_)
             | Self::WindCharge(_)
             | Self::OminousItem(_)
-            | Self::Frame(_) => 1,
+            | Self::Frame(_)
+            | Self::ArmorStand(_) => 1,
         }
     }
 
-    fn kind(&self) -> usize {
+    pub(crate) fn kind(&self) -> usize {
         each!(self, one => one.index())
     }
 }
@@ -788,6 +798,11 @@ impl Store {
                         return Some(at);
                     }
                 }
+                Entity::ArmorStand(_) => {
+                    if let Some(stand) = self.at_mut::<ArmorStand>(at) {
+                        stand.tick(world, collider, around.min_y);
+                    }
+                }
                 Entity::Frame(_) => {
                     if self.at_mut::<Frame>(at).is_some_and(Frame::tick) {
                         return Some(at);
@@ -888,11 +903,16 @@ impl Store {
         self.gone = 0;
     }
 
+    /// Those marked as removed which are still listed.
+    pub(crate) fn marked(&self) -> Vec<i32> {
+        let removed = self.live().filter(|e| e.entity.removed());
+        removed.map(|e| e.entity.id()).collect()
+    }
+
     /// [`Store::remove`] of those marked as removed.
     #[cfg(test)]
     pub(crate) fn sweep(&mut self, gone: impl FnMut(&mut Tracked)) {
-        let removed = self.live().filter(|e| e.entity.removed());
-        let ids: Vec<i32> = removed.map(|e| e.entity.id()).collect();
+        let ids = self.marked();
         self.remove(&ids, gone);
     }
 

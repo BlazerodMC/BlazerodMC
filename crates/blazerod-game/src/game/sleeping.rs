@@ -1,7 +1,7 @@
 //! Lying in a bed and getting up (`LivingEntity.startSleeping` and `stopSleeping`,
 //! `ServerPlayer.stopSleepInBed`, `Player.tick`).
 
-use blazerod_data::{Block, BlockState, SoundEvent, properties};
+use blazerod_data::{Block, BlockState, CustomStat, SoundEvent, properties};
 use blazerod_protocol::BlockPos;
 use blazerod_protocol::play::entity::{Animate, EntityValue, Pose};
 use blazerod_text::Text;
@@ -108,6 +108,7 @@ impl Game {
         ];
         player.sleeping = Some(bed);
         player.sleep_timer = 0;
+        playing.count_anew(CustomStat::TIME_SINCE_REST);
         let body = &mut playing.body;
         body.pose = Pose::Sleeping;
         body.data.set(POSE, EntityValue::Pose(Pose::Sleeping));
