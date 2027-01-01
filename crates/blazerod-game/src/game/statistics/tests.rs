@@ -9,6 +9,7 @@ use blazerod_protocol::play::serverbound::{
     ContainerInput, PlayerActionKind as Kind, PlayerCommandAction,
 };
 use blazerod_world::save::GameType;
+use blazerod_worldgen::random::LegacyRandom;
 
 use crate::game::breaking::tests::{AT, dig, hold, mine};
 use crate::game::movement::tests::{FLOOR, SPAWN, advance, arrive, arrive_as, go, packets, world};
@@ -309,6 +310,8 @@ fn a_creature_which_kills_is_counted() {
     let [x, y, z] = game.players[&id].player.position;
     let line = format!("summon zombie {x:?} {y:?} {:?}", z + 1.5);
     game.run_console("time set midnight", false);
+    // What the creature draws is the same at each run.
+    game.entities.random = LegacyRandom::new(7);
     game.run_console(&line, false);
     game.players.get_mut(&id).unwrap().player.health = 1.0;
     for _ in 0..100 {
@@ -379,6 +382,8 @@ fn a_creature_which_has_died_since_is_not_named() {
     let [x, y, z] = game.players[&id].player.position;
     let line = format!("summon zombie {x:?} {y:?} {:?}", z + 1.5);
     game.run_console("time set midnight", false);
+    // What the creature draws is the same at each run.
+    game.entities.random = LegacyRandom::new(7);
     game.run_console(&line, false);
     let health = game.players[&id].player.health;
     for _ in 0..100 {
