@@ -178,7 +178,7 @@ impl Game {
                     x: x >> 4,
                     z: z >> 4,
                 });
-                chunk.is_some_and(|chunk| sees_sky(chunk, [x, y, z]))
+                chunk.is_some_and(|chunk| sees_sky(&self.chunks, chunk, [x, y, z]))
             })
             .collect()
     }

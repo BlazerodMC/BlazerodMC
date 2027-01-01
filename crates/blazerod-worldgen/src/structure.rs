@@ -22,14 +22,17 @@ use serde_json::Value;
 
 use crate::{
     density::{LoadError, Registries},
+    random::RandomSource,
     terrain::Biome,
 };
 use blazerod_data::synced::{TAGS, WORLDGEN_BIOME};
 
 pub use choice::{Attempt, Chosen};
 pub use entities::sheep_color;
+pub use piece::fortress::{Part as FortressPart, fortress};
 pub use piece::igloo::Igloo;
 pub use piece::mineshaft::{Shaft, mineshaft};
+pub use piece::nether_fossil::Fossil;
 pub use piece::ocean_ruin::{Config as RuinConfig, Ruin};
 pub use piece::ruined_portal::{Config as PortalConfig, Portal, Site};
 pub use piece::shipwreck::Wreck;
@@ -119,10 +122,12 @@ impl StructureType {
                 | Self::JungleTemple
                 | Self::BuriedTreasure
                 | Self::Mineshaft
+                | Self::NetherFossil
                 | Self::Shipwreck
                 | Self::OceanRuin
                 | Self::Igloo
                 | Self::Stronghold
+                | Self::Fortress
         )
     }
 
@@ -148,7 +153,72 @@ pub enum TerrainAdjustment {
 
 /// The structures whose pieces are read, and which start nowhere until a comparison with
 /// vanilla has been made.
-const NOT_COMPARED: [&str; 0] = [];
+const NOT_COMPARED: [&str; 2] = ["minecraft:bastion_remnant", "minecraft:fortress"];
+
+/// A `VerticalAnchor`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Anchor {
+    Absolute(i32),
+    AboveBottom(i32),
+    BelowTop(i32),
+}
+
+impl Anchor {
+    fn from_json(json: &Value) -> Result<Self, LoadError> {
+        let held = ["absolute", "above_bottom", "below_top"]
+            .into_iter()
+            .find_map(|key| Some((key, json[key].as_i64()?)));
+        let Some((key, value)) = held else {
+            return invalid(format!("unknown height {json}"));
+        };
+        let value = i32::try_from(value).ok();
+        let Some(value) = value.filter(|value| value.unsigned_abs() <= 4096) else {
+            return invalid("a height out of the world");
+        };
+        Ok(match key {
+            "absolute" => Self::Absolute(value),
+            "above_bottom" => Self::AboveBottom(value),
+            _ => Self::BelowTop(value),
+        })
+    }
+
+    /// In a dimension which generates `height` blocks from `min_y`.
+    fn resolve(self, min_y: i32, height: i32) -> i32 {
+        match self {
+            Self::Absolute(y) => y,
+            Self::AboveBottom(above) => min_y + above,
+            Self::BelowTop(below) => min_y + height - 1 - below,
+        }
+    }
+}
+
+/// The `uniform` height of a nether fossil, both ends included.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct FossilHeight {
+    min: Anchor,
+    max: Anchor,
+}
+
+impl FossilHeight {
+    fn from_json(json: &Value) -> Result<Self, LoadError> {
+        if json["type"].as_str().map(qualified).as_deref() != Some("minecraft:uniform") {
+            return invalid(format!("unknown height provider {}", json["type"]));
+        }
+        Ok(Self {
+            min: Anchor::from_json(&json["min_inclusive"])?,
+            max: Anchor::from_json(&json["max_inclusive"])?,
+        })
+    }
+
+    /// `UniformHeight.sample`: nothing is drawn for a range which holds none.
+    pub(crate) fn sample(self, random: &mut impl RandomSource, min_y: i32, height: i32) -> i32 {
+        let [min, max] = [self.min, self.max].map(|anchor| anchor.resolve(min_y, height));
+        if min > max {
+            return min;
+        }
+        random.next_int_bounded(max - min + 1) + min
+    }
+}
 
 /// A `worldgen/structure`.
 #[derive(Debug)]
@@ -162,6 +232,8 @@ pub struct Structure {
     pub terrain_adaptation: TerrainAdjustment,
     /// The `mineshaft_type` of a mineshaft: the dark wood one of badlands.
     pub mesa: bool,
+    /// The `height` of a nether fossil.
+    pub fossil_height: Option<FossilHeight>,
     /// The `is_beached` of a shipwreck.
     pub beached: bool,
     /// What an ocean ruin asks for.
@@ -291,6 +363,9 @@ impl Structure {
             _ if !mineshaft => false,
             _ => return invalid(format!("unknown mineshaft_type {}", json["mineshaft_type"])),
         };
+        let fossil_height = (kind == StructureType::NetherFossil)
+            .then(|| FossilHeight::from_json(&json["height"]))
+            .transpose()?;
         let ruin = match kind {
             StructureType::OceanRuin => Some(ruin_config(json)?),
             _ => None,
@@ -307,6 +382,7 @@ impl Structure {
             written: kind.is_written(),
             portal,
             mesa,
+            fossil_height,
             beached: json["is_beached"].as_bool() == Some(true),
             ruin,
             name: name.to_owned(),

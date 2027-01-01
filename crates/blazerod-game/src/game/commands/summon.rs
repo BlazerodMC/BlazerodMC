@@ -8,6 +8,7 @@ use blazerod_world::save::Difficulty;
 
 use super::kill::{display_name, stored_display_name};
 use super::{ConsoleOutput, Source};
+use crate::boat::is_boat;
 use crate::command::{ArgumentType, Tree, Value, Vec3};
 use crate::entities::Entity;
 use crate::game::Game;
@@ -95,8 +96,10 @@ impl Game {
             Entity::from(self.new_mob(species, position))
         } else {
             let mut data = nbt.cloned().unwrap_or_default();
-            // Passengers are not made.
-            if data.get("Passengers").is_some() {
+            // Passengers are made in a boat or a cart only.
+            let carried = data.get("Passengers").is_some();
+            let vehicle = kind.name() == "minecraft:minecart" || is_boat(kind.name());
+            if carried && !vehicle {
                 return Err(failed());
             }
             // An item entity without a stack goes at its first tick: none is made.
@@ -106,6 +109,13 @@ impl Game {
             }
             data.insert("id", Tag::String(kind.name().into()));
             data.insert("Pos", Tag::List(position.map(Tag::Double).to_vec()));
+            if carried {
+                let name = display_name(kind.name(), self.random_uuid(), String::new().into());
+                return match self.enter_vehicle(data) {
+                    None => Ok(name),
+                    Some(_) => Err(failed()),
+                };
+            }
             let spare = self.random_uuid();
             let entity = Entity::load(self.last_entity_id + 1, &data, spare);
             let entity = entity.ok_or_else(failed)?;
