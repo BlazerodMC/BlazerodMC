@@ -47,8 +47,8 @@ pub use stray::STRAY;
 pub use villager::VILLAGER;
 pub use witch::WITCH;
 pub use zombie::ZOMBIE;
-pub use zombified_piglin::ZOMBIFIED_PIGLIN;
 pub(crate) use zombie::handle_attributes;
+pub use zombified_piglin::ZOMBIFIED_PIGLIN;
 
 /// `SoundSource`, as the sound packet numbers them.
 const HOSTILE: i32 = 5;

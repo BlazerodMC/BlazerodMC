@@ -139,7 +139,11 @@ impl Mob {
             put("Sheared", Tag::Byte(self.shorn().into()));
         }
         if self.neutral() {
-            let end = if self.anger.end > 0 { self.anger.end } else { -1 };
+            let end = if self.anger.end > 0 {
+                self.anger.end
+            } else {
+                -1
+            };
             put("anger_end_time", Tag::Long(end));
             if let Some(at) = self.anger.at {
                 put("angry_at", words(at));

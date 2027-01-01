@@ -3,7 +3,7 @@
 //! to the others.
 
 use blazerod_data::SoundEvent;
-use blazerod_protocol::play::clientbound::GameType;
+use blazerod_world::save::GameType;
 use blazerod_worldgen::random::RandomSource;
 
 use super::super::Game;

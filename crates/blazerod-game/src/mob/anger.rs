@@ -32,7 +32,7 @@ impl Mob {
     }
 
     /// `SPEED_MODIFIER_ATTACKING`, an amount added while it is angry and grown.
-    pub(super) fn anger_boost(&self) -> Option<(Identifier, i32, f64)> {
+    pub(super) fn anger_boost(&self) -> Option<(Identifier, usize, f64)> {
         let angry = self.anger.angry && !self.baby();
         let id = angry.then(|| Identifier::parse("attacking").ok());
         id.flatten().map(|id| (id, 0, ANGRY_SPEED))

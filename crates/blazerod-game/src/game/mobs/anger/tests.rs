@@ -36,12 +36,14 @@ fn ready(mode: &str) -> (Game, i32, [i32; 3]) {
 }
 
 fn piglin(game: &mut Game, [x, y, z]: [i32; 3], east: i32, south: i32) -> i32 {
-    let line = format!("summon zombified_piglin {}.5 {y} {}.5", x + east, z + south);
+    let (x, z) = (x + east, z + south);
+    // Kept, however far the player goes.
+    let line = format!("summon zombified_piglin {x}.5 {y} {z}.5 {{PersistenceRequired:1b}}");
     run(game, &line);
     game.mobs().iter().last().unwrap().id
 }
 
-fn mob<'a>(game: &'a Game, id: i32) -> &'a Mob {
+fn mob(game: &Game, id: i32) -> &Mob {
     game.mobs().get(id).unwrap()
 }
 
@@ -82,8 +84,15 @@ fn one_left_alone_leaves_players_alone() {
     ticks(&mut game, 200);
     assert_eq!(mob(&game, one).hunt.target, None);
     assert_eq!(game.players[&player].player.health, health);
-    let held = format!("{:?}", mob(&game, one).tag("equipment"));
-    assert!(held.contains("golden_s"), "{held}");
+    // Summoned with no data, it is armed as one which appears is.
+    let [x, y, z] = feet;
+    run(
+        &mut game,
+        &format!("summon zombified_piglin {x}.5 {y} {}.5", z + 9),
+    );
+    let armed = game.mobs().iter().last().unwrap().id;
+    let held = crate::game::mobs::attack::mainhand(mob(&game, armed)).unwrap();
+    assert!([Item::GOLDEN_SWORD, Item::GOLDEN_SPEAR].contains(&held.kind.item));
 }
 
 #[test]
@@ -104,10 +113,10 @@ fn a_blow_angers_it_and_those_around() {
         assert!(mob(&game, one).anger.angry);
     }
     assert_eq!(mob(&game, far).hunt.target, None);
-    // Twice as loud as it speaks, and higher by far.
-    assert!(!heard.is_empty());
-    for (volume, pitch) in heard {
-        assert_eq!(volume, 2.0);
+    // The first cry of each is twice as loud as its voice, and higher by far.
+    let first: Vec<f32> = heard.iter().filter(|c| c.0 == 2.0).map(|c| c.1).collect();
+    assert_eq!(first.len(), 2, "{heard:?}");
+    for pitch in first {
         assert!((1.4..=2.2).contains(&pitch), "{pitch}");
     }
 }
@@ -119,7 +128,10 @@ fn its_anger_lasts_20_to_39_seconds_after_its_target() {
     strike(&mut game, one, player);
     ticks(&mut game, 5);
     // Out of its reach: nothing restarts the time.
-    run(&mut game, &format!("tp @a {} {} {}", feet[0] + 100, feet[1], feet[2]));
+    run(
+        &mut game,
+        &format!("tp @a {} {} {}", feet[0] + 100, feet[1], feet[2]),
+    );
     let mut lasted = 0;
     while mob(&game, one).anger.angry && lasted < 2000 {
         game.tick();
@@ -140,9 +152,15 @@ fn one_who_can_no_longer_be_hurt_is_forgiven() {
         assert!(mob(&game, one).anger.angry, "{line}");
         run(&mut game, line);
         ticks(&mut game, 2);
-        let after = game.mobs().get(one).map(|mob| (mob.anger.angry, mob.hunt.target));
+        let after = game
+            .mobs()
+            .get(one)
+            .map(|mob| (mob.anger.angry, mob.hunt.target));
         // In a peaceful world it is gone.
-        assert!(matches!(after, None | Some((false, None))), "{line} {after:?}");
+        assert!(
+            matches!(after, None | Some((false, None))),
+            "{line} {after:?}"
+        );
     }
 }
 
@@ -169,7 +187,10 @@ fn its_anger_is_saved_and_found_again() {
     let saved = mob(&game, one).save();
     let read = Mob::load(one, &saved, 9).unwrap();
     let was = mob(&game, one);
-    assert_eq!((read.anger.at, read.anger.end), (was.anger.at, was.anger.end));
+    assert_eq!(
+        (read.anger.at, read.anger.end),
+        (was.anger.at, was.anger.end)
+    );
     assert_eq!(read.anger.at, Some(game.players[&player].uuid));
     // One at peace says so too.
     let calm = Mob::new(&ZOMBIFIED_PIGLIN, 1, 2, [0.0; 3]).save();
@@ -202,8 +223,13 @@ fn a_blow_of_a_player_leaves_its_drops_and_it_is_worth_five() {
     for item in items.iter() {
         let kind = item.stack.kind.item;
         assert!(
-            [Item::ROTTEN_FLESH, Item::GOLD_NUGGET, Item::GOLD_INGOT, Item::GOLDEN_SWORD]
-                .contains(&kind)
+            [
+                Item::ROTTEN_FLESH,
+                Item::GOLD_NUGGET,
+                Item::GOLD_INGOT,
+                Item::GOLDEN_SWORD
+            ]
+            .contains(&kind)
                 || kind == Item::GOLDEN_SPEAR,
             "{kind:?}"
         );
