@@ -6,6 +6,7 @@ use blazerod_protocol::play::serverbound::Direction as Face;
 use blazerod_world::save::GameType;
 
 use crate::armor_stand::{ArmorStand, CHEST, FEET, HEAD, LEGS, MAIN_HAND, OFF_HAND, STANDING};
+use crate::game::explosion::Interaction;
 use crate::game::movement::tests::{FLOOR, packets};
 use crate::game::place::tests::{builder, click_face, give};
 use crate::game::{Game, Input};
@@ -397,6 +398,7 @@ fn a_summoned_one_has_all_it_was_given() {
     let saved = summoned.save();
     let read = ArmorStand::load(9, &saved, 1).unwrap();
     assert_eq!(read.save(), saved);
+    assert_eq!((read.disabled, read.small), (7, true));
 
     game.tick();
     let told = packets(&mut game, id);
@@ -411,4 +413,48 @@ fn a_summoned_one_has_all_it_was_given() {
     assert!(!data.iter().any(|value| value.0 == 17));
     assert!(told.iter().any(|packet| matches!(packet,
         Clientbound::SetEquipment(set) if set.slots[0].0 == EquipmentSlot::Head)));
+}
+
+#[test]
+fn a_name_tag_dresses_nothing() {
+    let (mut game, id, target) = placed(GameType::Survival, "minecraft:name_tag");
+    let stand = game.entities.store.get_mut::<ArmorStand>(target).unwrap();
+    stand.show_arms = true;
+    click(&mut game, id, target, 1.0);
+    assert_eq!(worn(&game, MAIN_HAND), None);
+}
+
+#[test]
+fn a_blast_breaks_it_and_drops_what_it_wore_but_not_itself() {
+    for (invisible, interaction, left) in [
+        (false, Interaction::Tnt, 0),
+        (true, Interaction::Tnt, 1),
+        (false, Interaction::None, 0),
+    ] {
+        let (mut game, _, target) = placed(GameType::Survival, "minecraft:stick");
+        dress(&mut game, target, HEAD, Item::IRON_HELMET);
+        game.entities
+            .store
+            .get_mut::<ArmorStand>(target)
+            .unwrap()
+            .invisible = invisible;
+        game.explode([4.5, f64::from(Y) + 1.0, 0.5], 3.0, interaction);
+        assert_eq!(
+            game.armor_stands().len(),
+            left,
+            "{invisible} {interaction:?}"
+        );
+        let fell = lying(&game);
+        assert!(!fell.iter().any(|stack| stack.0 == Item::ARMOR_STAND));
+        let helmet = fell.iter().any(|stack| stack.0 == Item::IRON_HELMET);
+        assert_eq!(helmet, left == 0);
+    }
+}
+
+#[test]
+fn a_blast_which_leaves_blocks_alone_leaves_it_without_mob_griefing() {
+    let (mut game, _, _) = placed(GameType::Survival, "minecraft:stick");
+    game.game_rules.values.mob_griefing = false;
+    game.explode([4.5, f64::from(Y) + 1.0, 0.5], 3.0, Interaction::Mob);
+    assert_eq!(game.armor_stands().len(), 1);
 }

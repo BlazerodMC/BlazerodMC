@@ -1,11 +1,11 @@
 //! Armor stands: placed from their item, dressed by clicks, broken by blows.
 
 use blazerod_data::{Block, Item, ParticleType, SoundEvent};
+use blazerod_protocol::VarInt;
 use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::clientbound::{EntityEvent, LevelParticles};
 use blazerod_protocol::play::entity::{EntityValue, EquipmentSlot, SetEquipment};
 use blazerod_protocol::play::particle::{Particle, ParticleData};
-use blazerod_protocol::{List, VarInt};
 use blazerod_world::save::GameType;
 use std::sync::Arc;
 
