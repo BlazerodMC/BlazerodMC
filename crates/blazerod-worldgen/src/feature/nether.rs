@@ -1,11 +1,14 @@
 //! The features of the Nether which no other dimension has: `netherrack_replace_blobs`,
-//! `delta_feature`, `random_neighbor_spread` and `huge_fungus`.
+//! `delta_feature`, `random_neighbor_spread`, `huge_fungus`, `stepped_column_cluster`,
+//! `single_block_pillar` and `projected_random_patchy_square`.
+
+use std::sync::Arc;
 
 use blazerod_data::{Block, BlockState};
 use serde_json::Value;
 
 use super::{
-    Level, Loader, Writer, invalid,
+    Level, Loader, Nested, Writer, invalid,
     predicate::{self, Predicate},
     state::StateProvider,
     survival,
@@ -446,6 +449,323 @@ fn vine_below(world: &mut impl Writer, random: &mut impl RandomSource, hat: [i32
             break;
         }
         world.set_block(pos, Block::WEEPING_VINES_PLANT.default_state(), 2);
+    }
+}
+
+/// The sorted ids of the blocks of a `HolderSet`.
+fn block_set(json: &Value) -> Result<Vec<u16>, LoadError> {
+    let block_id = |name: &str| Block::from_name(name).map(Block::id);
+    let mut blocks = predicate::holders(json, "minecraft:block", block_id)?;
+    blocks.sort_unstable();
+    blocks.dedup();
+    Ok(blocks)
+}
+
+/// `stepped_column_cluster`: columns standing on the floor around the origin, lower the
+/// further they are from it.
+#[derive(Debug)]
+pub struct Columns {
+    block: StateProvider,
+    continue_through: Predicate,
+    can_replace: Predicate,
+    /// Sorted.
+    cannot_place_on: Vec<u16>,
+    cluster_reach: IntProvider,
+    count: IntProvider,
+    column_reach: IntProvider,
+    height: IntProvider,
+}
+
+impl Columns {
+    pub(super) fn from_json(json: &Value, loader: &Loader) -> Result<Self, LoadError> {
+        let tested = |name: &str| Predicate::from_json(&json[name], loader);
+        Ok(Self {
+            block: StateProvider::from_json(&json["block"], loader)?,
+            continue_through: tested("continue_through")?,
+            can_replace: tested("can_replace")?,
+            cannot_place_on: block_set(&json["cannot_place_on"])?,
+            cluster_reach: provider(json, "cluster_reach", 0, 13)?,
+            count: provider(json, "column_count", 1, 150)?,
+            column_reach: provider(json, "column_reach", 0, 3)?,
+            height: provider(json, "height", 1, 10)?,
+        })
+    }
+
+    /// Each place of each column: down or up to where it stands, then its blocks.
+    pub(super) fn cost(&self) -> u64 {
+        let most = |p: &IntProvider| u64::from(p.bounds()[1].unsigned_abs());
+        let side = 2 * most(&self.column_reach) + 1;
+        let search = self
+            .can_replace
+            .cost()
+            .saturating_add(2)
+            .saturating_mul(side);
+        let step = self
+            .can_replace
+            .cost()
+            .saturating_add(self.continue_through.cost())
+            .saturating_add(self.block.cost())
+            .saturating_add(1);
+        let place = step
+            .saturating_mul(most(&self.height) + 1)
+            .saturating_add(search);
+        place
+            .saturating_mul(side * side)
+            .saturating_mul(most(&self.count))
+    }
+
+    pub(super) fn place(
+        &self,
+        region: &mut Region<'_>,
+        random: &mut impl RandomSource,
+        origin: [i32; 3],
+    ) -> bool {
+        if !self.stands(region, origin) {
+            return false;
+        }
+        let height = self.height.sample(random);
+        let reach = height.min(self.cluster_reach.sample(random));
+        let width = reach * 2 + 1;
+        let mut placed = false;
+        for _ in 0..self.count.sample(random) {
+            // A draw for each axis, the one of no height too.
+            let x = random.next_int_bounded(width) - reach;
+            let y = random.next_int_bounded(1);
+            let z = random.next_int_bounded(width) - reach;
+            let tall = height - (x.abs() + y + z.abs());
+            if tall >= 0 {
+                let column = self.column_reach.sample(random);
+                let at = offset(origin, [x, y, z]);
+                placed |= self.column(region, random, at, tall, column);
+            }
+        }
+        placed
+    }
+
+    /// A square of columns around `origin`, the outer ones shorter.
+    fn column(
+        &self,
+        region: &mut Region<'_>,
+        random: &mut impl RandomSource,
+        origin: [i32; 3],
+        tall: i32,
+        reach: i32,
+    ) -> bool {
+        let mut placed = false;
+        for dz in -reach..=reach {
+            for dx in -reach..=reach {
+                let pos = offset(origin, [dx, 0, dz]);
+                let away = dx.abs() + dz.abs();
+                let found = if self.can_replace.test(region, pos) {
+                    self.surface(region, pos, away)
+                } else {
+                    self.air_above(region, pos, away)
+                };
+                let Some([x, mut y, z]) = found else {
+                    continue;
+                };
+                for _ in 0..=tall - away / 2 {
+                    let at = [x, y, z];
+                    if self.can_replace.test(region, at) {
+                        let state = self.block.state(region, random, at);
+                        region.set_block(at, state, 3);
+                        placed = true;
+                    } else if !self.continue_through.test(region, at) {
+                        break;
+                    }
+                    y += 1;
+                }
+            }
+        }
+        placed
+    }
+
+    /// `canPlaceAt`: a place to replace on a block which may bear a column.
+    fn stands(&self, region: &Region<'_>, pos: [i32; 3]) -> bool {
+        if !self.can_replace.test(region, pos) {
+            return false;
+        }
+        let below = region.block(offset(pos, [0, -1, 0]));
+        !below.air() && !self.bars(below)
+    }
+
+    fn bars(&self, state: BlockState) -> bool {
+        self.cannot_place_on
+            .binary_search(&state.block().id())
+            .is_ok()
+    }
+
+    /// The first place a column stands on at or under `pos`, within `limit` of them.
+    fn surface(&self, region: &Region<'_>, pos: [i32; 3], limit: i32) -> Option<[i32; 3]> {
+        let [x, y, z] = pos;
+        (0..limit)
+            .map(|down| [x, y - down, z])
+            .take_while(|pos| pos[1] > region.min_y() + 1)
+            .find(|&pos| self.stands(region, pos))
+    }
+
+    /// The first air at or over `pos`, within `limit` places, and under none which bars it.
+    fn air_above(&self, region: &Region<'_>, pos: [i32; 3], limit: i32) -> Option<[i32; 3]> {
+        let [x, y, z] = pos;
+        (0..limit)
+            .map(|up| [x, y + up, z])
+            .take_while(|&pos| pos[1] <= region.max_y() && !self.bars(region.block(pos)))
+            .find(|&pos| region.block(pos).air())
+    }
+}
+
+/// `single_block_pillar`: one block after another up or down, and a feature at its end.
+#[derive(Debug)]
+pub struct Pillar {
+    block: StateProvider,
+    can_replace: Option<Predicate>,
+    down: bool,
+    chance: f32,
+    cap: Option<Arc<Nested>>,
+    /// The height of the dimension: how long a pillar can be.
+    height: u32,
+}
+
+impl Pillar {
+    pub(super) fn from_json(json: &Value, loader: &mut Loader) -> Result<Self, LoadError> {
+        let down = match json["direction"].as_str() {
+            Some("down") => true,
+            Some("up") => false,
+            _ => return invalid("single_block_pillar: invalid direction"),
+        };
+        let chance = match json.get("chance_to_continue") {
+            None => 1.0,
+            Some(chance) => {
+                let chance = chance.as_f64().filter(|c| (0.0..=1.0).contains(c));
+                let Some(chance) = chance else {
+                    return invalid("single_block_pillar: invalid chance_to_continue");
+                };
+                chance as f32
+            }
+        };
+        let can_replace = json.get("can_replace");
+        let can_replace = can_replace.map(|json| Predicate::from_json(json, loader));
+        let block = StateProvider::from_json(&json["block"], loader)?;
+        let can_replace = can_replace.transpose()?;
+        Ok(Self {
+            block,
+            can_replace,
+            down,
+            chance,
+            cap: json
+                .get("cap_feature")
+                .map(|json| loader.nested(json))
+                .transpose()?,
+            height: loader.height,
+        })
+    }
+
+    pub(super) fn cost(&self) -> u64 {
+        let test = self.can_replace.as_ref().map_or(0, Predicate::cost);
+        let one = test.saturating_add(self.block.cost()).saturating_add(1);
+        let cap = self.cap.as_ref().map_or(0, |cap| cap.work());
+        one.saturating_mul(u64::from(self.height) + 1)
+            .saturating_add(cap)
+    }
+
+    /// How many features are placed by one another, this one included.
+    pub(super) fn depth(&self) -> u32 {
+        self.cap.as_ref().map_or(0, |cap| cap.depth()) + 1
+    }
+
+    pub(super) fn place(
+        &self,
+        region: &mut Region<'_>,
+        random: &mut impl RandomSource,
+        [x, mut y, z]: [i32; 3],
+    ) -> bool {
+        let step = if self.down { -1 } else { 1 };
+        loop {
+            let pos = [x, y, z];
+            // The draw is made only where the block may go.
+            let takes = self.can_replace.as_ref();
+            if !takes.is_none_or(|test| test.test(region, pos))
+                || random.next_float() >= self.chance
+                || y < region.min_y()
+                || y > region.max_y()
+            {
+                break;
+            }
+            let state = self.block.state(region, random, pos);
+            region.set_block(pos, state, 2);
+            y += step;
+        }
+        if let Some(cap) = &self.cap {
+            cap.place(region, random, [x, y - step, z]);
+        }
+        true
+    }
+}
+
+/// `projected_random_patchy_square`: a patchy square let down onto what is below it.
+#[derive(Debug)]
+pub struct PatchySquare {
+    block: StateProvider,
+    project_through: Predicate,
+    size: IntProvider,
+    drop: i32,
+}
+
+impl PatchySquare {
+    pub(super) fn from_json(json: &Value, loader: &Loader) -> Result<Self, LoadError> {
+        let drop = json["max_projection_height"].as_i64();
+        let drop = drop.and_then(|d| i32::try_from(d).ok()).filter(|&d| d >= 0);
+        let Some(drop) = drop else {
+            return invalid("projected_random_patchy_square: invalid max_projection_height");
+        };
+        Ok(Self {
+            block: StateProvider::from_json(&json["block"], loader)?,
+            project_through: Predicate::from_json(&json["project_through"], loader)?,
+            size: provider(json, "size", 1, 16)?,
+            drop,
+        })
+    }
+
+    pub(super) fn cost(&self) -> u64 {
+        let side = 2 * u64::from(self.size.bounds()[1].unsigned_abs()) + 1;
+        let falls = u64::from(self.drop.unsigned_abs()).max(1);
+        self.project_through
+            .cost()
+            .saturating_mul(falls)
+            .saturating_add(self.block.cost())
+            .saturating_add(1)
+            .saturating_mul(side * side)
+    }
+
+    pub(super) fn place(
+        &self,
+        region: &mut Region<'_>,
+        random: &mut impl RandomSource,
+        origin: [i32; 3],
+    ) -> bool {
+        let size = self.size.sample(random);
+        let bound = size * size + 1;
+        for dx in -size..=size {
+            for dz in -size..=size {
+                // The further into a corner, the rarer.
+                if random.next_int_bounded(bound) >= bound - dx.abs() * dz.abs() {
+                    continue;
+                }
+                let [x, mut y, z] = offset(origin, [dx, 0, dz]);
+                let mut left = self.drop;
+                while self.project_through.test(region, [x, y - 1, z]) {
+                    y -= 1;
+                    left -= 1;
+                    if left <= 0 {
+                        break;
+                    }
+                }
+                if let Some(state) = self.block.optional(region, random, [x, y, z]) {
+                    region.set_block([x, y, z], state, 2);
+                }
+            }
+        }
+        true
     }
 }
 
