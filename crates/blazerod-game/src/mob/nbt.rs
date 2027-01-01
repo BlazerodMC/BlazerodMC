@@ -182,6 +182,14 @@ impl Mob {
             put("Size", Tag::Int(i32::from(size) - 1));
             put("wasOnGround", Tag::Byte(self.cube.was_on_ground.into()));
         }
+        if self.is_dragon() {
+            put("DragonPhase", Tag::Int(self.dragon.phase));
+            put("DragonDeathTime", Tag::Int(self.dragon.dying));
+            put(
+                "sitting_damage_received",
+                Tag::Float(self.dragon.sat_through),
+            );
+        }
         if self.is_wither() {
             put("Invul", Tag::Int(self.wither.birth));
         }
@@ -339,6 +347,15 @@ impl Mob {
         mob.no_ai = flag("NoAI");
         mob.no_gravity = flag("NoGravity");
         mob.cube.was_on_ground = flag("wasOnGround");
+        if mob.is_dragon() {
+            let number = |key| data.get(key).and_then(Tag::as_int);
+            if let Some(phase) = number("DragonPhase").filter(|phase| (0..=10).contains(phase)) {
+                mob.dragon.phase = phase;
+            }
+            mob.dragon.dying = number("DragonDeathTime").unwrap_or(0).max(0);
+            let sat = data.get("sitting_damage_received").and_then(Tag::as_double);
+            mob.dragon.sat_through = sat.filter(|sat| sat.is_finite()).unwrap_or(0.0) as f32;
+        }
         if mob.is_wither() {
             let birth = data.get("Invul").and_then(Tag::as_int);
             mob.wither.birth = birth.unwrap_or(0).max(0);

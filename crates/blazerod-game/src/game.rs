@@ -179,6 +179,7 @@ mod traversal;
 mod trials;
 mod vaults;
 
+mod dragon;
 mod fireballs;
 mod visibility;
 pub(crate) mod wear;

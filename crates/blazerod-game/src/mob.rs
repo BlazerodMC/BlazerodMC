@@ -23,6 +23,7 @@ pub(crate) mod convert;
 mod creeper;
 mod cube;
 mod despawn;
+pub(crate) mod dragon;
 pub(crate) mod effects;
 pub(crate) mod equipment;
 pub(crate) mod family;
@@ -194,6 +195,7 @@ pub struct Mob {
     pub(crate) bow: bow::Bow,
     pub(crate) witch: witch::Witch,
     pub(crate) wither: wither::Wither,
+    pub(crate) dragon: dragon::Dragon,
     pub(crate) cube: cube::Cube,
     pub(crate) blaze: blaze::Blaze,
     pub(crate) ghast: ghast::Ghast,
@@ -415,6 +417,7 @@ impl Mob {
             bow: bow::Bow::default(),
             witch: witch::Witch::default(),
             wither: wither::Wither::default(),
+            dragon: dragon::Dragon::default(),
             cube: cube::Cube::default(),
             blaze: blaze::Blaze::default(),
             ghast: ghast::Ghast::default(),
@@ -887,6 +890,13 @@ impl Mob {
         if self.no_ai {
             // It moves no further by itself: not even gravity.
             self.velocity = self.velocity.map(|v| v * f64::from(DRAG[1]));
+        }
+        // It flies as none other does, and nothing else moves it.
+        if self.is_dragon() && !self.dead() {
+            if !self.no_ai {
+                self.fly_dragon();
+            }
+            return;
         }
         if self.is_wither() {
             self.wither_drag();

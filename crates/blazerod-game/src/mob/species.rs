@@ -17,6 +17,7 @@ mod chicken;
 mod cow;
 mod creeper;
 mod drowned;
+mod ender_dragon;
 mod enderman;
 mod ghast;
 mod hoglin;
@@ -48,6 +49,7 @@ pub use cow::COW;
 pub use creeper::CREEPER;
 pub use drowned::DROWNED;
 pub(crate) use drowned::IN_WATER as DROWNED_IN_WATER;
+pub use ender_dragon::ENDER_DRAGON;
 pub use enderman::ENDERMAN;
 pub use ghast::GHAST;
 pub use hoglin::HOGLIN;
@@ -309,6 +311,7 @@ pub(crate) const SPECIES: &[&Species] = &[
     &COW,
     &CREEPER,
     &DROWNED,
+    &ENDER_DRAGON,
     &ENDERMAN,
     &HOGLIN,
     &HUSK,
@@ -372,6 +375,7 @@ impl Species {
         matches!(
             self.kind,
             EntityType::BLAZE
+                | EntityType::ENDER_DRAGON
                 | EntityType::GHAST
                 | EntityType::MAGMA_CUBE
                 | EntityType::STRIDER
