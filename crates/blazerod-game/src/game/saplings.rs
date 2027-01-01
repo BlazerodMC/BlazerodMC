@@ -313,6 +313,7 @@ impl Game {
             let pos = BlockPos { x, y, z };
             self.event_around(DESTROY_PARTICLES, pos, state.id().into(), None);
         }
+        eprintln!("DBG destroyed {destroyed:?}");
         self.drop_destroyed(&destroyed);
         for (pos, towards) in edges {
             self.chunks.ticks_at_edge(pos, Direction::ALL[towards % 6]);

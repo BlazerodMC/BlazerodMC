@@ -93,6 +93,12 @@ fn what_a_planted_fungus_grows_through_is_dropped() {
     let roots = Block::CRIMSON_ROOTS.default_state();
     for y in Y + 1..Y + 5 {
         assert!(game.chunks.change_block([4, y, 4], roots, UPDATE_CLIENTS));
+        eprintln!(
+            "DBG set {y} {:?}",
+            (Y..Y + 6)
+                .map(|y| game.chunks.block_state(4, y, 4).map(|s| s.block().name()))
+                .collect::<Vec<_>>()
+        );
     }
     let mut spent = 0;
     while grown(&game, &[Block::CRIMSON_STEM]) == 0 {
