@@ -136,6 +136,10 @@ pub struct Player {
     pub yaw: f32,
     pub pitch: f32,
     pub on_ground: bool,
+    /// Where a smash or a burst forgave the fall from (`currentImpulseImpactPos`), and the ticks
+    /// of grace left: the game keeps them here for the file.
+    pub impulse: Option<[f64; 3]>,
+    pub impulse_grace: u32,
     /// `Motion` on arrival: the velocity the others receive with the spawn.
     pub motion: [f64; 3],
     /// The height of the current fall.
@@ -341,6 +345,12 @@ impl Player {
                 .filter(|motion| motion.iter().all(|v| v.is_finite()))
                 .unwrap_or_default(),
             fall_distance: tag("fall_distance").and_then(number).unwrap_or(0.0),
+            impulse: tag("current_explosion_impact_pos")
+                .and_then(vector::<3>)
+                .filter(|from| from.iter().all(|v| v.is_finite())),
+            impulse_grace: tag("current_impulse_context_reset_grace_time")
+                .and_then(codec_int)
+                .map_or(0, |ticks| u32::try_from(ticks).unwrap_or(0)),
             game_mode,
             previous_game_mode: mode("previousPlayerGameType"),
             abilities,
@@ -558,7 +568,8 @@ impl Player {
                 || (self.sleeping.is_none() && key.as_bytes() == b"sleeping_pos")
                 || (self.effects.is_empty() && key.as_bytes() == b"active_effects")
                 || (self.ticks_frozen <= 0 && key.as_bytes() == b"TicksFrozen")
-                || (self.absorption == 0.0 && key.as_bytes() == b"AbsorptionAmount");
+                || (self.absorption == 0.0 && key.as_bytes() == b"AbsorptionAmount")
+                || (self.impulse.is_none() && key.as_bytes() == b"current_explosion_impact_pos");
             if !absent {
                 data.insert(key.clone(), value.clone());
             }
@@ -574,6 +585,12 @@ impl Player {
         put("OnGround", Tag::Byte(self.on_ground.into()));
         put("Motion", Tag::List(self.motion.map(Tag::Double).to_vec()));
         put("fall_distance", Tag::Double(self.fall_distance));
+        let grace = i32::try_from(self.impulse_grace).unwrap_or(i32::MAX);
+        put("current_impulse_context_reset_grace_time", Tag::Int(grace));
+        if let Some(from) = self.impulse {
+            let from = from.map(Tag::Double).to_vec();
+            put("current_explosion_impact_pos", Tag::List(from));
+        }
         put("PortalCooldown", Tag::Int(self.portal_cooldown));
         let words = [96, 64, 32, 0].map(|shift| (uuid >> shift) as i32);
         put("UUID", Tag::IntArray(words.to_vec()));

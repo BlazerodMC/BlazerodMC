@@ -145,7 +145,12 @@ fn it_is_heard_as_it_starts_and_as_it_goes() {
     let (mut game, id) = beacon(GameType::Survival, 1);
     run(&mut game, SETTLED);
     // It becomes active, and is heard at each look at the pyramid.
-    assert!(sounds(&mut game, id) >= 2);
+    let active = i32::from(blazerod_data::SoundEvent::BLOCK_BEACON_ACTIVATE.id());
+    let sent = packets(&mut game, id);
+    let activated = sent.iter().filter(
+        |packet| matches!(packet, Clientbound::Sound(s) if s.sound.registered() == Some(active)),
+    );
+    assert_eq!(activated.count(), 1);
     set(&mut game, AT, Block::AIR);
     run(&mut game, 2);
     assert_eq!(sounds(&mut game, id), 1);

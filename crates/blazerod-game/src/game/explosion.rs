@@ -45,6 +45,12 @@ pub(super) struct Source {
     pub(super) creature: bool,
     /// The burst of a wind charge: it throws and does no harm.
     pub(super) wind: bool,
+    /// A damage type of its own (`badRespawnPointExplosion`).
+    pub(super) kind: Option<&'static str>,
+    /// It leaves fire behind.
+    pub(super) fire: bool,
+    /// It goes off in water: the cell it starts in lets no ray out.
+    pub(super) drowned: bool,
     /// That wind charge is a breeze's: its push is no stronger than that of any blast.
     pub(super) breeze: bool,
 }
@@ -83,8 +89,14 @@ impl Game {
         let mut cells = blown(&self.chunks, center, power, random, resistance);
         // Before the blocks go: what stands behind them is still sheltered.
         self.hurt_entities(center, power, decay.is_some(), source);
+        if source.drowned {
+            cells.clear();
+        }
         if let Some(decay) = decay {
             self.blow_up(&mut cells, decay.then_some(power), source.owner);
+            if source.fire {
+                self.leave_fire(&cells);
+            }
         }
         self.tell_explosion(center, power, cells.len(), decay.is_none());
     }
@@ -142,6 +154,23 @@ impl Game {
         }
         // Those which the blocks going have powered.
         self.prime_lit_tnt();
+    }
+
+    /// `createFire`: a third of the cells left empty over a full block, in the order the
+    /// blocks went.
+    fn leave_fire(&mut self, cells: &[[i32; 3]]) {
+        for &[x, y, z] in cells {
+            let drawn = self.loot.level.next_int_bounded(3) == 0;
+            let air = |at| {
+                self.chunks
+                    .block_state(x, at, z)
+                    .is_some_and(BlockState::air)
+            };
+            let floor = self.chunks.block_state(x, y - 1, z);
+            if drawn && air(y) && floor.is_some_and(BlockState::solid_render) {
+                self.lay_fire([x, y, z]);
+            }
+        }
     }
 
     /// The cells which the rays of a wind burst reach: only what is immune to it stops them.

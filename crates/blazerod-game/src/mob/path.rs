@@ -61,7 +61,7 @@ impl Kind {
 }
 
 /// `isBurningBlock`.
-fn burns(state: BlockState) -> bool {
+pub(super) fn burns(state: BlockState) -> bool {
     let block = state.block();
     tagged(block, "minecraft:fire")
         || matches!(

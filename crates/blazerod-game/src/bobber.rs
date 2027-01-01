@@ -37,6 +37,8 @@ pub struct Bobber {
     pub(crate) owner_id: i32,
     /// What it holds on to.
     pub(crate) hooked: Option<i32>,
+    /// The one which sent it back (`lastDeflectedBy`).
+    deflected: Option<i32>,
     /// It has reached water and floats.
     pub(crate) floating: bool,
     /// The items near, which it can catch besides the living.
@@ -122,6 +124,7 @@ impl Bobber {
             owner: owner.1,
             owner_id: owner.0,
             hooked: None,
+            deflected: None,
             floating: false,
             near: Vec::new(),
             lure: 0,
@@ -142,6 +145,15 @@ impl Bobber {
             removed: false,
             saved: None,
         }
+    }
+
+    /// `ProjectileDeflection.REVERSE`: `by` sends it back, and is not met again.
+    pub(crate) fn turn_back(&mut self, by: i32, random: &mut LegacyRandom) {
+        self.hook(None);
+        self.deflected = Some(by);
+        self.yaw += 170.0 + random.next_float() * 20.0;
+        self.velocity = self.velocity.map(|v| v * -0.5);
+        self.needs_sync = true;
     }
 
     pub(crate) fn hook(&mut self, target: Option<i32>) {
@@ -234,6 +246,7 @@ impl Bobber {
         let living = targets
             .iter()
             .filter(|target| target.hittable && (self.left_owner || target.uuid != self.owner))
+            .filter(|target| Some(target.id) != self.deflected)
             .map(|target| (target.id, target.bounds));
         let boxes = living.chain(self.near.iter().copied());
         let met = first_along(boxes, from, end, margin);

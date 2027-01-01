@@ -574,3 +574,44 @@ fn a_sleeper_is_not_traded_with_until_turned_out_of_its_bed() {
     open(&mut game, player, villager);
     assert_eq!(game.players[&player].trading(), Some(villager));
 }
+
+#[test]
+fn offers_which_a_command_takes_away_are_sold_no_more() {
+    let (mut game, player, villager) = shop(FARMER, &[(0, "minecraft:wheat", 40)]);
+    open(&mut game, player, villager);
+    pick(&mut game, player, 0);
+    assert_eq!(shown(&game, player, RESULT), Some(("minecraft:emerald", 1)));
+    run(
+        &mut game,
+        "data modify entity @e[type=villager,limit=1] Offers.Recipes set value []",
+    );
+    assert_eq!(shown(&game, player, RESULT), None);
+    left(&mut game, player, RESULT);
+    assert!(game.players[&player].player.inventory().cursor.is_none());
+}
+
+#[test]
+fn a_villager_stays_by_its_customer_and_the_window_stays_open() {
+    let awake = FARMER.replacen("NoAI:1b", "PersistenceRequired:1b", 1);
+    let (mut game, player, villager) = shop(&awake, &[]);
+    // Another beside them is no part of it.
+    let [x, y, z] = game.players[&player].player.position;
+    run(
+        &mut game,
+        &format!("summon villager {x} {y} {} {awake}", z - 2.0),
+    );
+    let other = game.mobs().iter().last().unwrap().id;
+    open(&mut game, player, villager);
+    let mut far: f64 = 0.0;
+    for _ in 0..600 {
+        game.tick();
+        game.take_out(player);
+        let [x, _, z] = game.mobs().get(villager).unwrap().position;
+        let [a, _, b] = game.players[&player].player.position;
+        far = far.max((x - a).hypot(z - b));
+    }
+    assert_eq!(game.players[&player].trading(), Some(villager));
+    assert_eq!(game.mobs().get(villager).unwrap().customer, Some(player));
+    assert_eq!(game.mobs().get(other).unwrap().customer, None);
+    assert!(far < 3.0, "{far}");
+}

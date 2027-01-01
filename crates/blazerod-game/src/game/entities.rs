@@ -10,10 +10,12 @@ use super::frames;
 use crate::armor_stand::ArmorStand;
 use crate::block::Direction;
 use crate::hanging::Frame;
+use blazerod_data::Block;
 use std::collections::BTreeMap;
 use std::hash::{BuildHasher, RandomState};
 
 use blazerod_data::EntityType;
+use blazerod_nbt::Compound;
 use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::entity::{BundleDelimiter, EntityValue, SetEntityData};
 use blazerod_world::ChunkPos;
@@ -30,6 +32,7 @@ use super::{
     thrown,
 };
 use super::{falling, tnt};
+use crate::block_data::without;
 use crate::chunk_levels::ENTITY_TICKING_LEVEL;
 use crate::chunk_tickets::ChunkTickets;
 use crate::entities::flying::{Flying, by_flight};
@@ -37,11 +40,6 @@ use crate::entities::{Entity, Store, section};
 use crate::experience_orb::Surroundings;
 use crate::loaded_chunks::LoadedChunks;
 use crate::mirror::{Mirror, State, Update};
-
-/// The lowest height of the Overworld.
-pub(super) const MIN_Y: i32 = -64;
-/// Its highest.
-const MAX_Y: i32 = 319;
 
 /// The entities that are not players. Vanilla seeds `Level.random` from no fixed value.
 #[derive(Debug)]
@@ -433,6 +431,25 @@ impl Tracked {
     }
 }
 
+/// What of `old` is known only while the server runs and has to stay with `new`.
+fn keep_links(old: &Entity, new: &mut Entity) {
+    match (old, new) {
+        // Who sits in a boat stays in it.
+        (Entity::Boat(old), Entity::Boat(new)) => new.riders.clone_from(&old.riders),
+        // Who shot it, while the data names the same.
+        (Entity::Arrow(old), Entity::Arrow(new)) if new.owner == old.owner => {
+            new.owner_id = old.owner_id;
+        }
+        (Entity::Thrown(old), Entity::Thrown(new)) if new.owner == old.owner => {
+            new.owner_id = old.owner_id;
+        }
+        (Entity::Rocket(old), Entity::Rocket(new)) if new.owner == old.owner => {
+            new.owner_id = old.owner_id;
+        }
+        _ => {}
+    }
+}
+
 /// Pairs the entity at `position` with the players who now see it, and unpairs the others.
 fn show_to_all(
     players: &mut BTreeMap<i32, Playing>,
@@ -488,6 +505,83 @@ impl Game {
         );
         let id = entry.entity.id();
         self.frame_shows(id, false);
+    }
+
+    /// `data` in place of what the entity `id` holds (`EntityDataAccessor.setData`): its kind
+    /// and its UUID stay. False, changing nothing, for one which this server cannot read so.
+    /// Those who see it see it anew.
+    pub(super) fn reload_entity(&mut self, id: i32, data: &Compound) -> bool {
+        let Some(old) = self.stored(id) else {
+            return false;
+        };
+        let saved = old.save();
+        let mut full = without(data, &["id", "UUID"]);
+        for key in ["id", "UUID"] {
+            if let Some(value) = saved.get(key) {
+                full.insert(key, value.clone());
+            }
+        }
+        let Some(mut entity) = Entity::load(id, &full, old.uuid()) else {
+            return false;
+        };
+        keep_links(old, &mut entity);
+        // What a frame tells the comparators is kept beside it.
+        let framed = self.entities.store.get::<Frame>(id);
+        let framed = framed.map(|frame| (frame.block, frame.map()));
+        if framed.is_some() {
+            self.frame_shows(id, true);
+        }
+        let reach = self.entity_reach();
+        let (chunks, tickets) = (&self.chunks, &self.tickets);
+        let players = &mut self.players;
+        let listed = |chunk| listed(chunks, tickets, chunk);
+        let store = &mut self.entities.store;
+        store.replace(entity, &listed, |tracked| tracked.leave(players));
+        if let Some(at) = store.index(id) {
+            let entry = store.entry_mut(at);
+            show_to_all(players, reach, (&entry.entity, &mut entry.tracked));
+        }
+        self.after_reload(id, framed);
+        true
+    }
+
+    /// What stands beside the data of the entity `id`, which has just been read anew: `framed`
+    /// is where it hung and with which map, if it is a frame.
+    fn after_reload(&mut self, id: i32, framed: Option<([i32; 3], Option<i32>)>) {
+        if let Some((cell, map)) = framed {
+            let now = self.entities.store.get::<Frame>(id);
+            let now = now.map(|frame| (frame.block, frame.map()));
+            if let Some(map) = map
+                && now != Some((cell, Some(map)))
+            {
+                self.unframe_map(map, cell);
+            }
+            self.frame_shows(id, false);
+            self.chunks.output_changed(cell, Block::AIR);
+            if let Some((now, _)) = now {
+                self.chunks.output_changed(now, Block::AIR);
+            }
+        }
+        // A creature which sits somewhere is put back in its seat on the clients.
+        let seats = self.boats().iter().filter(|boat| boat.riders.contains(&id));
+        let seats: Vec<(i32, Clientbound<'static>)> = seats
+            .map(|boat| (boat.id, riding::passengers(boat)))
+            .collect();
+        for (boat, packet) in seats {
+            self.send_to_viewers(boat, &packet);
+        }
+        // Who trades with it is offered what it offers now, and who looks into its chest is
+        // shown what is in it.
+        let customers: Vec<i32> = self
+            .players
+            .iter()
+            .filter(|(_, playing)| playing.trading() == Some(id))
+            .map(|(&player, _)| player)
+            .collect();
+        for player in customers {
+            self.show_new_offers(player, id);
+        }
+        self.show_cargo_viewers(id, None);
     }
 
     /// Sends `packet` to those who see the entity `id`.
@@ -620,14 +714,19 @@ impl Game {
         let edges = self.border.edges();
         self.tire_monsters();
         self.entities.store.day_time = self.day_time();
+        let customers = self.players.iter();
+        self.entities.store.customers = customers
+            .filter_map(|(&id, playing)| Some((playing.trading()?, id)))
+            .collect();
+        let (min_y, max_y) = (self.min_y(), self.max_y());
         let mut pass = self.entities.store.begin_tick();
         loop {
             let (chunks, tickets) = (&self.chunks, &self.tickets);
             let entities = &mut self.entities;
             let around = Surroundings {
                 followers: &followers,
-                min_y: MIN_Y,
-                max_y: MAX_Y,
+                min_y,
+                max_y,
                 game_time,
                 targets: &targets,
                 darken,
@@ -651,6 +750,7 @@ impl Game {
             if !self.check_frame(at)
                 && !self.explode_tnt(at)
                 && !self.rocket_event(at)
+                && !self.bobber_event(at)
                 && !self.tick_item_spawner(at)
             {
                 self.settle_falling(at);

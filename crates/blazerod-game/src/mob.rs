@@ -115,6 +115,8 @@ pub struct Mob {
     pub(crate) brain: brain::Brain,
     /// The time of the day, as last ticked.
     pub(crate) day_time: i64,
+    /// The player who is trading with it (`getTradingPlayer`).
+    pub(crate) customer: Option<i32>,
     /// The head of the bed it sleeps in (`sleeping_pos`).
     pub(crate) asleep: Option<[i32; 3]>,
     pub(crate) love_cause: Option<u128>,
@@ -259,7 +261,7 @@ pub(crate) fn surface(world: &impl BlockView, [x, y, z]: [i32; 3], state: BlockS
 
 /// Whether the movement of `body` from `from` to where it is met water. What is looked at is the
 /// box around both ends: exact for a fall, wide for a movement which also goes sideways.
-fn met_water(world: &impl BlockView, body: &Body, from: [f64; 3]) -> bool {
+pub(crate) fn met_water(world: &impl BlockView, body: &Body, from: [f64; 3]) -> bool {
     let bounds = body.bounds();
     let back: [f64; 3] = std::array::from_fn(|a| from[a] - body.position[a]);
     let min: [f64; 3] = std::array::from_fn(|a| bounds.min[a] + back[a].min(0.0) + 0.001);
@@ -327,6 +329,7 @@ impl Mob {
             others: Vec::new(),
             brain: brain::Brain::default(),
             day_time: 0,
+            customer: None,
             asleep: None,
             love_cause: None,
             forced_age: 0,
@@ -943,7 +946,10 @@ impl Mob {
         }
         let drag = |base: f32, friction: f32| f64::from(friction * (1.0 - (1.0 - base)));
         let level = drag(DRAG[0], friction);
-        self.velocity = [x * level, y * drag(DRAG[1], 1.0), z * level];
+        self.velocity = match self.leaping() {
+            true => [x, y, z],
+            false => [x * level, y * drag(DRAG[1], 1.0), z * level],
+        };
         covered
     }
 
