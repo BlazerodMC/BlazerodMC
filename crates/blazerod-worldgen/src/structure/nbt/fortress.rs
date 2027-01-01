@@ -11,8 +11,7 @@ const REACH: i32 = 144;
 
 pub(super) fn id(part: Part) -> &'static str {
     match part {
-        Part::BridgeCrossing { start: true } => "minecraft:nestart",
-        Part::BridgeCrossing { start: false } => "minecraft:nebcr",
+        Part::BridgeCrossing => "minecraft:nebcr",
         Part::BridgeStraight => "minecraft:nebs",
         Part::RoomCrossing => "minecraft:nerc",
         Part::StairsRoom => "minecraft:nesr",
@@ -32,8 +31,8 @@ pub(super) fn id(part: Part) -> &'static str {
 /// The part of this id, with what its tag holds for it.
 fn part(id: &str, tag: &Compound) -> Option<Part> {
     Some(match id {
-        "nestart" => Part::BridgeCrossing { start: true },
-        "nebcr" => Part::BridgeCrossing { start: false },
+        // The first crossing is saved as any other: `NeStart` is only read.
+        "nestart" | "nebcr" => Part::BridgeCrossing,
         "nebs" => Part::BridgeStraight,
         "nerc" => Part::RoomCrossing,
         "nesr" => Part::StairsRoom,
@@ -63,7 +62,7 @@ fn part(id: &str, tag: &Compound) -> Option<Part> {
 fn size(part: Part) -> [i32; 3] {
     match part {
         Part::BridgeStraight => [5, 10, 19],
-        Part::BridgeCrossing { .. } => [19, 10, 19],
+        Part::BridgeCrossing => [19, 10, 19],
         Part::RoomCrossing => [7, 9, 7],
         Part::StairsRoom => [7, 11, 7],
         Part::MonsterThrone { .. } => [7, 8, 9],
@@ -147,9 +146,6 @@ pub(super) fn pieces(children: &[Tag], chunk: [i32; 2]) -> Option<Vec<Piece>> {
         .collect::<Option<Vec<_>>>()?;
     let first = pieces.first()?;
     let BoundingBox { min, .. } = first.bounds;
-    let starts = matches!(
-        first.kind,
-        PieceKind::Fortress(Part::BridgeCrossing { start: true })
-    );
+    let starts = matches!(first.kind, PieceKind::Fortress(Part::BridgeCrossing));
     (starts && [min[0], min[2]] == [x, z]).then_some(pieces)
 }

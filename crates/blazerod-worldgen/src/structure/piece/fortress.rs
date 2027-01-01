@@ -26,8 +26,8 @@ const HEIGHTS: [i32; 2] = [48, 70];
 pub enum Part {
     /// `NeBS`, 5 x 10 x 19.
     BridgeStraight,
-    /// `NeBCr`, 19 x 10 x 19. `NeStart`, the part everything starts from, is one too.
-    BridgeCrossing { start: bool },
+    /// `NeBCr`, 19 x 10 x 19. The part everything starts from is one too.
+    BridgeCrossing,
     /// `NeRC`, 7 x 9 x 7.
     RoomCrossing,
     /// `NeSR`, 7 x 11 x 7.
@@ -182,7 +182,7 @@ fn lay(random: &mut WorldgenRandom, chunk: [i32; 2]) -> Vec<Laid> {
     let [x, z] = chunk.map(|c| c.wrapping_mul(16).wrapping_add(2));
     let facing = [North, East, South, West][random.next_int_bounded(4) as usize];
     let start = Laid {
-        part: Part::BridgeCrossing { start: true },
+        part: Part::BridgeCrossing,
         bounds: BoundingBox {
             min: [x, 64, z],
             max: [x + 18, 73, z + 18],
@@ -194,10 +194,7 @@ fn lay(random: &mut WorldgenRandom, chunk: [i32; 2]) -> Vec<Laid> {
         random,
         pieces: vec![start],
         pending: Vec::new(),
-        left: [
-            (0..CASTLE).collect(),
-            (CASTLE..WEIGHTS.len()).collect(),
-        ],
+        left: [(0..CASTLE).collect(), (CASTLE..WEIGHTS.len()).collect()],
         made: [0; WEIGHTS.len()],
         previous: None,
     };
@@ -233,7 +230,7 @@ impl Builder<'_> {
     fn follow(&mut self, piece: Laid) {
         use Side::{Forward, Left, Right};
         match piece.part {
-            Part::BridgeCrossing { .. } => {
+            Part::BridgeCrossing => {
                 self.way(piece, Forward, [8, 3], false);
                 self.way(piece, Left, [3, 8], false);
                 self.way(piece, Right, [3, 8], false);
@@ -324,7 +321,9 @@ impl Builder<'_> {
     fn drawn(&mut self, foot: [i32; 3], towards: Facing, depth: i32, list: usize) -> Option<Laid> {
         let left = &self.left[list];
         // With nothing but parts without a limit, nothing is drawn.
-        let limited = left.iter().any(|&i| WEIGHTS[i].most.is_some_and(|most| self.made[i] < most));
+        let limited = left
+            .iter()
+            .any(|&i| WEIGHTS[i].most.is_some_and(|most| self.made[i] < most));
         let total: i32 = left.iter().map(|&i| WEIGHTS[i].weight).sum();
         if !limited || depth > DEEPEST {
             return None;
@@ -369,15 +368,15 @@ impl Builder<'_> {
 
     /// `isOkBox`, and no part there already.
     fn free(&self, bounds: BoundingBox) -> Option<BoundingBox> {
-        let free = bounds.min[1] > LOWEST
-            && !self.pieces.iter().any(|p| p.bounds.intersects(&bounds));
+        let free =
+            bounds.min[1] > LOWEST && !self.pieces.iter().any(|p| p.bounds.intersects(&bounds));
         free.then_some(bounds)
     }
 
     fn part(&mut self, kind: Kind) -> Part {
         match kind {
             Kind::BridgeStraight => Part::BridgeStraight,
-            Kind::BridgeCrossing => Part::BridgeCrossing { start: false },
+            Kind::BridgeCrossing => Part::BridgeCrossing,
             Kind::RoomCrossing => Part::RoomCrossing,
             Kind::StairsRoom => Part::StairsRoom,
             Kind::MonsterThrone => Part::MonsterThrone { spawner: false },

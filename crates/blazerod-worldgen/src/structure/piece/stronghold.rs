@@ -247,7 +247,12 @@ enum Side {
 
 /// `BoundingBox.orientBox`: a box of `size` (width, height, depth) before `foot`, moved
 /// by `offset` across and up from it.
-pub(super) fn oriented(foot: [i32; 3], offset: [i32; 2], size: [i32; 3], towards: Facing) -> BoundingBox {
+pub(super) fn oriented(
+    foot: [i32; 3],
+    offset: [i32; 2],
+    size: [i32; 3],
+    towards: Facing,
+) -> BoundingBox {
     let [x, y, z] = foot;
     let [across, up] = offset;
     let [width, height, depth] = size;

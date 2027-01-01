@@ -71,7 +71,7 @@ import net.minecraft.world.level.levelgen.structure.structures.StrongholdStructu
  *
  * A case is `seed chunkX chunkZ`. The mode `temple-starts` says whether a jungle temple and
  * whether a desert pyramid would start there, by the heights of the ground alone. The mode `stronghold-layout` also takes the sea level and the
- * floor of the world, and prints a line a piece. `stronghold`, `fortress` and `jungle_temple` print
+ * floor of the world, and prints a line a piece, as `fortress-layout` does. `stronghold`, `fortress` and `jungle_temple` print
  * what was written: blocks (`b`), fluid ticks (`t`), marks (`m`), containers with their
  * loot (`c`), spawners (`s`) and what the pieces save afterwards (`p`); `fortress` also
  * prints them as laid (`l`).
@@ -291,6 +291,11 @@ public class StructureVectors {
                 int minY = in.nextInt();
                 out.println("case " + seed + " " + start.x() + " " + start.z() + " " + sea + " " + minY);
                 stronghold(seed, start, sea, minY).build().pieces().forEach(piece -> out.println(saved(piece)));
+                continue;
+            }
+            if (mode.equals("fortress-layout")) {
+                out.println("case " + seed + " " + start.x() + " " + start.z());
+                fortress(seed, start).build().pieces().forEach(piece -> out.println(saved(piece)));
                 continue;
             }
             written.clear();

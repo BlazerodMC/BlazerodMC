@@ -5,8 +5,8 @@ use super::{
     Attempt, Chosen, Piece, StructureState, StructureType, TerrainAdjustment, jigsaw, layout,
     mineshaft,
     piece::{
-        PYRAMID_SIZE, Placing, TEMPLE_SIZE, desert_pyramid, fortress::fortress, igloo::Igloo, ocean_ruin::Ruin,
-        ruined_portal::Portal, shipwreck::Wreck,
+        PYRAMID_SIZE, Placing, TEMPLE_SIZE, desert_pyramid, fortress::fortress, igloo::Igloo,
+        ocean_ruin::Ruin, ruined_portal::Portal, shipwreck::Wreck,
     },
     pool::Pools,
     stronghold,

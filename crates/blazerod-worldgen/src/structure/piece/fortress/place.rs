@@ -25,7 +25,7 @@ pub(in crate::structure::piece) fn place(piece: &Piece, part: &mut Part, placing
     };
     match part {
         Part::BridgeStraight => work.bridge_straight(),
-        Part::BridgeCrossing { .. } => work.bridge_crossing(),
+        Part::BridgeCrossing => work.bridge_crossing(),
         Part::RoomCrossing => work.room_crossing(),
         Part::StairsRoom => work.stairs_room(),
         Part::MonsterThrone { spawner } => work.throne(spawner),
