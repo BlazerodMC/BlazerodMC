@@ -98,6 +98,8 @@ fn it_leaps_higher_than_a_slime_and_less_often() {
 #[test]
 fn it_splits_and_only_the_larger_ones_drop_cream() {
     let (mut game, player) = ready("midnight", "creative");
+    // The small ones all stand in one place: none is to die of the crowd before the count.
+    run(&mut game, "gamerule max_entity_cramming 0");
     let there = beside(&game, player, 0, 8);
     let cream = |game: &Game| {
         let items = game.items().iter();
