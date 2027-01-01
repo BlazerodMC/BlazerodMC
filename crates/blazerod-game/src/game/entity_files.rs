@@ -14,6 +14,7 @@ use blazerod_world::saved_chunk::SavedChunk;
 use super::Game;
 use super::entities::Entities;
 use crate::entities::Entity;
+use crate::item_entity::nbt::is_ghost;
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum EntityJob {
@@ -88,7 +89,9 @@ impl Game {
         }
         let stored = !entities.is_empty();
         let mut others = Vec::new();
-        others.extend(entities.into_iter().filter_map(|data| self.enter(data)));
+        // Of a file only: what a command makes with no health lies until it is harmed.
+        let entities = entities.into_iter().filter(|data| !is_ghost(data));
+        others.extend(entities.filter_map(|data| self.enter(data)));
         let read = Chunk::Read { others, stored };
         self.entities.files.chunks.insert(pos, read);
     }
@@ -168,6 +171,8 @@ impl Game {
     /// Writes the chunks that `leaves` accepts, whose entities leave the world. With `others`,
     /// also the other chunks which have been read.
     fn store_entities(&mut self, leaves: impl Fn(ChunkPos, Option<&Chunk>) -> bool, others: bool) {
+        // A packet since the last tick may have destroyed some: none of them is written.
+        self.remove_marked();
         let Entities { store, files, .. } = &mut self.entities;
         let chunks = &files.chunks;
         // The chunks with a file, and those never asked for which hold entities.

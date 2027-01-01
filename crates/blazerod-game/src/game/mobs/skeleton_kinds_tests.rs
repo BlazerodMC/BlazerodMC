@@ -127,8 +127,15 @@ fn shearer(item: Item, data: &str) -> (Game, i32, i32) {
 
 fn click(game: &mut Game, player: i32, target: i32) {
     let offhand = false;
-    game.input(player, Input::Interact { target, offhand })
-        .unwrap();
+    game.input(
+        player,
+        Input::Interact {
+            target,
+            offhand,
+            location: [0.0; 3],
+        },
+    )
+    .unwrap();
 }
 
 /// The mushrooms on the ground.

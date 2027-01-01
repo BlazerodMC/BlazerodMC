@@ -139,6 +139,7 @@ fn flint_and_steel_and_fire_charges_light_it() {
             Input::Interact {
                 target: id,
                 offhand: false,
+                location: [0.0; 3],
             },
         )
         .unwrap();
@@ -256,6 +257,7 @@ fn only_a_creeper_is_lit() {
     let click = Input::Interact {
         target: id,
         offhand: false,
+        location: [0.0; 3],
     };
     game.input(player, click).unwrap();
     assert!(!mob(&game, id).ignited());
@@ -358,6 +360,7 @@ fn heard_lit(item: Item, lit: SoundEvent) {
     let click = Input::Interact {
         target: id,
         offhand: false,
+        location: [0.0; 3],
     };
     game.input(player, click).unwrap();
     game.tick();

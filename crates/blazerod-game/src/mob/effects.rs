@@ -25,7 +25,7 @@ fn immune(kind: EntityType, effect: MobEffect) -> bool {
 }
 
 /// Whether the type `kind` is in the entity type tag `tag`.
-fn is_in(kind: EntityType, tag: &str) -> bool {
+pub(super) fn is_in(kind: EntityType, tag: &str) -> bool {
     TAGS.iter()
         .filter(|registry| registry.registry == EntityType::REGISTRY.name)
         .flat_map(|registry| registry.tags)

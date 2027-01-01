@@ -336,6 +336,7 @@ fn what_counts_as_an_action_is_that_of_vanilla() {
     let interact = || Input::Interact {
         target: -1,
         offhand: false,
+        location: [0.0; 3],
     };
     assert!(keeps(Survival, send(interact())));
     assert!(keeps(Spectator, send(interact())));
@@ -504,6 +505,7 @@ fn one_who_boards_from_the_air_is_not_kicked_for_floating() {
     let used = Input::Interact {
         target: boat,
         offhand: false,
+        location: [0.0; 3],
     };
     game.input(id, used).unwrap();
     assert_eq!(game.players[&id].riding(), Some(boat));
