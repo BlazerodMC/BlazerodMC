@@ -156,6 +156,10 @@ impl Game {
         let Some(mob) = self.entities.store.get_mut::<Mob>(id) else {
             return false;
         };
+        // `HoglinAi.wasHurtBy`: a living attacker ends its calm.
+        if attacker.is_some() {
+            mob.pacified = 0;
+        }
         // A hit wakes a sleeper (`LivingEntity.hurtServer`).
         if let Some(bed) = mob.asleep {
             self.raise_mob(id, bed);

@@ -195,7 +195,7 @@ fn fields(mob: &Mob) -> impl Iterator<Item = Field> {
             (CHARGING, charging, Boolean(false))
         }),
         mob.is_wither()
-            .then(|| (BIRTH, Int(mob.wither.birth), Int(0))),
+            .then_some((BIRTH, Int(mob.wither.birth), Int(0))),
         mob.species
             .wool
             .then(|| (WOOL, Byte(mob.wool_byte()), Byte(0))),
