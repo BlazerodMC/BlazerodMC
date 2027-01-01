@@ -34,8 +34,6 @@ const MOVES: f64 = 9.999_999_747_378_752e-6;
 /// What of a player the boots were last judged by.
 #[derive(Debug, Clone, Default)]
 pub(super) struct Soul {
-    /// The boots' quickening applies.
-    active: bool,
     cell: [i32; 3],
     grounded: bool,
     level: Option<i32>,
@@ -73,47 +71,43 @@ impl Game {
         let width = f64::from(playing.size().width);
         // `onChangedBlock`: another cell, a fall which ends, other boots.
         let changed = here != was.cell || grounded && !was.grounded || level != was.level;
-        let mut active = was.active;
         if changed {
-            active = level.is_some() && !riding && !flying && (on_soul || was.active && !grounded);
+            // Asked of the player: a respawn takes the modifiers off.
+            let lasts = player.quickened() && !grounded;
+            let active = level.is_some() && !riding && !flying && (on_soul || lasts);
             if let Some(playing) = self.players.get_mut(&id) {
                 let health = playing.player.health;
-                let quick = level.filter(|_| active);
-                if playing.player.set_soul_speed(quick) {
+                if playing.player.set_soul_speed(level.filter(|_| active)) {
                     playing.show_attributes(health);
                 }
-            }
-            let random = &mut self.entities.random;
-            if let Some(level) = level
-                && grounded
-                && on_soul
-                && random.next_float() < WEARS * level as f32
-            {
-                self.damage_item(id, FEET, 1);
             }
         }
         if let Some(playing) = self.players.get_mut(&id) {
             playing.soul = Soul {
-                active,
                 cell: here,
                 grounded,
                 level,
             };
         }
-        let runs = moved[0].hypot(moved[2]) >= MOVES;
-        if level.is_none()
-            || !self.tick_count.is_multiple_of(EVERY)
-            || !(grounded && on_soul && runs)
-        {
+        let Some(level) = level else {
             return;
+        };
+        // `random_chance` is the first term of the wear and of the sound: each is drawn whether
+        // the rest holds or not.
+        if changed {
+            let wears = self.entities.random.next_float() < WEARS * level as f32;
+            if wears && grounded && on_soul {
+                self.damage_item(id, FEET, 1);
+            }
         }
-        if flying {
+        let heard = self.entities.random.next_float() < HEARD;
+        let runs = moved[0].hypot(moved[2]) >= MOVES;
+        if !self.tick_count.is_multiple_of(EVERY) || !(grounded && on_soul && runs && !flying) {
             return;
         }
         let random = &mut self.entities.random;
         let [x, z] = [0, 2].map(|a| at[a] + (random.next_double() - 0.5) * width);
         let speed = [-0.2 * moved[0] as f32, 0.1, -0.2 * moved[2] as f32];
-        let heard = random.next_float() < HEARD;
         let pitch = 0.6 + random.next_float() * 0.4;
         self.send_particles(ParticleType::SOUL, [x, at[1] + 0.1, z], speed, 1.0, 0);
         if heard {

@@ -166,3 +166,60 @@ fn it_makes_up_what_soul_sand_takes_of_the_speed() {
         assert_eq!(playing.speed_factor(&game.chunks), factor, "{level}");
     }
 }
+
+/// The modifiers of the speed in each telling of the player's attributes.
+fn told(game: &mut Game, id: i32) -> Vec<usize> {
+    packets(game, id)
+        .into_iter()
+        .filter_map(|packet| match packet {
+            Clientbound::UpdateAttributes(update) if update.entity_id.0 == id => update
+                .attributes
+                .0
+                .iter()
+                .find(|one| one.attribute.0.name() == "minecraft:movement_speed")
+                .map(|one| one.modifiers.0.len()),
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn the_tick_quickens_and_the_client_is_told_once() {
+    let (mut game, id) = world(GameType::Survival, &[]);
+    game.entities.random = LegacyRandom::new(7);
+    floor(&mut game, Block::SOUL_SOIL);
+    let playing = game.players.get_mut(&id).unwrap();
+    playing.player.on_ground = true;
+    playing.player.inventory_mut().slots[36] = Slot::Stack(boots(2));
+    packets(&mut game, id);
+    let ticks = |game: &mut Game| {
+        for _ in 0..5 {
+            game.players.get_mut(&id).unwrap().player.on_ground = true;
+            game.tick();
+        }
+    };
+    ticks(&mut game);
+    assert!(quick(&game, id, 2));
+    assert_eq!(told(&mut game, id), [1]);
+    ticks(&mut game);
+    assert_eq!(told(&mut game, id), [0_usize; 0]);
+    game.players
+        .get_mut(&id)
+        .unwrap()
+        .player
+        .inventory_mut()
+        .slots[36] = Slot::Empty;
+    ticks(&mut game);
+    assert!(plain(&game, id));
+    assert_eq!(told(&mut game, id), [0]);
+}
+
+#[test]
+fn one_born_again_in_the_air_is_not_quickened() {
+    let (mut game, id) = booted(Block::SOUL_SOIL, 2);
+    game.players.get_mut(&id).unwrap().player.reborn();
+    let playing = game.players.get_mut(&id).unwrap();
+    playing.refresh_equipment();
+    stand(&mut game, id, [0.5, -55.0, 0.5], false);
+    assert!(plain(&game, id));
+}

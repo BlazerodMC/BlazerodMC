@@ -33,6 +33,8 @@ pub(super) struct Equipped {
     was: [Slot; 6],
     /// In the order they were applied: one identifier at most for each attribute.
     pub(super) modifiers: Vec<Modifier>,
+    /// The level of Soul Speed of the boots, read when they change.
+    soul_speed: Option<i32>,
 }
 
 fn operation(operation: ModifierOperation) -> usize {
@@ -172,6 +174,14 @@ impl Equipped {
                 continue;
             }
             self.was[index] = now[index].clone();
+            if index == FEET_SLOT {
+                let stack = match now[index] {
+                    Slot::Stack(stack) if stack.count > 0 && !broken(stack) => Some(stack),
+                    _ => None,
+                };
+                let level = tool::enchantment(stack, "minecraft:soul_speed");
+                self.soul_speed = (level > 0).then_some(level);
+            }
             let Slot::Stack(stack) = now[index] else {
                 continue;
             };
@@ -198,15 +208,13 @@ const SOUL_SPEED: &str = "minecraft:enchantment.soul_speed";
 impl Player {
     /// The level of Soul Speed of the boots, as last taken into account, unless broken.
     pub(crate) fn soul_speed_level(&self) -> Option<i32> {
-        let Slot::Stack(stack) = &self.equipped.was[FEET_SLOT] else {
-            return None;
-        };
-        if stack.count <= 0 || broken(stack) {
-            return None;
-        }
-        let worn = tool::enchantments(Some(stack));
-        let found = worn.iter().find(|one| one.0 == "minecraft:soul_speed");
-        found.map(|one| one.1)
+        self.equipped.soul_speed
+    }
+
+    /// Whether what Soul Speed gives applies.
+    pub(crate) fn quickened(&self) -> bool {
+        let mut modifiers = self.equipped.modifiers.iter();
+        modifiers.any(|one| one.id.as_str() == SOUL_SPEED)
     }
 
     /// Takes what Soul Speed of `level` gives, or takes it off. Whether an attribute changed.
