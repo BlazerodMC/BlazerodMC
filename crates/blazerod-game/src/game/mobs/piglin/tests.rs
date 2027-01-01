@@ -612,7 +612,8 @@ fn a_brute_keeps_its_anger_when_saved_and_is_worth_twenty_and_its_axe() {
         &mut game,
         "damage @e[type=piglin_brute,limit=1] 100 minecraft:player_attack by @p",
     );
-    let worth: i32 = game.orbs().iter().map(|orb| orb.value).sum();
+    // Two orbs of a value may have joined.
+    let worth: i32 = game.orbs().iter().map(|orb| orb.value * orb.count).sum();
     // One to three for what it holds (`Mob.getBaseExperienceReward`), unlike a piglin.
     assert!((21..=23).contains(&worth), "{worth}");
 }
