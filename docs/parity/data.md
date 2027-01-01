@@ -101,7 +101,7 @@
 | DAT-0097 | `bee_nest_destroyed` advancement trigger | reports/registries.json (trigger_type) | #223 | todo | | |
 | DAT-0098 | `bred_animals` advancement trigger | reports/registries.json (trigger_type) | #223 | todo | | |
 | DAT-0099 | `brewed_potion` advancement trigger | reports/registries.json (trigger_type) | #223 | todo | | |
-| DAT-0100 | `changed_dimension` advancement trigger | reports/registries.json (trigger_type) | #223 | todo | | |
+| DAT-0100 | `changed_dimension` advancement trigger | reports/registries.json (trigger_type) | #223 | done | #1367 | `game::triggers::tests::a_dimension_entered_is_earned_and_the_place_left_is_kept` |
 | DAT-0101 | `channeled_lightning` advancement trigger | reports/registries.json (trigger_type) | #223 | todo | | |
 | DAT-0102 | `construct_beacon` advancement trigger | reports/registries.json (trigger_type) | #223 | todo | | |
 | DAT-0103 | `consume_item` advancement trigger | reports/registries.json (trigger_type) | #223 | todo | | |
@@ -127,7 +127,7 @@
 | DAT-0123 | `levitation` advancement trigger | reports/registries.json (trigger_type) | #224 | todo | | |
 | DAT-0124 | `lightning_strike` advancement trigger | reports/registries.json (trigger_type) | #224 | todo | | |
 | DAT-0125 | `location` advancement trigger | reports/registries.json (trigger_type) | #224 | todo | | |
-| DAT-0126 | `nether_travel` advancement trigger | reports/registries.json (trigger_type) | #224 | todo | | |
+| DAT-0126 | `nether_travel` advancement trigger | reports/registries.json (trigger_type) | #224 | done | #1367 | `game::triggers::tests::the_way_through_the_nether_is_measured_on_the_ground`, `game::triggers::tests::a_respawn_is_no_way_through_the_nether` |
 | DAT-0127 | `placed_block` advancement trigger | reports/registries.json (trigger_type) | #224 | todo | | |
 | DAT-0128 | `player_generates_container_loot` advancement trigger | reports/registries.json (trigger_type) | #88 | todo | | |
 | DAT-0129 | `player_hurt_entity` advancement trigger | reports/registries.json (trigger_type) | #224 | todo | | |
@@ -606,7 +606,7 @@
 | DAT-0602 | Inventory and item criteria: inventory_changed, consume_item, item_durability_changed, enchanted_item, filled_bucket, used_totem, using_item, shot_crossbow | advancements/triggers/CriteriaTriggers.java register | #221 | wip | #1029 | `game::recipes::tests::an_item_in_any_slot_carried_unlocks_what_names_it`, `game::recipes::tests::ten_slots_occupied_unlock_the_chest` (lacks: inventory_changed for recipe advancements only) |
 | DAT-0603 | Combat criteria: kills, damage, killed_by_arrow, spear_mobs, channeled_lightning, lightning_strike, target_hit | advancements/triggers/CriteriaTriggers.java register | #221 | todo | | |
 | DAT-0604 | Block criteria: enter_block, placed_block, item_used_on_block, default/any_block_use, slide_down_block, bee_nest_destroyed, allay_drop_item_on_block | advancements/triggers/CriteriaTriggers.java register | #221 | wip | #1029 | `game::recipes::tests::entering_water_unlocks_the_boats` (lacks: enter_block for boats only) |
-| DAT-0605 | Movement criteria: location, slept_in_bed, nether_travel, fall_from_height, ride_entity_in_lava, levitation, changed_dimension, started_riding, fall_after_explosion | advancements/triggers/CriteriaTriggers.java register | #221 | todo | | |
+| DAT-0605 | Movement criteria: location, slept_in_bed, nether_travel, fall_from_height, ride_entity_in_lava, levitation, changed_dimension, started_riding, fall_after_explosion | advancements/triggers/CriteriaTriggers.java register | #221 | wip | #1367 | `game::triggers::tests::a_dimension_entered_is_earned_and_the_place_left_is_kept`, `game::triggers::tests::the_way_through_the_nether_is_measured_on_the_ground` (lacks: all but nether_travel and changed_dimension) |
 | DAT-0606 | Mob criteria: bred_animals, tame_animal, cured_zombie_villager, villager_trade, summoned_entity, interaction/shearing, pickup of a thrown item, fishing_rod_hooked | advancements/triggers/CriteriaTriggers.java register | #221 | todo | | |
 | DAT-0607 | Misc criteria: tick, impossible, recipes unlocked/crafted, brewing, beacon, eye of ender, generated loot, effects, hero/exile, avoid_vibration, kill near a catalyst | advancements/triggers/CriteriaTriggers.java register | #85 | wip | #1029, #1167 | `game::recipes::tests::the_crafting_table_is_learned_at_the_first_tick`, `game::recipes::tests::a_recipe_given_and_taken_back_does_not_come_with_its_item` (lacks: tick and recipe_unlocked for recipe advancements only) |
 | DAT-0608 | Numeric bounds: exact value or {min,max}, min > max refused | advancements/predicates/MinMaxBounds.java matches | #220 | wip |  | `loot::tests::rolls_match_vanilla` (lacks: integers only; no test of refused reversed bounds) |
@@ -658,7 +658,7 @@
 | DAT-0654 | Fishing: hooked entity or bobber, item among the loot or the item entity | advancements/triggers/FishingRodHookedTrigger.java matches | #85 | todo | | |
 | DAT-0655 | Lightning: condition on the bolt and at least one bystander | advancements/triggers/LightningStrikeTrigger.java matches | #222 | todo | | |
 | DAT-0656 | Damage taken: amounts before and after reduction, blocking | advancements/triggers/EntityHurtPlayerTrigger.java matches | #221 | todo | | |
-| DAT-0657 | Nether travel, fall, lava: starting position and distance | advancements/triggers/DistanceTrigger.java matches | #221 | todo | | |
+| DAT-0657 | Nether travel, fall, lava: starting position and distance | advancements/triggers/DistanceTrigger.java matches | #221 | wip | #1367 | `game::triggers::tests::the_way_through_the_nether_is_measured_on_the_ground` (lacks: fall and lava) |
 | DAT-0658 | Levitation: distance from the start and duration | advancements/triggers/LevitationTrigger.java matches | #221 | todo | | |
 | DAT-0659 | Eye of ender: horizontal distance to the stronghold | advancements/triggers/UsedEnderEyeTrigger.java trigger | #222 | todo | | |
 | DAT-0660 | Effects changed: set of active effects and source | advancements/triggers/EffectsChangedTrigger.java matches | #221 | todo | | |
