@@ -229,7 +229,7 @@ impl Game {
         };
         let reached = count(players.len());
         for id in players {
-            if let Some(playing) = self.players.get_mut(&id) {
+            if let Some(playing) = self.player_mut(id) {
                 playing.out.push(out.clone());
             }
         }

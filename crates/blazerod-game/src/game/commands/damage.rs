@@ -78,6 +78,13 @@ impl Game {
         let [Some(target), by, from] = found else {
             return;
         };
+        // What hurts a player does so in their dimension.
+        if self.elsewhere(target).is_some() {
+            self.at_player(target, |game| {
+                game.damage_command(source, arguments, output)
+            });
+            return;
+        }
         let Some(name) = self.entity_name(target) else {
             return;
         };
@@ -98,7 +105,7 @@ impl Game {
 
     /// Where an entity which can be damaged or damage stands.
     fn entity_position(&self, id: i32) -> Option<[f64; 3]> {
-        if let Some(playing) = self.players.get(&id) {
+        if let Some(playing) = self.player(id) {
             return Some(playing.player.position);
         }
         self.stored(id).map(|entity| entity.body().position)
@@ -106,7 +113,7 @@ impl Game {
 
     /// `getDisplayName`.
     pub(in crate::game) fn entity_name(&self, id: i32) -> Option<Text> {
-        if let Some(playing) = self.players.get(&id) {
+        if let Some(playing) = self.player(id) {
             return Some(decorated_name(playing));
         }
         self.stored(id).map(stored_display_name)

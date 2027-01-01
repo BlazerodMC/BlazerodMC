@@ -162,7 +162,7 @@ impl Game {
         let Some((id, name)) = found else {
             return Err(Text::translatable("argument.entity.notfound.entity"));
         };
-        let data = match self.players.get(&id) {
+        let data = match self.player(id) {
             Some(playing) => {
                 let mut player = playing.player.clone();
                 player.motion = playing.body.velocity;
