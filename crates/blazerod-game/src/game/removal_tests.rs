@@ -23,6 +23,7 @@ use crate::game::{EntityJob, Game};
 use crate::hanging::Frame;
 use crate::inventory::{Slot, Stack};
 use crate::item_entity::ItemEntity;
+use crate::minecart::Minecart;
 use crate::ominous_item::OminousItem;
 use crate::rocket::Rocket;
 use crate::thrown::Thrown;
@@ -239,6 +240,7 @@ fn one_of_each(game: &mut Game) -> Vec<Entity> {
         Frame::new(13, 13, false, CELL, crate::block::Direction::Up).into(),
         WindCharge::new(14, 14, AT).into(),
         ArmorStand::new(15, 15, AT).into(),
+        Minecart::new(16, 16, AT).into(),
     ];
     // The creature, as the world makes one.
     run(game, "summon cow 5.5 -60 5.5");

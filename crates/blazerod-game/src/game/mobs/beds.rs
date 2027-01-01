@@ -49,6 +49,8 @@ impl Game {
                 self.chunks.release_point(site);
             }
             Ask::Employed => self.tell_happy(id),
+            // Not of a bed: its piglin pays itself.
+            Ask::Barter => {}
             Ask::Lie(bed) => self.lay_mob(id, bed),
             Ask::Rise(bed) => self.raise_mob(id, bed),
         }

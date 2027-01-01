@@ -21,7 +21,7 @@ pub(super) const WOKEN: u32 = 99;
 /// The ticks without a way home before the bed is given up.
 const UNREACHABLE: u32 = 1200;
 
-/// What a villager asks the game to do with a bed or a job site.
+/// What a brain asks the game to do.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Ask {
     Claim([i32; 3]),
@@ -34,6 +34,8 @@ pub(crate) enum Ask {
     Release([i32; 3]),
     /// Tells of its new job with the green of happiness.
     Employed,
+    /// A piglin has admired its gold: it pays.
+    Barter,
 }
 
 fn center([x, y, z]: [i32; 3]) -> [f64; 3] {
@@ -58,7 +60,7 @@ impl Mob {
             let beds = seen.world.beds(cell(self.position), site::SCAN, true);
             let free = |bed| free_bed(seen.world, bed) == Some(true);
             if let Some(bed) = self.choose(&mut seek, seen, collider, beds, free) {
-                self.brain.beds.push(Ask::Claim(bed));
+                self.brain.asks.push(Ask::Claim(bed));
             }
         }
         self.brain.bed_seek = seek;
@@ -72,7 +74,7 @@ impl Mob {
         let since = self.brain.cant_reach.get();
         if since.is_some_and(|since| self.ticks - since > UNREACHABLE) {
             self.brain.home = None;
-            self.brain.beds.push(Ask::Forsake(home));
+            self.brain.asks.push(Ask::Forsake(home));
             self.brain.cant_reach.set(self.ticks);
             return true;
         }
@@ -96,7 +98,7 @@ impl Mob {
             self.brain.home = None;
         } else if free_bed(seen.world, home) == Some(false) && self.asleep.is_none() {
             self.brain.home = None;
-            self.brain.beds.push(Ask::Forsake(home));
+            self.brain.asks.push(Ask::Forsake(home));
         }
         true
     }
@@ -116,7 +118,7 @@ impl Mob {
         self.shut_doors_but(seen, &[]);
         self.brain.walk_target.erase();
         self.brain.cant_reach.erase();
-        self.brain.beds.push(Ask::Lie(home));
+        self.brain.asks.push(Ask::Lie(home));
         true
     }
 
@@ -138,7 +140,7 @@ impl Mob {
         let held = squared(self.position, center(bed)) < HELD_WITHIN * HELD_WITHIN
             && y > f64::from(bed[1]) + HELD_ABOVE;
         if !rested || !there || !held {
-            self.brain.beds.push(Ask::Rise(bed));
+            self.brain.asks.push(Ask::Rise(bed));
         }
     }
 }
