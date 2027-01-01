@@ -853,3 +853,24 @@ fn the_spin_of_a_mark_in_the_nether() {
     assert_eq!(spin(1009), (wrapped >> 15 & 15) as u8);
     assert_eq!(spin(1009), spin(1000));
 }
+
+/// Under a roof the land is not what is drawn: dirt and stone by the noise of the column, over
+/// flat ground of stone which shows no dirt in the overworld.
+#[test]
+fn a_map_of_the_nether_is_drawn_as_under_a_roof() {
+    let dirt = |dimension| {
+        let (mut game, id) = world(GameType::Survival, &[]);
+        game.dimension = dimension;
+        let slot = selected(&game, id);
+        hold(&mut game, id, slot, Stack::plain(Item::MAP, 1));
+        use_hand(&mut game, id, false);
+        for _ in 0..80 {
+            game.tick();
+        }
+        // The map colour of dirt is 10, in one of its four shades.
+        let colors = &here(&game, 0).data.colors;
+        colors.iter().filter(|&&color| color / 4 == 10).count()
+    };
+    assert_eq!(dirt(0), 0);
+    assert!(dirt(1) > 0);
+}

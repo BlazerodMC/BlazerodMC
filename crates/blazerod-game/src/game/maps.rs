@@ -64,6 +64,8 @@ struct Open {
     changed: bool,
     /// The marks which the stacks of the holders put on the map, by name. No file has them.
     marks: BTreeMap<String, Icon>,
+    /// The turn of the marks when a frame last showed a map of the Nether.
+    spun: u8,
 }
 
 #[derive(Debug, Default)]
@@ -333,6 +335,7 @@ impl Maps {
             holders: BTreeMap::new(),
             changed: true,
             marks: BTreeMap::new(),
+            spun: 0,
         };
         self.known.insert(id, Known::Here(Box::new(open)));
     }
@@ -468,6 +471,7 @@ impl Game {
                 holders: BTreeMap::new(),
                 changed: false,
                 marks: BTreeMap::new(),
+                spun: 0,
             })),
             None => Known::Missing,
         };
@@ -571,6 +575,11 @@ impl Game {
         };
         if open.data.tracking_position && open.data.mark_frame(cell, turn, id) {
             open.changed = true;
+            open.mark_icons();
+        }
+        // `addDecoration` reads the time at each showing: in the Nether the mark has turned.
+        if open.data.dimension == "minecraft:the_nether" && open.spun != spin(self.time) {
+            open.spun = spin(self.time);
             open.mark_icons();
         }
         if let Some(marks) = marks {
