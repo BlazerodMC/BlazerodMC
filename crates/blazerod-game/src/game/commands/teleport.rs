@@ -80,6 +80,11 @@ impl Game {
         if !in_bounds(to.position) {
             return false;
         }
+        // One who is dead stays where they fell, and nothing is said of it (`teleport` of a
+        // removed entity).
+        if playing.player.health <= 0.0 {
+            return true;
+        }
         let own = [playing.player.yaw, playing.player.pitch];
         // The destination has the pitch first, a player the yaw.
         let rotation = match to.rotation {

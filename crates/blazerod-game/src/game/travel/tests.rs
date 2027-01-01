@@ -230,3 +230,111 @@ fn only_an_open_dimension_is_gone_to_and_only_by_a_teleport() {
     let here = game.chunks.block_state(0, -50, 0);
     assert_eq!(here, Some(blazerod_data::Block::AIR.default_state()));
 }
+
+/// The server calls `update_view` after each movement, the overworld in the fields.
+#[test]
+fn a_player_who_travelled_walks_on_and_is_followed_there() {
+    let (mut game, id) = two_dimensions();
+    let other = arrive(&mut game, GameType::Survival, 2);
+    go(&mut game, id, NETHER, "0.5 40 0.5");
+    console(
+        &mut game,
+        &format!("execute in {NETHER} run tp p2 0.5 40 0.5"),
+    );
+    assert_eq!(game.elsewhere(other), Some(1));
+    let centers = |game: &mut Game| {
+        let all = game.in_dimension(NETHER, |nether| {
+            let mut centers: Vec<_> = nether.tickets.centers().map(|c| (c.x, c.z)).collect();
+            centers.sort_unstable();
+            centers
+        });
+        all.unwrap()
+    };
+    assert_eq!(centers(&mut game), [(0, 0)]);
+    game.in_dimension(NETHER, |nether| {
+        let player = &mut nether.players.get_mut(&id).unwrap();
+        player.player.position = [48.5, 40.0, 0.5];
+    });
+    game.update_view(id);
+    assert_eq!(centers(&mut game), [(0, 0), (3, 0)]);
+    let told = packets(&mut game, id);
+    let center = told
+        .iter()
+        .any(|p| matches!(p, Clientbound::SetChunkCacheCenter(c) if c.x.0 == 3));
+    assert!(center, "{told:?}");
+}
+
+/// A dead player is not taken anywhere: no ticket of theirs stays behind.
+#[test]
+fn a_teleport_leaves_the_dead_where_they_are() {
+    let (mut game, id) = two_dimensions();
+    game.players.get_mut(&id).unwrap().player.health = 0.0;
+    console(&mut game, &format!("execute in {NETHER} run tp p1 0 40 0"));
+    assert_eq!(game.elsewhere(id), None);
+    let nether = game.in_dimension(NETHER, |nether| nether.tickets.is_empty());
+    assert_eq!(nether, Some(true));
+    for _ in 0..25 {
+        game.tick();
+    }
+    assert!(game.leave(id).is_some());
+    assert_eq!(game.tickets.centers().count(), 0);
+}
+
+#[test]
+fn counts_and_modes_are_those_of_every_dimension() {
+    let (mut game, id) = two_dimensions();
+    let other = arrive(&mut game, GameType::Survival, 2);
+    go(&mut game, id, NETHER, "0 40 0");
+    let told = console(&mut game, "list");
+    assert!(
+        told.contains("of a max of 200") && told.contains("2 "),
+        "{told}"
+    );
+    let mut rules = CommandRules {
+        operators: HashMap::from([(1, 4)]),
+        ..CommandRules::default()
+    };
+    rules.forced_game_mode = true;
+    game.set_command_rules(rules);
+    game.take_out(id);
+    game.take_out(other);
+    console(&mut game, "defaultgamemode creative");
+    let mode = game.in_dimension(NETHER, |nether| nether.players[&id].player.game_mode);
+    assert_eq!(mode, Some(GameType::Creative));
+    assert_eq!(game.players[&other].player.game_mode, GameType::Creative);
+    game.take_out(id);
+    game.take_out(other);
+    console(&mut game, "random roll 1..6");
+    for one in [id, other] {
+        let told = packets(&mut game, one);
+        let rolled = told.iter().any(|p| matches!(p, Clientbound::SystemChat(_)));
+        assert!(rolled, "{told:?}");
+    }
+}
+
+/// Alone in the overworld, a player leaves no ticket there, and hears who leaves it.
+#[test]
+fn nothing_is_left_behind_and_what_is_sent_to_all_arrives() {
+    let (mut game, id) = two_dimensions();
+    go(&mut game, id, NETHER, "0 40 0");
+    assert_eq!(game.tickets.centers().count(), 0);
+    let other = arrive(&mut game, GameType::Survival, 2);
+    game.take_out(id);
+    game.leave(other).unwrap();
+    let told = packets(&mut game, id);
+    let removed = told
+        .iter()
+        .any(|p| matches!(p, Clientbound::PlayerInfoRemove(_)));
+    assert!(removed, "{told:?}");
+}
+
+#[test]
+fn nobody_is_taken_out_of_the_world() {
+    let (mut game, id) = two_dimensions();
+    let told = console(
+        &mut game,
+        &format!("execute in {NETHER} run tp p1 0 30000000 0"),
+    );
+    assert!(told.contains("Invalid position"), "{told}");
+    assert_eq!(game.elsewhere(id), None);
+}

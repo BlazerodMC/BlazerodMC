@@ -1001,7 +1001,7 @@ impl Game {
     /// `ListPlayersCommand`.
     fn list(&mut self, source: &Source, uuids: bool, output: &mut ConsoleOutput) {
         let message = self.list_message(uuids);
-        output.result = Some(admin::count(self.players.len()));
+        output.result = Some(admin::count(self.len()));
         self.reply(source, &message, output);
     }
 
@@ -1017,7 +1017,7 @@ impl Game {
                 .arg(uuid)
         };
         let list = format_list(self.everyone().map(|(_, playing)| name(playing)).collect());
-        let online = i32::try_from(self.players.len()).unwrap_or(i32::MAX);
+        let online = i32::try_from(self.len()).unwrap_or(i32::MAX);
         Text::translatable("commands.list.players")
             .arg(online)
             .arg(self.rules.max_players)

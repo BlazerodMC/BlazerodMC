@@ -137,9 +137,7 @@ impl Players {
             return;
         }
         for at in (0..self.dimensions.len()).rev() {
-            let idle = self.in_files(at, |players| {
-                players.game.is_idle() && players.saver.is_clear()
-            });
+            let idle = self.in_files(at, |players| players.game.is_idle() && players.settle());
             if idle {
                 let files = self.dimensions.remove(at);
                 self.close_files(files);
@@ -147,19 +145,34 @@ impl Players {
         }
     }
 
-    /// The dimension holds nothing: its border is written and its threads end.
-    fn close_files(&mut self, mut files: Files) {
-        let since = Instant::now();
-        let name = files.dimension;
-        self.exchange(&mut files);
-        self.game.turn_to(name);
-        // What the light thread still held of the chunks which left is written by the close.
+    /// Whether the dimension in the fields, which holds nothing, can be closed: every writer
+    /// says that nothing waits and that nothing was refused. Otherwise it is asked again
+    /// later.
+    fn settle(&mut self) -> bool {
+        self.save_border();
+        if !self.is_written() {
+            return false;
+        }
+        // What the light thread still held of the chunks which left is written too.
         let arrived = self.light.drain();
         let applied = self.light.applied();
         self.take_light(arrived, applied);
-        self.save_border();
-        self.game.turn_to(blazerod_game::game::OVERWORLD);
-        self.exchange(&mut files);
+        self.save_chunks();
+        self.is_written()
+    }
+
+    /// The chunks (their points of interest with them), the entities and the border. The
+    /// reads asked of the entity thread are waited for with its writes.
+    fn is_written(&self) -> bool {
+        self.saver.is_clear()
+            && self.entity_files.is_clear()
+            && self.storage.border_written(self.game.dimension())
+    }
+
+    /// The dimension holds nothing and all of it is written: its threads end.
+    fn close_files(&mut self, files: Files) {
+        let since = Instant::now();
+        let name = files.dimension;
         self.game.close_idle_dimension(name);
         files.close();
         log::info!("{name} unloaded in {} ms", since.elapsed().as_millis());

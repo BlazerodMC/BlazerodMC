@@ -271,6 +271,65 @@ fn a_piece_is_read_back_whole_turned_each_way() {
     }
 }
 
+/// A list is saved with its templates, each projected as the piece is, and its box is
+/// the most of them along each side.
+#[test]
+fn a_piece_of_a_list_is_read_back_whole() {
+    let tower = |name: &str, processors: Option<&str>| Named::Template {
+        location: format!("minecraft:pillager_outpost/{name}"),
+        processors: processors.map(str::to_owned),
+        legacy: true,
+    };
+    let list = Named::List(vec![
+        tower("watchtower", None),
+        tower("watchtower_overgrown", Some("minecraft:outpost_rot")),
+    ]);
+    let part = part(list, Rotation::None);
+    let tag = written(&part);
+    let Some(Tag::Compound(element)) = tag.get("pool_element") else {
+        panic!("no element");
+    };
+    let kind = Tag::String("minecraft:list_pool_element".into());
+    assert_eq!(element.get("element_type"), Some(&kind));
+    let Some(Tag::List(held)) = element.get("elements") else {
+        panic!("{element:?}");
+    };
+    assert_eq!(held.len(), 2);
+    for one in held {
+        let Tag::Compound(one) = one else {
+            panic!("{one:?}");
+        };
+        assert_eq!(one.get("projection"), element.get("projection"));
+    }
+    let piece = read(&tag).unwrap();
+    assert_eq!(piece.kind, PieceKind::Jigsaw(Box::new(part)));
+    assert_eq!(piece.bounds.min, [100, 64, -200]);
+    assert_eq!(piece.bounds.max, [114, 86, -186]);
+
+    // Nothing, or a list within it, is no list of a pool.
+    let nothing = Tag::List(Vec::new());
+    assert!(changed_list(&tag, nothing).is_none());
+    let nested = Tag::List(vec![Tag::Compound(element.clone())]);
+    assert!(changed_list(&tag, nested).is_none());
+}
+
+/// `tag`, the templates of its list replaced by `held`, read.
+fn changed_list(tag: &Compound, held: Tag) -> Option<Piece> {
+    let Some(Tag::Compound(element)) = tag.get("pool_element") else {
+        panic!("no element");
+    };
+    let mut changed = Compound::new();
+    for (name, value) in element.iter() {
+        if name.to_string_lossy() != "elements" {
+            changed.insert(name.clone(), value.clone());
+        }
+    }
+    changed.insert("elements", held);
+    let mut whole = tag.clone();
+    whole.insert("pool_element", Tag::Compound(changed));
+    read(&whole)
+}
+
 #[test]
 fn a_piece_which_leaves_water_alone_says_so_in_its_file() {
     assert_eq!(

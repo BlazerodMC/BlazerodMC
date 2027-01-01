@@ -1685,6 +1685,10 @@ impl Game {
     /// Follows the player `id` if they changed chunk or distance. Once per tick is enough: vanilla
     /// does it on every packet, which only differs for a lagging client.
     pub fn update_view(&mut self, id: i32) {
+        if let Some(there) = self.elsewhere(id) {
+            self.in_level(there, |game| game.update_view(id));
+            return;
+        }
         // Vanilla re-examines who sees whom before making the view follow the movement.
         if self
             .players

@@ -79,6 +79,14 @@ impl Game {
                 continue;
             }
             let id = travel.id;
+            // Who died meanwhile stays.
+            let dead = |game: &mut Game| {
+                let playing = game.players.get(&id);
+                playing.is_some_and(|playing| playing.player.health <= 0.0)
+            };
+            if travel.place.is_some() && self.in_level(from, dead) != Some(false) {
+                continue;
+            }
             let left = self.in_level(from, |game| game.depart(id)).flatten();
             let Some(playing) = left else { continue };
             // Who was asked to it is open: checked when asked, and nothing closes between.
