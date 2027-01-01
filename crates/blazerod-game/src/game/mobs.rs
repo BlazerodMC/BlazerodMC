@@ -76,6 +76,8 @@ const BLAZE_FLAGS: u8 = 16;
 const CHARGING: u8 = 16;
 /// `WitherBoss.DATA_ID_INV`, after the targets of its three heads.
 const BIRTH: u8 = 19;
+/// `EnderDragon.DATA_PHASE`.
+const DRAGON_PHASE: u8 = 16;
 /// `DATA_TARGET_A`, `B` and `C`: whom each head looks at.
 const HEADS: [u8; 3] = [16, 17, 18];
 /// `Strider.DATA_SUFFOCATING`, after the ticks of a boost.
@@ -224,6 +226,10 @@ fn fields(mob: &Mob) -> impl Iterator<Item = Field> {
         }),
         mob.is_enderman()
             .then_some((STARED_AT, Boolean(mob.enderman.stared_at), Boolean(false))),
+        mob.is_dragon().then(|| {
+            let hovering = Int(crate::mob::dragon::HOVERING);
+            (DRAGON_PHASE, Int(mob.dragon.phase), hovering)
+        }),
         mob.is_wither()
             .then_some((BIRTH, Int(mob.wither.birth), Int(0))),
         mob.species

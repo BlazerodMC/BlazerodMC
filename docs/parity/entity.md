@@ -45,7 +45,7 @@
 | ENT-0041 | `egg` entity | reports/registries.json (entity_type) | #122 | done | | `game::mobs::fowl::tests::a_thrown_egg_gives_no_chick_one_or_four_of_the_look_of_the_egg` |
 | ENT-0042 | `elder_guardian` entity | reports/registries.json (entity_type) | #122 | todo | | |
 | ENT-0043 | `end_crystal` entity | reports/registries.json (entity_type) | #122 | todo | | |
-| ENT-0044 | `ender_dragon` entity | reports/registries.json (entity_type) | #122 | todo | | |
+| ENT-0044 | `ender_dragon` entity | reports/registries.json (entity_type) | #122 | wip | #1370 | `dragon::tests::a_summoned_one_hovers_where_it_is_and_keeps_the_ids_of_its_parts`, `dragon::tests::a_head_takes_a_hit_whole_and_the_rest_a_quarter` (lacks: attacks, the other phases, crystals, the fight) |
 | ENT-0045 | `ender_pearl` entity | reports/registries.json (entity_type) | #122 | wip | | `game::thrown::tests::a_pearl_brings_its_thrower_where_it_fell_and_hurts_them` |
 | ENT-0046 | `enderman` entity | reports/registries.json (entity_type) | #122 | wip | #1326, #1352 | `game::mobs::enderman_tests::one_who_looks_at_its_eyes_is_turned_on_after_a_moment` (lacks: splash bottles of water, boats and shulkers in its way) |
 | ENT-0047 | `endermite` entity | reports/registries.json (entity_type) | #123 | wip | #1364 | `game::mobs::endermite_tests::it_is_gone_after_two_minutes_unless_something_keeps_it` (lacks: powder snow) |
@@ -639,7 +639,7 @@
 | ENT-0635 | Wither: armor below half health (arrows, wind charges, ice balls ignored), immunities | world/entity/boss/wither/WitherBoss.java hurtServer | #181 | done | #1357 | `wither::fight_tests::arrows_glance_off_it_under_half_of_its_health`, `wither::tests::nothing_takes_hold_of_it_and_nothing_hurts_it_while_it_is_born` |
 | ENT-0636 | Wither: block destruction after being hurt (mob_griefing, wither_immune tag) | world/entity/boss/wither/WitherBoss.java customServerAiStep | #181 | done | #1357 | `wither::fight_tests::a_hit_makes_it_break_what_stands_around_it_but_not_bedrock` |
 | ENT-0637 | Wither: boss bar, nether star with extended duration, no despawn outside peaceful | world/entity/boss/wither/WitherBoss.java dropCustomDeathLoot/checkDespawn | #181 | done | #1357 | `wither::fight_tests::its_death_leaves_a_nether_star_which_stays_long`, `wither::tests::what_takes_it_away_takes_its_bar` |
-| ENT-0638 | Dragon: multipart boxes and flight history for the neck/tail position | world/entity/boss/enderdragon/EnderDragon.java tickPart | #181 | todo | | |
+| ENT-0638 | Dragon: multipart boxes and flight history for the neck/tail position | world/entity/boss/enderdragon/EnderDragon.java tickPart | #181 | done | #1370 | `dragon::tests::a_summoned_one_hovers_where_it_is_and_keeps_the_ids_of_its_parts`, `dragon::tests::a_blast_at_the_head_counts_whole`, `dragon::tests::an_arrow_strikes_a_part` |
 | ENT-0639 | Dragon: healing by the nearest crystal (1 HP/10 ticks) and 10 damage on destruction of the linked crystal | world/entity/boss/enderdragon/EnderDragon.java checkCrystals/onCrystalDestroyed | #181 | todo | | |
 | ENT-0640 | Dragon: pushes and hurts entities, destroys the blocks it passes through (mob_griefing, immune tags) | world/entity/boss/enderdragon/EnderDragon.java knockBack/checkWalls | #181 | todo | | |
 | ENT-0641 | Dragon: death in 200 ticks, 12000 XP the first time then 500 | world/entity/boss/enderdragon/EnderDragon.java tickDeath | #181 | todo | | |

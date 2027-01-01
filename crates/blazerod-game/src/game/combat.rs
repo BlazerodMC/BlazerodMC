@@ -357,8 +357,16 @@ impl Game {
         let ball = self.entities.store.get::<Fireball>(target);
         let ball = ball.map(|ball| (ball.bounds(), ball.position));
         let is_ball = ball.is_some();
+        // A dragon is hit by its parts alone.
+        let part = self.dragon_part(target);
+        let part = part.and_then(|(dragon, part)| {
+            let mob = self.mobs().get(dragon)?;
+            Some((mob.part_bounds(part), mob.position))
+        });
         let (bounds, at, living) = if let Some((bounds, at)) = ball {
             (bounds, at, false)
+        } else if let Some((bounds, at)) = part {
+            (bounds, at, true)
         } else if let Some(them) = self.players.get(&target) {
             // Their body is gone.
             if them.death.buried {
@@ -480,7 +488,11 @@ impl Game {
         let full = scale > 0.9;
         let sprint_hit = full && playing.body.data.flag(SPRINT);
         let critical = full && playing.can_critical(&self.chunks);
-        let mob = self.mobs().get(target).is_some();
+        // The dragon behind a part, whose health the blow is on.
+        let body = self
+            .dragon_part(target)
+            .map_or(target, |(dragon, _)| dragon);
+        let mob = self.mobs().get(body).is_some();
         let Some(playing) = self.players.get(&id) else {
             return;
         };
@@ -500,7 +512,7 @@ impl Game {
         let (before, health) = match self.players.get(&target) {
             Some(them) => (them.body.velocity, them.player.health),
             None if mob => {
-                let health = self.mobs().get(target).map_or(0.0, |mob| mob.health);
+                let health = self.mobs().get(body).map_or(0.0, |mob| mob.health);
                 ([0.0; 3], health)
             }
             None => return,

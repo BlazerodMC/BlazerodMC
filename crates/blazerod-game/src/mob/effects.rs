@@ -50,7 +50,7 @@ impl Mob {
     /// Whether something changed.
     pub(crate) fn add_effect(&mut self, effect: MobEffect, instance: Instance) -> bool {
         // `WitherBoss.addEffect`: nothing takes hold of it.
-        if self.is_wither() {
+        if self.is_wither() || self.is_dragon() {
             return false;
         }
         if immune(self.species.kind, effect) {

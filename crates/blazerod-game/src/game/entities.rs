@@ -574,6 +574,12 @@ impl Game {
     /// Puts `entity`, the newest one, into the world.
     pub(super) fn add_entity(&mut self, entity: impl Into<Entity>) {
         let mut entity = entity.into();
+        // The ids which follow a dragon's are those of its parts.
+        if let Entity::Mob(mob) = &entity
+            && mob.is_dragon()
+        {
+            self.last_entity_id += crate::mob::dragon::PARTS.len() as i32;
+        }
         let jockey = match &mut entity {
             Entity::Mob(mob) => mob.jockey.take(),
             _ => None,
@@ -827,6 +833,7 @@ impl Game {
         let edges = self.border.edges();
         self.tire_monsters();
         self.rain_on_blazes();
+        self.chart_dragons();
         self.entities.store.day_time = self.day_time();
         self.entities.store.dimension = self.dimension;
         let customers = self.players.iter();

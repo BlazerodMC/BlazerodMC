@@ -103,7 +103,7 @@ impl Game {
     }
 
     /// The first height above the highest block of `kind` in the column of `x`, `z`.
-    fn height_at(&self, kind: HeightmapType, x: i32, z: i32) -> Option<i32> {
+    pub(super) fn height_at(&self, kind: HeightmapType, x: i32, z: i32) -> Option<i32> {
         let chunk = self.chunks.get(ChunkPos {
             x: x >> 4,
             z: z >> 4,

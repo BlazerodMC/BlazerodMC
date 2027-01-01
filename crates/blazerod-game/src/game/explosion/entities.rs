@@ -18,6 +18,7 @@ use crate::game::movement::View;
 use crate::game::wear::resists;
 use crate::inventory::{Slot, Stack, read_slot};
 use crate::mirror::lp;
+use crate::mob::dragon::PARTS;
 use crate::player::index_of;
 use crate::raycast::clip_colliders;
 
@@ -91,6 +92,7 @@ impl Game {
         for &id in &near {
             self.hurt_entity(id, center, power, source);
         }
+        self.hurt_dragon_parts(center, power, source);
         let store = &self.entities.store;
         near.retain(|&id| {
             let at = store.index(id);
@@ -102,6 +104,39 @@ impl Game {
         players.sort_unstable();
         for id in players {
             self.hurt_player(id, center, power, source);
+        }
+    }
+
+    /// The parts of a dragon are in a blast each for itself (`Level.getEntities`), so that one
+    /// at its head or neck counts whole.
+    fn hurt_dragon_parts(&mut self, center: [f64; 3], power: f32, source: &Source) {
+        if source.wind {
+            return;
+        }
+        let itself = source.direct.as_ref().map(|direct| direct.0);
+        let dragons = self.mobs().iter();
+        let dragons = dragons.filter(|mob| mob.is_dragon() && Some(mob.id) != itself);
+        let parts: Vec<(i32, [f64; 3], Bounds)> = dragons
+            .flat_map(|mob| {
+                let part = |part: usize| {
+                    let id = mob.id + 1 + part as i32;
+                    (id, mob.dragon.parts[part], mob.part_bounds(part))
+                };
+                (0..PARTS.len()).map(part)
+            })
+            .collect();
+        for (id, position, bounds) in parts {
+            // The eyes of an entity which says nothing of them.
+            let eyes = (bounds.max[1] - bounds.min[1]) * f64::from(0.85_f32);
+            let Some(reach) = self.reach_of(center, power, position, eyes, &bounds) else {
+                continue;
+            };
+            let damage = reach.damage(power);
+            let (kind, through, placed) = blame(center, source);
+            let direct = through.map(|through| (through.id, through.velocity));
+            if let Some(kind) = kind {
+                self.hurt_mob_from(id, kind, damage, source.owner, direct, &placed);
+            }
         }
     }
 

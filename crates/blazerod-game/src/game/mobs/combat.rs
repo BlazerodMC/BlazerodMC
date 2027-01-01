@@ -16,6 +16,7 @@ use crate::arrow::Arrow;
 use crate::fireball::Fireball;
 use crate::game::movement::View;
 use crate::loot::{Context, Tool};
+use crate::mob::dragon::HEAD_AND_NECK;
 use crate::mob::effects::is_in;
 use crate::mob::gossip::Kind;
 use crate::mob::harm::Harm;
@@ -82,6 +83,10 @@ impl Game {
         direct: Option<(i32, [f64; 3])>,
         placed: &Placed,
     ) -> bool {
+        // A hit on a part of a dragon is one on the dragon, which weighs where it landed.
+        let part = self.dragon_part(id);
+        let head = part.is_some_and(|(_, part)| part < HEAD_AND_NECK);
+        let id = part.map_or(id, |(dragon, _)| dragon);
         let by = attacker.and_then(|by| {
             let them = self.players.get(&by)?;
             let creative = them.player.abilities.instabuild;
@@ -166,6 +171,20 @@ impl Game {
         // `idleHeadUpdates`: one who is hit shoots anywhere the sooner.
         if mob.is_wither() {
             mob.wither.hurried();
+        }
+        // `EnderDragon.hurt`: only a head or a neck takes a hit whole, and only a player or
+        // what always hurts one does it harm.
+        let mut damage = damage;
+        if mob.is_dragon() {
+            if !head {
+                damage = damage / 4.0 + damage.min(1.0);
+            }
+            if damage < 0.01 {
+                return false;
+            }
+            if by.is_none() && !tagged(kind, "minecraft:always_hurts_ender_dragons") {
+                return true;
+            }
         }
         // The silverfish listens before the cooldown is judged.
         if by.is_some()
@@ -293,7 +312,10 @@ impl Game {
     /// Throws the creature `id` away from the direction `toward`.
     pub(in crate::game) fn throw_mob(&mut self, id: i32, power: f64, toward: [f64; 2]) {
         let random = &mut self.entities.random;
-        if let Some(mob) = self.entities.store.get_mut::<Mob>(id) {
+        // `EnderDragon.knockback`: one which hovers or sits is not thrown.
+        if let Some(mob) = self.entities.store.get_mut::<Mob>(id)
+            && !(mob.is_dragon() && mob.sits())
+        {
             mob.knockback(power, toward, random);
         }
     }
@@ -441,8 +463,14 @@ impl Game {
         self.send_to_viewers(id, &Clientbound::EntityEvent(event));
     }
 
-    /// `/kill`: the damage no creature survives.
+    /// `/kill`: the damage no creature survives. A dragon is taken out as it is.
     pub(in crate::game) fn kill_mob(&mut self, id: i32) {
+        if let Some(mob) = self.entities.store.get_mut::<Mob>(id)
+            && mob.is_dragon()
+        {
+            mob.removed = true;
+            return;
+        }
         if let Some(kind) = DAMAGE_TYPE.registry.id("minecraft:generic_kill") {
             self.hurt_mob(id, kind, f32::MAX, None);
         }

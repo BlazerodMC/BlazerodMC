@@ -30,6 +30,7 @@ use crate::entity_data::ARROW_COUNT;
 use crate::fireball::Fireball;
 use crate::inventory::{Slot, Stack};
 use crate::mob::Mob;
+use crate::mob::dragon::PARTS;
 use crate::tool;
 
 /// `AbstractArrow.ID_FLAGS`, the first field after the eight of `Entity`, and its bit.
@@ -283,6 +284,11 @@ impl Game {
         });
         let players: Vec<Target> = players.collect();
         let store = &self.entities.store;
+        let dragons = self
+            .mobs()
+            .iter()
+            .filter(|mob| mob.is_dragon() && !mob.dead());
+        let dragons: Vec<&Mob> = dragons.collect();
         let mut near = BTreeMap::new();
         let mut found = Vec::new();
         let looked = Cell::new(0);
@@ -304,7 +310,7 @@ impl Game {
                 |_, entity| match entity {
                     Entity::Mob(mob) => {
                         looked.set(looked.get() + 1);
-                        !mob.dead() && meets(mob.bounds(), area)
+                        !mob.dead() && !mob.is_dragon() && meets(mob.bounds(), area)
                     }
                     // What a projectile sends back.
                     Entity::Fireball(ball) => {
@@ -316,7 +322,24 @@ impl Game {
                 },
                 &mut found,
             );
-            if found.is_empty() {
+            // The parts of the dragons, which reach far from where each is filed.
+            let mut parts = Vec::new();
+            for mob in &dragons {
+                for part in 0..PARTS.len() {
+                    if meets(mob.part_bounds(part), area) {
+                        parts.push(Target {
+                            id: mob.id + 1 + part as i32,
+                            uuid: mob.uuid,
+                            position: mob.dragon.parts[part],
+                            bounds: mob.part_bounds(part),
+                            hittable: true,
+                            player: false,
+                            spared: false,
+                        });
+                    }
+                }
+            }
+            if found.is_empty() && parts.is_empty() {
                 continue;
             }
             let creatures = found
@@ -342,7 +365,8 @@ impl Game {
                     }),
                     _ => None,
                 });
-            let around = players.iter().copied().chain(creatures).collect();
+            let around = players.iter().copied().chain(creatures).chain(parts);
+            let around = around.collect();
             near.insert(id, around);
         }
         Targets {
