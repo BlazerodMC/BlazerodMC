@@ -27,6 +27,7 @@ mod stray;
 mod villager;
 mod witch;
 mod zombie;
+mod zombified_piglin;
 
 pub use bogged::BOGGED;
 pub use breeze::BREEZE;
@@ -46,6 +47,7 @@ pub use stray::STRAY;
 pub use villager::VILLAGER;
 pub use witch::WITCH;
 pub use zombie::ZOMBIE;
+pub use zombified_piglin::ZOMBIFIED_PIGLIN;
 pub(crate) use zombie::handle_attributes;
 
 /// `SoundSource`, as the sound packet numbers them.
@@ -263,7 +265,7 @@ pub struct Species {
 }
 
 /// The species the server has.
-pub(crate) const SPECIES: [&Species; 18] = [
+pub(crate) const SPECIES: [&Species; 19] = [
     &BOGGED,
     &BREEZE,
     &CHICKEN,
@@ -282,6 +284,7 @@ pub(crate) const SPECIES: [&Species; 18] = [
     &VILLAGER,
     &WITCH,
     &ZOMBIE,
+    &ZOMBIFIED_PIGLIN,
 ];
 
 impl Species {
@@ -307,6 +310,11 @@ impl Species {
             (_, false) => 40,
             (_, true) => 20,
         }
+    }
+
+    /// `EntityType.fireImmune`: no fire nor lava does it any harm.
+    pub(crate) fn fire_immune(&self) -> bool {
+        self.kind == EntityType::ZOMBIFIED_PIGLIN
     }
 
     /// Whether it is a `Zombie`, which hunts villagers and calls for help.

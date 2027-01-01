@@ -138,6 +138,13 @@ impl Mob {
             put("Color", Tag::Byte(self.color() as i8));
             put("Sheared", Tag::Byte(self.shorn().into()));
         }
+        if self.neutral() {
+            let end = if self.anger.end > 0 { self.anger.end } else { -1 };
+            put("anger_end_time", Tag::Long(end));
+            if let Some(at) = self.anger.at {
+                put("angry_at", words(at));
+            }
+        }
         if self.species.kind == EntityType::BOGGED {
             put("sheared", Tag::Byte(self.shorn().into()));
         }
@@ -289,6 +296,13 @@ impl Mob {
             // Vanilla takes white for a number no colour has.
             mob.set_color(u8::try_from(color).ok().filter(|&c| c < 16).unwrap_or(0));
             mob.set_shorn(flag("Sheared"));
+        }
+        if mob.neutral() {
+            mob.anger.end = match data.get("anger_end_time") {
+                Some(&Tag::Long(end)) => end,
+                _ => -1,
+            };
+            mob.anger.at = uuid(data.get("angry_at"));
         }
         if species.kind == EntityType::BOGGED {
             mob.set_shorn(flag("sheared"));
