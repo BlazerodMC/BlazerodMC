@@ -10,8 +10,6 @@ use crate::item_entity::nbt::{FARTHEST, motion, numbers, rotation, uuid, words};
 fn fresh() -> Compound {
     let mut data = Compound::new();
     data.insert("Air", Tag::Short(300));
-    // It burns as long as it flies.
-    data.insert("Fire", Tag::Short(20));
     data.insert("Invulnerable", Tag::Byte(0));
     data.insert("PortalCooldown", Tag::Int(0));
     data.insert("fall_distance", Tag::Double(0.0));
@@ -19,6 +17,19 @@ fn fresh() -> Compound {
     item.insert("id", Tag::String("minecraft:fire_charge".into()));
     item.insert("count", Tag::Int(1));
     data.insert("Item", Tag::Compound(item));
+    // It burns as long as it flies.
+    data.insert("Fire", Tag::Short(20));
+    data
+}
+
+/// The same for a wither skull, which neither burns nor is an item.
+fn fresh_skull() -> Compound {
+    let mut data = Compound::new();
+    data.insert("Air", Tag::Short(300));
+    data.insert("Fire", Tag::Short(0));
+    data.insert("Invulnerable", Tag::Byte(0));
+    data.insert("PortalCooldown", Tag::Int(0));
+    data.insert("fall_distance", Tag::Double(0.0));
     data
 }
 
@@ -29,6 +40,7 @@ impl Fireball {
     pub(crate) fn save(&self) -> Compound {
         let mut data = match &self.saved {
             Some(saved) => (**saved).clone(),
+            None if self.kind == EntityType::WITHER_SKULL => fresh_skull(),
             None => fresh(),
         };
         let mut put = |key: &str, tag| {
@@ -53,9 +65,6 @@ impl Fireball {
         put("acceleration_power", Tag::Double(self.acceleration));
         if self.kind == EntityType::WITHER_SKULL {
             put("dangerous", Tag::Byte(self.dangerous.into()));
-            // Neither burning nor an item.
-            put("Fire", Tag::Short(0));
-            data.remove("Item");
         } else if self.kind == EntityType::FIREBALL {
             put("ExplosionPower", Tag::Byte(self.power));
         }

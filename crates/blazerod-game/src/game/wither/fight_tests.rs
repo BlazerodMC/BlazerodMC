@@ -54,7 +54,7 @@ fn it_looks_at_a_player_flies_over_them_and_its_skulls_wither() {
     assert!(until(&mut game, 10, looks));
     assert!(until(&mut game, 80, |game| !skulls(game).is_empty()));
     let withered = |game: &Game| {
-        let effects = &game.players[&player].effects;
+        let effects = &game.players[&player].player.effects;
         effects.get(MobEffect::WITHER).map(|one| one.amplifier)
     };
     assert!(until(&mut game, 300, |game| withered(game).is_some()));

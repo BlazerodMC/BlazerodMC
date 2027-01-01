@@ -26,10 +26,8 @@ const HEAD_REACH: f64 = 20.0;
 const HEAD_BOX: [f64; 3] = [20.0, 8.0, 20.0];
 /// It shoots at nothing farther than this, squared.
 const TOO_FAR: f64 = 900.0;
-/// The centre head: `RangedAttackGoal(1.0, 40, 20.0F)`.
-const RANGE: f64 = 20.0;
+/// The ticks between two skulls of the centre head (`RangedAttackGoal(1.0, 40, 20.0F)`).
 const BETWEEN: i32 = 40;
-const SEEN: i32 = 5;
 /// Looks of a side head with nothing to shoot, after which it shoots anywhere.
 const IDLE_LOOKS: i32 = 15;
 /// How often a skull of the centre head is blue.
@@ -69,8 +67,7 @@ pub(crate) struct Wither {
     idle_looks: [i32; 2],
     /// Where the target of the centre head stood, which it flies at.
     chased: Option<[f64; 3]>,
-    /// `seeTime` and `attackTime` of the centre head.
-    seen_for: i32,
+    /// `attackTime` of the centre head.
     attack_in: i32,
     /// For the game.
     pub(crate) shots: Vec<Shot>,
@@ -88,7 +85,6 @@ impl Default for Wither {
             next_look: [0; 2],
             idle_looks: [0; 2],
             chased: None,
-            seen_for: 0,
             attack_in: -1,
             shots: Vec::new(),
         }
@@ -241,9 +237,7 @@ impl Mob {
         let Some(target) = self.target_of(seen) else {
             return;
         };
-        let far = squared(self.position, target.position);
         let sees = self.sees(&target, seen);
-        self.wither.seen_for = if sees { self.wither.seen_for + 1 } else { 0 };
         let [x, y, z] = target.position;
         self.control.look_at_by([x, y + target.eye_height, z], 30.0);
         self.wither.attack_in -= 1;
@@ -260,7 +254,7 @@ impl Mob {
 
     /// `RangedAttackGoal.stop`.
     pub(super) fn centre_head_rests(&mut self) {
-        (self.wither.seen_for, self.wither.attack_in) = (0, -1);
+        self.wither.attack_in = -1;
     }
 
     /// The start of `WitherBoss.aiStep`.

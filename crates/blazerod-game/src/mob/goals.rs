@@ -101,6 +101,7 @@ impl Goal {
             | Self::Throw(_)
             | Self::Breed(_)
             | Self::Blaze
+            | Self::WitherShoot
             | Self::Tempt(_)
             | Self::LookAround => MOVE | LOOK,
             Self::EatGrass => MOVE | LOOK | JUMP,
