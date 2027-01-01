@@ -858,6 +858,7 @@ impl Mob {
         }
         if self.is_strider() && !self.dead() {
             self.warble();
+            self.tick_steering();
             if !self.no_ai {
                 self.feel_cold(world, lava);
             }
@@ -934,7 +935,8 @@ impl Mob {
         if self.dead() {
             self.walk.forward = 0.0;
         }
-        if self.vehicle.is_some() {
+        // Who sits goes nowhere by itself, and one a player steers is moved by their client.
+        if self.vehicle.is_some() || self.strider.steered {
             self.body.velocity = [0.0; 3];
             self.body.fall_distance = 0.0;
         } else if !self.no_ai {

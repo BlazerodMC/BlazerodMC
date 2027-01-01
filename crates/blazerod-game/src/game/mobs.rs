@@ -76,6 +76,8 @@ const CHARGING: u8 = 16;
 const BIRTH: u8 = 19;
 /// `Strider.DATA_SUFFOCATING`, after the ticks of a boost.
 const SUFFOCATING: u8 = 19;
+/// `Strider.DATA_BOOST_TIME`: the ticks its boost lasts.
+const BOOST_TIME: u8 = 18;
 const AGE_LOCKED: u8 = 17;
 /// `Enderman.DATA_CREEPY` and `DATA_STARED_AT`, after the block it carries.
 const CREEPY: u8 = 17;
@@ -224,6 +226,8 @@ fn fields(mob: &Mob) -> impl Iterator<Item = Field> {
             Boolean(false),
         )),
         ages.then_some((AGE_LOCKED, Boolean(mob.age_locked), Boolean(false))),
+        mob.is_strider()
+            .then_some((BOOST_TIME, Int(mob.strider.boost_total), Int(0))),
         mob.is_strider()
             .then_some((SUFFOCATING, Boolean(mob.strider.cold), Boolean(false))),
         mob.zombified().map(|_| {
@@ -470,6 +474,7 @@ pub(crate) fn biome_tagged(id: u16, tag: &str) -> bool {
 
 mod jockey;
 mod saddle;
+mod stick;
 
 #[cfg(test)]
 mod animal_tests;
@@ -503,6 +508,8 @@ mod saddle_tests;
 mod skeleton_kinds_tests;
 #[cfg(test)]
 mod spider_tests;
+#[cfg(test)]
+mod stick_tests;
 #[cfg(test)]
 mod strider_tests;
 #[cfg(test)]
