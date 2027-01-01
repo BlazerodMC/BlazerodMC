@@ -211,3 +211,28 @@ fn trading_and_striking_make_a_name() {
         });
     assert_eq!(sent, Some(5));
 }
+
+/// The tick of the villager fades what it remembers, once for each day of the game time which
+/// it sees pass: after days away, once.
+#[test]
+fn gossip_fades_with_the_ticks_of_the_villager() {
+    let (mut game, player, villager) = shop(ONE, &[]);
+    let uuid = game.players[&player].uuid;
+    let mob = game.entities.store.get_mut::<Mob>(villager).unwrap();
+    mob.remember(uuid, Kind::TRADING, 10);
+    let Some(&Tag::Long(since)) = mob.tag("LastGossipDecay") else {
+        panic!("no tick has counted yet");
+    };
+    let named = |game: &Game| game.mobs().get(villager).unwrap().reputation(uuid);
+    game.time = since + 24_000 - 10;
+    game.tick();
+    assert_eq!(named(&game), 10);
+    for _ in 0..20 {
+        game.tick();
+    }
+    assert_eq!(named(&game), 8);
+    game.time += 5 * 24_000;
+    game.tick();
+    game.tick();
+    assert_eq!(named(&game), 6);
+}

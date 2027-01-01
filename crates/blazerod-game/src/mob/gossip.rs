@@ -90,8 +90,8 @@ impl Mob {
         })
     }
 
-    /// `GossipContainer.add`: `amount` more of `kind` about the player `uuid`, up to the most
-    /// of the kind, which a greater value already there keeps.
+    /// `GossipContainer.add`: `amount` more of `kind` about the player `uuid`, and no more than
+    /// the most of the kind: a greater value from a file comes down to it.
     pub(crate) fn remember(&mut self, uuid: u128, kind: Kind, amount: i32) {
         let mut all = entries(self);
         let at = all
