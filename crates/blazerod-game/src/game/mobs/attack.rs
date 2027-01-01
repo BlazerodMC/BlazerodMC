@@ -27,6 +27,8 @@ use crate::inventory::{Slot, Stack, read_slot};
 use crate::mirror::lp;
 use crate::mob::{Mob, opened_by_mobs};
 
+/// The level event of the shot of a blaze.
+const BLAZE_SHOOTS: i32 = 1018;
 /// `getCurrentSwingDuration` of an empty hand.
 const SWING: i32 = 6;
 /// `entity_event` of an attack which tosses, and `SoundSource.HOSTILE`.
@@ -49,6 +51,7 @@ impl Game {
                     || !mob.witch.news.is_empty()
                     || !mob.cube.news.is_empty()
                     || mob.breeze.shot.is_some()
+                    || mob.blaze.shot.is_some()
                     || mob.silverfish.news.is_some()
                     || !mob.brain.doors.is_empty()
                     || !mob.brain.asks.is_empty()
@@ -64,6 +67,7 @@ impl Game {
             let beds = std::mem::take(&mut mob.brain.asks);
             let shot = mob.bow.shot.take();
             let gust = mob.breeze.shot.take();
+            let flame = mob.blaze.shot.take();
             let news = std::mem::take(&mut mob.witch.news);
             let hops = std::mem::take(&mut mob.cube.news);
             let burrows = mob.silverfish.news.take();
@@ -98,6 +102,9 @@ impl Game {
             if let Some(player) = shot {
                 self.shoot_arrow(id, player);
             }
+            if let Some(direction) = flame {
+                self.blaze_shot(id, direction);
+            }
             if let Some(player) = gust {
                 self.breeze_shot(id, player);
             }
@@ -112,6 +119,20 @@ impl Game {
                 }
             }
         }
+    }
+
+    /// A small fireball of the blaze `id`, from over its middle.
+    fn blaze_shot(&mut self, id: i32, direction: [f64; 3]) {
+        let Some(mob) = self.mobs().get(id) else {
+            return;
+        };
+        let [x, y, z] = mob.position;
+        let middle = y + f64::from(mob.dimensions()[1]) * 0.5;
+        if mob.tag("Silent").and_then(Tag::as_int).unwrap_or(0) == 0 {
+            let block = mob.position.map(|c| c.floor() as i32);
+            self.level_event(BLAZE_SHOOTS, block, 0);
+        }
+        self.shoot_small_fireball(id, [x, middle + 0.5, z], direction);
     }
 
     fn hiss(&mut self, id: i32) {

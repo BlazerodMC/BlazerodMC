@@ -46,6 +46,7 @@ fn gait(range: f64) -> Gait {
     Gait {
         doors: false,
         amphibious: false,
+        lava: false,
         range,
         drop: 3,
         floats: true,

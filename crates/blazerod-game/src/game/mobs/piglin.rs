@@ -23,6 +23,10 @@ const TABLE: &str = "minecraft:gameplay/piglin_bartering";
 const HAND_BELOW_EYES: f64 = 0.3;
 const THROW: f64 = 0.3;
 const SWING: i32 = 6;
+/// How far the grown ones hear of a hit.
+const BROADCAST: f64 = 16.0;
+/// How much farther than its target one may be, in squared blocks, and still be turned to.
+const FARTHER: f64 = 16.0;
 /// The eyes of a standing player.
 const EYES: f64 = 1.62;
 
@@ -107,19 +111,65 @@ impl Game {
         }
     }
 
-    /// A hit ends the admiring, and what it held is lost to all.
-    pub(super) fn hurt_piglin(&mut self, id: i32, by_player: bool) {
+    /// `wasHurtBy`: a hit ends the admiring, and what it held is lost to all; a player who
+    /// dealt it is hated by the grown ones around.
+    pub(super) fn hurt_piglin(&mut self, id: i32, player: Option<i32>) {
         let Some(mob) = self.entities.store.get_mut::<Mob>(id) else {
             return;
         };
-        if !mob.piglin() {
+        if !mob.piglin_kind() {
             return;
         }
-        // `stopHoldingOffHandItem` with no barter: the currency of a grown one is lost.
-        if !mob.baby() && mob.holds_currency() {
+        // `stopHoldingOffHandItem` with no barter: the currency of a grown one is lost. A
+        // brute's hands are left alone.
+        if mob.piglin() && !mob.baby() && mob.holds_currency() {
             mob.set_offhand(None);
         }
-        mob.stop_admiring(by_player, PUT_OFF);
+        mob.stop_admiring(player.is_some(), PUT_OFF);
+        let Some(by) = player else {
+            return;
+        };
+        let Some((hated, them)) = self
+            .players
+            .get(&by)
+            .map(|one| (one.uuid, one.player.position))
+        else {
+            return;
+        };
+        // `maybeRetaliate`: not to one much farther than whom it is already after.
+        let far = |from: [f64; 3], to: [f64; 3]| {
+            let squared: f64 = (0..3).map(|i| (from[i] - to[i]).powi(2)).sum();
+            squared.sqrt()
+        };
+        let at = mob.position;
+        let after = mob.hunt.target.and_then(|id| self.players.get(&id));
+        if after.is_some_and(|one| {
+            far(at, them).powi(2) > far(at, one.player.position).powi(2) + FARTHER
+        }) {
+            return;
+        }
+        // `broadcastAngerTarget`: the grown ones around turn to the nearer of the two.
+        let near: Vec<(i32, bool)> = self
+            .mobs()
+            .iter()
+            .filter(|one| one.piglin_kind() && !one.baby() && !one.dead())
+            .filter(|one| far(one.position, at) <= BROADCAST)
+            .map(|one| {
+                let angry = one.brain.angry_at.get().and_then(|uuid| {
+                    let mut players = self.players.values();
+                    players.find(|playing| playing.uuid == uuid)
+                });
+                let nearer = angry.is_none_or(|angry| {
+                    far(one.position, them) < far(one.position, angry.player.position)
+                });
+                (one.id, nearer || one.id == id)
+            })
+            .collect();
+        for (one, turns) in near {
+            if turns && let Some(mob) = self.entities.store.get_mut::<Mob>(one) {
+                mob.anger_at(hated);
+            }
+        }
     }
 }
 

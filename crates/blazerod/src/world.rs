@@ -39,10 +39,6 @@ pub struct World {
     pub noise: Option<Arc<NoiseGenerator>>,
     /// The generator of `minecraft:the_nether`, where the overworld has `noise`: what a
     /// server opens that dimension with.
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "opened once a player can go there")
-    )]
     pub nether: Option<Arc<NoiseGenerator>>,
     /// The seed of `world_gen_settings.dat`.
     pub seed: i64,
