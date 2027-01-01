@@ -159,6 +159,8 @@ pub struct ChunkTickets {
     /// The chunks that carry a time-limited ticket.
     timed: HashSet<ChunkPos>,
     forced: HashSet<ChunkPos>,
+    /// A ticket which is saved came or went since [`Self::take_unsaved`].
+    unsaved: bool,
     /// The number of players in each chunk that has any.
     players: PosMap<u32>,
     /// Those chunks, grouped by cells, to find the closest player.
@@ -180,6 +182,7 @@ impl ChunkTickets {
             tickets: PosMap::default(),
             timed: HashSet::new(),
             forced: HashSet::new(),
+            unsaved: false,
             players: PosMap::default(),
             cells: HashMap::default(),
             watched: PosMap::default(),
@@ -213,6 +216,7 @@ impl ChunkTickets {
         if kind == TicketType::FORCED {
             self.forced.insert(pos);
         }
+        self.unsaved |= flags(kind) & PERSIST != 0;
         self.touch(kind, pos, level);
         true
     }
@@ -238,6 +242,7 @@ impl ChunkTickets {
         if tickets.is_empty() {
             self.tickets.remove(&pos);
         }
+        self.unsaved |= flags(kind) & PERSIST != 0;
         self.touch(kind, pos, level);
         true
     }
@@ -273,6 +278,43 @@ impl ChunkTickets {
             self.add(TicketType::FORCED, pos, ENTITY_TICKING_LEVEL)
         } else {
             self.remove(TicketType::FORCED, pos, ENTITY_TICKING_LEVEL)
+        }
+    }
+
+    /// The tickets which are saved (`TicketStorage.packTickets`), each with the ticks it
+    /// has left, by chunk.
+    #[must_use]
+    pub fn persisted(&self) -> Vec<(ChunkPos, TicketType, u8, i64)> {
+        let mut found: Vec<_> = self
+            .tickets
+            .iter()
+            .flat_map(|(&pos, tickets)| {
+                let saved = tickets.iter().filter(|t| flags(t.kind) & PERSIST != 0);
+                saved.map(move |t| (pos, t.kind, t.level, t.ticks_left))
+            })
+            .collect();
+        found.sort_by_key(|&(pos, _, level, _)| (pos.x, pos.z, level));
+        found
+    }
+
+    /// Whether [`Self::persisted`] gained or lost a ticket since the last call.
+    pub fn take_unsaved(&mut self) -> bool {
+        std::mem::take(&mut self.unsaved)
+    }
+
+    /// A ticket as it was saved. Nothing for a type which is not saved.
+    pub fn restore(&mut self, kind: TicketType, pos: ChunkPos, level: u8, ticks_left: i64) {
+        if flags(kind) & PERSIST == 0 {
+            return;
+        }
+        let unsaved = self.unsaved;
+        self.add(kind, pos, level);
+        self.unsaved = unsaved;
+        let tickets = self.tickets.get_mut(&pos).into_iter().flatten();
+        for ticket in tickets.filter(|t| t.kind == kind && t.level == level) {
+            if timeout(kind) != 0 {
+                ticket.ticks_left = ticks_left.clamp(0, timeout(kind));
+            }
         }
     }
 

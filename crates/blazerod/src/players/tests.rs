@@ -4,7 +4,7 @@ use std::sync::Arc;
 use std::sync::atomic::Ordering;
 
 use blazerod_data::synced::WORLDGEN_BIOME;
-use blazerod_data::{Block, BlockState};
+use blazerod_data::{Block, BlockState, EntityType};
 use blazerod_game::game::{CommandRules, Input, Out};
 use blazerod_game::generation::NoiseGenerator;
 use blazerod_game::loaded_chunks::LoadedChunk;
@@ -17,7 +17,6 @@ use blazerod_protocol::common::serverbound::{
 };
 use blazerod_protocol::play::Clientbound;
 use blazerod_text::Text;
-use blazerod_world::ChunkPos;
 use blazerod_world::flat::{FlatGenerator, FlatSettings, Layer};
 use blazerod_world::light::SectionLight;
 use blazerod_world::region::RegionStorage;
@@ -38,6 +37,7 @@ use crate::test_dir;
 use crate::tick::TickLoop;
 
 mod admin;
+mod respawn;
 mod save;
 
 /// Enough that their files are not all written by the time `close` could return.
@@ -2106,7 +2106,7 @@ fn nothing_of_the_servers_nether_is_switched_off_without_saying_so() {
     let world = world::open(&config, &dir).unwrap().unwrap();
     let nether = world.nether.as_ref().expect("a nether");
     assert_eq!(nether.unaccounted(), Vec::<String>::new());
-    assert_eq!(nether.missing(), ["minecraft:bastion_remnant"]);
+    assert!(nether.missing().is_empty(), "{:?}", nether.missing());
     drop(world);
     std::fs::remove_dir_all(dir).unwrap();
 }
@@ -2311,94 +2311,242 @@ fn a_search_of_the_nether_finds_a_fortress() {
     std::fs::remove_dir_all(path).unwrap();
 }
 
-/// The Nether opened the server's way is searched by `/locate` in what it saved, and holds
-/// what it is given after `save-off`.
-#[test]
-fn a_nether_opened_by_who_asks_is_searched_in_its_files_and_holds_after_save_off() {
-    use blazerod_game::game::{Answer, LocateJob, Wanted};
+/// What a player is told of the creatures of a bastion: their ids and kinds, and the
+/// chunks sent to them and the time it took.
+type Seen = (
+    std::collections::HashMap<u128, EntityType>,
+    std::collections::BTreeSet<(i32, i32)>,
+    Duration,
+);
 
-    let settings = "level-type=minecraft:normal\nexperimental-noise-terrain=true\nlevel-seed=1";
-    let (dir, world, mut players, requests) = flat("locate-saved", settings);
-    offering(&mut players);
+/// The piglins and brutes of the Nether's entity files around the `units` bastion of seed
+/// 2: id, kind and place.
+fn piglins_saved(dir: &WorldDir) -> Vec<(u128, String, Vec<Tag>)> {
+    let folder = dir.dimension_dir(NETHER).unwrap();
+    let mut files = RegionStorage::read_only(folder.join("entities"));
+    let mut found = Vec::new();
+    for (x, z) in (-32..=-16).flat_map(|x| (13..=29).map(move |z| (x, z))) {
+        let Some(read) = files.read(ChunkPos { x, z }).unwrap() else {
+            continue;
+        };
+        let file = read_named(&read, u64::MAX).unwrap().0;
+        let Some(Tag::List(held)) = file.get("Entities") else {
+            continue;
+        };
+        for tag in held {
+            let Tag::Compound(entity) = tag else {
+                panic!("{tag:?}");
+            };
+            let Some(Tag::String(id)) = entity.get("id") else {
+                panic!("{entity:?}");
+            };
+            let id = id.to_string_lossy();
+            if !id.contains("piglin") {
+                continue;
+            }
+            let Some(Tag::IntArray(words)) = entity.get("UUID") else {
+                panic!("{entity:?}");
+            };
+            let uuid = words.iter().fold(0, |all, &word| {
+                (all << 32) | u128::from(word.cast_unsigned())
+            });
+            let Some(Tag::List(at)) = entity.get("Pos") else {
+                panic!("{entity:?}");
+            };
+            found.push((uuid, id, at.clone()));
+        }
+    }
+    found
+}
+
+/// A player who goes by command to the Nether of a world of noise, which nothing keeps
+/// closed, sees the 31 piglins and brutes of a bastion, each once; after a restart the
+/// files hold as many, each once, and the chests of vanilla's.
+#[test]
+fn a_player_sees_the_creatures_of_a_bastion_once_and_after_a_restart() {
+    use crate::chunks::vanilla_lines::block_line;
+
+    // The `units` bastion of seed 2, of vanilla's world: 22 piglins and 9 brutes.
+    const GO: &str = "execute in minecraft:the_nether run tp p1 -384 100 344";
+    // Several times what a visit needs.
+    const DEADLINE: u64 = 90;
+    // A creature is told to who has it within the view distance, and they walk: further
+    // after the restart, where only the Nether is loaded.
+    let settings = |view: u8| {
+        format!(
+            "level-type=minecraft:normal\nexperimental-noise-terrain=true\nlevel-seed=2\n\
+             gamemode=creative\nview-distance={view}"
+        )
+    };
+    let (dir, world, mut players, requests) = flat("bastion-creatures", &settings(3));
+    assert!(world.nether.as_ref().unwrap().missing().is_empty());
+    // The Nether makes piglins of its own, which are none of the bastion's. The rule is
+    // saved with the world.
+    players.run_console("gamerule minecraft:spawn_mobs false", false);
     let (_sender, mut queue) = connect(&mut players, &requests, 1);
     settle(&mut players);
-    let fortress = |players: &Players, request| {
-        players.locator.ask(LocateJob {
-            request,
-            dimension: NETHER,
-            origin: [0, 70, 0],
-            asked: "minecraft:fortress".to_owned(),
-            wanted: Wanted::Structures(vec!["minecraft:fortress"]),
-        });
-        let deadline = patient();
-        loop {
-            if let Some((_, answer)) = players.locator.found().next() {
-                let Ok(Answer::Place(Some(([x, _, z], _)))) = answer else {
-                    panic!("{answer:?}");
-                };
-                return ChunkPos {
-                    x: x >> 4,
-                    z: z >> 4,
-                };
+    players.run_console(GO, true);
+
+    // As a client does: the chunks come in batches which it acknowledges, a teleport is
+    // accepted, and its position is told every 20 turns even when it does not change. A
+    // creature whose chunk was still to be sent when it came is told at the next of those
+    // (`ChunkMap.move`). The piglins and brutes which `players` tells of, by their id,
+    // until there are as many as the bastion has.
+    // On giving up: how many and which chunks were sent, and the piglins of the files
+    // which were not seen, with where they stand.
+    let see = |players: &mut Players, queue: &mut Queue| {
+        let mut seen = std::collections::HashMap::new();
+        let mut sent = std::collections::BTreeSet::new();
+        let (mut at, mut turns) = (None, 0_u32);
+        // The land of two dimensions is made on the way, slowly in a debug build.
+        let started = std::time::Instant::now();
+        while seen.len() < 31 && started.elapsed() < Duration::from_secs(DEADLINE) {
+            players.receive();
+            turns += 1;
+            if let Some(id) = players.game.entity_id(1) {
+                let mut inputs = vec![Input::ChunkBatch(64.0)];
+                if let Some(position) = at.filter(|_| turns % 20 == 0) {
+                    inputs.push(Input::Move {
+                        position: Some(position),
+                        rotation: None,
+                        on_ground: false,
+                    });
+                }
+                // The end of the client's tick, which a second movement waits for.
+                inputs.push(Input::TickEnd);
+                for input in inputs {
+                    players.game.input(id, input).unwrap();
+                }
             }
-            waited(deadline);
+            players.tick();
+            players.flush();
+            for message in std::iter::from_fn(|| queue.try_next()).flatten() {
+                if let ToClient::Game(Out::Chunk(chunk)) = &message {
+                    let pos = chunk.chunk.pos();
+                    sent.insert((pos.x, pos.z));
+                }
+                let ToClient::Game(Out::Packet(body)) = message else {
+                    continue;
+                };
+                match Clientbound::decode(&body) {
+                    Ok(Clientbound::PlayerPosition(told)) => {
+                        let position = [told.position.x, told.position.y, told.position.z];
+                        at = Some(position);
+                        let accept = Input::AcceptTeleport {
+                            id: told.teleport_id.0,
+                            position,
+                            rotation: [0.0; 2],
+                        };
+                        let id = players.game.entity_id(1).unwrap();
+                        players.game.input(id, accept).unwrap();
+                        players.game.input(id, Input::Loaded).unwrap();
+                    }
+                    Ok(Clientbound::AddEntity(added))
+                        if [EntityType::PIGLIN, EntityType::PIGLIN_BRUTE]
+                            .contains(&added.kind.0) =>
+                    {
+                        seen.insert(added.uuid.0, added.kind.0);
+                    }
+                    _ => {}
+                }
+            }
+        }
+        (seen, sent, started.elapsed())
+    };
+    let check = |visit: &str, dir: &WorldDir, (seen, sent, took): Seen| {
+        let brutes = seen
+            .values()
+            .filter(|&&kind| kind == EntityType::PIGLIN_BRUTE);
+        let found = (seen.len(), brutes.count());
+        if found != (31, 9) {
+            let unseen = piglins_saved(dir).into_iter();
+            let unseen: Vec<_> = unseen
+                .filter(|piglin| !seen.contains_key(&piglin.0))
+                .collect();
+            panic!(
+                "{visit}: {found:?} seen of (31, 9) in {took:?}, chunks {sent:?}, \
+                 not seen {unseen:?}"
+            );
         }
     };
-    let by_terrain = fortress(&players, 1);
-
-    // Land saved there, where the terrain would have one, which has none.
-    let mut saved = blazerod_nbt::Compound::new();
-    saved.insert("status", Tag::String("minecraft:full".into()));
-    let mut structures = blazerod_nbt::Compound::new();
-    structures.insert("starts", Tag::Compound(blazerod_nbt::Compound::new()));
-    saved.insert("structures", Tag::Compound(structures));
-    let mut nbt = Vec::new();
-    blazerod_nbt::write_named(&saved, &mut nbt);
-    let folder = world.dir.dimension_dir(NETHER).unwrap().join("region");
-    std::fs::create_dir_all(&folder).unwrap();
-    let mut regions = RegionStorage::new(&folder, Compression::Deflate, false);
-    regions.write(by_terrain, &nbt).unwrap();
-    regions.close().unwrap();
-
-    players.run_console("save-off", true);
-    players.run_console(GO, true);
-    run_until(&mut players, &mut queue, |players, chunks| {
-        players.dimensions.len() == 1 && chunks > 0
-    });
-    assert!(players.dimensions[0].saver().is_held());
-    assert_ne!(fortress(&players, 2), by_terrain);
+    let first = see(&mut players, &mut queue);
     players.close();
+    check("entering", &world.dir, first);
+    drop(world);
+
+    // The player was saved there, and enters there.
+    let (world, mut players, requests) = reopen(&dir, &settings(4));
+    let (_sender, mut queue) = connect(&mut players, &requests, 1);
+    let second = see(&mut players, &mut queue);
+    players.close();
+    check("after the restart", &world.dir, second);
+
+    // The files: every creature once, wherever it has walked to, and vanilla's chests.
+    let units = crate::chunks::vanilla_lines::bastions().remove(0);
+    assert_eq!(units.kind, "units");
+    let folder = world.dir.dimension_dir(NETHER).unwrap();
+    let mut blocks = RegionStorage::read_only(folder.join("region"));
+    let root = |files: &mut RegionStorage, pos| {
+        let read = files.read(pos).unwrap()?;
+        Some(read_named(&read, u64::MAX).unwrap().0)
+    };
+    let mut found = Vec::new();
+    for &pos in &units.chunks {
+        let shape = Dimension {
+            min_y: 0,
+            height: 256,
+            sky_light: false,
+            biomes: &WORLDGEN_BIOME.registry,
+        };
+        let saved = saved_chunk::read(&root(&mut blocks, pos).unwrap(), pos, &shape).unwrap();
+        found.extend(saved.block_entities().map(block_line));
+    }
+    let saved = piglins_saved(&world.dir);
+    let uuids: std::collections::HashSet<u128> = saved.iter().map(|piglin| piglin.0).collect();
+    let brutes = saved.iter().filter(|piglin| piglin.1.ends_with("brute"));
+    assert_eq!((saved.len(), brutes.count(), uuids.len()), (31, 9, 31));
+    units.chests_and_spawners().holds(found);
+    drop(world);
     std::fs::remove_dir_all(dir).unwrap();
 }
 
-/// With the world's spawn in the nether, a player who was never there appears in it, on its
-/// ground.
+/// What `/forceload` holds is written when the server closes and held again at its next
+/// start, the file being where vanilla has it.
 #[test]
-fn a_new_player_appears_at_a_world_spawn_of_the_nether() {
-    let (dir, _world, mut players, requests) = flat("nether-new-player", "");
-    offering(&mut players);
-    let (_first, mut first) = connect(&mut players, &requests, 1);
-    settle(&mut players);
-    players.run_console("execute in the_nether run setworldspawn 8 40 8", true);
-    let (_second, mut second) = connect(&mut players, &requests, 2);
-    run_until(&mut players, &mut second, |players, chunks| {
-        while first.try_next().is_some() {}
-        players.entering.is_empty() && chunks > 0
-    });
-    let id = players.game.entity_id(2).expect("joined");
-    let placed = players.game.in_dimension(NETHER, |game| {
-        let saved = game.save_players();
-        saved.filter(|p| p.0 == 2).map(|p| p.2.position).next()
-    });
-    let [x, y, z] = placed
-        .flatten()
-        .unwrap_or_else(|| panic!("{id} is not there"));
-    // The floor of the flat Nether of the tests; and around the spawn, not on it.
-    assert_eq!(y, -60.0, "{x} {z}");
-    assert!(
-        (x - 8.5).abs() <= 10.0 && (z - 8.5).abs() <= 10.0,
-        "{x} {z}"
-    );
+fn forced_chunks_are_saved_and_forced_again() {
+    let (path, world, mut players, _requests) = flat("forceload", "");
+    players.run_console("forceload add 100 -100", true);
     players.close();
-    std::fs::remove_dir_all(dir).unwrap();
+    let data = world
+        .dir
+        .load_saved_data(Some("minecraft:overworld"), "minecraft:chunk_tickets");
+    assert!(data.unwrap().is_some());
+    drop(world);
+    let (_world, mut players, _requests) = reopen(&path, "");
+    let output = players.run_console("forceload query 100 -100", true);
+    assert_eq!(output.result, Some(1), "{:?}", output.lines);
+    players.close();
+    std::fs::remove_dir_all(path).unwrap();
+}
+
+/// The nether is opened at start for the chunks forced there, with nobody going to it.
+#[test]
+fn a_nether_with_forced_chunks_is_opened_at_start() {
+    let (path, world, mut players, _requests) = flat("forceload-nether", "");
+    offering(&mut players);
+    assert!(players.game.open_dimensions().is_empty());
+    let output = players.run_console("execute in the_nether run forceload add 100 100", true);
+    assert_eq!(output.result, Some(1), "{:?}", output.lines);
+    players.tick();
+    players.close();
+    drop(world);
+    let (_world, mut players, _requests) = reopen(&path, "");
+    assert!(players.game.open_dimensions().is_empty());
+    offering(&mut players);
+    assert_eq!(players.game.open_dimensions(), [NETHER]);
+    players.tick();
+    let output = players.run_console("execute in the_nether run forceload query 100 100", true);
+    assert_eq!(output.result, Some(1), "{:?}", output.lines);
+    players.close();
+    std::fs::remove_dir_all(path).unwrap();
 }

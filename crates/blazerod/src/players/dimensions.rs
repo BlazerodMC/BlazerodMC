@@ -15,7 +15,7 @@ use blazerod_world::save::WorldDir;
 
 use super::Players;
 
-const NETHER: &str = "minecraft:the_nether";
+pub(super) const NETHER: &str = "minecraft:the_nether";
 
 /// Lets the tests of the binary go to a Nether which is not whole: a debug build alone reads
 /// it.
@@ -66,9 +66,9 @@ impl Site {
         noise: Option<Arc<NoiseGenerator>>,
     ) -> Option<Opened> {
         match self.files(name, generator, noise) {
-            Ok((files, border)) => {
+            Ok((files, Saved { border, tickets })) => {
                 lock(prepared).push(files);
-                Some(Opened { border })
+                Some(Opened { border, tickets })
             }
             Err(error) => {
                 log::error!("{name} cannot be opened: {error}");
@@ -77,13 +77,13 @@ impl Site {
         }
     }
 
-    /// The files and the threads of the dimension `name`, and what its border file holds.
+    /// The files and the threads of the dimension `name`, and what its saved data holds.
     fn files(
         &self,
         name: &'static str,
         generator: impl Generator + 'static,
         noise: Option<Arc<NoiseGenerator>>,
-    ) -> io::Result<(Files, Option<Tag>)> {
+    ) -> io::Result<(Files, Saved)> {
         let folder = self.dir.dimension_dir(name).map_err(io::Error::other)?;
         writable(&folder)?;
         let disk = self.disk.clone();
@@ -100,6 +100,17 @@ impl Site {
                 blazerod_game::game::border_is_read(data)
             },
         )?;
+        let mut tickets = None;
+        super::load_world_state(
+            &self.dir,
+            Some(name),
+            crate::storage::CHUNK_TICKETS,
+            "The forced chunks",
+            |data| {
+                tickets = Some(data.clone());
+                blazerod_game::game::chunk_tickets_are_read(data)
+            },
+        )?;
         let (compression, sync) = (self.compression, self.sync);
         let saver = Saver::start(&source, compression, sync)?;
         // Before the light thread, which asks the generation for its chunks.
@@ -113,8 +124,14 @@ impl Site {
             entity_files: EntityFiles::start(folder.join("entities"), compression, sync, disk)?,
             source,
         };
-        Ok((files, border))
+        Ok((files, Saved { border, tickets }))
     }
+}
+
+/// The saved data of a dimension which the game reads when it opens it.
+struct Saved {
+    border: Option<Tag>,
+    tickets: Option<Tag>,
 }
 
 /// Whether something can be written where a dimension keeps its files: a folder which cannot
@@ -152,6 +169,10 @@ impl Players {
         let noise_sea_level = noise.as_ref().map(|noise| noise.sea_level());
         let opener = self.opener(NETHER, noise);
         self.game.set_openable(NETHER, noise_sea_level, opener);
+        // What is forced there stays loaded with nobody in it: it is opened for that.
+        if super::forces_chunks(&self.dir, NETHER) {
+            self.game.reach_dimension(NETHER);
+        }
         let elsewhere = self.elsewhere.lock();
         elsewhere
             .unwrap_or_else(PoisonError::into_inner)
@@ -235,9 +256,13 @@ impl Players {
         let sea = noise.as_ref().map(|noise| noise.sea_level());
         let opened = self.site().files(name, generator, noise);
         match opened {
-            Ok((files, border)) => {
+            Ok((files, Saved { border, tickets })) => {
                 if let Some(data) = border {
                     self.game.in_dimension(name, |game| game.load_border(&data));
+                }
+                if let Some(data) = tickets {
+                    self.game
+                        .in_dimension(name, |game| game.load_chunk_tickets(&data));
                 }
                 // Or the dimension takes the flat world's, -63.
                 if let Some(sea) = sea {

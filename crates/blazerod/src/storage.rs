@@ -36,6 +36,8 @@ pub const RANDOM_SEQUENCES: &str = "minecraft:random_sequences";
 const NETHER: &str = "minecraft:the_nether";
 
 pub const WORLD_BORDER: &str = "minecraft:world_border";
+/// The saved data of the forced chunks of a dimension.
+pub const CHUNK_TICKETS: &str = "minecraft:chunk_tickets";
 /// The saved data of the clocks.
 pub const WORLD_CLOCKS: &str = "minecraft:world_clocks";
 /// The saved data of rain and thunder.
@@ -106,8 +108,9 @@ enum Save {
     Level(Box<LevelData>),
     Sequences(Tag),
     Clocks(Tag),
-    /// With the count of this dimension's borders asked, this one included.
-    Border(&'static str, u64, Tag),
+    /// A file of a dimension, its border or its tickets: the dimension, the file, and the
+    /// count of those of this file asked, this one included.
+    OfDimension(&'static str, &'static str, u64, Tag),
     Weather(Tag),
     GameRules(Tag),
     Scoreboard(Tag),
@@ -125,7 +128,7 @@ enum Key {
     Level,
     Sequences,
     Clocks,
-    Border(&'static str),
+    OfDimension(&'static str, &'static str),
     Weather,
     GameRules,
     Scoreboard,
@@ -140,7 +143,7 @@ impl Save {
             Self::Level(_) => Key::Level,
             Self::Sequences(_) => Key::Sequences,
             Self::Clocks(_) => Key::Clocks,
-            Self::Border(dimension, ..) => Key::Border(dimension),
+            Self::OfDimension(dimension, file, ..) => Key::OfDimension(dimension, file),
             Self::Weather(_) => Key::Weather,
             Self::GameRules(_) => Key::GameRules,
             Self::Scoreboard(_) => Key::Scoreboard,
@@ -155,7 +158,8 @@ impl Save {
             Self::Level(_) => "level.dat".to_owned(),
             Self::Sequences(_) => "random sequences".to_owned(),
             Self::Clocks(_) => "the clocks".to_owned(),
-            Self::Border(..) => "the world border".to_owned(),
+            Self::OfDimension(_, WORLD_BORDER, ..) => "the world border".to_owned(),
+            Self::OfDimension(..) => "the forced chunks".to_owned(),
             Self::Weather(_) => "the weather".to_owned(),
             Self::GameRules(_) => "the game rules".to_owned(),
             Self::Scoreboard(_) => "the scoreboard".to_owned(),
@@ -182,8 +186,8 @@ impl Save {
             Self::Level(level) => dir.save_level(level),
             Self::Sequences(data) => dir.save_saved_data(None, RANDOM_SEQUENCES, data.clone()),
             Self::Clocks(data) => dir.save_saved_data(None, WORLD_CLOCKS, data.clone()),
-            Self::Border(dimension, _, data) => {
-                dir.save_saved_data(Some(dimension), WORLD_BORDER, data.clone())
+            Self::OfDimension(dimension, file, _, data) => {
+                dir.save_saved_data(Some(dimension), file, data.clone())
             }
             Self::Weather(data) => dir.save_saved_data(None, WEATHER, data.clone()),
             Self::GameRules(data) => dir.save_saved_data(None, GAME_RULES, data.clone()),
@@ -303,8 +307,8 @@ pub struct Storage {
     pub searches: Searches,
     #[cfg(test)]
     held: Held,
-    /// For each dimension, how many borders were handed over, and the last one written.
-    borders_asked: RefCell<HashMap<&'static str, u64>>,
+    /// For each file of a dimension, how often it was handed over, and the last written.
+    borders_asked: RefCell<HashMap<(&'static str, &'static str), u64>>,
     borders_written: Borders,
     /// For what is to be written once the thread is gone.
     dir: Arc<WorldDir>,
@@ -418,17 +422,27 @@ impl Storage {
     }
 
     pub fn save_border(&self, dimension: &'static str, data: Tag) {
-        let mut asked = self.borders_asked.borrow_mut();
-        let count = asked.entry(dimension).or_insert(0);
-        *count += 1;
-        self.write(Save::Border(dimension, *count, data));
+        self.save_of_dimension(dimension, WORLD_BORDER, data);
     }
 
-    /// Whether the last border handed over for this dimension is on disk.
+    pub fn save_tickets(&self, dimension: &'static str, data: Tag) {
+        self.save_of_dimension(dimension, CHUNK_TICKETS, data);
+    }
+
+    fn save_of_dimension(&self, dimension: &'static str, file: &'static str, data: Tag) {
+        let mut asked = self.borders_asked.borrow_mut();
+        let count = asked.entry((dimension, file)).or_insert(0);
+        *count += 1;
+        self.write(Save::OfDimension(dimension, file, *count, data));
+    }
+
+    /// Whether the last border and tickets handed over for this dimension are on disk.
     pub fn border_written(&self, dimension: &str) -> bool {
         let written = self.borders_written.lock();
         let written = written.unwrap_or_else(PoisonError::into_inner);
-        self.borders_asked.borrow().get(dimension) == written.get(dimension)
+        let asked = self.borders_asked.borrow();
+        let mut files = asked.iter().filter(|((of, _), _)| *of == dimension);
+        files.all(|(key, count)| written.get(key) == Some(count))
     }
 
     pub fn save_weather(&self, data: Tag) {
@@ -532,7 +546,7 @@ impl Storage {
     }
 }
 
-type Borders = Arc<Mutex<HashMap<&'static str, u64>>>;
+type Borders = Arc<Mutex<HashMap<(&'static str, &'static str), u64>>>;
 
 struct Files {
     queue: mpsc::Receiver<Job>,
@@ -685,7 +699,8 @@ impl Files {
             Key::Level => "level",
             Key::Sequences => "sequences",
             Key::Clocks => "clocks",
-            Key::Border(_) => "border",
+            Key::OfDimension(_, WORLD_BORDER) => "border",
+            Key::OfDimension(..) => "tickets",
             Key::Weather => "weather",
             Key::GameRules => "game rules",
             Key::Scoreboard => "scoreboard",
@@ -698,10 +713,10 @@ impl Files {
         }));
         let error = match written {
             Ok(Ok(())) => {
-                if let Save::Border(dimension, count, _) = save {
+                if let Save::OfDimension(dimension, file, count, _) = save {
                     let written = self.borders_written.lock();
                     let mut written = written.unwrap_or_else(PoisonError::into_inner);
-                    written.insert(dimension, count);
+                    written.insert((dimension, file), count);
                 }
                 // What was kept is older.
                 self.unwritten.remove(&save.key());

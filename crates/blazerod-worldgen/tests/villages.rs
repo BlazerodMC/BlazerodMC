@@ -769,8 +769,7 @@ fn changes(protos: &[ProtoChunk; 9]) -> (i64, String) {
     (blocks.len() as i64, text)
 }
 
-/// The other jigsaw structures ask for what is not written, or are not compared with
-/// vanilla yet: they stay off.
+/// The other jigsaw structures ask for what is not written: they stay off.
 #[test]
 fn of_the_jigsaw_structures_those_compared_with_vanilla_are_switched_on() {
     let structures = Structures::load(&registries(), &biomes()).unwrap();
@@ -781,9 +780,13 @@ fn of_the_jigsaw_structures_those_compared_with_vanilla_are_switched_on() {
         .map(|structure| structure.name.as_str())
         .collect();
     let villages = ["desert", "plains", "savanna", "snowy", "taiga"];
-    let mut expected = ["pillager_outpost", "trail_ruins", "trial_chambers"]
-        .map(|name| format!("minecraft:{name}"))
-        .to_vec();
+    let others = [
+        "bastion_remnant",
+        "pillager_outpost",
+        "trail_ruins",
+        "trial_chambers",
+    ];
+    let mut expected = others.map(|name| format!("minecraft:{name}")).to_vec();
     expected.extend(villages.map(|kind| format!("minecraft:village_{kind}")));
     assert_eq!(on, expected);
 }
