@@ -133,6 +133,9 @@ pub(crate) struct Brain {
     led: Option<[f64; 3]>,
     /// The doors it has walked through and not yet shut (`DOORS_TO_CLOSE`).
     pub(crate) opened: Vec<[i32; 3]>,
+    /// From which ticks a brute strolls to its home again, and about it.
+    strolls_to: Option<u32>,
+    strolls_by: Option<u32>,
     /// A piglin's: it admires what it holds (`ADMIRING_ITEM`), and may not for now
     /// (`ADMIRING_DISABLED`).
     admiring: Memory<()>,

@@ -115,7 +115,7 @@ impl Game {
         let Some(mob) = self.entities.store.get_mut::<Mob>(id) else {
             return;
         };
-        if !mob.piglin() {
+        if !mob.piglin_kind() {
             return;
         }
         // `stopHoldingOffHandItem` with no barter: the currency of a grown one is lost.
@@ -131,7 +131,7 @@ impl Game {
         let near: Vec<i32> = self
             .mobs()
             .iter()
-            .filter(|one| one.piglin() && !one.baby() && !one.dead())
+            .filter(|one| one.piglin_kind() && !one.baby() && !one.dead())
             .filter(|one| {
                 let far = (0..3).map(|i| (one.position[i] - at[i]).powi(2));
                 far.sum::<f64>() <= BROADCAST * BROADCAST

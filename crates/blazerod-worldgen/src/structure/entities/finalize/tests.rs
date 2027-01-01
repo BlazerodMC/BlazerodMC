@@ -416,3 +416,88 @@ fn a_sheep_takes_the_colour_of_its_draw_in_each_climate() {
         }
     }
 }
+
+fn memory<'a>(saved: &'a Compound, name: &str) -> Option<&'a Compound> {
+    ["Brain", "memories", name]
+        .into_iter()
+        .try_fold(saved, |data, key| match data.get(key) {
+            Some(Tag::Compound(next)) => Some(next),
+            _ => None,
+        })
+}
+
+fn worn(saved: &Compound) -> Vec<String> {
+    let Some(Tag::Compound(worn)) = saved.get("equipment") else {
+        return Vec::new();
+    };
+    let mut names: Vec<_> = worn
+        .iter()
+        .map(|(slot, _)| slot.to_string_lossy())
+        .collect();
+    names.sort();
+    names
+}
+
+/// The draws of each creature of a bastion, in vanilla's order, from the same generator.
+#[test]
+fn the_creatures_of_a_bastion_are_finished_with_vanillas_draws() {
+    let (mut armoured, mut children) = (0, 0);
+    for seed in 0..200 {
+        let factory = PositionalFactory::Legacy { seed };
+        let mut protos = air("minecraft:crimson_forest");
+        let random = Region::new(&mut protos).random(&factory).clone();
+
+        // A grown piglin with a crossbow of its template.
+        let mut template = creature("piglin");
+        wear(&mut template, "mainhand", "minecraft:crossbow");
+        let (saved, after) = finished(template, "minecraft:crimson_forest", seed);
+        let mut draws = random.clone();
+        let first = 600 + draws.next_int_bounded(1801);
+        let hunted = memory(&saved, "minecraft:hunted_recently").unwrap();
+        assert_eq!(hunted.get("value"), Some(&Tag::Byte(1)));
+        assert_eq!(hunted.get("ttl"), Some(&Tag::Long(first.into())));
+        let pieces = (0..4).filter(|_| draws.next_float() < 0.1).count();
+        assert_eq!(worn(&saved).len(), pieces + 1, "{seed}");
+        armoured += pieces;
+        // Whether each is enchanted, then those of every creature.
+        for _ in 0..=pieces {
+            draws.next_float();
+        }
+        draws.triangle(0.0, 0.114_850_000_000_000_01);
+        draws.next_float();
+        assert_eq!(draws.next_long(), after, "{seed}");
+
+        // A brute draws nothing of its own.
+        let (saved, after) = finished(creature("piglin_brute"), "minecraft:crimson_forest", seed);
+        let mut draws = random.clone();
+        draws.triangle(0.0, 0.114_850_000_000_000_01);
+        draws.next_float();
+        assert_eq!(draws.next_long(), after);
+        assert_eq!(worn(&saved), ["mainhand"]);
+        let home = memory(&saved, "minecraft:home").unwrap();
+        let Some(Tag::Compound(value)) = home.get("value") else {
+            panic!("no home");
+        };
+        assert_eq!(value.get("pos"), Some(&Tag::IntArray(vec![8, 64, 8])));
+        let nether = Tag::String("minecraft:the_nether".into());
+        assert_eq!(value.get("dimension"), Some(&nether));
+
+        // A hoglin is a child one time in five.
+        let (saved, after) = finished(creature("hoglin"), "minecraft:crimson_forest", seed);
+        let mut draws = random.clone();
+        let child = draws.next_float() < 0.2;
+        assert_eq!(saved.get("Age").is_some(), child);
+        children += u32::from(child);
+        draws.triangle(0.0, 0.114_850_000_000_000_01);
+        draws.next_float();
+        assert_eq!(draws.next_long(), after);
+    }
+    assert!(armoured > 40 && children > 20, "{armoured} {children}");
+    // A child piglin wears nothing of its own.
+    let mut young = creature("piglin");
+    young.insert("IsBaby", Tag::Byte(1));
+    for seed in 0..50 {
+        let (saved, _) = finished(young.clone(), "minecraft:crimson_forest", seed);
+        assert_eq!(worn(&saved), Vec::<String>::new());
+    }
+}

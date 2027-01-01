@@ -58,8 +58,9 @@ pub(crate) use path::opened_by_mobs;
 pub(crate) use species::VILLAGER;
 pub(crate) use species::Voice;
 pub use species::{
-    BOGGED, BREEZE, CAVE_SPIDER, CHICKEN, COW, Category, DROWNED, HUSK, PIG, PIGLIN, SHEEP,
-    SILVERFISH, SKELETON, SLIME, SPIDER, STRAY, Species, Variants, WITCH, ZOMBIE, ZOMBIFIED_PIGLIN,
+    BOGGED, BREEZE, CAVE_SPIDER, CHICKEN, COW, Category, DROWNED, HUSK, PIG, PIGLIN, PIGLIN_BRUTE,
+    SHEEP, SILVERFISH, SKELETON, SLIME, SPIDER, STRAY, Species, Variants, WITCH, ZOMBIE,
+    ZOMBIFIED_PIGLIN,
 };
 pub(crate) use species::{Pack, SPECIES, SpawnRule, handle_attributes};
 pub(crate) use witch::{News, potion_components};
@@ -524,6 +525,15 @@ impl Mob {
         self.species.kind == EntityType::PIGLIN
     }
 
+    pub(crate) fn brute(&self) -> bool {
+        self.species.kind == EntityType::PIGLIN_BRUTE
+    }
+
+    /// `AbstractPiglin`: either kind.
+    pub(crate) fn piglin_kind(&self) -> bool {
+        self.piglin() || self.brute()
+    }
+
     pub(crate) fn holds_in_offhand(&self) -> bool {
         matches!(self.tag("equipment"), Some(Tag::Compound(worn)) if worn.get("offhand").is_some())
     }
@@ -795,7 +805,7 @@ impl Mob {
             if self.villager() {
                 self.tick_brain(&seen, collider);
             }
-            if self.piglin() {
+            if self.piglin_kind() {
                 self.tick_piglin(&seen, collider);
             }
             if self.is_breeze() {

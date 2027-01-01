@@ -386,3 +386,63 @@ fn one_hit_by_a_creature_may_admire_again_at_once() {
     one.stop_admiring(true, 400);
     assert!(!one.may_admire());
 }
+
+/// A survival player and a brute five blocks from them, made as `/summon` makes a new one.
+fn guarded(south: f64) -> (Game, i32, i32) {
+    let (mut game, player) = ready();
+    game.input(player, Input::Loaded).unwrap();
+    run(&mut game, "gamemode survival @a");
+    let [x, y, z] = game.players[&player].player.position;
+    run(
+        &mut game,
+        &format!("summon piglin_brute {x} {y} {}", z + south),
+    );
+    let brute = game.mobs().iter().next().unwrap().id;
+    (game, player, brute)
+}
+
+#[test]
+fn a_brute_attacks_whatever_the_player_wears() {
+    let (mut game, player, brute) = guarded(5.0);
+    wear(&mut game, player, HEAD, Item::GOLDEN_HELMET);
+    wear(&mut game, player, FEET, Item::GOLDEN_BOOTS);
+    assert!(hurt(&mut game, player, 200) > 0.0);
+    // A gold ingot means nothing to it.
+    wear(&mut game, player, 0, Item::GOLD_INGOT);
+    game.players.get_mut(&player).unwrap().player.health = 20.0;
+    give(&mut game, player, brute);
+    assert!(!mob(&game, brute).holds_in_offhand());
+    // It sees no farther than twelve blocks.
+    let (mut game, player, brute) = guarded(13.5);
+    for _ in 0..25 {
+        game.tick();
+        assert_ne!(mob(&game, brute).hunt.target, Some(player));
+    }
+}
+
+#[test]
+fn a_new_brute_has_its_axe_and_keeps_its_home_when_saved() {
+    let (mut game, player, brute) = guarded(30.0);
+    let one = mob(&game, brute);
+    let home = one.brain.home.expect("a home");
+    let Some(Tag::Compound(worn)) = one.tag("equipment") else {
+        panic!("empty handed");
+    };
+    let Some(Tag::Compound(axe)) = worn.get("mainhand") else {
+        panic!("no axe");
+    };
+    assert_eq!(
+        axe.get("id"),
+        Some(&Tag::String("minecraft:golden_axe".into()))
+    );
+    assert_eq!((one.health, one.persistent), (50.0, false));
+    let back = Mob::load(99, &one.save(), 1).unwrap();
+    assert_eq!(back.brain.home, Some(home));
+    // It does not go with the players' being far away.
+    let [x, y, z] = game.players[&player].player.position;
+    run(&mut game, &format!("tp @a {x} {y} {}", z - 200.0));
+    for _ in 0..1000 {
+        game.tick();
+    }
+    assert!(game.mobs().get(brute).is_some());
+}

@@ -182,7 +182,8 @@ impl Mob {
         if let Some(effects) = self.effects.write() {
             data.insert("active_effects", effects);
         }
-        if self.villager() {
+        // A villager's bed, job and home, and a brute's home.
+        if self.villager() || self.brute() {
             self.save_bed(&mut data);
         }
         data
@@ -321,7 +322,7 @@ impl Mob {
         if species.kind == EntityType::BOGGED {
             mob.set_shorn(flag("sheared"));
         }
-        if mob.villager() {
+        if mob.villager() || mob.brute() {
             mob.asleep = data.get("sleeping_pos").and_then(position_of);
             if let Some((bed, dimension)) = memory(data, HOME) {
                 (mob.brain.home, mob.brain.home_in) = (Some(bed), dimension);

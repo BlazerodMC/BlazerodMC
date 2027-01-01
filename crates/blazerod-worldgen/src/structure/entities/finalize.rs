@@ -5,8 +5,7 @@
 //!
 //! Not done: the chicken one baby zombie villager in twenty may ride; what a zombie
 //! villager draws from its own random, its `spawn_reinforcements` base and the bonus of
-//! its knockback resistance; and whatever the creatures of bastions draw, which are left
-//! as their template has them.
+//! its knockback resistance.
 
 use blazerod_data::synced;
 use blazerod_nbt::{Compound, Tag};
@@ -86,8 +85,7 @@ fn drawn(names: &[&str], random: &mut impl RandomSource) -> Tag {
     Tag::String(format!("{namespace}{drawn}").as_str().into())
 }
 
-/// Finishes the creature saved in `saved`, which stands at `pos`. An armor stand is none,
-/// and those of bastions are not finished.
+/// Finishes the creature saved in `saved`, which stands at `pos`. An armor stand is none.
 pub(super) fn finalize(
     saved: &mut Compound,
     region: &mut Region<'_>,
@@ -100,9 +98,12 @@ pub(super) fn finalize(
         "camel",
         "cat",
         "cow",
+        "hoglin",
         "horse",
         "iron_golem",
         "pig",
+        "piglin",
+        "piglin_brute",
         "sheep",
         "villager",
         "zombie_villager",
@@ -117,6 +118,7 @@ pub(super) fn finalize(
     // The follow range of its kind, the base of the bonus every creature is given.
     let follow_range = match kind {
         "zombie_villager" => 35.0,
+        "piglin_brute" => 12.0,
         _ => 16.0,
     };
     let [x, y, z] = pos.map(|at| at.floor() as i32);
@@ -145,6 +147,14 @@ pub(super) fn finalize(
             saved.insert("Color", Tag::Byte(color as i8));
         }
         "horse" => horse(saved, random),
+        // `Hoglin.finalizeSpawn`: one in five is a child.
+        "hoglin" => {
+            if random.next_float() < 0.2 {
+                saved.insert("Age", Tag::Int(-24_000));
+            }
+        }
+        "piglin" => piglin(saved, random),
+        "piglin_brute" => brute(saved, pos),
         // What vanilla's saves and the template does not have: its full health, and for
         // a villager an empty stomach, no restock and no gossip decay yet.
         "camel" => absent(saved, "Health", Tag::Float(32.0)),
@@ -171,6 +181,76 @@ pub(super) fn finalize(
     if saved.get("VillagerData").is_some() {
         saved.insert("VillagerDataFinalized", Tag::Byte(1));
     }
+}
+
+/// `Piglin.finalizeSpawn` of one of a structure: the time before its first hunt, then each
+/// piece of golden armor one time in ten for a grown one, then whether what it holds or
+/// wears is enchanted, which at this difficulty is never.
+fn piglin(saved: &mut Compound, random: &mut impl RandomSource) {
+    // `TimeUtil.rangeOfSeconds(30, 120)`.
+    let first = 600 + random.next_int_bounded(1801);
+    let mut hunted = Compound::new();
+    hunted.insert("value", Tag::Byte(1));
+    hunted.insert("ttl", Tag::Long(first.into()));
+    remember(saved, "minecraft:hunted_recently", hunted);
+    let grown = saved.get("IsBaby").and_then(Tag::as_int).unwrap_or(0) == 0;
+    if grown {
+        for (slot, piece) in [
+            ("head", "minecraft:golden_helmet"),
+            ("chest", "minecraft:golden_chestplate"),
+            ("legs", "minecraft:golden_leggings"),
+            ("feet", "minecraft:golden_boots"),
+        ] {
+            if random.next_float() < 0.1 {
+                wear(saved, slot, piece);
+            }
+        }
+    }
+    let Some(Tag::Compound(worn)) = saved.get("equipment") else {
+        return;
+    };
+    let drawn = ["mainhand", "feet", "legs", "chest", "head"];
+    for _ in drawn.into_iter().filter(|slot| worn.get(slot).is_some()) {
+        random.next_float();
+    }
+}
+
+/// `PiglinBrute.finalizeSpawn`: where it stands is its home, and it holds a golden axe.
+fn brute(saved: &mut Compound, pos: [f64; 3]) {
+    let at = pos.map(|c| c.floor() as i32);
+    let mut home = Compound::new();
+    home.insert("dimension", Tag::String("minecraft:the_nether".into()));
+    home.insert("pos", Tag::IntArray(at.to_vec()));
+    let mut memory = Compound::new();
+    memory.insert("value", Tag::Compound(home));
+    remember(saved, "minecraft:home", memory);
+    wear(saved, "mainhand", "minecraft:golden_axe");
+}
+
+fn compound(tag: Option<&Tag>) -> Compound {
+    match tag {
+        Some(Tag::Compound(data)) => data.clone(),
+        _ => Compound::new(),
+    }
+}
+
+/// Puts `memory` among those of its brain.
+fn remember(saved: &mut Compound, name: &str, memory: Compound) {
+    let mut brain = compound(saved.get("Brain"));
+    let mut memories = compound(brain.get("memories"));
+    memories.insert(name, Tag::Compound(memory));
+    brain.insert("memories", Tag::Compound(memories));
+    saved.insert("Brain", Tag::Compound(brain));
+}
+
+/// `setItemSlot` of one `item`.
+fn wear(saved: &mut Compound, slot: &str, item: &str) {
+    let mut stack = Compound::new();
+    stack.insert("id", Tag::String(item.into()));
+    stack.insert("count", Tag::Int(1));
+    let mut worn = compound(saved.get("equipment"));
+    worn.insert(slot, Tag::Compound(stack));
+    saved.insert("equipment", Tag::Compound(worn));
 }
 
 fn absent(saved: &mut Compound, key: &str, value: Tag) {

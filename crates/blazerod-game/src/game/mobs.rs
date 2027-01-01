@@ -393,6 +393,7 @@ impl Game {
             pack.hard = self.rules.difficulty == Difficulty::Hard;
             spawn(&mut mob, &mut self.entities.random, special, pack);
         }
+        mob.brain.home_in = self.dimension;
         mob
     }
 
