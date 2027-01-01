@@ -193,15 +193,15 @@
 | DAT-0189 | `villager/variant` component predicate | reports/registries.json (data_component_predicate_type) | #226 | wip | #1174 | `loot::trade::tests::what_is_of_another_variant_is_not_offered` (lacks: villager trades only) |
 | DAT-0190 | `writable_book_content` component predicate | reports/registries.json (data_component_predicate_type) | #226 | todo | | |
 | DAT-0191 | `written_book_content` component predicate | reports/registries.json (data_component_predicate_type) | #226 | todo | | |
-| DAT-0192 | `broken` statistic type | reports/registries.json (stat_type) | #233 | todo | | |
-| DAT-0193 | `crafted` statistic type | reports/registries.json (stat_type) | #233 | todo | | |
+| DAT-0192 | `broken` statistic type | reports/registries.json (stat_type) | #233 | done | #1263 | `game::statistics::tests::a_tool_which_wears_out_is_broken` |
+| DAT-0193 | `crafted` statistic type | reports/registries.json (stat_type) | #233 | done | #1263 | `game::statistics::tests::what_is_taken_from_a_grid_is_crafted`, `game::furnaces::menu_tests::what_is_taken_out_of_a_furnace_counts_as_crafted` |
 | DAT-0194 | `custom` statistic type | reports/registries.json (stat_type) | #233 | done | #1225 | `stats::tests::a_file_of_vanilla_is_read_and_written`, `game::statistics::tests::the_client_which_asks_is_told_what_changed` |
 | DAT-0195 | `dropped` statistic type | reports/registries.json (stat_type) | #233 | done | #1235 | `game::statistics::tests::what_is_dropped_by_hand_is_counted` |
 | DAT-0196 | `killed` statistic type | reports/registries.json (stat_type) | #233 | done | #1235 | `game::statistics::tests::a_blow_and_a_kill_are_counted`, `game::statistics::tests::a_player_who_kills_another_is_counted_on_both_sides` |
 | DAT-0197 | `killed_by` statistic type | reports/registries.json (stat_type) | #233 | done | #1235 | `game::statistics::tests::a_player_who_kills_another_is_counted_on_both_sides`, `game::statistics::tests::a_creature_which_kills_is_counted` |
-| DAT-0198 | `mined` statistic type | reports/registries.json (stat_type) | #233 | todo | | |
-| DAT-0199 | `picked_up` statistic type | reports/registries.json (stat_type) | #233 | todo | | |
-| DAT-0200 | `used` statistic type | reports/registries.json (stat_type) | #233 | todo | | |
+| DAT-0198 | `mined` statistic type | reports/registries.json (stat_type) | #233 | done | #1263 | `game::statistics::tests::a_block_broken_is_mined_and_the_tool_used` |
+| DAT-0199 | `picked_up` statistic type | reports/registries.json (stat_type) | #233 | done | #1263 | `game::statistics::tests::what_is_picked_up_is_counted_by_how_many` |
+| DAT-0200 | `used` statistic type | reports/registries.json (stat_type) | #233 | wip | #1263 | `game::statistics::tests::a_block_broken_is_mined_and_the_tool_used`, `game::statistics::tests::a_blow_with_a_weapon_uses_it` (lacks: the use of the other items, by hand or on a block) |
 | DAT-0201 | `abs` float provider | reports/registries.json (context_float_provider_type) | #238 | todo | | |
 | DAT-0202 | `add` float provider | reports/registries.json (context_float_provider_type) | #238 | todo | | |
 | DAT-0203 | `avg` float provider | reports/registries.json (context_float_provider_type) | #238 | todo | | |
@@ -428,9 +428,9 @@
 | DAT-0424 | Criterion revocation and trigger re-subscription | server/PlayerAdvancements.java revoke | #242 | todo | | |
 | DAT-0425 | Triggers active only for unmet criteria | server/PlayerAdvancements.java registerListeners | #242 | todo | | |
 | DAT-0426 | Advancement tree built and positioned on load, validation | server/ServerAdvancementManager.java ServerAdvancementManager | #226 | todo | | |
-| DAT-0427 | Completion according to AND requirements of OR groups, date of the first criterion | advancements/AdvancementProgress.java isDone | #220 | todo | | |
+| DAT-0427 | Completion according to AND requirements of OR groups, date of the first criterion | advancements/AdvancementProgress.java isDone | #220 | wip | #1246 | `game::advancement_screen::tests::requirements_need_one_of_each_group` (lacks: the date of the first criterion) |
 | DAT-0428 | Rewards: XP, loot (inventory or on the ground, reserved), recipes, function | advancements/AdvancementRewards.java grant | #85 | wip | #1029 | `game::recipes::tests::an_item_in_any_slot_carried_unlocks_what_names_it` (lacks: only the recipe reward (no XP, loot or function)) |
-| DAT-0429 | Computation of the tree positions sent to the client | advancements/TreeNodePosition.java run | #220 | todo | | |
+| DAT-0429 | Computation of the tree positions sent to the client | advancements/TreeNodePosition.java run | #220 | done | #1246 | `game::advancement_screen::tests::every_advancement_stands_where_vanilla_places_it` |
 | DAT-0430 | Custom and per-registry statistics (mined, used, killed) with time/distance/tenths formatters | stats/Stats.java makeCustomStat | #236 | todo | | |
 | DAT-0431 | Built-in criteria (death, kills, health, food, air, armor, XP, level, teams) and statistic criteria | world/scores/criteria/ObjectiveCriteria.java byName | #260 | wip | #1132 | `game::scoreboard::criteria::tests::deaths_and_kills_are_counted`, `game::scoreboard::criteria::tests::what_a_player_has_is_counted`, `game::scoreboard::criteria::tests::health_is_hearts_and_is_counted_again_after_a_respawn` (lacks: team criteria (teamkill, killedByTeam) and statistic criteria) |
 | DAT-0432 | Discovery, ordered selection and required packs reinserted | server/packs/repository/PackRepository.java rebuildSelected | #244 | todo | | |
@@ -601,7 +601,7 @@
 | DAT-0597 | Criterion granting/revocation; rewards only once, announcement according to the show_advancement_messages gamerule | server/PlayerAdvancements.java award | #226 | wip | #1167 | `game::recipes::tests::a_recipe_given_and_taken_back_does_not_come_with_its_item` (lacks: no revocation of criteria, no announcement; only recipe advancements) |
 | DAT-0598 | Progress persisted as JSON per player with dates; unknown ids ignored | server/PlayerAdvancements.java load | #242 | wip | #1167 | `advancements::tests::an_earned_advancement_is_written_as_vanilla_writes_it_and_read_back` (recipe advancements only), `advancements::tests::a_file_of_vanilla_is_kept_whole` (lacks: advancements other than those of recipes) |
 | DAT-0599 | /reload: resets listeners and reloads progress | server/PlayerAdvancements.java reload | #242 | todo | | |
-| DAT-0600 | Tree visibility: depth 2, hidden advancements, ancestors of obtained advancements | server/advancements/AdvancementVisibilityEvaluator.java evaluateVisibility | #226 | todo | | |
+| DAT-0600 | Tree visibility: depth 2, hidden advancements, ancestors of obtained advancements | server/advancements/AdvancementVisibilityEvaluator.java evaluateVisibility | #226 | done | #1246 | `game::advancement_screen::tests::what_shows_depends_on_what_is_done` |
 | DAT-0601 | Generic trigger: match then player predicate in the advancement_entity context | advancements/triggers/SimpleCriterionTrigger.java trigger | #222 | todo | | |
 | DAT-0602 | Inventory and item criteria: inventory_changed, consume_item, item_durability_changed, enchanted_item, filled_bucket, used_totem, using_item, shot_crossbow | advancements/triggers/CriteriaTriggers.java register | #221 | wip | #1029 | `game::recipes::tests::an_item_in_any_slot_carried_unlocks_what_names_it`, `game::recipes::tests::ten_slots_occupied_unlock_the_chest` (lacks: inventory_changed for recipe advancements only) |
 | DAT-0603 | Combat criteria: kills, damage, killed_by_arrow, spear_mobs, channeled_lightning, lightning_strike, target_hit | advancements/triggers/CriteriaTriggers.java register | #221 | todo | | |

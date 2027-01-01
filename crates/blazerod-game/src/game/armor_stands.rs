@@ -11,6 +11,7 @@ use std::sync::Arc;
 
 use super::Game;
 use super::equipment::for_others;
+use super::equipping::equippable;
 use super::place::{Click, towards};
 use crate::armor_stand::{
     ArmorStand, CHEST, FEET, HEAD, HEIGHT, LEGS, MAIN_HAND, OFF_HAND, STANDING, WIDTH,
@@ -23,6 +24,7 @@ use crate::inventory::{Slot, Stack, wire_stack};
 /// `Entity`'s flags, and the bit which hides it.
 const FLAGS: u8 = 0;
 const INVISIBLE: i8 = 0x20;
+const ON_FIRE: i8 = 0x01;
 /// The stand's own: its shape, then the six angles of its pose.
 const DATA_SHAPE: u8 = 15;
 const DATA_POSE: u8 = 16;
@@ -49,8 +51,16 @@ const BITS: [i32; 6] = [4, 3, 2, 1, 0, 5];
 /// What players are told of a stand: what is not as it starts.
 pub(super) fn data(stand: &ArmorStand) -> Vec<(u8, EntityValue<'static>)> {
     let mut data = Vec::new();
+    let mut flags = 0;
     if stand.invisible {
-        data.push((FLAGS, EntityValue::Byte(INVISIBLE)));
+        flags |= INVISIBLE;
+    }
+    if stand.fire > 0 {
+        flags |= ON_FIRE;
+    }
+    // Sent when it changes too, to say that the flames are out.
+    if flags != 0 || stand.dirty {
+        data.push((FLAGS, EntityValue::Byte(flags)));
     }
     let shape = i8::from(stand.small)
         | i8::from(stand.show_arms) << 2
@@ -234,6 +244,63 @@ impl Game {
         !found.is_empty()
     }
 
+    /// `PlaceArmorStandDispenseBehavior`: one stands in `cell`, facing as the dispenser does,
+    /// whatever is there.
+    pub(super) fn dispense_armor_stand(&mut self, cell: [i32; 3], facing: Direction) {
+        let position = [
+            f64::from(cell[0]) + 0.5,
+            f64::from(cell[1]),
+            f64::from(cell[2]) + 0.5,
+        ];
+        let uuid = self.random_uuid();
+        self.last_entity_id += 1;
+        let mut stand = ArmorStand::new(self.last_entity_id, uuid, position);
+        // `Direction.toYRot`: up and down count as east.
+        stand.yaw = match facing {
+            Direction::South => 0.0,
+            Direction::West => 90.0,
+            Direction::North => 180.0,
+            Direction::East | Direction::Up | Direction::Down => -90.0,
+        };
+        self.add_entity(stand);
+        let sound = SoundEvent::ENTITY_ARMOR_STAND_PLACE.id();
+        self.play_sound(None, position, i32::from(sound), BLOCKS_SOURCE, 0.75, 0.8);
+    }
+
+    /// `EquipDispenseBehavior` for the first stand in `cell` which may wear `stack` and wears
+    /// nothing in its place.
+    pub(super) fn dress_armor_stand(&mut self, cell: &Bounds, stack: &Stack) -> bool {
+        if !equippable(stack).is_some_and(|one| one.dispensable) {
+            return false;
+        }
+        let place = place_of(stack);
+        let meets = |other: Bounds| {
+            (0..3).all(|a| other.min[a] < cell.max[a] && other.max[a] > cell.min[a])
+        };
+        let mut found = Vec::new();
+        self.entities.store.find(
+            section(cell.min.map(|c| c - 4.0)),
+            section(cell.max.map(|c| c + 4.0)),
+            None,
+            |_, entity: &Entity| match entity {
+                Entity::ArmorStand(stand) => {
+                    !stand.removed
+                        && !disabled(stand, place)
+                        && stand.equipment[place].is_none()
+                        && meets(stand.body.bounds())
+                }
+                _ => false,
+            },
+            &mut found,
+        );
+        let Some(&at) = found.first() else {
+            return false;
+        };
+        let id = self.entities.store.entry(at).entity.id();
+        self.dress_stand(id, place, Some(stack.clone()));
+        true
+    }
+
     /// `ArmorStand.interact`: what is held goes on, a bare hand takes off what is at `height`.
     pub(super) fn use_armor_stand(&mut self, id: i32, target: i32, offhand: bool, height: f64) {
         let Some(stand) = self.entities.store.get::<ArmorStand>(target) else {
@@ -327,6 +394,17 @@ impl Game {
         };
         stand.equipment[place] = stack;
         stand.changed |= 1 << place;
+    }
+
+    /// The stand at `at` of the list, if it is one a fire has finished: what it wore falls.
+    pub(super) fn burn_armor_stand(&mut self, at: usize) -> bool {
+        let Some(stand) = self.entities.store.at::<ArmorStand>(at) else {
+            return false;
+        };
+        if stand.burned {
+            self.break_armor_stand(stand.id, false, true);
+        }
+        true
     }
 
     /// A blast breaks it outright: what it wore falls, its own item does not. An

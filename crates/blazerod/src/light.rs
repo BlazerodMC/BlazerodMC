@@ -84,7 +84,8 @@ impl Light {
             .spawn(move || match Loader::start(&source) {
                 Ok(loader) => {
                     let _ = started.send(Ok(()));
-                    Worker::new(loader, sender, counter).run(&received);
+                    let sky = source.has_sky();
+                    Worker::new(loader, sender, counter, sky).run(&received);
                 }
                 Err(error) => drop(started.send(Err(error))),
             })?;
@@ -307,10 +308,19 @@ struct Worker {
 }
 
 impl Worker {
-    fn new(loader: Loader, answers: mpsc::Sender<Answer>, applied: Arc<AtomicU64>) -> Self {
+    fn new(
+        loader: Loader,
+        answers: mpsc::Sender<Answer>,
+        applied: Arc<AtomicU64>,
+        sky: bool,
+    ) -> Self {
         Self {
             loader,
-            store: LightStore::default(),
+            store: if sky {
+                LightStore::default()
+            } else {
+                LightStore::without_sky()
+            },
             answers,
             centers: Vec::new(),
             wanted: HashMap::new(),

@@ -41,7 +41,7 @@
 | ENT-0037 | `dolphin` entity | reports/registries.json (entity_type) | #122 | todo | | |
 | ENT-0038 | `donkey` entity | reports/registries.json (entity_type) | #122 | todo | | |
 | ENT-0039 | `dragon_fireball` entity | reports/registries.json (entity_type) | #122 | todo | | |
-| ENT-0040 | `drowned` entity | reports/registries.json (entity_type) | #122 | wip | #1228 | `game::mobs::drowned_tests` (lacks: swimming, the trident thrown, its drops, the zombie nautilus) |
+| ENT-0040 | `drowned` entity | reports/registries.json (entity_type) | #122 | wip | #1228, #1259 | `game::mobs::drowned_tests` (lacks: the trident thrown, its drops, the zombie nautilus) |
 | ENT-0041 | `egg` entity | reports/registries.json (entity_type) | #122 | done | | `game::mobs::fowl::tests::a_thrown_egg_gives_no_chick_one_or_four_of_the_look_of_the_egg` |
 | ENT-0042 | `elder_guardian` entity | reports/registries.json (entity_type) | #122 | todo | | |
 | ENT-0043 | `end_crystal` entity | reports/registries.json (entity_type) | #122 | todo | | |
@@ -92,7 +92,7 @@
 | ENT-0088 | `mangrove_chest_boat` entity | reports/registries.json (entity_type) | #124 | wip | | `game::riding::cargo::who_sneaks_opens_the_chest_and_what_is_put_there_stays` (lacks: paddle sounds, pushing and picking up entities, bubble columns) |
 | ENT-0089 | `mannequin` entity | reports/registries.json (entity_type) | #124 | todo | | |
 | ENT-0090 | `marker` entity | reports/registries.json (entity_type) | #124 | todo | | |
-| ENT-0091 | `minecart` entity | reports/registries.json (entity_type) | #124 | todo | | |
+| ENT-0091 | `minecart` entity | reports/registries.json (entity_type) | #124 | wip | | `game::carts::tests::who_uses_a_cart_sits_in_it_and_rides_it_along_the_rail` (lacks: pushing and being pushed, creatures in it) |
 | ENT-0092 | `mooshroom` entity | reports/registries.json (entity_type) | #124 | todo | | |
 | ENT-0093 | `mule` entity | reports/registries.json (entity_type) | #124 | todo | | |
 | ENT-0094 | `nautilus` entity | reports/registries.json (entity_type) | #125 | todo | | |
@@ -108,7 +108,7 @@
 | ENT-0104 | `parrot` entity | reports/registries.json (entity_type) | #125 | todo | | |
 | ENT-0105 | `phantom` entity | reports/registries.json (entity_type) | #125 | todo | | |
 | ENT-0106 | `pig` entity | reports/registries.json (entity_type) | #125 | wip | | `game::mobs::pig_tests::a_summoned_pig_is_shown_with_its_size_health_and_looks` (missing: not ridden or saddled) |
-| ENT-0107 | `piglin` entity | reports/registries.json (entity_type) | #125 | todo | | |
+| ENT-0107 | `piglin` entity | reports/registries.json (entity_type) | #125 | wip | #1262 | `game::mobs::piglin::tests::it_takes_one_ingot_admires_it_and_pays` (lacks: anger, attacks, gold on the ground, hunting, zombification) |
 | ENT-0108 | `piglin_brute` entity | reports/registries.json (entity_type) | #125 | todo | | |
 | ENT-0109 | `pillager` entity | reports/registries.json (entity_type) | #125 | todo | | |
 | ENT-0110 | `player` entity | reports/registries.json (entity_type) | #125 | wip |  | `game::visibility::tests::a_newcomer_appears_at_once_and_sees_the_others_once_its_chunks_are_sent` (lacks: not compared as a whole) |
@@ -164,7 +164,7 @@
 | ENT-0160 | `zombie_horse` entity | reports/registries.json (entity_type) | #127 | todo | | |
 | ENT-0161 | `zombie_nautilus` entity | reports/registries.json (entity_type) | #127 | todo | | |
 | ENT-0162 | `zombie_villager` entity | reports/registries.json (entity_type) | #127 | todo | | |
-| ENT-0163 | `zombified_piglin` entity | reports/registries.json (entity_type) | #127 | todo | | |
+| ENT-0163 | `zombified_piglin` entity | reports/registries.json (entity_type) | #127 | wip | #1261 | `game::mobs::anger::tests` (lacks: portals and the Nether do not make it) |
 | ENT-0164 | `air_drag_modifier` attribute | reports/registries.json (attribute) | #128 | todo | | |
 | ENT-0165 | `armor` attribute | reports/registries.json (attribute) | #128 | done | #894 | game::damage::tests::equipment_gives_the_attributes_and_the_damage_of_vanilla, game::combat::tests::armor_reduces_the_hit_and_wears |
 | ENT-0166 | `armor_toughness` attribute | reports/registries.json (attribute) | #128 | done | #894 | game::damage::tests::equipment_gives_the_attributes_and_the_damage_of_vanilla |
@@ -443,12 +443,12 @@
 | ENT-0439 | Boat: automatic boarding of nearby entities, 2 seats (1 with chest) | world/entity/vehicle/boat/AbstractBoat.java tick | #179 | wip | | `game::riding::tests::a_second_sits_behind_the_first_and_a_third_finds_no_seat` (missing: creatures which get in, chest boats) |
 | ENT-0440 | Boat: bubble columns (shaking, ejection, propulsion) | world/entity/vehicle/boat/AbstractBoat.java tickBubbleColumn | #179 | todo | | |
 | ENT-0441 | Boat: passenger positions, rotation limited to 105° | world/entity/vehicle/boat/AbstractBoat.java clampRotation | #179 | wip | | `game::riding::tests::who_uses_a_boat_sits_in_it_and_all_are_told`, `on_a_raft_one_sits_high_and_the_seat_turns_with_the_boat` (the 105 degrees are the client's; creatures sit nowhere yet) |
-| ENT-0442 | Boat and minecart: dismount location | world/entity/vehicle/boat/AbstractBoat.java getDismountLocationForPassenger | #179 | wip | | `game::riding::tests::over_water_one_gets_off_onto_the_boat_and_on_land_on_the_floor_where_they_look` (missing: minecarts) |
+| ENT-0442 | Boat and minecart: dismount location | world/entity/vehicle/boat/AbstractBoat.java getDismountLocationForPassenger | #179 | done | | `game::riding::tests::over_water_one_gets_off_onto_the_boat_and_on_land_on_the_floor_where_they_look`, `game::carts::tests::a_rider_who_pushes_forward_starts_a_cart_and_who_sneaks_gets_out` |
 | ENT-0443 | Safe dismount: search for ground, ceiling, border | world/entity/vehicle/DismountHelper.java findSafeDismountLocation | #179 | wip |  | `game::riding::tests::over_water_one_gets_off_onto_the_boat_and_on_land_on_the_floor_where_they_look` (lacks: no test of ceiling and border) |
-| ENT-0444 | Minecart (old movement): rail following, slopes, curves, max speed 0.4 | world/entity/vehicle/minecart/OldMinecartBehavior.java moveAlongTrack | #180 | todo | | |
-| ENT-0445 | Powered rails: acceleration, braking, start against a conductive block | world/entity/vehicle/minecart/OldMinecartBehavior.java moveAlongTrack | #180 | todo | | |
-| ENT-0446 | Minecart: impulse from the passenger player when stopped | world/entity/vehicle/minecart/OldMinecartBehavior.java moveAlongTrack | #180 | todo | | |
-| ENT-0447 | Minecart off rails: clamping, friction on the ground and in the air | world/entity/vehicle/minecart/AbstractMinecart.java comeOffTrack | #180 | todo | | |
+| ENT-0444 | Minecart (old movement): rail following, slopes, curves, max speed 0.4 | world/entity/vehicle/minecart/OldMinecartBehavior.java moveAlongTrack | #180 | done | | `minecart::tests::a_cart_goes_where_vanillas_goes` |
+| ENT-0445 | Powered rails: acceleration, braking, start against a conductive block | world/entity/vehicle/minecart/OldMinecartBehavior.java moveAlongTrack | #180 | done | | `minecart::tests::a_cart_goes_where_vanillas_goes`, `game::carts::tests::a_powered_rail_starts_a_cart_away_from_a_solid_block` |
+| ENT-0446 | Minecart: impulse from the passenger player when stopped | world/entity/vehicle/minecart/OldMinecartBehavior.java moveAlongTrack | #180 | done | | `game::carts::tests::a_rider_who_pushes_forward_starts_a_cart_and_who_sneaks_gets_out` |
+| ENT-0447 | Minecart off rails: clamping, friction on the ground and in the air | world/entity/vehicle/minecart/AbstractMinecart.java comeOffTrack | #180 | done | | `minecart::tests::a_cart_goes_where_vanillas_goes` |
 | ENT-0448 | Minecart: pushing between minecarts and mob boarding | world/entity/vehicle/minecart/AbstractMinecart.java push | #180 | todo | | |
 | ENT-0449 | Experimental minecart (minecart_improvements): iterations on rails, speed by gamerule | world/entity/vehicle/minecart/NewMinecartBehavior.java moveAlongTrack | #180 | todo | | |
 | ENT-0450 | Experimental minecart: interpolation sent to clients, adjustment on turns | world/entity/vehicle/minecart/NewMinecartBehavior.java adjustToRails | #180 | todo | | |
@@ -493,7 +493,7 @@
 | ENT-0489 | Cushion: sitting down and getting up | world/entity/decoration/Cushion.java interact | #138 | todo | | |
 | ENT-0490 | Cushion: support required, destruction by fire, lava, lightning, adventure mode | world/entity/decoration/Cushion.java wouldSurviveAt | #139 | todo | | |
 | ENT-0491 | Armor stand: equipment swap according to clicked height, disabled slots | world/entity/decoration/ArmorStand.java interact | #138 | done | | `game::armor_stands::tests` |
-| ENT-0492 | Armor stand: broken by two hits within 5 ticks, fire, explosion, arrows | world/entity/decoration/ArmorStand.java hurtServer | #138 | wip | | `game::armor_stands::tests` (lacks: fire, arrows) |
+| ENT-0492 | Armor stand: broken by two hits within 5 ticks, fire, explosion, arrows | world/entity/decoration/ArmorStand.java hurtServer | #138 | wip | | `game::armor_stands::tests` (lacks: arrows, rain putting it out) |
 | ENT-0493 | Armor stand: marker, small, arms, base plate, invisible, poses, NBT | world/entity/decoration/ArmorStand.java readAdditionalSaveData | #138 | done | | `game::armor_stands::tests` |
 | ENT-0494 | Armor stand: pushed by minecarts only | world/entity/decoration/ArmorStand.java pushEntities | #138 | todo | | |
 | ENT-0495 | Mannequin: profile, pose, description, immovable, skin layers, NBT | world/entity/decoration/Mannequin.java readAdditionalSaveData | #139 | todo | | |

@@ -33,6 +33,10 @@ impl Component {
                 Ok((Some(tag @ Tag::Compound(_)), _)) => tag,
                 _ => return None,
             },
+            Self::ItemName(bytes) => match blazerod_nbt::read_network(bytes, u64::MAX) {
+                Ok((Some(tag), _)) => tag,
+                _ => return None,
+            },
             Self::MaxStackSize(value) => number(value.0, 1, 99)?,
             Self::MaxDamage(value) => number(value.0, 1, i32::MAX)?,
             Self::Damage(value) | Self::RepairCost(value) => number(value.0, 0, i32::MAX)?,
@@ -155,6 +159,13 @@ fn read_component(kind: DataComponentType, value: &Tag, depth: u8) -> Option<Com
             Component::StoredEnchantments(enchantments(value)?)
         }
         DataComponentType::CUSTOM_DATA => Component::CustomData(custom_data(value)?),
+        // A text component: a string, or the record which one is written as.
+        DataComponentType::ITEM_NAME => {
+            matches!(value, Tag::String(_) | Tag::Compound(_)).then_some(())?;
+            let mut bytes = Vec::new();
+            blazerod_nbt::write_network(Some(value), &mut bytes).ok()?;
+            Component::ItemName(bytes)
+        }
         DataComponentType::BLOCK_ENTITY_DATA => block_entity_data(value)?,
         _ => {
             let value = Value::read_nbt(kind, value, depth)?;
@@ -297,6 +308,16 @@ pub(super) fn write_slots(slots: &[Value]) -> Option<Tag> {
         }
     }
     Some(Tag::List(list))
+}
+
+/// One stack of a component.
+pub(super) fn read_one(tag: &Tag, depth: u8) -> Option<Value> {
+    let stack = read_template(tag, depth)?;
+    Some(Value::Stack(Some(Box::new(stack))))
+}
+
+pub(super) fn write_one(stack: &ItemStack) -> Option<Tag> {
+    write_template(stack)
 }
 
 pub(super) fn read_stacks(tag: &Tag, max: usize, depth: u8) -> Option<Value> {

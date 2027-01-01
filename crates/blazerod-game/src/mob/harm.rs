@@ -50,7 +50,11 @@ impl Mob {
 
     /// Set through this, whoever sets it. Players see it at the end of the next tick.
     pub(crate) fn set_fire(&mut self, ticks: i32) {
-        self.fire = ticks;
+        // What is immune to fire never burns.
+        self.fire = match self.species.fire_immune() {
+            true => ticks.min(0),
+            false => ticks,
+        };
     }
 
     fn set_air(&mut self, air: i32) {

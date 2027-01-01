@@ -57,7 +57,7 @@
 | GEN-0053 | `coral_claw` feature | reports/registries.json (worldgen/feature_type) | #196 | done | | `corals_match_vanilla` |
 | GEN-0054 | `coral_tree` feature | reports/registries.json (worldgen/feature_type) | #196 | done | | `corals_match_vanilla` |
 | GEN-0055 | `crevasse` feature | reports/registries.json (worldgen/feature_type) | #196 | done | | `tree::crevasses_match_vanilla`, `tree::hostile_crevasses_are_refused`, `tree::a_crevasse_counts_the_work_of_its_widest_cracks` |
-| GEN-0056 | `delta_feature` feature | reports/registries.json (worldgen/feature_type) | #196 | todo | | |
+| GEN-0056 | `delta_feature` feature | reports/registries.json (worldgen/feature_type) | #196 | done | | `the_features_of_the_nether_write_what_vanillas_do`, `hostile_features_of_the_nether_are_refused` |
 | GEN-0057 | `disk` feature | reports/registries.json (worldgen/feature_type) | #196 | done | | `disks_match_vanilla` |
 | GEN-0058 | `end_gateway` feature | reports/registries.json (worldgen/feature_type) | #196 | todo | | |
 | GEN-0059 | `end_island` feature | reports/registries.json (worldgen/feature_type) | #196 | todo | | |
@@ -70,20 +70,20 @@
 | GEN-0066 | `freeze_top_layer` feature | reports/registries.json (worldgen/feature_type) | #196 | done | | `freezing_matches_vanilla` |
 | GEN-0067 | `geode` feature | reports/registries.json (worldgen/feature_type) | #196 | done | | `geodes_match_vanilla` |
 | GEN-0068 | `huge_brown_mushroom` feature | reports/registries.json (worldgen/feature_type) | #196 | done | | `tree::huge_mushrooms_match_vanilla`, `tree::hostile_mushrooms_are_refused`, `tree::a_huge_mushroom_counts_the_work_of_its_widest_cap` |
-| GEN-0069 | `huge_fungus` feature | reports/registries.json (worldgen/feature_type) | #197 | todo | | |
+| GEN-0069 | `huge_fungus` feature | reports/registries.json (worldgen/feature_type) | #197 | done | | `the_features_of_the_nether_write_what_vanillas_do`, `hostile_features_of_the_nether_are_refused` |
 | GEN-0070 | `huge_red_mushroom` feature | reports/registries.json (worldgen/feature_type) | #197 | done | | `tree::huge_mushrooms_match_vanilla`, `tree::hostile_mushrooms_are_refused`, `tree::a_huge_mushroom_counts_the_work_of_its_widest_cap` |
 | GEN-0071 | `iceberg` feature | reports/registries.json (worldgen/feature_type) | #197 | done | | `icebergs_and_blue_ice_match_vanilla` |
 | GEN-0072 | `lake` feature | reports/registries.json (worldgen/feature_type) | #197 | done | | `lakes_match_vanilla` |
 | GEN-0073 | `large_speleothem` feature | reports/registries.json (worldgen/feature_type) | #197 | done | | `large_speleothems_match_vanilla` |
 | GEN-0074 | `monster_room` feature | reports/registries.json (worldgen/feature_type) | #197 | done | | `monster_rooms_match_vanilla` |
 | GEN-0075 | `multiface_growth` feature | reports/registries.json (worldgen/feature_type) | #197 | done | | `multiface_growths_match_vanilla` |
-| GEN-0076 | `netherrack_replace_blobs` feature | reports/registries.json (worldgen/feature_type) | #197 | todo | | |
+| GEN-0076 | `netherrack_replace_blobs` feature | reports/registries.json (worldgen/feature_type) | #197 | done | | `the_features_of_the_nether_write_what_vanillas_do`, `hostile_features_of_the_nether_are_refused` |
 | GEN-0077 | `no_op` feature | reports/registries.json (worldgen/feature_type) | #197 | done | #598 | `ores_match_vanilla` |
 | GEN-0078 | `ore` feature | reports/registries.json (worldgen/feature_type) | #197 | done | #598 | `ores_match_vanilla` |
 | GEN-0079 | `overlay` feature | reports/registries.json (worldgen/feature_type) | #197 | done | #629 | `plants_match_vanilla` |
-| GEN-0080 | `projected_random_patchy_square` feature | reports/registries.json (worldgen/feature_type) | #197 | todo | | |
+| GEN-0080 | `projected_random_patchy_square` feature | reports/registries.json (worldgen/feature_type) | #197 | done | | `the_features_of_the_nether_write_what_vanillas_do`, `every_feature_of_the_nether_is_written` |
 | GEN-0081 | `random_boolean_selector` feature | reports/registries.json (worldgen/feature_type) | #197 | done | #629 | `plants_match_vanilla` |
-| GEN-0082 | `random_neighbor_spread` feature | reports/registries.json (worldgen/feature_type) | #197 | todo | | |
+| GEN-0082 | `random_neighbor_spread` feature | reports/registries.json (worldgen/feature_type) | #197 | done | | `the_features_of_the_nether_write_what_vanillas_do`, `hostile_features_of_the_nether_are_refused` |
 | GEN-0083 | `random_selector` feature | reports/registries.json (worldgen/feature_type) | #197 | done | #629 | `plants_match_vanilla` |
 | GEN-0084 | `replace_single_block` feature | reports/registries.json (worldgen/feature_type) | #197 | todo | | |
 | GEN-0085 | `root_system` feature | reports/registries.json (worldgen/feature_type) | #197 | done | | `azaleas_match_vanilla` |
@@ -92,12 +92,12 @@
 | GEN-0088 | `sequence` feature | reports/registries.json (worldgen/feature_type) | #197 | done | #629 | `plants_match_vanilla` |
 | GEN-0089 | `simple_block` feature | reports/registries.json (worldgen/feature_type) | #197 | wip | #629 | `plants_match_vanilla` (lacks: no test that every vanilla simple block loads) |
 | GEN-0090 | `simple_random_selector` feature | reports/registries.json (worldgen/feature_type) | #197 | done | #629 | `plants_match_vanilla` |
-| GEN-0091 | `single_block_pillar` feature | reports/registries.json (worldgen/feature_type) | #197 | todo | | |
+| GEN-0091 | `single_block_pillar` feature | reports/registries.json (worldgen/feature_type) | #197 | done | | `the_features_of_the_nether_write_what_vanillas_do`, `every_feature_of_the_nether_is_written` |
 | GEN-0092 | `speleothem` feature | reports/registries.json (worldgen/feature_type) | #198 | done | | `speleothems_match_vanilla` |
 | GEN-0093 | `speleothem_cluster` feature | reports/registries.json (worldgen/feature_type) | #198 | done | | `speleothems_match_vanilla` |
 | GEN-0094 | `spike` feature | reports/registries.json (worldgen/feature_type) | #198 | done | | `blobs_and_spikes_match_vanilla` |
 | GEN-0095 | `spring_feature` feature | reports/registries.json (worldgen/feature_type) | #198 | done | | `bamboo_vines_and_springs_match_vanilla` |
-| GEN-0096 | `stepped_column_cluster` feature | reports/registries.json (worldgen/feature_type) | #198 | todo | | |
+| GEN-0096 | `stepped_column_cluster` feature | reports/registries.json (worldgen/feature_type) | #198 | done | | `the_features_of_the_nether_write_what_vanillas_do`, `every_feature_of_the_nether_is_written` |
 | GEN-0097 | `template` feature | reports/registries.json (worldgen/feature_type) | #198 | wip |  | `templates_match_vanilla` (of the processors only the loot rule of the desert well; no data pack templates) (lacks: of the processors only the loot rule of the desert well; no data pack templates) |
 | GEN-0098 | `tree` feature | reports/registries.json (worldgen/feature_type) | #198 | wip |  | `trees_match_vanilla` (lacks: no test that every vanilla tree loads) |
 | GEN-0099 | `underwater_magma` feature | reports/registries.json (worldgen/feature_type) | #198 | done | | `underwater_magma_matches_vanilla` |
@@ -227,7 +227,7 @@
 | GEN-0223 | `the_end` biome source | reports/registries.json (worldgen/biome_source) | #212 | done | #533 | `chunks_have_the_biomes_and_blocks_of_vanilla` |
 | GEN-0224 | `debug` chunk generator | reports/registries.json (worldgen/chunk_generator) | #212 | todo | | |
 | GEN-0225 | `flat` chunk generator | reports/registries.json (worldgen/chunk_generator) | #212 | wip |  | (lacks: lakes, features and structures, only the layers) |
-| GEN-0226 | `noise` chunk generator | reports/registries.json (worldgen/chunk_generator) | #212 | wip |  | `generation::the_chunks_of_a_world_match_vanilla` (lacks: only the overworld dimension type, no Nether or End generated) |
+| GEN-0226 | `noise` chunk generator | reports/registries.json (worldgen/chunk_generator) | #212 | wip |  | `generation::the_chunks_of_a_world_match_vanilla`, `generation::tests::a_nether_is_made_with_its_shape` (lacks: no End generated, and the Nether's chunks are not compared with a vanilla world) |
 | GEN-0227 | `biomes` generation step | reports/registries.json (chunk_status) | #212 | done |  | `biome_chunk::chunks_have_the_biomes_and_blocks_of_vanilla`, `generation::the_chunks_of_a_world_match_vanilla` |
 | GEN-0228 | `empty` generation step | reports/registries.json (chunk_status) | #212 | todo | | |
 | GEN-0229 | `features` generation step | reports/registries.json (chunk_status) | #212 | done |  | `decoration::decoration_matches_vanilla`, `chunks::generate::tests::the_blocks_do_not_depend_on_the_number_of_workers` |
@@ -345,7 +345,7 @@
 | GEN-0341 | `end` noise settings: identical to vanilla | data/minecraft/worldgen/noise_settings/end.json | #192 | wip |  | `density::router_outputs_match_vanilla`, `material::chunks_of_every_dimension_match_vanilla` (lacks: the End is not generated) |
 | GEN-0342 | `floating_islands` noise settings: identical to vanilla | data/minecraft/worldgen/noise_settings/floating_islands.json | #192 | done |  | `density::router_outputs_match_vanilla`, `material::chunks_of_every_dimension_match_vanilla` |
 | GEN-0343 | `large_biomes` noise settings: identical to vanilla | data/minecraft/worldgen/noise_settings/large_biomes.json | #192 | done |  | `density::router_outputs_match_vanilla`, `material::chunks_of_every_dimension_match_vanilla` |
-| GEN-0344 | `nether` noise settings: identical to vanilla | data/minecraft/worldgen/noise_settings/nether.json | #192 | wip |  | `density::router_outputs_match_vanilla`, `material::chunks_of_every_dimension_match_vanilla` (lacks: the Nether is not generated) |
+| GEN-0344 | `nether` noise settings: identical to vanilla | data/minecraft/worldgen/noise_settings/nether.json | #192 | wip |  | `density::router_outputs_match_vanilla`, `material::chunks_of_every_dimension_match_vanilla`, `generation::tests::a_nether_is_made_with_its_shape` (lacks: its chunks are not compared with a vanilla world) |
 | GEN-0345 | `overworld` noise settings: identical to vanilla | data/minecraft/worldgen/noise_settings/overworld.json | #192 | done |  | `density::router_outputs_match_vanilla`, `material::chunks_of_every_dimension_match_vanilla`, `generation::the_chunks_of_a_world_match_vanilla` |
 | GEN-0346 | `abandoned_camp` structure set placement: identical to vanilla | data/minecraft/worldgen/structure_set/abandoned_camp.json | #203 | done | #689 | `the_sets_of_vanilla_start_in_the_chunks_of_vanilla` |
 | GEN-0347 | `ancient_cities` structure set placement: identical to vanilla | data/minecraft/worldgen/structure_set/ancient_cities.json | #203 | done | #689 | `the_sets_of_vanilla_start_in_the_chunks_of_vanilla` |
@@ -526,14 +526,14 @@
 | GEN-0522 | Datapack dimensions (level_stem): overworld required, order overworld/nether/end then others | world/level/levelgen/WorldDimensions.java bake | #215 | todo | | |
 | GEN-0523 | World options: seed (number or text hashCode), structures, bonus chest | world/level/levelgen/WorldOptions.java parseSeed | #209 | wip |  | `config::tests::seeds`, `generation::decorate::tests::a_world_without_structures_has_no_start` (lacks: the bonus chest) |
 | GEN-0524 | Datapack dimension types: height, min_y, logical height, coordinate scale, light, attributes, validation | world/level/dimension/DimensionType.java | #213 | todo | | |
-| GEN-0525 | Built-in dimensions overworld, nether, end, overworld_caves | world/level/dimension/BuiltinDimensionTypes.java | #213 | wip |  | (lacks: only the overworld generates) |
+| GEN-0525 | Built-in dimensions overworld, nether, end, overworld_caves | world/level/dimension/BuiltinDimensionTypes.java | #213 | wip |  | `players::tests::a_nether_of_noise_is_lit_saved_and_read_back` (lacks: the End does not generate, and no player reaches the Nether) |
 | GEN-0526 | World spawn search by climate targets (spiral 2048 then 512) | world/level/levelgen/NoiseSpawnFinder.java findSpawnPosition | #215 | done |  | `generation::the_search_for_the_spawn_starts_where_vanilla_starts_it` |
 | GEN-0527 | Initial mobs at generation (spawn status), can be disabled, chunk decoration random | world/level/levelgen/NoiseBasedChunkGenerator.java spawnOriginalMobs | #214 | wip | #956 | `game::spawning::first::tests::a_chunk_read_before_spawn_gets_its_animals_once_and_is_full`, `game::spawning::first::tests::the_cows_of_a_chunk_are_where_the_seed_puts_them` (lacks: disable_mob_generation of the noise settings is not read) |
 | GEN-0528 | Initial spawn in groups: biome probability, surface position, placement rules, finalizeSpawn | world/level/NaturalSpawner.java spawnMobsForChunkGeneration | #213 | wip | #956 | `game::spawning::first::tests::the_cows_of_a_chunk_are_where_the_seed_puts_them` (lacks: species the server does not have are not made) |
 | GEN-0529 | Bonus chest near spawn | world/level/levelgen/feature/BonusChestFeature.java place | #202 | todo | | |
 | GEN-0530 | Overworld terrain identical to vanilla (given seed, block-by-block comparison after the terrain status) | world/level/levelgen/NoiseRouterData.java overworld | #215 | done |  | `generation::the_chunks_of_a_world_match_vanilla` |
 | GEN-0531 | Identical large_biomes and amplified terrain | world/level/levelgen/NoiseGeneratorSettings.java overworld | #215 | done |  | `generation::the_chunks_of_a_world_match_vanilla`, `terrain::chunks_of_every_dimension_match_vanilla` |
-| GEN-0532 | Identical Nether terrain (noise settings, surface rules, legacy generator) | world/level/levelgen/NoiseGeneratorSettings.java nether | #215 | wip |  | `terrain::chunks_of_every_dimension_match_vanilla`, `material::chunks_of_every_dimension_match_vanilla` (lacks: the Nether is not generated by the server) |
+| GEN-0532 | Identical Nether terrain (noise settings, surface rules, legacy generator) | world/level/levelgen/NoiseGeneratorSettings.java nether | #215 | wip |  | `terrain::chunks_of_every_dimension_match_vanilla`, `material::chunks_of_every_dimension_match_vanilla` (lacks: whole chunks are not compared with a vanilla world) |
 | GEN-0533 | Identical End terrain (islands, noise settings) | world/level/levelgen/NoiseGeneratorSettings.java end | #215 | wip |  | `terrain::chunks_of_every_dimension_match_vanilla`, `material::chunks_of_every_dimension_match_vanilla` (lacks: the End is not generated by the server) |
 | GEN-0534 | caves and floating_islands noise settings | world/level/levelgen/NoiseGeneratorSettings.java floatingIslands | #215 | done |  | `terrain::chunks_of_every_dimension_match_vanilla`, `material::chunks_of_every_dimension_match_vanilla` |
 | GEN-0535 | Named density functions built from data (density_function and noise registries, nested references) | world/level/levelgen/densityfunction/DensityFunctions.java | #195 | done | #455 | `density::router_outputs_match_vanilla` |

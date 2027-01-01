@@ -24,6 +24,7 @@ mod large_speleothem;
 mod magma;
 mod multiface;
 mod mushroom;
+mod nether;
 mod order;
 mod ore;
 mod patch;
@@ -51,7 +52,7 @@ use std::{
     sync::Arc,
 };
 
-use blazerod_data::{BlockState, WorldgenFeatureType};
+use blazerod_data::{Block, BlockState, WorldgenFeatureType};
 use serde_json::Value;
 
 use crate::{
@@ -110,6 +111,28 @@ impl Heightmap {
             Some("MOTION_BLOCKING_NO_LEAVES") => Self::MotionBlockingNoLeaves,
             _ => return invalid(format!("unknown heightmap {json}")),
         })
+    }
+}
+
+/// A world a feature writes to: the region being generated, or the one of a running game,
+/// where a fungus or a plant is grown. What is written is what is read back.
+pub trait Writer: Level {
+    /// `Level.setBlock` with vanilla's flags; false where nothing can be written.
+    fn set_block(&mut self, pos: [i32; 3], state: BlockState, flags: u32) -> bool;
+    /// `Level.destroyBlock`, before a block may be written over one: what is left is air,
+    /// or the water which was in it. Nothing is dropped while land is made; a world which
+    /// drops what it breaks does so here, and leaves the same.
+    fn destroy(&mut self, pos: [i32; 3]) {
+        let state = self.block(pos);
+        let block = state.block();
+        if block == Block::WATER || block == Block::LAVA {
+            return;
+        }
+        let wet = state
+            .properties()
+            .any(|property| property == ("waterlogged", "true"));
+        let left = if wet { Block::WATER } else { Block::AIR };
+        self.set_block(pos, left.default_state(), 3);
     }
 }
 
@@ -192,6 +215,18 @@ pub enum Kind {
     SculkPatch(Box<sculk::SculkPatch>),
     Selector(select::Selector),
     BlockPile(Box<pile::BlockPile>),
+    /// `netherrack_replace_blobs`.
+    ReplaceBlobs(Box<nether::ReplaceBlobs>),
+    Delta(Box<nether::Delta>),
+    /// `random_neighbor_spread`.
+    NeighborSpread(Box<nether::NeighborSpread>),
+    HugeFungus(Box<nether::HugeFungus>),
+    /// `stepped_column_cluster`.
+    Columns(Box<nether::Columns>),
+    /// `single_block_pillar`.
+    Pillar(Box<nether::Pillar>),
+    /// `projected_random_patchy_square`.
+    PatchySquare(Box<nether::PatchySquare>),
     /// A kind of vanilla which is not written: nothing.
     Unwritten(&'static str),
 }
@@ -239,7 +274,29 @@ impl Kind {
             Self::SculkPatch(patch) => patch.place(region, random, origin),
             Self::Selector(selector) => selector.place(region, random, origin),
             Self::BlockPile(pile) => pile.place(region, random, origin),
+            Self::ReplaceBlobs(blobs) => blobs.place(region, random, origin),
+            Self::Delta(delta) => delta.place(region, random, origin),
+            Self::NeighborSpread(spread) => spread.place(region, random, origin),
+            Self::HugeFungus(fungus) => fungus.place(region, random, origin),
+            Self::Columns(columns) => columns.place(region, random, origin),
+            Self::Pillar(pillar) => pillar.place(region, random, origin),
+            Self::PatchySquare(square) => square.place(region, random, origin),
             Self::Unwritten(_) => false,
+        }
+    }
+
+    /// [`Self::place`] in any world, for the kinds which a running game grows and which
+    /// can: `huge_fungus` and `random_neighbor_spread`. `None` for the others.
+    pub fn grow(
+        &self,
+        world: &mut impl Writer,
+        random: &mut impl RandomSource,
+        origin: [i32; 3],
+    ) -> Option<bool> {
+        match self {
+            Self::NeighborSpread(spread) => Some(spread.place(world, random, origin)),
+            Self::HugeFungus(fungus) => Some(fungus.place(world, random, origin)),
+            _ => None,
         }
     }
 
@@ -287,6 +344,13 @@ impl Kind {
             Self::SculkPatch(patch) => patch.cost(),
             Self::Selector(selector) => selector.cost(),
             Self::BlockPile(pile) => pile.cost(),
+            Self::ReplaceBlobs(blobs) => blobs.cost(),
+            Self::Delta(delta) => delta.cost(),
+            Self::NeighborSpread(spread) => spread.cost(),
+            Self::HugeFungus(fungus) => fungus.cost(),
+            Self::Columns(columns) => columns.cost(),
+            Self::Pillar(pillar) => pillar.cost(),
+            Self::PatchySquare(square) => square.cost(),
             Self::NoOp | Self::Unwritten(_) => 0,
         }
     }
@@ -299,6 +363,7 @@ impl Kind {
             Self::VegetationPatch(patch) => patch.depth(),
             Self::Coral(coral) => coral.depth(),
             Self::Selector(selector) => selector.depth(),
+            Self::Pillar(pillar) => pillar.depth(),
             _ => 0,
         }
     }
@@ -408,6 +473,25 @@ impl Kind {
             }
             "minecraft:block_pile" => {
                 Self::BlockPile(Box::new(pile::BlockPile::from_json(json, loader)?))
+            }
+            "minecraft:netherrack_replace_blobs" => {
+                Self::ReplaceBlobs(Box::new(nether::ReplaceBlobs::from_json(json, loader)?))
+            }
+            "minecraft:delta_feature" => Self::Delta(Box::new(nether::Delta::from_json(json)?)),
+            "minecraft:random_neighbor_spread" => {
+                Self::NeighborSpread(Box::new(nether::NeighborSpread::from_json(json, loader)?))
+            }
+            "minecraft:huge_fungus" => {
+                Self::HugeFungus(Box::new(nether::HugeFungus::from_json(json, loader)?))
+            }
+            "minecraft:stepped_column_cluster" => {
+                Self::Columns(Box::new(nether::Columns::from_json(json, loader)?))
+            }
+            "minecraft:single_block_pillar" => {
+                Self::Pillar(Box::new(nether::Pillar::from_json(json, loader)?))
+            }
+            "minecraft:projected_random_patchy_square" => {
+                Self::PatchySquare(Box::new(nether::PatchySquare::from_json(json, loader)?))
             }
             name => Self::Unwritten(name),
         })

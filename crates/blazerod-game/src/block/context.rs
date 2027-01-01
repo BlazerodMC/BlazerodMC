@@ -76,7 +76,7 @@ impl Direction {
         self.clockwise().opposite()
     }
 
-    pub(super) fn clockwise(self) -> Self {
+    pub(crate) fn clockwise(self) -> Self {
         match self {
             Self::North => Self::East,
             Self::East => Self::South,
@@ -120,7 +120,7 @@ impl Direction {
 }
 
 /// `Direction.fromYRot`: where a player turned to `yaw` looks, level.
-pub(super) fn horizontal(yaw: f32) -> Direction {
+pub(crate) fn horizontal(yaw: f32) -> Direction {
     let quarter = (f64::from(yaw) / 90.0 + 0.5).floor() as i32;
     [
         Direction::South,

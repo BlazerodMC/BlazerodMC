@@ -23,6 +23,7 @@ use crate::falling::FallingBlock;
 use crate::game::Tracked;
 use crate::hanging::Frame;
 use crate::item_entity::ItemEntity;
+use crate::minecart::Minecart;
 use crate::mob::Mob;
 use crate::ominous_item::OminousItem;
 use crate::rocket::Rocket;
@@ -43,6 +44,7 @@ macro_rules! each {
             Entity::Falling($one) => $what,
             Entity::Tnt($one) => $what,
             Entity::Boat($one) => $what,
+            Entity::Minecart($one) => $what,
             Entity::Bolt($one) => $what,
             Entity::Rocket($one) => $what,
             Entity::Bobber($one) => $what,
@@ -76,6 +78,7 @@ pub enum Entity {
     Falling(Box<FallingBlock>),
     Tnt(Box<Tnt>),
     Boat(Box<Boat>),
+    Minecart(Box<Minecart>),
     Bolt(Box<Bolt>),
     Rocket(Box<Rocket>),
     Bobber(Box<Bobber>),
@@ -94,7 +97,7 @@ pub(crate) enum PistonReaction {
 }
 
 /// The number of variants of [`Entity`].
-pub(crate) const KINDS: usize = 16;
+pub(crate) const KINDS: usize = 17;
 
 /// What shares a part of a section, for those that look for their likes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -116,6 +119,7 @@ pub(crate) enum Key {
     Frame,
     WindCharge,
     ArmorStand,
+    Minecart,
 }
 
 /// A variant of [`Entity`], to ask the list for those of one kind.
@@ -170,6 +174,7 @@ kind!(Bolt, Bolt, 8);
 kind!(Bobber, Bobber, 9);
 kind!(Rocket, Rocket, 10);
 kind!(Boat, Boat, 11);
+kind!(Minecart, Minecart, 16);
 kind!(OminousItem, OminousItem, 12);
 kind!(Frame, Frame, 13);
 kind!(WindCharge, WindCharge, 14);
@@ -189,6 +194,7 @@ impl Entity {
             .or_else(|| Bolt::load(id, data, new_uuid).map(Self::from))
             .or_else(|| Rocket::load(id, data, new_uuid).map(Self::from))
             .or_else(|| Boat::load(id, data, new_uuid).map(Self::from))
+            .or_else(|| Minecart::load(id, data, new_uuid).map(Self::from))
             .or_else(|| OminousItem::load(id, data, new_uuid).map(Self::from))
             .or_else(|| Frame::load(id, data, new_uuid).map(Self::from))
             .or_else(|| WindCharge::load(id, data, new_uuid).map(Self::from))
@@ -236,6 +242,7 @@ impl Entity {
             | Self::Bobber(_)
             | Self::WindCharge(_)
             | Self::Boat(_)
+            | Self::Minecart(_)
             // Which does not move: a piston takes it down.
             | Self::Frame(_) => PistonReaction::Push,
             Self::ArmorStand(stand) if stand.marker => PistonReaction::Ignore,
@@ -258,6 +265,7 @@ impl Entity {
             Self::Falling(_) => Key::Falling,
             Self::Tnt(_) => Key::Tnt,
             Self::Boat(boat) => Key::Boat(boat.kind),
+            Self::Minecart(_) => Key::Minecart,
             Self::Bolt(_) => Key::Bolt,
             Self::Rocket(_) => Key::Rocket,
             Self::Bobber(_) => Key::Bobber,
@@ -283,6 +291,7 @@ impl Entity {
             | Self::Rocket(_)
             | Self::Bobber(_)
             | Self::Boat(_)
+            | Self::Minecart(_)
             | Self::WindCharge(_)
             | Self::OminousItem(_)
             | Self::Frame(_)
@@ -786,6 +795,7 @@ impl Store {
                     let customer = customer.map(|one| one.1);
                     if let Some(mob) = self.at_mut::<Mob>(at) {
                         mob.darken = around.darken;
+                        mob.sea_level = around.sea_level;
                         mob.peaceful = around.peaceful;
                         mob.difficulty = around.difficulty;
                         mob.griefs = around.griefing;
@@ -834,11 +844,19 @@ impl Store {
                 Entity::ArmorStand(_) => {
                     if let Some(stand) = self.at_mut::<ArmorStand>(at) {
                         stand.tick(world, collider, around.min_y);
+                        if stand.burned {
+                            return Some(at);
+                        }
                     }
                 }
                 Entity::Frame(_) => {
                     if self.at_mut::<Frame>(at).is_some_and(Frame::tick) {
                         return Some(at);
+                    }
+                }
+                Entity::Minecart(_) => {
+                    if let Some(cart) = self.at_mut::<Minecart>(at) {
+                        cart.tick(world, collider, around.min_y);
                     }
                 }
                 Entity::Boat(_) => {

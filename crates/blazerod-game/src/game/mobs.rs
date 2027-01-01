@@ -23,7 +23,7 @@ use super::effects::shown;
 use super::equipment::for_others;
 use crate::entities::Of;
 use crate::entity_data::{
-    AIR, EFFECT_AMBIENT, EFFECT_PARTICLES, FLAGS, GLOWING, HEALTH, INVISIBLE,
+    AIR, EFFECT_AMBIENT, EFFECT_PARTICLES, FLAGS, GLOWING, HEALTH, INVISIBLE, SWIMMING,
 };
 use crate::inventory::{Slot, read_slot, wire_stack};
 use crate::mob::convert::{Conversion, Tracker};
@@ -31,6 +31,7 @@ use crate::mob::harm::MAX_AIR;
 use crate::mob::{BABY_AGE, Mob, Pack, Species, drawn_color};
 use crate::player::{ATTRIBUTES, MOST_SENT, every_entry};
 
+mod anger;
 pub(in crate::game) mod attack;
 mod beds;
 mod breed;
@@ -43,6 +44,7 @@ mod fowl;
 pub(super) mod habits;
 mod harm;
 mod interact;
+mod piglin;
 mod silverfish;
 mod witch;
 mod wool;
@@ -126,6 +128,7 @@ fn fields(mob: &Mob) -> impl Iterator<Item = Field> {
     };
     let has = |effect| mob.effects.get(effect).is_some();
     let shared = i8::from(mob.burning)
+        | (i8::from(mob.swimming()) * SWIMMING as i8)
         | (i8::from(has(MobEffect::INVISIBILITY)) * INVISIBLE as i8)
         | (i8::from(has(MobEffect::GLOWING)) * GLOWING as i8);
     let (particles, ambient) = shown(&mob.effects);
@@ -174,7 +177,12 @@ fn fields(mob: &Mob) -> impl Iterator<Item = Field> {
         mob.species
             .wool
             .then(|| (WOOL, Byte(mob.wool_byte()), Byte(0))),
-        young.then_some((BABY, Boolean(mob.baby()), Boolean(false))),
+        // A piglin's comes after that of `AbstractPiglin`.
+        young.then_some((
+            BABY + u8::from(mob.piglin()),
+            Boolean(mob.baby()),
+            Boolean(false),
+        )),
         mob.species
             .climbs()
             .then_some((CLIMBING, Byte(i8::from(mob.climbing)), Byte(0))),

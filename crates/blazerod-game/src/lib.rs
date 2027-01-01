@@ -47,6 +47,7 @@ pub mod loaded_chunks;
 mod logged;
 pub mod loot;
 pub mod map;
+mod minecart;
 pub mod mirror;
 pub mod mob;
 mod ominous_item;

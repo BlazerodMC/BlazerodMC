@@ -1,6 +1,6 @@
 //! `BucketItem.use`: what a bucket points at is taken into it, or it is emptied there.
 
-use blazerod_data::{Block, Fluid, Item, SoundEvent};
+use blazerod_data::{Block, Fluid, Item, ParticleType, SoundEvent};
 use blazerod_protocol::BlockPos;
 use blazerod_world::save::GameType;
 use blazerod_worldgen::mth::{cos, sin};
@@ -139,6 +139,7 @@ impl Game {
                 let pitch = self.triangle(2.6, 0.8);
                 let sound = i32::from(SoundEvent::BLOCK_FIRE_EXTINGUISH.id());
                 self.play_sound(Some(id), at, sound, BLOCKS_SOURCE, 0.5, pitch);
+                self.evaporation_smoke(at);
             }
         }
         if user.creative {
@@ -150,6 +151,13 @@ impl Game {
             self.filled(id, slot, new, true)
                 .unwrap_or_else(|| vec![slot]),
         )
+    }
+
+    /// The smoke of the water which evaporates in the cell of middle `at`, around its corner.
+    pub(super) fn evaporation_smoke(&mut self, at: [f64; 3]) {
+        let corner = at.map(f64::floor);
+        // `ALTERNATIVE`.
+        self.send_particles_drawn(ParticleType::LARGE_SMOKE, corner, [1.0; 3], 0.0, 8, 1);
     }
 
     /// `ItemUtils.createFilledResult`: the item in `slot` becomes `new`, or one of the stack

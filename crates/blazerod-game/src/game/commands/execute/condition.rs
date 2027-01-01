@@ -9,6 +9,7 @@ use crate::collision::BlockView;
 use crate::command::{ArgumentType, NodeId, Tree, Value};
 use crate::game::commands::admin::count;
 use crate::game::commands::clone::Area;
+use crate::game::commands::data;
 use crate::game::commands::scoreboard::value;
 use crate::game::commands::{Action, ConsoleOutput, Source};
 use crate::game::entities::listed;
@@ -29,6 +30,8 @@ pub(in crate::game::commands) enum Condition {
         masked: bool,
     },
     Entity,
+    /// What a path leads to in the data of a holder.
+    Data,
     Score(Comparison),
 }
 
@@ -99,6 +102,18 @@ pub(super) fn register(tree: &mut Tree<Action>, execute: NodeId, parent: NodeId,
     };
     let targets = tree.argument(entity, "entities", ArgumentType::Entity(flags));
     end(tree, targets, Condition::Entity);
+    let data = tree.literal(parent, "data");
+    let sources = [
+        ("entity", data::one()),
+        ("block", ArgumentType::BlockPos),
+        ("storage", ArgumentType::Storage),
+    ];
+    for (literal, argument) in sources {
+        let literal = tree.literal(data, literal);
+        let source = tree.argument(literal, "source", argument);
+        let path = tree.argument(source, "path", ArgumentType::NbtPath);
+        end(tree, path, Condition::Data);
+    }
 }
 
 /// The entries of a block entity which say what it holds, not where and what it is.
@@ -126,7 +141,10 @@ impl Game {
         let Step::If(condition, expected) = step else {
             return;
         };
-        let counted = matches!(condition, Condition::Blocks { .. } | Condition::Entity);
+        let counted = matches!(
+            condition,
+            Condition::Blocks { .. } | Condition::Entity | Condition::Data
+        );
         let passed = Text::translatable("commands.execute.conditional.pass");
         let (message, result) = match (self.holds(source, condition, arguments), expected) {
             (Err(error), _) => return self.fail(source, error, output),
@@ -199,6 +217,15 @@ impl Game {
             }
             (Condition::Entity, Some(Value::Selector(selector))) => {
                 let found = self.find_entities(source, selector).len();
+                return Ok((found > 0).then(|| count(found)));
+            }
+            (Condition::Data, Some(Value::NbtPath(path))) => {
+                let from = arguments.iter().find(|(name, _)| *name == "source");
+                let Some((_, from)) = from else {
+                    return Ok(None);
+                };
+                let data = Tag::Compound(self.data_of(source, from)?.1);
+                let found = path.get(&data).map_or(0, |found| found.len());
                 return Ok((found > 0).then(|| count(found)));
             }
             (Condition::Score(comparison), _) => self.compares(source, comparison, arguments)?,

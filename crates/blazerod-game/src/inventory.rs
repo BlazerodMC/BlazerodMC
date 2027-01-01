@@ -79,6 +79,8 @@ pub struct Inventory {
     /// What a click or a closing let go of other than by the player's hand: a crafted stack or a
     /// remainder with no room, to be dropped.
     pub(crate) thrown: Vec<Stack>,
+    /// The items which results taken from a window have made, for the statistics.
+    pub(crate) crafted: Vec<(Item, i32)>,
     /// A crafting table, a stonecutter, a smithing table, a loom or a grindstone is open: menu slots and clicks are those of its menu.
     pub(crate) bench: Option<Bench>,
     /// The open container is a furnace: its three slots have their own rules.
@@ -152,6 +154,7 @@ impl Inventory {
             locked,
             drag: Drag::default(),
             thrown: Vec::new(),
+            crafted: Vec::new(),
             bench: None,
             furnace: None,
             typed_name: None,
