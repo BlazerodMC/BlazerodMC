@@ -303,10 +303,10 @@ fn one_saved_asleep_stays_until_something_frightens_it() {
     mob.day_time = 13_000;
     around.think(&mut mob, 200);
     assert!(mob.brain.walk_target.get().is_none() && mob.brain.look_target.get().is_none());
-    assert!(mob.brain.beds.is_empty());
+    assert!(mob.brain.asks.is_empty());
     around.zombies = vec![one(7, 4.0, 0.0)];
     around.think(&mut mob, SCAN);
-    assert_eq!(mob.brain.beds.first(), Some(&Ask::Rise([0, 0, 0])));
+    assert_eq!(mob.brain.asks.first(), Some(&Ask::Rise([0, 0, 0])));
     assert_eq!(mob.tag("VillagerXp"), Some(&Tag::Int(3)));
     assert_eq!(mob.brain.activity, Activity::Panic);
 }
@@ -707,10 +707,10 @@ fn one_saved_asleep_wakes_with_the_day() {
     lie(&mut around, &mut mob);
     mob.day_time = 13_000;
     around.think(&mut mob, 100);
-    assert!(mob.brain.beds.is_empty());
+    assert!(mob.brain.asks.is_empty());
     mob.day_time = 1000;
     around.think(&mut mob, 21);
-    assert_eq!(mob.brain.beds.first(), Some(&Ask::Rise([0, 0, 0])));
+    assert_eq!(mob.brain.asks.first(), Some(&Ask::Rise([0, 0, 0])));
 }
 
 #[test]
