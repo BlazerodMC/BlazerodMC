@@ -44,7 +44,7 @@
 | ENT-0040 | `drowned` entity | reports/registries.json (entity_type) | #122 | wip | #1228, #1259 | `game::mobs::drowned_tests` (lacks: the trident thrown, its drops, the zombie nautilus) |
 | ENT-0041 | `egg` entity | reports/registries.json (entity_type) | #122 | done | | `game::mobs::fowl::tests::a_thrown_egg_gives_no_chick_one_or_four_of_the_look_of_the_egg` |
 | ENT-0042 | `elder_guardian` entity | reports/registries.json (entity_type) | #122 | todo | | |
-| ENT-0043 | `end_crystal` entity | reports/registries.json (entity_type) | #122 | todo | | |
+| ENT-0043 | `end_crystal` entity | reports/registries.json (entity_type) | #122 | wip | | `game::end_crystals::tests` (lacks: the dragon's fight does not use it yet) |
 | ENT-0044 | `ender_dragon` entity | reports/registries.json (entity_type) | #122 | todo | | |
 | ENT-0045 | `ender_pearl` entity | reports/registries.json (entity_type) | #122 | wip | | `game::thrown::tests::a_pearl_brings_its_thrower_where_it_fell_and_hurts_them` (missing: no endermite) |
 | ENT-0046 | `enderman` entity | reports/registries.json (entity_type) | #122 | wip | #1326 | `game::mobs::enderman_tests::one_who_looks_at_its_eyes_is_turned_on_after_a_moment` (lacks: the blocks it carries) |

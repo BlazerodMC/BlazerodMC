@@ -868,6 +868,8 @@ impl Store {
                         return Some(at);
                     }
                 }
+                // It stays where it is, and the game lights its fire.
+                Entity::EndCrystal(_) => {}
                 Entity::Bolt(_) => {
                     if let Some(bolt) = self.at_mut::<Bolt>(at) {
                         bolt.tick(random);

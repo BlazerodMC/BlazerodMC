@@ -106,7 +106,7 @@ impl EndCrystal {
         match self.beam_target {
             Some(at) => put("beam_target", Tag::IntArray(at.to_vec())),
             None => {
-                data.remove("beam_target");
+                data = crate::block_data::without(&data, &["beam_target"]);
             }
         }
         data

@@ -23,7 +23,7 @@
 | ITM-0019 | Item `DyeItem`: white_dye, orange_dye, magenta_dye, light_blue_dye, yellow_dye, lime_dye (+10) | world/item/DyeItem.java | #67 | done | #1004, #903 | `game::mobs::wool::tests::a_dye_of_another_color_is_put_on_and_used`, `game::signs::tests::dyes_ink_and_wax_change_a_sign_and_are_used_up` |
 | ITM-0020 | Item `EggItem`: egg, blue_egg, brown_egg | world/item/EggItem.java | #67 | done | #849 | game::thrown::tests::every_egg_is_thrown_and_looks_as_itself |
 | ITM-0021 | Item `EmptyMapItem`: map | world/item/EmptyMapItem.java | #67 | done | #873 | `game::maps::tests::an_empty_map_becomes_a_filled_one` |
-| ITM-0022 | Item `EndCrystalItem`: end_crystal | world/item/EndCrystalItem.java | #67 | todo | | |
+| ITM-0022 | Item `EndCrystalItem`: end_crystal | world/item/EndCrystalItem.java | #67 | wip | | `game::end_crystals::tests` (lacks: the respawn of the dragon) |
 | ITM-0023 | Item `EnderEyeItem`: ender_eye | world/item/EnderEyeItem.java | #68 | todo | | |
 | ITM-0024 | Item `EnderpearlItem`: ender_pearl | world/item/EnderpearlItem.java | #68 | done | | `game::thrown::tests::one_pearl_a_second` |
 | ITM-0025 | Item `ExperienceBottleItem`: experience_bottle | world/item/ExperienceBottleItem.java | #68 | done | | `game::thrown::tests::a_bottle_of_experience_breaks_into_orbs` |

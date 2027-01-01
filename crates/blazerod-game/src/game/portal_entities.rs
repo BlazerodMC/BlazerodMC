@@ -64,7 +64,11 @@ type Exits = HashMap<[i32; 3], Option<Option<Rectangle>>>;
 /// (`canUsePortal`). Ender pearls stay for now: their owner would have to follow.
 fn delay_of(entity: &Entity) -> Option<i32> {
     match entity {
-        Entity::Item(_) | Entity::Orb(_) | Entity::Falling(_) | Entity::Tnt(_) => Some(DELAY),
+        Entity::Item(_)
+        | Entity::Orb(_)
+        | Entity::Falling(_)
+        | Entity::Tnt(_)
+        | Entity::EndCrystal(_) => Some(DELAY),
         // A marker takes part in no physics.
         Entity::ArmorStand(stand) => (!stand.marker).then_some(DELAY),
         Entity::Mob(mob) => {
