@@ -13,6 +13,7 @@ use super::{Game, Out, Playing, encoded};
 use crate::block::{Direction, horizontal};
 use crate::boat::{Boat, has_chest};
 use crate::collision::{BlockView, Bounds, Mover};
+use crate::entities::Entity;
 use crate::entity_data::SHIFT;
 use crate::minecart::Minecart;
 use crate::mob::Mob;
@@ -149,6 +150,36 @@ impl Game {
                 boat.paddles = [false; 2];
                 boat.dirty = true;
             }
+        }
+    }
+
+    /// The player `id`, who came through a portal with the vehicle `uuid`, sits in it again,
+    /// before what is not a player (`Entity.startRiding` after `teleportCrossDimension`).
+    pub(super) fn sit_again(&mut self, id: i32, uuid: u128) {
+        let Some(vehicle) = self.entities.store.by_uuid(uuid).map(Entity::id) else {
+            return;
+        };
+        let players = &self.players;
+        let place = |riders: &mut Vec<i32>| {
+            let others = riders.iter().position(|other| !players.contains_key(other));
+            riders.insert(others.unwrap_or(riders.len()), id);
+        };
+        let at = if let Some(cart) = self.entities.store.get_mut::<Minecart>(vehicle) {
+            place(&mut cart.riders);
+            cart.riders_changed = true;
+            cart_seat(cart)
+        } else if let Some(boat) = self.entities.store.get_mut::<Boat>(vehicle) {
+            place(&mut boat.riders);
+            boat.riders_changed = true;
+            boat.tick_start = boat.position;
+            seat(boat, id)
+        } else {
+            return;
+        };
+        if let Some(playing) = self.players.get_mut(&id) {
+            playing.player.position = at;
+            playing.teleport();
+            playing.vehicle = Some(vehicle);
         }
     }
 

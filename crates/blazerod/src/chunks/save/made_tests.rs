@@ -211,7 +211,7 @@ fn a_held_writer_leaves_the_file_and_a_stop_writes_it() {
     }
 }
 
-/// Once by the encoding of the save: its file is not read back, nor at its release.
+/// Its file is not read back after the save, nor at its release.
 #[test]
 fn a_chunk_with_nothing_kept_is_not_read_back() {
     let world = World::new("made-nothing");
@@ -222,6 +222,6 @@ fn a_chunk_with_nothing_kept_is_not_read_back() {
     saver.holds(&[(POS, false)]);
     saver.handle().made(vec![POS]);
     saver.settle();
-    assert_eq!(*world.asked.lock().unwrap(), 1);
+    assert_eq!(*world.asked.lock().unwrap(), 0);
     saver.close();
 }

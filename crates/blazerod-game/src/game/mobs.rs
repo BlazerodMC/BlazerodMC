@@ -39,6 +39,7 @@ mod breed;
 mod breeze;
 mod career;
 mod combat;
+mod crossbow;
 mod cube;
 mod effects;
 mod enderman;
@@ -54,6 +55,7 @@ mod wool;
 /// `Entity.DATA_POSE`.
 const POSE: u8 = 6;
 /// `DATA_LIVING_ENTITY_FLAGS`, whose first bit says an item is in use.
+const CHARGING_CROSSBOW: u8 = 18;
 const LIVING_FLAGS: u8 = 8;
 /// `Mob.DATA_MOB_FLAGS_ID`, after the seven fields of `LivingEntity`.
 const MOB_FLAGS: u8 = 15;
@@ -74,6 +76,8 @@ const BLAZE_FLAGS: u8 = 16;
 const CHARGING: u8 = 16;
 /// `WitherBoss.DATA_ID_INV`, after the targets of its three heads.
 const BIRTH: u8 = 19;
+/// `DATA_TARGET_A`, `B` and `C`: whom each head looks at.
+const HEADS: [u8; 3] = [16, 17, 18];
 /// `Strider.DATA_SUFFOCATING`, after the ticks of a boost.
 const SUFFOCATING: u8 = 19;
 /// `DATA_BOOST_TIME` of a pig and of a strider: the ticks its boost lasts.
@@ -173,11 +177,12 @@ fn fields(mob: &Mob) -> impl Iterator<Item = Field> {
             ),
         ]
     });
+    let using = mob.bow.drawn.is_some() || mob.crossbow.drawing.is_some();
     let fields = [
         Some((FLAGS, Byte(shared), Byte(0))),
         Some((AIR, Int(mob.air), Int(MAX_AIR))),
-        // A bow being drawn, for the arm which is raised.
-        Some((LIVING_FLAGS, Byte(mob.bow.drawn.is_some().into()), Byte(0))),
+        // A bow or a crossbow being drawn, for the arm which is raised.
+        Some((LIVING_FLAGS, Byte(using.into()), Byte(0))),
         Some((
             POSE,
             EntityValue::Pose(pose),
@@ -211,6 +216,11 @@ fn fields(mob: &Mob) -> impl Iterator<Item = Field> {
         mob.species
             .wool
             .then(|| (WOOL, Byte(mob.wool_byte()), Byte(0))),
+        // `Piglin.DATA_IS_CHARGING_CROSSBOW`.
+        mob.piglin().then(|| {
+            let charging = Boolean(mob.crossbow.drawing.is_some());
+            (CHARGING_CROSSBOW, charging, Boolean(false))
+        }),
         // A piglin's comes after that of `AbstractPiglin`.
         young.then_some((
             BABY + u8::from(mob.piglin()),
@@ -276,6 +286,10 @@ fn fields(mob: &Mob) -> impl Iterator<Item = Field> {
             ),
         ]
     });
+    let heads = mob.is_wither().then(|| {
+        std::array::from_fn::<_, 3, _>(|head| (HEADS[head], Int(mob.wither.heads[head]), Int(0)))
+    });
+    let heads = heads.into_iter().flatten();
     let fuse = mob.creeper().then(|| {
         [
             (SWELL_DIR, Int(mob.fuse.dir), Int(-1)),
@@ -293,7 +307,7 @@ fn fields(mob: &Mob) -> impl Iterator<Item = Field> {
     };
     let fields = fields.into_iter().flatten().chain(variant);
     let fields = fields.chain(conversions.map(shakes));
-    fields.chain(fuse).chain(villager)
+    fields.chain(heads).chain(fuse).chain(villager)
 }
 
 /// What a newcomer is told of `mob`: what differs from what is defined.

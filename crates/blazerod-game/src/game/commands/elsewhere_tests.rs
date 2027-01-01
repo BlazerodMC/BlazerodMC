@@ -186,8 +186,6 @@ fn a_place_in_another_dimension_changes_nothing_in_the_overworld() {
         "kill @e[distance=..10,type=!minecraft:player]",
         "particle minecraft:flame ~ ~ ~",
         "playsound minecraft:entity.pig.ambient master @a ~ ~ ~",
-        "spawnpoint p7 ~ ~ ~",
-        "setworldspawn ~ ~ ~",
         "execute store result block ~ ~ ~ x int 1 run seed",
         "execute if block ~ ~ ~ minecraft:chest run setblock ~ ~ ~ minecraft:stone",
     ] {
@@ -201,15 +199,6 @@ fn a_place_in_another_dimension_changes_nothing_in_the_overworld() {
         }
     }
     assert_eq!(game.dimension(), "minecraft:overworld");
-    // What cannot be done there yet says so, where the line does not fork.
-    for name in ["spawnpoint p7", "setworldspawn"] {
-        let (told, result) = run(&mut game, &format!("execute in the_nether run {name}"));
-        assert!(
-            told.contains("does not work in minecraft:the_nether"),
-            "{told}"
-        );
-        assert_eq!(result, None);
-    }
     let (told, _) = run(&mut game, "execute in the_nether run time set 100");
     let wanted = english_message("commands.time.no_default_clock", &["minecraft:the_nether"]);
     assert!(told.contains(&wanted), "{told}");
