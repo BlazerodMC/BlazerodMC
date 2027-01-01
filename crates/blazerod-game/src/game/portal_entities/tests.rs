@@ -202,3 +202,23 @@ fn a_cooldown_is_saved_and_read_back() {
     assert!(ItemEntity::load(901, &data, 2).is_some());
     assert!(Mob::load(902, &data, 3).is_none());
 }
+
+#[test]
+fn a_projectile_waits_two_ticks_and_not_three_hundred() {
+    let mut game = portal();
+    let summon = format!("summon arrow 2.5 {FLOOR} 0.5 {{NoGravity:1b}}");
+    game.run_console(&summon, true);
+    serve_for(&mut game, 20);
+    assert_eq!(held(&mut game, |e| matches!(e, Entity::Arrow(_))), [0, 1]);
+    let cooldown = game.in_dimension(NETHER, |level| {
+        let store = &mut level.entities.store;
+        store
+            .live_mut()
+            .next()
+            .unwrap()
+            .entity
+            .body()
+            .portal_cooldown
+    });
+    assert_eq!(cooldown, Some(2));
+}
