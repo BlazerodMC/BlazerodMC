@@ -3,7 +3,7 @@
 //! The data of a missing system (command tree) only has its empty form: content is rejected, on
 //! encoding as on reading.
 
-use super::item::{Component, ItemStack, decode_item};
+use super::item::{Component, ItemStack, ItemTemplate, decode_item};
 use super::types::{GlobalPos, Vec3, bit_flags};
 use crate::BlockPos;
 use crate::Rest;
@@ -976,6 +976,102 @@ packet! {
         pub container_id: VarInt,
         pub menu: VarInt,
         pub title: TextComponentNbt<'a>,
+    }
+}
+
+/// `DisplayInfo`: what the screen shows of an advancement.
+#[derive(Debug, Clone, PartialEq)]
+pub struct AdvancementDisplay<'a> {
+    pub title: TextComponentNbt<'a>,
+    pub description: TextComponentNbt<'a>,
+    pub icon: ItemTemplate,
+    /// `AdvancementType`: task, challenge or goal.
+    pub frame: VarInt,
+    /// Whether a toast tells of it, and whether it stays unseen until it is done.
+    pub toast: bool,
+    pub hidden: bool,
+    /// The texture behind the tab which it roots.
+    pub background: Option<Identifier>,
+}
+
+/// The bits of the flags of [`AdvancementDisplay`].
+const BACKGROUND: i32 = 1;
+const TOAST: i32 = 2;
+const HIDDEN: i32 = 4;
+
+impl Encode for AdvancementDisplay<'_> {
+    fn encode(&self, out: &mut Vec<u8>) -> Result<(), Error> {
+        self.title.encode(out)?;
+        self.description.encode(out)?;
+        self.icon.encode(out)?;
+        self.frame.encode(out)?;
+        let flag = |set: bool, bit| if set { bit } else { 0 };
+        let flags = flag(self.background.is_some(), BACKGROUND)
+            | flag(self.toast, TOAST)
+            | flag(self.hidden, HIDDEN);
+        flags.encode(out)?;
+        match &self.background {
+            Some(texture) => texture.encode(out),
+            None => Ok(()),
+        }
+    }
+}
+
+impl<'a> Decode<'a> for AdvancementDisplay<'a> {
+    fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
+        let title = Decode::decode(reader)?;
+        let description = Decode::decode(reader)?;
+        let icon = Decode::decode(reader)?;
+        let frame = Decode::decode(reader)?;
+        let flags = i32::decode(reader)?;
+        let background = (flags & BACKGROUND != 0)
+            .then(|| Identifier::decode(reader))
+            .transpose()?;
+        Ok(Self {
+            title,
+            description,
+            icon,
+            frame,
+            toast: flags & TOAST != 0,
+            hidden: flags & HIDDEN != 0,
+            background,
+        })
+    }
+}
+
+packet! {
+    /// An advancement, and where it stands on the screen of its tab
+    /// (`PositionedAdvancement`).
+    pub struct AdvancementEntry<'a> {
+        pub id: Identifier,
+        pub parent: Option<Identifier>,
+        pub display: Option<AdvancementDisplay<'a>>,
+        /// Done when one criterion of each group is.
+        pub requirements: List<List<McString<'a>>>,
+        pub telemetry: bool,
+        pub x: f32,
+        pub y: f32,
+    }
+}
+
+packet! {
+    /// Each criterion of an advancement, with when it was met, in milliseconds.
+    pub struct AdvancementProgress<'a> {
+        pub id: Identifier,
+        pub criteria: List<(McString<'a>, Option<i64>)>,
+    }
+}
+
+packet! {
+    /// `ClientboundUpdateAdvancementsPacket`: what the screen gains and loses.
+    pub struct UpdateAdvancements<'a> {
+        /// The screen forgets all it has first.
+        pub reset: bool,
+        pub added: List<AdvancementEntry<'a>>,
+        pub removed: List<Identifier>,
+        pub progress: List<AdvancementProgress<'a>>,
+        /// `showAdvancements`.
+        pub show: bool,
     }
 }
 

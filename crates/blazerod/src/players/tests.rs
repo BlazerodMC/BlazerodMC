@@ -1,10 +1,12 @@
 use std::net::{IpAddr, Ipv4Addr};
 use std::path::PathBuf;
+use std::sync::Arc;
 use std::sync::atomic::Ordering;
 
 use blazerod_data::synced::WORLDGEN_BIOME;
 use blazerod_data::{Block, BlockState};
 use blazerod_game::game::{CommandRules, Input, Out};
+use blazerod_game::generation::NoiseGenerator;
 use blazerod_game::loaded_chunks::LoadedChunk;
 use blazerod_game::map::{COUNTER, file_id};
 use blazerod_nbt::read_named;
@@ -16,6 +18,7 @@ use blazerod_protocol::common::serverbound::{
 use blazerod_protocol::play::Clientbound;
 use blazerod_text::Text;
 use blazerod_world::flat::{FlatGenerator, FlatSettings, Layer};
+use blazerod_world::light::SectionLight;
 use blazerod_world::region::RegionStorage;
 use blazerod_world::save::WorldDir;
 use blazerod_world::saved_chunk::{self, Dimension};
@@ -1387,6 +1390,118 @@ fn netherrack() -> FlatGenerator {
         biome: 0,
     };
     world::flat_generator(&settings)
+}
+
+/// A Nether of noise, as a world opens it.
+fn nether_of_noise() -> Arc<NoiseGenerator> {
+    let settings = "level-type=minecraft:normal\nexperimental-noise-terrain=true\nlevel-seed=1";
+    let (path, world, players, _requests) = flat("nether-generator", settings);
+    let nether = world.nether.clone().unwrap();
+    drop((players, world));
+    std::fs::remove_dir_all(path).unwrap();
+    nether
+}
+
+/// The chunk of [`HELD`] of the Nether, as its file has it.
+fn nether_chunk(dir: &WorldDir) -> blazerod_world::saved_chunk::SavedChunk {
+    let folder = dir.dimension_dir(NETHER).unwrap();
+    let read = RegionStorage::read_only(folder.join("region")).read(HELD);
+    let (root, _) = read_named(&read.unwrap().unwrap(), u64::MAX).unwrap();
+    let shape = Dimension {
+        min_y: 0,
+        height: 256,
+        // Read with a sky, to see that none was written.
+        sky_light: true,
+        biomes: &WORLDGEN_BIOME.registry,
+    };
+    saved_chunk::read(&root, HELD, &shape).unwrap()
+}
+
+/// Who goes to a Nether of noise is told its sea of lava, and not that it is flat.
+#[test]
+fn the_nether_tells_its_sea_level() {
+    let noise = nether_of_noise();
+    let (dir, world, mut players, requests) = flat("nether-sea", "");
+    let (_sender, mut queue) = connect(&mut players, &requests, 1);
+    settle(&mut players);
+    let name = within(&mut players, OVERWORLD, |game| {
+        let (_, name, _) = game.players().next().unwrap();
+        name.to_string()
+    });
+    // Closed as soon as nothing is in it: the player goes at once.
+    players.open_noise_dimension(NETHER, noise).unwrap();
+    let command = format!("execute in {NETHER} run tp {name} 8 100 8");
+    players.run_console(&command, true);
+    let deadline = patient();
+    let spawn = loop {
+        waited(deadline);
+        players.receive();
+        players.flush();
+        let sent = std::iter::from_fn(|| queue.try_next()).flatten();
+        let mut sent = sent.filter_map(|message| match message {
+            ToClient::Game(Out::Packet(body)) => match Clientbound::decode(&body) {
+                Ok(Clientbound::Respawn(respawn)) => Some(respawn.spawn),
+                _ => None,
+            },
+            _ => None,
+        });
+        if let Some(spawn) = sent.next() {
+            break spawn;
+        }
+    };
+    assert_eq!(spawn.dimension.as_str(), NETHER);
+    assert_eq!((spawn.sea_level.0, spawn.is_flat), (32, false));
+    players.close();
+    drop(world);
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+/// The chunks of a Nether of noise are made, lit without a sky, saved 256 high from 0 and
+/// read back.
+#[test]
+fn a_nether_of_noise_is_lit_saved_and_read_back() {
+    let noise = nether_of_noise();
+    let (dir, world, mut players, _requests) = flat("nether-noise", "");
+    let source = Source::of_dimension(&world.dir, NETHER, noise.clone(), players.disk.clone());
+    assert!(!source.unwrap().has_sky());
+    players.open_noise_dimension(NETHER, noise.clone()).unwrap();
+    hold_in(&mut players, NETHER);
+    // The floor of bedrock, and a light put in the land.
+    let set = |players: &mut Players, y: i32, block: Block| {
+        let state = block.default_state();
+        let was = within(players, NETHER, |game| {
+            game.set_block(HELD, (0, y, 0), state)
+        });
+        was.map(BlockState::block)
+    };
+    assert_eq!(
+        set(&mut players, 0, Block::GOLD_BLOCK),
+        Some(Block::BEDROCK)
+    );
+    assert!(set(&mut players, 100, Block::GLOWSTONE).is_some());
+    players.close();
+
+    let saved = nether_chunk(&world.dir);
+    let chunk = saved.chunk();
+    assert_eq!((chunk.min_y(), chunk.sections().len()), (0, 16));
+    assert_eq!(chunk.block(0, 0, 0).block(), Block::GOLD_BLOCK);
+    assert_eq!(chunk.block(0, 127, 0).block(), Block::BEDROCK);
+    assert!(saved.light.sky.iter().all(|s| *s == SectionLight::Absent));
+    // Decorated and lit: by the glowstone, if by nothing else.
+    assert!(saved.light_correct);
+    assert!(saved.light.block.iter().any(|s| *s != SectionLight::Absent));
+    drop(world);
+
+    let (world, mut players, _requests) = reopen(&dir, "");
+    players.open_noise_dimension(NETHER, noise).unwrap();
+    hold_in(&mut players, NETHER);
+    let was = within(&mut players, NETHER, |game| {
+        game.set_block(HELD, (0, 0, 0), Block::GLASS.default_state())
+    });
+    assert_eq!(was.map(BlockState::block), Some(Block::GOLD_BLOCK));
+    players.close();
+    drop(world);
+    std::fs::remove_dir_all(dir).unwrap();
 }
 
 /// Runs `run` with the dimension of this name in the fields of the game.

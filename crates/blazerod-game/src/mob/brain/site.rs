@@ -146,7 +146,7 @@ impl Mob {
             let of = (job != "none").then_some(job);
             let sites = seen.world.job_sites(cell(self.position), SCAN, of);
             if let Some(site) = self.choose(&mut seek, seen, collider, sites, |_| true) {
-                self.brain.beds.push(Ask::ClaimJob(site));
+                self.brain.asks.push(Ask::ClaimJob(site));
             }
         }
         self.brain.job_seek = seek;
@@ -171,7 +171,7 @@ impl Mob {
             self.brain.potential = None;
             self.brain.approached = None;
             self.brain.walk_target.erase();
-            self.brain.beds.push(Ask::Release(site));
+            self.brain.asks.push(Ask::Release(site));
             return true;
         }
         let [x, y, z] = site.map(f64::from);
@@ -192,7 +192,7 @@ impl Mob {
         self.brain.potential = None;
         self.brain.approached = None;
         (self.brain.job, self.brain.job_in) = (Some(site), self.brain.potential_in);
-        self.brain.beds.push(Ask::Employed);
+        self.brain.asks.push(Ask::Employed);
         // A job site is named as its profession.
         if self.profession() == "none"
             && let Some(kind) = seen.world.site_at(site)
