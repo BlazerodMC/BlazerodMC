@@ -11,7 +11,7 @@ use crate::mob::family::Kin;
 
 /// The slots of the villager's idle choices and of its looking about.
 const IDLE: usize = 7;
-const LOOK: usize = 8;
+const LOOK: usize = 11;
 
 impl Mob {
     /// Keeps it from choosing anything to do while idle.
@@ -298,14 +298,14 @@ fn one_saved_asleep_stays_until_something_frightens_it() {
     around.players = vec![one(9, 0.0, 3.0)];
     let mut mob = villager();
     mob.set_tag("VillagerXp", Tag::Int(3));
-    mob.set_tag("sleeping_pos", Tag::IntArray(vec![0, 0, 0]));
+    lie(&mut around, &mut mob);
     mob.day_time = 13_000;
     around.think(&mut mob, 200);
     assert!(mob.brain.walk_target.get().is_none() && mob.brain.look_target.get().is_none());
-    assert!(mob.tag("sleeping_pos").is_some());
+    assert!(mob.brain.beds.is_empty());
     around.zombies = vec![one(7, 4.0, 0.0)];
     around.think(&mut mob, SCAN);
-    assert!(mob.tag("sleeping_pos").is_none());
+    assert_eq!(mob.brain.beds.first(), Some(&BedAsk::Rise([0, 0, 0])));
     assert_eq!(mob.tag("VillagerXp"), Some(&Tag::Int(3)));
     assert_eq!(mob.brain.activity, Activity::Panic);
 }
@@ -600,6 +600,14 @@ fn a_child_at_play_gives_a_walk_up_sooner() {
     assert!((80..=122).contains(&played), "{played}");
 }
 
+/// Puts `mob` to sleep in a bed at the middle.
+fn lie(around: &mut Around, mob: &mut Mob) {
+    let bed = Block::RED_BED.default_state();
+    around.world.0.insert([0, 0, 0], bed);
+    mob.asleep = Some([0, 0, 0]);
+    mob.position = [0.5, 0.6875, 0.5];
+}
+
 /// `PATH` absent: the sink of play and that of all day never run for one walk, whichever came
 /// first.
 #[test]
@@ -693,15 +701,15 @@ fn a_panic_at_night_ends_in_rest() {
 
 #[test]
 fn one_saved_asleep_wakes_with_the_day() {
-    let around = Around::new();
+    let mut around = Around::new();
     let mut mob = villager();
-    mob.set_tag("sleeping_pos", Tag::IntArray(vec![0, 0, 0]));
+    lie(&mut around, &mut mob);
     mob.day_time = 13_000;
     around.think(&mut mob, 100);
-    assert!(mob.tag("sleeping_pos").is_some());
+    assert!(mob.brain.beds.is_empty());
     mob.day_time = 1000;
     around.think(&mut mob, 21);
-    assert!(mob.tag("sleeping_pos").is_none());
+    assert_eq!(mob.brain.beds.first(), Some(&BedAsk::Rise([0, 0, 0])));
 }
 
 #[test]
@@ -762,4 +770,70 @@ fn a_door_is_not_held_from_far_and_only_villagers_open_them() {
     assert!(mob.gait().doors);
     let zombie = Mob::new(&crate::mob::ZOMBIE, 6, 4, [0.5, 0.0, 0.5]);
     assert!(!zombie.gait().doors);
+}
+
+#[test]
+fn the_hour_is_read_before_anything_starts() {
+    let around = Around::new();
+    for seed in 0..40 {
+        let mut mob = Mob::new(&VILLAGER, 1, seed, [0.5, 0.0, 0.5]);
+        (mob.on_ground, mob.day_time) = (true, 13_000);
+        around.think(&mut mob, 1);
+        let running = &mob.brain.running;
+        assert!(running[IDLE].is_none() && running[LOOK].is_none(), "{seed}");
+    }
+}
+
+#[test]
+fn calming_down_goes_straight_to_what_the_hour_asks_for() {
+    let around = Around::new();
+    let mut collider = Collider::default();
+    let mut mob = villager();
+    (mob.day_time, mob.ticks) = (13_000, 100);
+    mob.brain.activity = Activity::Panic;
+    mob.brain.scheduled_at = Some(0);
+    let calm = villager::Behaviour::CalmDown;
+    assert!(mob.villager_start(calm, &around.seen(), &mut collider));
+    assert_eq!(mob.brain.activity, Activity::Rest);
+}
+
+#[test]
+fn it_looks_for_a_roof_only_from_under_one_and_when_still() {
+    let mut around = Around::new();
+    let mut collider = Collider::default();
+    let shelter = villager::Behaviour::Shelter;
+    // A roof beside it only.
+    around
+        .world
+        .0
+        .insert([1, 3, 0], Block::STONE.default_state());
+    let mut mob = villager();
+    assert!(!mob.villager_start(shelter, &around.seen(), &mut collider));
+    assert!(!mob.brain.walk_target.is_set());
+    around
+        .world
+        .0
+        .insert([0, 3, 0], Block::STONE.default_state());
+    let spot = Aim::Spot([9.5, 0.0, 0.5]);
+    mob.walk_at(spot, 0.5, 0);
+    assert!(!mob.villager_start(shelter, &around.seen(), &mut collider));
+    assert_eq!(mob.brain.walk_target.get().map(|to| to.aim), Some(spot));
+    mob.brain.walk_target.erase();
+    assert!(mob.villager_start(shelter, &around.seen(), &mut collider));
+    assert!(mob.brain.walk_target.is_set());
+}
+
+#[test]
+fn a_child_at_play_finds_things_to_do() {
+    let around = Around::new();
+    let mut child = villager();
+    child.set_age(-24_000);
+    child.day_time = 3000;
+    let mut walks = 0;
+    for _ in 0..1000 {
+        around.think(&mut child, 1);
+        walks += u32::from(child.brain.walk_target.is_set());
+    }
+    assert_eq!(child.brain.activity, Activity::Play);
+    assert!(walks > 0);
 }

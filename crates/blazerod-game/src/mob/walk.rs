@@ -47,12 +47,21 @@ pub(crate) struct Walker {
     pub(super) strafe: Option<[f32; 2]>,
 }
 
+/// The least length of the ways of a villager.
+const VILLAGER_PATH: f64 = 48.0;
+
 impl Walker {
     /// The cell it leaves and the one it goes to.
     pub(super) fn going(&self) -> Option<[[i32; 3]; 2]> {
         let to = *self.way.get(self.next)?;
         let from = self.next.checked_sub(1).map_or(to, |at| self.way[at]);
         Some([from, to])
+    }
+
+    /// `Path.canReach`: whether the way ends within `close` blocks of `target`.
+    pub(super) fn ends_near(&self, target: [i32; 3], close: i32) -> bool {
+        let far = |end: &[i32; 3]| (0..3).map(|i| (end[i] - target[i]).abs()).sum::<i32>();
+        self.way.last().is_some_and(|end| far(end) <= close)
     }
 
     pub(super) fn done(&self) -> bool {
@@ -223,7 +232,12 @@ impl Mob {
 
     pub(crate) fn gait(&self) -> Gait {
         Gait {
-            range: self.follow_range(),
+            // `setRequiredPathLength`: a villager's ways are longer than it sees.
+            range: if self.villager() {
+                self.follow_range().max(VILLAGER_PATH)
+            } else {
+                self.follow_range()
+            },
             drop: self.max_fall(),
             floats: self.swims_up(),
             doors: self.villager(),

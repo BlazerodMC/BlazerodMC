@@ -111,6 +111,7 @@ impl Game {
         let mut chunks = LoadedChunks::default();
         chunks.max_chained = self.chunks.max_chained;
         chunks.tnt_inert = self.chunks.tnt_inert;
+        chunks.no_portals = LEVELS[dimension] == "minecraft:the_end";
         // The game rules are the server's; what else the fluids follow is the dimension's.
         let (here, fluids) = (&self.chunks.fluid_rules, &mut chunks.fluid_rules);
         fluids.water_sources = here.water_sources;
