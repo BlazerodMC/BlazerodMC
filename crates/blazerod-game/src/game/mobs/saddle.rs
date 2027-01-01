@@ -45,8 +45,14 @@ impl Game {
         let slot = playing.hand_slot(offhand);
         let item = stack.map(|stack| stack.kind.item);
         let food = item.is_some_and(|item| item_tagged(item, "minecraft:strider_food"));
-        if sneaks && item == Some(Item::SHEARS) && saddled && !ridden {
-            return self.unsaddle(id, target, slot);
+        // `Entity.interact`, before what the strider itself does: not for who sneaks.
+        if !sneaks
+            && item == Some(Item::SHEARS)
+            && saddled
+            && !ridden
+            && self.unsaddle(id, target, slot)
+        {
+            return true;
         }
         if !food && saddled && !ridden && !sneaks {
             self.board_mob(id, target);

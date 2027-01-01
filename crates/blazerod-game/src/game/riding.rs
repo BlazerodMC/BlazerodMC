@@ -475,6 +475,11 @@ impl Game {
             }
         }
         for [cx, cy, cz] in cells {
+            // Never into lava, which has a floor under it but no shape of its own.
+            let cell = self.chunks.block_state(cx, cy, cz);
+            if cell.is_some_and(|state| state.fluid().name().ends_with("lava")) {
+                continue;
+            }
             let Some(floor) = self.floor_of([cx, cy, cz]) else {
                 continue;
             };

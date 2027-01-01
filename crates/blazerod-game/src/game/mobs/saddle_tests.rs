@@ -143,18 +143,48 @@ fn nobody_sits_on_one_without_a_saddle_or_with_somebody_on_it() {
 }
 
 #[test]
-fn shears_take_the_saddle_off_one_who_sneaks_and_nobody_sits_on_it() {
+fn shears_take_the_saddle_off_for_who_does_not_sneak() {
     let (mut game, player, id) = saddled("");
     hold(&mut game, player, Item::SHEARS);
+    // Nothing for who sneaks.
     game.input(player, Input::Sneak(true)).unwrap();
     used(&mut game, player, id);
+    assert!(strider(&game, id).saddled() && game.items().is_empty());
+    game.input(player, Input::Sneak(false)).unwrap();
+    used(&mut game, player, id);
     assert!(!strider(&game, id).saddled());
+    assert_eq!(game.players[&player].vehicle, None);
     let items: Vec<Item> = game.items().iter().map(|one| one.stack.kind.item).collect();
     assert_eq!(items, [Item::SADDLE]);
     let (saddles, _, sounds) = sent(&mut game, player, id);
     assert_eq!(saddles, [false]);
     let unequip = i32::from(SoundEvent::ITEM_SADDLE_UNEQUIP.id());
     assert!(sounds.contains(&unequip), "{sounds:?}");
+}
+
+#[test]
+fn nobody_is_set_down_in_lava() {
+    let (mut game, player) = ready();
+    game.input(player, Input::Loaded).unwrap();
+    for _ in 0..20 {
+        game.tick();
+    }
+    // One deep, on the floor, and all around the strider.
+    run(&mut game, "fill -2 -60 -4 7 -60 5 lava");
+    run(
+        &mut game,
+        r#"summon strider 2.5 -60 0.5 {NoAI:1b,equipment:{saddle:{id:"minecraft:saddle",count:1}}}"#,
+    );
+    let id = game.mobs().iter().next().unwrap().id;
+    used(&mut game, player, id);
+    assert_eq!(game.players[&player].vehicle, Some(id));
+    game.input(player, Input::Sneak(true)).unwrap();
+    game.tick();
+    assert_eq!(game.players[&player].vehicle, None);
+    let at = game.players[&player].player.position;
+    let top = -60.0 + f64::from(1.7_f32);
+    assert!((at[1] - top).abs() < 1.0e-5, "{at:?}");
+    assert_eq!([at[0], at[2]], [2.5, 0.5]);
 }
 
 #[test]
