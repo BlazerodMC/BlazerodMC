@@ -1,3 +1,4 @@
+use blazerod_data::Block;
 use blazerod_nbt::{Compound, Tag};
 use blazerod_world::ChunkPos;
 use blazerod_worldgen::structure::nbt;
@@ -13,6 +14,7 @@ use crate::game::Input;
 use crate::game::tests::{advance, game, game_with, join, wild};
 use crate::loaded_chunks::LoadedChunk;
 use crate::mob::COW;
+use crate::world_change::UPDATE_ALL;
 
 /// A game with a loaded player at the spawn, at a tick at which creatures are tried.
 fn ready() -> (Game, i32) {
@@ -310,4 +312,26 @@ fn a_chunk_not_yet_saved_has_its_structures() {
     let loaded = LoadedChunk::generated(chunk, light, Some(Arc::new(unfinished)));
     let held = loaded.structures().expect("structures");
     assert!(nbt::has_start(held, "minecraft:swamp_hut"));
+}
+
+/// Between the pieces of a fortress, a monster over its bricks is one of the fortress.
+#[test]
+fn over_nether_bricks_a_fortress_has_its_own_monsters_out_of_its_pieces() {
+    let (mut game, player) = ready();
+    let [x, y, z] = feet(&game, player);
+    let here = chunk_at([x, y, z]);
+    let pieces = [
+        [x - 6, y, z, x - 4, y + 4, z],
+        [x + 4, y, z, x + 6, y + 4, z],
+    ];
+    lay(&mut game, "minecraft:fortress", &pieces, here, &[here]);
+    let blaze = "minecraft:blaze".to_owned();
+    let at = [x, y + 1, z];
+    assert!(!kinds(&game, Category::Monster, at).contains(&blaze));
+    let bricks = Block::NETHER_BRICKS.default_state();
+    assert!(game.chunks.change_block([x, y, z], bricks, UPDATE_ALL));
+    assert!(kinds(&game, Category::Monster, at).contains(&blaze));
+    // Monsters only, and inside the box of the whole fortress.
+    assert!(!kinds(&game, Category::Creature, at).contains(&blaze));
+    assert!(!kinds(&game, Category::Monster, [x, y + 9, z]).contains(&blaze));
 }

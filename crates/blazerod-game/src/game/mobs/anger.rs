@@ -61,8 +61,10 @@ impl Game {
         let them = mob.anger.id.and_then(|by| self.players.get(&by));
         let spared = them.is_some_and(|one| {
             let player = &one.player;
-            player.health <= 0.0
-                || matches!(player.game_mode, GameType::Creative | GameType::Spectator)
+            // A death is told to those within 32 blocks, 10 up and down
+            // (`tellNeutralMobsThatIDied`).
+            let told = player.health <= 0.0 && near(player.position, mob);
+            told || matches!(player.game_mode, GameType::Creative | GameType::Spectator)
         });
         mob.anger.angry = mob.anger.end > now;
         if spared || peaceful || (!mob.anger.angry && hunted.is_none()) {
@@ -107,6 +109,16 @@ impl Game {
             self.call_for_help(id, by);
         }
     }
+}
+
+/// Whether the box of `mob` reaches that about the cell of `died`.
+fn near(died: [f64; 3], mob: &Mob) -> bool {
+    let bounds = mob.body.bounds();
+    let reach = [32.0, 10.0, 32.0];
+    (0..3).all(|a| {
+        let cell = died[a].floor();
+        bounds.min[a] < cell + 1.0 + reach[a] && bounds.max[a] > cell - reach[a]
+    })
 }
 
 fn between(drawn: i32) -> u8 {
