@@ -1185,3 +1185,29 @@ fn a_village_is_not_built_beside_land_saved_without_it() {
     assert_eq!(paths(&cut[at.unwrap()]), 0);
     assert!(cut.iter().any(|chunk| paths(chunk) > 0));
 }
+
+/// The treasure room of the bastion which starts at 192, 0 in the Nether of seed 1, as a
+/// 26.4.1 server saved its chunk: the chest and its seed, and the spawner of magma cubes.
+#[test]
+fn a_new_nether_has_the_treasure_of_its_bastions() {
+    let dir = test_dir("generate-bastion");
+    let chunk = ChunkPos { x: 13, z: 1 };
+    let nether = "minecraft:the_nether";
+    let server = Server::of(nether, nether_of(1), &dir, 3);
+    server.blocks(&[chunk]);
+    server.close();
+
+    let server = Server::of(nether, nether_of(1), &dir, 1);
+    let saved = server.saved(chunk).unwrap();
+    let chest = loot(&saved)
+        .into_iter()
+        .find(|held| held.pos == [211, 36, 21])
+        .expect("the chest");
+    assert_eq!(chest.table, "minecraft:chests/bastion_treasure");
+    assert_eq!(chest.seed, 6_380_358_814_333_005_823);
+    let spawner = saved.block_entity(210, 39, 26).expect("the spawner");
+    let cube = compound([("id", Tag::String("minecraft:magma_cube".into()))]);
+    let data = compound([("entity", Tag::Compound(cube))]);
+    assert_eq!(spawner.get("SpawnData"), Some(&Tag::Compound(data)));
+    server.close();
+}
