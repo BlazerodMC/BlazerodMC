@@ -153,3 +153,18 @@ fn the_stick_which_breaks_leaves_a_fishing_rod() {
     used(&mut game, player);
     assert_eq!(held(&game, player).kind.item, Item::FISHING_ROD);
 }
+
+#[test]
+fn a_strider_held_in_the_air_is_taken_to_float() {
+    let (mut game, player, id) = riding(Item::WARPED_FUNGUS_ON_A_STICK);
+    let floats = |game: &Game| game.players[&player].watch.vehicle_floating;
+    moved(&mut game, player, [2.5, -60.0, 0.5]);
+    assert!(!floats(&game));
+    moved(&mut game, player, [2.5, -58.0, 0.5]);
+    assert_eq!(strider(&game, id).position, [2.5, -58.0, 0.5]);
+    assert!(floats(&game));
+    // Put away, the stick moves nothing.
+    hold(&mut game, player, Stack::plain(Item::STICK, 1));
+    game.tick();
+    assert!(!floats(&game));
+}

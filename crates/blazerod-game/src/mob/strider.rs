@@ -29,6 +29,8 @@ pub(crate) struct Strider {
     pub(crate) steered: bool,
     /// Where it was at the last tick, for one which is steered.
     pub(crate) tick_start: [f64; 3],
+    /// `verticalCollisionBelow` of the last move its client asked for.
+    pub(crate) rests: bool,
     /// `ItemBasedSteering`: the ticks a boost has run and those it lasts, 0 for none.
     boost_time: i32,
     pub(crate) boost_total: i32,

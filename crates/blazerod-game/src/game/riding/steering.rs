@@ -167,6 +167,13 @@ impl Game {
             mob.strider.steered = steered;
             mob.strider.tick_start = mob.body.position;
         }
+        // One who puts the stick away moves nothing, and is not taken to float.
+        if !steered
+            && self.mobs().get(vehicle).is_some()
+            && let Some(playing) = self.players.get_mut(&id)
+        {
+            playing.watch.vehicle_floating = false;
+        }
     }
 
     fn move_mount(&mut self, id: i32, vehicle: i32, position: [f64; 3], yaw: f32, on_ground: bool) {
@@ -177,18 +184,26 @@ impl Game {
         };
         let (from, start) = (mob.position, mob.strider.tick_start);
         let (bounds, mover) = (mob.body.bounds(), mob.body.mover());
-        let was_on_ground = mob.on_ground;
+        let (was_on_ground, rested) = (mob.on_ground, mob.strider.rests);
         if let Some(playing) = self.players.get_mut(&id) {
             playing.charge_vehicle(from, target, &mut self.load);
         }
         let gone: f64 = (0..3).map(|a| (target[a] - start[a]).powi(2)).sum();
-        let refused = gone > TOO_FAST
-            || self
-                .check_move(bounds, mover, (was_on_ground, true), [from, target])
-                .refused;
-        if refused {
+        if gone > TOO_FAST {
             self.send_mount_back(id, vehicle);
             return;
+        }
+        let seen = self.check_move(bounds, mover, (was_on_ground, rested), [from, target]);
+        if let Some(mob) = self.entities.store.get_mut::<Mob>(vehicle) {
+            mob.strider.rests = seen.rests;
+        }
+        if seen.refused {
+            self.send_mount_back(id, vehicle);
+            return;
+        }
+        // A strider is no flying vehicle (`clientVehicleIsFloating`).
+        if let Some(playing) = self.players.get_mut(&id) {
+            playing.watch.vehicle_floating = seen.floats;
         }
         if let Some(mob) = self.entities.store.get_mut::<Mob>(vehicle) {
             let yaw = wrap_degrees(yaw);
