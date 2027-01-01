@@ -143,6 +143,7 @@ mod pistons;
 mod place;
 mod plates;
 mod portal_exit;
+mod portal_records;
 mod posture;
 pub(crate) mod potions;
 mod pots;
@@ -186,6 +187,7 @@ use expel::Watch;
 pub use expel::is_action;
 pub(crate) use movement::{CLIMBABLE, DOORS, FENCES, WALLS_AND_GATES, tagged as block_tagged};
 use movement::{Terrain, Travel, creative_price};
+pub use portal_records::PortalSearch;
 use prediction::Predictions;
 use visibility::Body;
 
@@ -524,6 +526,7 @@ pub struct Game {
     noise_sea_level: Option<i32>,
     commands: CommandRules,
     locating: commands::Locating,
+    portal_searches: portal_records::PortalSearches,
     /// A player ran `/stop`.
     stop_requested: bool,
     pub rules: Rules,
@@ -960,6 +963,7 @@ impl Game {
             listed: Vec::new(),
             commands: CommandRules::default(),
             locating: commands::Locating::default(),
+            portal_searches: Default::default(),
             stop_requested: false,
             tracker: Tracker::default(),
             collider: Collider::default(),

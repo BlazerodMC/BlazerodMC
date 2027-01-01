@@ -443,6 +443,8 @@ mod cube_tests;
 #[cfg(test)]
 mod drowned_tests;
 #[cfg(test)]
+mod equipment_tests;
+#[cfg(test)]
 mod goals_tests;
 #[cfg(test)]
 mod hoglin_tests;
