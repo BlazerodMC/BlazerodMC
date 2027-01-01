@@ -279,7 +279,7 @@
 | IA-0275 | Guardian: charged laser, spikes, swimming, targets players/squids/axolotls | world/entity/monster/Guardian.java GuardianAttackGoal | #165 | todo | | |
 | IA-0276 | Elder guardian: periodic mining fatigue on nearby players | world/entity/monster/ElderGuardian.java customServerAiStep | #164 | todo | | |
 | IA-0277 | Phantom: circles around an anchor point, dive, scared by cats | world/entity/monster/Phantom.java PhantomSweepAttackGoal | #165 | todo | | |
-| IA-0278 | Shulker: attaches to a face, opening, shots, teleport if unsupported or hurt, duplication by bullet | world/entity/monster/Shulker.java teleportSomewhere/hitByShulkerBullet | #165 | todo | | |
+| IA-0278 | Shulker: attaches to a face, opening, shots, teleport if unsupported or hurt, duplication by bullet | world/entity/monster/Shulker.java teleportSomewhere/hitByShulkerBullet | #165 | wip | (lacks: shots, duplication by bullet) | `mob::shulker::tests::a_shulker_sits_in_the_middle_of_its_cell_and_does_not_fall` |
 | IA-0279 | Vex: passes through blocks, charge, limited lifetime | world/entity/monster/Vex.java VexChargeAttackGoal | #165 | todo | | |
 | IA-0280 | Witch: drinks potions depending on the situation, throws potions depending on the target | world/entity/monster/Witch.java aiStep | #165 | done | #1137 | `game::mobs::witch_tests` |
 | IA-0281 | Ravager: charge, breaks leaves/crops, roar after being parried, stun | world/entity/monster/Ravager.java aiStep | #165 | todo | | |

@@ -136,9 +136,6 @@ impl Game {
             }
             return false;
         }
-        let Some(mob) = self.entities.store.get_mut::<Mob>(id) else {
-            return false;
-        };
         // `Shulker.hurtServer`: an arrow gets nowhere with a closed shell.
         let arrow =
             direct.is_some_and(|direct| self.entities.store.get::<Arrow>(direct.0).is_some());

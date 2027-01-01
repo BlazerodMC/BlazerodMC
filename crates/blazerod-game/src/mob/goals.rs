@@ -114,8 +114,8 @@ impl Goal {
             Self::CubeAttack | Self::CubeTurn => LOOK,
             Self::Drift => MOVE,
             Self::FaceWay => LOOK,
-            // It holds no control.
-            Self::Fireball => 0,
+            // They hold no control.
+            Self::Fireball | Self::Peek => 0,
             Self::FollowParent(_) => 0,
         }
     }

@@ -98,13 +98,17 @@ fn a_teleport_is_heard_and_told_with_where_it_left() {
     let sound = SoundEvent::ENTITY_SHULKER_TELEPORT;
     assert!(mob.noises.iter().any(|noise| noise.sound == sound));
     let [x, y, z] = mob.position;
-    assert!(x.abs() <= 8.5 && z.abs() <= 8.5 && y == 0.0, "{x} {y} {z}");
+    // On the floor, or hanging under it.
+    let on = y == 0.0 || y == -2.0;
+    assert!(x.abs() <= 8.5 && z.abs() <= 8.5 && on, "{x} {y} {z}");
 }
 
 #[test]
 fn the_lid_opens_a_step_at_a_time_and_the_box_with_it() {
     let world = floor();
     let mut mob = shulker([0.5, 0.0, 0.5]);
+    // Without its goals, which shut it again.
+    mob.no_ai = true;
     ticks(&mut mob, &world, 1);
     assert_eq!(mob.body.height(), 1.0);
     mob.set_peek(100);

@@ -120,7 +120,7 @@
 | ENT-0116 | `ravager` entity | reports/registries.json (entity_type) | #125 | todo | | |
 | ENT-0117 | `salmon` entity | reports/registries.json (entity_type) | #125 | todo | | |
 | ENT-0118 | `sheep` entity | reports/registries.json (entity_type) | #126 | wip | | `game::mobs::wool::tests::a_killed_sheep_drops_its_mutton_and_the_wool_it_has` |
-| ENT-0119 | `shulker` entity | reports/registries.json (entity_type) | #126 | todo | | |
+| ENT-0119 | `shulker` entity | reports/registries.json (entity_type) | #126 | wip | (lacks: shots, second one born of a hit, pushing and carrying what stands on it) | `mob::shulker::tests::the_lid_opens_a_step_at_a_time_and_the_box_with_it` |
 | ENT-0120 | `shulker_bullet` entity | reports/registries.json (entity_type) | #126 | todo | | |
 | ENT-0121 | `silverfish` entity | reports/registries.json (entity_type) | #126 | wip | #1210 | `game::mobs::silverfish::tests` (lacks: it does not climb on powder snow, nor prefer to walk over infestable stone) |
 | ENT-0122 | `skeleton` entity | reports/registries.json (entity_type) | #126 | wip | #1022 | `a_skeleton_shoots_with_the_enchantments_of_its_bow` (missing: no melee without a bow, does not flee the sun or wolves, drops no bow) |
