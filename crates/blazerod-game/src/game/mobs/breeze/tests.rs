@@ -12,8 +12,10 @@ use blazerod_text::Text;
 use super::*;
 use crate::arrow::Arrow;
 use crate::collision::BlockView;
+use crate::experience_orb::ExperienceOrb;
 use crate::game::Input;
 use crate::game::damage::Placed;
+use crate::game::explosion::Source;
 use crate::game::tests::{advance, game, join};
 use crate::world_change::UPDATE_ALL;
 
@@ -197,4 +199,102 @@ fn an_arrow_comes_back_off_a_breeze() {
     let arrow = game.entities.store.get::<Arrow>(10_000).unwrap();
     assert!(arrow.velocity[2] < 0.0);
     assert_eq!(game.mobs().get(one).unwrap().health, 30.0);
+}
+
+#[test]
+fn a_saved_charge_of_a_breeze_stays_one() {
+    let mut charge = WindCharge::new(5, 9, [1.0, 70.0, 2.0]);
+    for breeze in [true, false] {
+        charge.breeze = breeze;
+        let read = WindCharge::load(6, &charge.save(), 11).unwrap();
+        assert_eq!(read.breeze, breeze);
+    }
+}
+
+#[test]
+fn a_blast_of_a_breeze_pushes_less_than_a_thrown_charge_for_its_reach() {
+    let pushed = |breeze: bool| {
+        let (mut game, _, feet) = ready("creative");
+        let [x, y, z] = feet;
+        let cow = format!("summon cow {x}.5 {y} {}.5 {{NoAI:1b}}", z + 6);
+        run(&mut game, &cow);
+        let cow = game.mobs().iter().last().unwrap().id;
+        let source = Source {
+            wind: true,
+            breeze,
+            ..Source::default()
+        };
+        let centre = [f64::from(x) + 0.5, f64::from(y), f64::from(z) + 5.5];
+        game.hurt_entities(centre, 1.2, false, &source);
+        game.mobs().get(cow).unwrap().velocity[2]
+    };
+    let (thrown, breeze) = (pushed(false), pushed(true));
+    assert!(breeze > 0.0);
+    assert!((thrown / breeze - f64::from(1.22_f32)).abs() < 1.0e-6);
+}
+
+#[test]
+fn its_charge_hurts_what_it_flies_into() {
+    let (mut game, _, feet) = ready("creative");
+    let [x, y, z] = feet;
+    let one = breeze(&mut game, feet, 10);
+    let at = game.mobs().get(one).unwrap().position;
+    run(
+        &mut game,
+        &format!("summon cow {x}.5 {y} {}.5 {{NoAI:1b}}", z + 7),
+    );
+    let cow = game.mobs().iter().last().unwrap().id;
+    let mut charge = WindCharge::new(10_000, 3, [at[0], at[1] + 0.5, at[2] - 1.5]);
+    charge.breeze = true;
+    charge.launch([0.0, 0.0, -1.0]);
+    charge.owner_id = one;
+    game.add_entity(charge);
+    for _ in 0..5 {
+        game.tick();
+    }
+    assert_eq!(game.mobs().get(cow).unwrap().health, 9.0);
+    assert!(charges(&game).is_empty());
+}
+
+#[test]
+fn it_is_worth_ten_and_falls_unharmed_but_heard() {
+    let (mut game, player, feet) = ready("creative");
+    let one = breeze(&mut game, feet, 5);
+    let mob = game.entities.store.get_mut::<Mob>(one).unwrap();
+    mob.harms.push(crate::mob::harm::Harm::Fall(
+        20.0,
+        Block::STONE.default_state(),
+    ));
+    game.take_out(player);
+    game.tick();
+    let (sounds, _) = told(&mut game, player);
+    assert!(
+        sounds
+            .iter()
+            .any(|s| s.0 == id(SoundEvent::ENTITY_BREEZE_LAND))
+    );
+    assert_eq!(game.mobs().get(one).unwrap().health, 30.0);
+    let kind = DAMAGE_TYPE.registry.id("minecraft:player_attack").unwrap();
+    assert!(game.hurt_mob(one, kind, 100.0, Some(player)));
+    let orbs = game.entities.store.of::<ExperienceOrb>();
+    assert_eq!(
+        orbs.iter().map(|orb| orb.value * orb.count).sum::<i32>(),
+        10
+    );
+}
+
+#[test]
+fn it_is_quiet_on_the_ground_while_it_has_a_target_and_airy_off_it() {
+    let mut mob = Mob::new(&crate::mob::BREEZE, 1, 2, [0.0; 3]);
+    let heard = |mob: &mut Mob| {
+        mob.noises.clear();
+        mob.play_ambient();
+        mob.noises.first().map(|noise| noise.sound)
+    };
+    mob.body.on_ground = true;
+    assert_eq!(heard(&mut mob), Some(SoundEvent::ENTITY_BREEZE_IDLE_GROUND));
+    mob.hunt.target = Some(3);
+    assert_eq!(heard(&mut mob), None);
+    mob.body.on_ground = false;
+    assert_eq!(heard(&mut mob), Some(SoundEvent::ENTITY_BREEZE_IDLE_AIR));
 }
