@@ -796,6 +796,7 @@ impl Store {
                     if let Some(mob) = self.at_mut::<Mob>(at) {
                         mob.darken = around.darken;
                         mob.sea_level = around.sea_level;
+                        mob.nether = around.nether;
                         mob.peaceful = around.peaceful;
                         mob.difficulty = around.difficulty;
                         mob.griefs = around.griefing;

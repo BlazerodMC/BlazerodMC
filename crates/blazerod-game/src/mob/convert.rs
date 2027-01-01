@@ -11,8 +11,10 @@ use crate::body::{cell, state_at};
 use crate::collision::BlockView;
 use crate::inventory::{Slot, item_tagged, read_slot};
 use crate::mob::harm::Harm;
-use crate::mob::{DROWNED, STRAY, ZOMBIE, handle_attributes};
+use crate::mob::{DROWNED, STRAY, ZOGLIN, ZOMBIE, ZOMBIFIED_PIGLIN, handle_attributes};
 
+/// The ticks outside the Nether after which a piglin or a hoglin turns.
+const ZOMBIFY: i32 = 300;
 /// The ticks of the conversion itself, during which the creature shakes.
 const LASTS: i32 = 300;
 /// What the file of a creature says which the one it turns into keeps.
@@ -184,6 +186,37 @@ impl Mob {
                 _ => None,
             })
             .any(|item| item_tagged(item, "minecraft:freeze_immune_wearables"))
+    }
+
+    /// What a piglin or a hoglin turns into outside the Nether.
+    pub(crate) fn zombified(&self) -> Option<&'static Species> {
+        match self.species.kind {
+            EntityType::HOGLIN => Some(&ZOGLIN),
+            EntityType::PIGLIN => Some(&ZOMBIFIED_PIGLIN),
+            _ => None,
+        }
+    }
+
+    /// `Hoglin.customServerAiStep`, `AbstractPiglin.customServerAiStep`: `TimeInOverworld`
+    /// counts the ticks away from the Nether; past 300 the game is asked to turn it.
+    pub(super) fn tick_zombification(&mut self) {
+        if self.zombified().is_none() || self.no_ai {
+            return;
+        }
+        let count = |name| self.tag(name).and_then(Tag::as_int).unwrap_or(0);
+        let converting = !self.nether && count("IsImmuneToZombification") == 0;
+        let before = count("TimeInOverworld");
+        let time = if converting {
+            before.saturating_add(1)
+        } else {
+            0
+        };
+        if time != before {
+            self.set_tag("TimeInOverworld", Tag::Int(time));
+        }
+        if time > ZOMBIFY {
+            self.harms.push(Harm::Zombify);
+        }
     }
 
     /// `ConversionType.SINGLE`: the `into` which takes this creature's place.

@@ -1,5 +1,5 @@
-use blazerod_data::EntityType;
 use blazerod_data::synced::DAMAGE_TYPE;
+use blazerod_data::{EntityType, MobEffect, SoundEvent};
 use blazerod_nbt::Tag;
 use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::entity::EntityValue;
@@ -127,4 +127,59 @@ fn one_which_vanilla_saved_young_grows_into_its_6_points() {
         game.tick();
     }
     assert_eq!(mob(&game, young).attack_damage(), 6.0);
+}
+
+/// The kinds of the creatures there are, and the ticks it took for the hoglin to go.
+fn turning(tags: &str, nether: bool) -> (Vec<EntityType>, usize) {
+    let (mut game, _) = flat();
+    if nether {
+        game.open(1);
+        game.with(1);
+    }
+    let hoglin = summon(&mut game, &format!("hoglin 5.5 {Y} 0.5 {tags}"));
+    let mut ticks = 0;
+    while ticks < 400 && game.mobs().get(hoglin).is_some() {
+        game.tick();
+        ticks += 1;
+    }
+    let kinds = game.mobs().iter().map(|mob| mob.species.kind).collect();
+    (kinds, ticks)
+}
+
+#[test]
+fn outside_the_nether_it_turns_into_a_zoglin_after_300_ticks() {
+    let (kinds, ticks) = turning("{Age:0}", false);
+    assert_eq!(kinds, [EntityType::ZOGLIN]);
+    assert_eq!(ticks, 301);
+    let (kinds, ticks) = turning("{Age:0,TimeInOverworld:290}", false);
+    assert_eq!((kinds, ticks), (vec![EntityType::ZOGLIN], 11));
+    for tags in [
+        "{Age:0,IsImmuneToZombification:1b}",
+        "{Age:0,NoAI:1b,TimeInOverworld:300}",
+    ] {
+        let (kinds, _) = turning(tags, false);
+        assert_eq!(kinds, [EntityType::HOGLIN], "{tags}");
+    }
+}
+
+#[test]
+fn the_zoglin_is_sick_keeps_its_youth_and_name_and_a_sound_is_heard() {
+    let (mut game, id) = flat();
+    let tags = r#"{Age:-24000,TimeInOverworld:300,CustomName:"Bo"}"#;
+    summon(&mut game, &format!("hoglin 5.5 {Y} 0.5 {tags}"));
+    packets(&mut game, id);
+    game.tick();
+    let zoglin = game.mobs().iter().next().expect("a zoglin");
+    assert_eq!(zoglin.species.kind, EntityType::ZOGLIN);
+    assert!(zoglin.baby());
+    assert!(zoglin.tag("CustomName").is_some());
+    let nausea = zoglin.effects.get(MobEffect::NAUSEA).expect("sick");
+    assert!(
+        (199..=200).contains(&nausea.duration),
+        "{}",
+        nausea.duration
+    );
+    let sound = i32::from(SoundEvent::ENTITY_HOGLIN_CONVERTED_TO_ZOMBIFIED.id());
+    assert!(packets(&mut game, id).iter().any(|packet| matches!(packet,
+        Clientbound::Sound(heard) if heard.sound.registered() == Some(sound))));
 }

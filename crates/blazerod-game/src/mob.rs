@@ -188,6 +188,8 @@ pub struct Mob {
     pub(crate) griefs: bool,
     /// `getSkyDarken`, as of this tick.
     pub(crate) darken: u8,
+    /// Whether it was in the Nether at this tick.
+    pub(crate) nether: bool,
     /// `ambientSoundTime`: the longer it is quiet, the likelier it speaks.
     pub(crate) ambient_time: i32,
     /// Ticks lived.
@@ -385,6 +387,7 @@ impl Mob {
             fear: 0,
             griefs: false,
             darken: 0,
+            nether: false,
             player_memory: 0,
             ambient_time: 0,
             ticks: 0,
@@ -772,6 +775,7 @@ impl Mob {
             self.breathe(world, collider, (water, lava));
             if !self.no_ai {
                 self.tick_conversions(world);
+                self.tick_zombification();
             }
         } else if water > 0.0 {
             self.set_fire(self.fire.min(0));
