@@ -216,16 +216,24 @@ fn the_aim_is_truer_the_harder_the_difficulty() {
 
 #[test]
 fn a_piglin_comes_into_range_and_backs_off_when_one_is_close() {
-    for (away, closer) in [(12.0, true), (3.0, false)] {
+    for away in [12.0, 3.0] {
         let (mut game, player) = ready();
+        // A health which outlasts the arrows.
+        run(&mut game, "attribute @p max_health base set 1000");
+        game.players.get_mut(&player).unwrap().player.health = 1000.0;
         let id = piglin(&mut game, player, [0.0, away], PLAIN);
         let from = game.players[&player].player.position;
-        let far = |game: &Game| (mob(game, id).position[2] - from[2]).abs();
-        for _ in 0..25 {
+        let far = |game: &Game| {
+            let [x, _, z] = mob(game, id).position;
+            (x - from[0]).hypot(z - from[2])
+        };
+        // It notices within a second, and is there in a few.
+        for _ in 0..200 {
             game.tick();
         }
-        assert_eq!(far(&game) < away - 1.0, closer, "{}", far(&game));
-        assert_eq!(far(&game) > away + 0.5, !closer, "{}", far(&game));
+        // Between the nearest it bears and the furthest it shoots from, knockback aside.
+        let now = far(&game);
+        assert!((4.4..7.6).contains(&now), "{away}: {now}");
     }
 }
 
