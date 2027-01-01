@@ -284,6 +284,7 @@ impl Game {
                 event: DEATH_EVENT,
             }),
         );
+        self.forgive(id);
     }
 
     /// Ages the dead, and brings back those who asked for it.

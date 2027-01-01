@@ -14,6 +14,7 @@ use blazerod_world::saved_chunk::SavedChunk;
 use super::Game;
 use super::entities::Entities;
 use crate::entities::Entity;
+use crate::game::sitters;
 use crate::item_entity::nbt::is_ghost;
 
 #[derive(Debug, Clone, PartialEq)]
@@ -96,8 +97,26 @@ impl Game {
         self.entities.files.chunks.insert(pos, read);
     }
 
+    /// Keeps entries which we cannot hold with the chunk at `position`.
+    pub(super) fn keep_unheld(&mut self, position: [f64; 3], entries: Vec<Compound>) {
+        let [x, _, z] = position.map(|c| (c.floor() as i32) >> 4);
+        let pos = ChunkPos { x, z };
+        match self.entities.files.chunks.get_mut(&pos) {
+            Some(Chunk::Read { others, .. }) => others.extend(entries),
+            // Its file has not been read: they join it.
+            _ => self.entities.files.jobs.push(EntityJob::Write {
+                pos,
+                entities: entries,
+                whole: false,
+            }),
+        }
+    }
+
     /// One saved entity into the world. Given back if it is of a kind we cannot hold.
     fn enter(&mut self, data: Compound) -> Option<Compound> {
+        if sitters::carries(&data) {
+            return self.enter_vehicle(data);
+        }
         let spare = self.random_uuid();
         let id = self.last_entity_id + 1;
         let Some(entity) = Entity::load(id, &data, spare) else {
@@ -193,12 +212,17 @@ impl Game {
             let mut entities = Vec::new();
             for at in store.in_chunk([pos.x, pos.z]) {
                 let entity = &store.entry(at).entity;
+                // Who sits is written with what they sit in, and goes with it.
+                if matches!(entity, Entity::Mob(mob) if mob.vehicle.is_some()) {
+                    continue;
+                }
                 // `noSave`: a bolt is of this run alone.
                 if !matches!(entity, Entity::Bolt(_) | Entity::Bobber(_)) {
-                    entities.push(entity.save());
+                    entities.push(sitters::save_with_riders(store, entity));
                 }
                 if leaving {
                     gone.push(entity.id());
+                    gone.extend(sitters::mob_riders(store, entity));
                 }
             }
             let chunk = if leaving {

@@ -6,7 +6,7 @@
 use blazerod_data::{Block, BlockState, EntityType, Fluid};
 use blazerod_world::ChunkPos;
 use blazerod_world::heightmap::HeightmapType;
-use blazerod_world::save::GameType;
+use blazerod_world::save::{Difficulty, GameType};
 use blazerod_worldgen::random::RandomSource;
 
 use super::lists::{self, Listed};
@@ -14,6 +14,7 @@ use super::{Game, Round, chunk_of, within};
 use crate::block::has_tag;
 use crate::collision::{BlockView, Bounds, Collider, Mover};
 use crate::entities::Entity;
+use crate::game::LEVELS;
 use crate::game::mobs::biome_tagged;
 use crate::game::weather::sees_sky;
 use crate::mob::{Category, Pack, SPECIES, SpawnRule, Species};
@@ -138,11 +139,16 @@ impl Game {
                 let Some(species) = Species::of(&entry.kind) else {
                     break;
                 };
-                if !self.spawns_at(species, entry, at)
-                    || !self.make_spawned(species, at, (others, &mut pack), round)
-                {
+                if !self.spawns_at(species, entry, at) {
                     continue;
                 }
+                let Some(charge) = self.afforded(species, at, round) else {
+                    continue;
+                };
+                if !self.make_spawned(species, at, (others, &mut pack), round) {
+                    continue;
+                }
+                round.charged(at, charge);
                 others += 1;
                 made += 1;
                 if made >= CLUSTER {
@@ -254,9 +260,17 @@ impl Game {
                     && self
                         .chunks
                         .get(chunk)
-                        .is_some_and(|c| sees_sky(c, [x, y, z]))
+                        .is_some_and(|c| sees_sky(&self.chunks, c, [x, y, z]))
             }
             Some(SpawnRule::Slime) => self.slime_rule([x, y, z]),
+            // The ground is `ON_GROUND`'s to ask, which a spawner does not.
+            Some(SpawnRule::Piglin) => {
+                below.is_none_or(|below| below.block() != Block::NETHER_WART_BLOCK)
+            }
+            Some(SpawnRule::ZombifiedPiglin) => {
+                self.rules.difficulty != Difficulty::Peaceful
+                    && below.is_none_or(|below| below.block() != Block::NETHER_WART_BLOCK)
+            }
             Some(SpawnRule::MagmaCube) => true,
             Some(SpawnRule::ColdMonster) => {
                 self.dark_enough([x, y, z])
@@ -304,16 +318,19 @@ impl Game {
             z: z >> 4,
         };
         let chunk = self.chunks.get(chunk);
-        chunk.is_some_and(|chunk| sees_sky(chunk, [x, top - 1, z]))
+        chunk.is_some_and(|chunk| sees_sky(&self.chunks, chunk, [x, top - 1, z]))
     }
 
-    /// `Monster.isDarkEnoughToSpawn` in the overworld, whose dimension type lets no light of
-    /// blocks in (`monster_spawn_block_light_limit`) and draws the most light allowed among
-    /// 0 to 7 (`monster_spawn_light_level`).
+    /// `Monster.isDarkEnoughToSpawn`. The overworld's dimension type lets no light of blocks
+    /// in (`monster_spawn_block_light_limit`) and draws the most light allowed among 0 to 7
+    /// (`monster_spawn_light_level`); the Nether's lets block light be 7.
     pub(in crate::game) fn dark_enough(&mut self, [x, y, z]: [i32; 3]) -> bool {
-        let random = &mut self.entities.random;
-        if i32::from(self.chunks.sky_light(x, y, z)) > random.next_int_bounded(32) {
+        let sky = i32::from(self.chunks.sky_light(x, y, z));
+        if sky > self.entities.random.next_int_bounded(32) {
             return false;
+        }
+        if LEVELS[self.dimension] == "minecraft:the_nether" {
+            return self.chunks.block_light(x, y, z) <= 7;
         }
         if self.chunks.block_light(x, y, z) > 0 {
             return false;

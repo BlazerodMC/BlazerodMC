@@ -301,6 +301,12 @@ impl Terrain {
         self.dimension
     }
 
+    /// The lowest block generated and how many are: what a `VerticalAnchor` of a
+    /// structure resolves against, 128 blocks in the Nether.
+    pub(crate) fn generated_range(&self) -> (i32, u32) {
+        (self.min_y, self.height)
+    }
+
     pub(crate) fn dimension_height(&self) -> u32 {
         self.dimension.1
     }

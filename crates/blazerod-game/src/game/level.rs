@@ -8,6 +8,8 @@ use std::hash::BuildHasher;
 use std::mem::swap;
 use std::ops::RangeInclusive;
 
+use blazerod_data::synced::DIMENSION_TYPE;
+use blazerod_nbt::{Tag, read_network};
 use blazerod_worldgen::random::LegacyRandom;
 
 use crate::chunk_tickets::ChunkTickets;
@@ -29,6 +31,18 @@ pub(super) fn heights(rank: usize) -> RangeInclusive<i32> {
         // The nether and the end.
         _ => 0..=255,
     }
+}
+
+/// `has_skylight` of the type of the dimension of this name, as clients are sent it.
+fn has_skylight(name: &str) -> bool {
+    let id = DIMENSION_TYPE.registry.id(name);
+    let entry = id.and_then(|id| DIMENSION_TYPE.values.get(usize::from(id)));
+    let read = entry.and_then(|entry| read_network(entry.nbt, u64::MAX).ok());
+    let Some((Some(Tag::Compound(kind)), _)) = read else {
+        // The registry is generated: the three are always in it, and readable.
+        return true;
+    };
+    kind.get("has_skylight").and_then(Tag::as_int) != Some(0)
 }
 
 /// What one dimension has of its own.
@@ -211,6 +225,7 @@ impl Game {
         let mut chunks = LoadedChunks::default();
         chunks.max_chained = self.chunks.max_chained;
         chunks.tnt_inert = self.chunks.tnt_inert;
+        chunks.no_sky = !has_skylight(LEVELS[dimension]);
         chunks.no_portals = LEVELS[dimension] == "minecraft:the_end";
         // The game rules are the server's; what else the fluids follow is the dimension's.
         let (here, fluids) = (&self.chunks.fluid_rules, &mut chunks.fluid_rules);

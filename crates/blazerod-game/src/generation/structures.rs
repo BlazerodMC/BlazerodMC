@@ -25,17 +25,29 @@ fn reaches(kind: StructureType, [dx, dz]: [i32; 2]) -> bool {
     match kind {
         // A village grows 80 blocks every way and shapes the ground 12 further.
         // A stronghold goes 112 blocks from its stairs: what is further than eight chunks
-        // from them is never written.
-        StructureType::Mineshaft | StructureType::Jigsaw | StructureType::Stronghold => away <= FAR,
-        // The basement of an igloo can reach north.
-        StructureType::Igloo => away <= 1,
+        // from them is never written. A fortress goes as far from its first crossing.
+        StructureType::Mineshaft
+        | StructureType::Jigsaw
+        | StructureType::Stronghold
+        | StructureType::Fortress => away <= FAR,
+        // The basement of an igloo can reach north, and so can a fossil turned back.
+        StructureType::Igloo | StructureType::NetherFossil => away <= 1,
         // The small ruins of a cluster lie up to two chunks around the large one.
         StructureType::OceanRuin => away <= 3,
         // A mirrored portal reaches the chunk next to its own.
         StructureType::RuinedPortal => away <= 1,
-        // No other is wider than 32 blocks, a turned template begins no further than a
-        // chunk west, and none reaches north.
-        _ => dx.abs() <= 1 && (-1..=0).contains(&dz),
+        // None of these is wider than 32 blocks, a turned template begins no further than
+        // a chunk west, and none reaches north.
+        StructureType::BuriedTreasure
+        | StructureType::DesertPyramid
+        | StructureType::JungleTemple
+        | StructureType::Shipwreck
+        | StructureType::SwampHut => dx.abs() <= 1 && (-1..=0).contains(&dz),
+        // Not written: nothing of theirs starts. Who writes one says here how far it
+        // goes, and no arm takes what is not named.
+        StructureType::EndCity | StructureType::OceanMonument | StructureType::WoodlandMansion => {
+            dx.abs() <= 1 && (-1..=0).contains(&dz)
+        }
     }
 }
 
@@ -48,14 +60,14 @@ fn set_reaches(state: &StructureState, set: usize, offset: [i32; 2]) -> bool {
 
 /// Whether a start of another chunk is not there to be built: land saved before its
 /// structure was written has none, and vanilla lays none over it (`createReferences` reads
-/// the starts which the chunks hold). Only villages, strongholds and trail ruins came to
-/// worlds which had land.
+/// the starts which the chunks hold). Villages, strongholds, trail ruins and fortresses came
+/// to worlds which had land.
 fn never_started(structure: &Structure, start: &Start, pos: ChunkPos, stored: Stored<'_>) -> bool {
     let [x, z] = start.chunk;
     let there = ChunkPos { x, z };
     let came_late = matches!(
         structure.kind,
-        StructureType::Jigsaw | StructureType::Stronghold
+        StructureType::Jigsaw | StructureType::Stronghold | StructureType::Fortress
     );
     if !came_late || there == pos {
         return false;
@@ -602,10 +614,110 @@ mod tests {
         };
         assert_eq!(count(StructureType::Shipwreck), 6);
         assert_eq!(count(StructureType::OceanRuin), 49);
+        // Turned, a fossil begins north or west of the corner drawn in its chunk.
+        assert_eq!(count(StructureType::NetherFossil), 9);
         assert_eq!(count(StructureType::Mineshaft), 289);
         // A start north of the chunk, at `dz` -1, reaches south into it.
         assert!(reaches(StructureType::Shipwreck, [0, -1]));
         assert!(!reaches(StructureType::Shipwreck, [0, 1]));
+    }
+
+    /// A part of a fortress lies up to eight chunks from the start, every way.
+    #[test]
+    fn a_fortress_reaches_eight_chunks_every_way() {
+        for [dx, dz] in [[8, 0], [-8, 0], [0, 8], [0, -8], [8, -8]] {
+            assert!(reaches(StructureType::Fortress, [dx, dz]), "{dx} {dz}");
+        }
+        for offset in [[9, 0], [-9, 0], [0, 9], [0, -9]] {
+            assert!(!reaches(StructureType::Fortress, offset), "{offset:?}");
+        }
+    }
+
+    /// The Nether of `seed`, with its fortresses, which are held back until compared.
+    fn nether_with_fortresses(seed: i64) -> NoiseGenerator {
+        let compound = |entries: &[(&str, Tag)]| {
+            let mut compound = Compound::new();
+            for (key, value) in entries {
+                compound.insert(*key, value.clone());
+            }
+            Tag::Compound(compound)
+        };
+        let text = |text: &str| Tag::String(text.into());
+        let source = compound(&[
+            ("type", text("minecraft:multi_noise")),
+            ("preset", text("minecraft:nether")),
+        ]);
+        let generator = compound(&[
+            ("type", text("minecraft:noise")),
+            ("settings", text("minecraft:nether")),
+            ("biome_source", source),
+        ]);
+        let Tag::Compound(stem) = compound(&[
+            ("type", text("minecraft:the_nether")),
+            ("generator", generator),
+        ]) else {
+            unreachable!()
+        };
+        NoiseGenerator::adjusted(&stem, seed, 0, 256, |structures| {
+            for structure in &mut structures.structures {
+                structure.written |= structure.name == "minecraft:fortress";
+            }
+        })
+        .unwrap()
+    }
+
+    /// Every chunk a part of a fortress lies in refers to its start, out to the farthest,
+    /// and the farthest is written there.
+    #[test]
+    fn a_fortress_is_built_in_every_chunk_of_its_parts() {
+        const NAME: &str = "minecraft:fortress";
+        let generator = nether_with_fortresses(899);
+        let ([x, _, z], _) = generator.closest_structure([0, 64, 0], &[NAME]).unwrap();
+        let source = [x >> 4, z >> 4];
+        let at = ChunkPos {
+            x: source[0],
+            z: source[1],
+        };
+        let held = generator.new_structures(at, &|_| None);
+        let start = nbt::read_start(&held, NAME, 0, StructureType::Fortress, source).unwrap();
+        let mut farthest = (0, at, start.pieces[0].bounds);
+        for piece in &start.pieces {
+            let bounds = piece.bounds;
+            for x in bounds.min[0] >> 4..=bounds.max[0] >> 4 {
+                for z in bounds.min[2] >> 4..=bounds.max[2] >> 4 {
+                    let pos = ChunkPos { x, z };
+                    let held = generator.new_structures(pos, &|_| None);
+                    let referred = nbt::references(&held, NAME, [x, z]).contains(&source);
+                    assert!(referred, "{pos:?} {bounds:?}");
+                    let away = (x - source[0]).abs().max((z - source[1]).abs());
+                    if away > farthest.0 {
+                        farthest = (away, pos, bounds);
+                    }
+                }
+            }
+        }
+        let (away, pos, bounds) = farthest;
+        assert!(away >= 5, "{away} {}", start.pieces.len());
+        let mut nine: [Held; 9] = std::array::from_fn(|i| {
+            generator.held(ChunkPos {
+                x: pos.x + i as i32 % 3 - 1,
+                z: pos.z + i as i32 / 3 - 1,
+            })
+        });
+        generator.decorate(&mut nine).unwrap();
+        let chunk = nine[4].saved.chunk();
+        let within =
+            |axis: usize, c: i32| bounds.min[axis].max(c * 16)..=bounds.max[axis].min(c * 16 + 15);
+        let mut bricks = 0;
+        for x in within(0, pos.x) {
+            for z in within(2, pos.z) {
+                for y in bounds.min[1]..=bounds.max[1] {
+                    let block = chunk.block(x & 15, y, z & 15).block();
+                    bricks += usize::from(block == Block::NETHER_BRICKS);
+                }
+            }
+        }
+        assert!(bricks > 0, "{pos:?} {bounds:?}");
     }
 
     const STRONGHOLD: &str = "minecraft:stronghold";
@@ -936,5 +1048,65 @@ mod tests {
         let tag = [treasure.0, "minecraft:swamp_hut"];
         let found = generator.closest_structure([0, 64, 0], &tag);
         assert_eq!(found, Some(([3184, 0, 1888], "minecraft:swamp_hut")));
+    }
+
+    fn nether(seed: i64) -> NoiseGenerator {
+        let compound = |entries: &[(&str, &str)]| {
+            let mut compound = Compound::new();
+            for &(key, value) in entries {
+                compound.insert(key, Tag::String(value.into()));
+            }
+            compound
+        };
+        let source = compound(&[
+            ("type", "minecraft:multi_noise"),
+            ("preset", "minecraft:nether"),
+        ]);
+        let mut generator = compound(&[
+            ("type", "minecraft:noise"),
+            ("settings", "minecraft:nether"),
+        ]);
+        generator.insert("biome_source", Tag::Compound(source));
+        let mut stem = compound(&[("type", "minecraft:the_nether")]);
+        stem.insert("generator", Tag::Compound(generator));
+        NoiseGenerator::new(&stem, seed, 0, 256).unwrap()
+    }
+
+    /// The five ruined portals which vanilla 26.4.1 started in the Nether of a world of seed
+    /// 899, read from its region files: height, template, turn and mirror are those.
+    #[test]
+    fn the_ruined_portals_of_the_nether_start_where_vanilla_starts_them() {
+        const NAME: &str = "minecraft:ruined_portal_nether";
+        use Rotation::{Half, Quarter, ThreeQuarters};
+        use blazerod_worldgen::structure::{PieceKind, template::Rotation};
+        let found = [
+            ([-26, 17], [-416, 28, 272], 5, Quarter, false),
+            ([-36, -39], [-576, 27, -624], 6, Quarter, true),
+            ([6, -30], [96, 27, -480], 6, ThreeQuarters, true),
+            ([17, 4], [272, 66, 64], 3, Half, true),
+            ([47, -28], [752, 31, -448], 9, ThreeQuarters, false),
+        ];
+        let generator = nether(899);
+        for ([x, z], position, template, rotation, mirrored) in found {
+            let held = generator.new_structures(ChunkPos { x, z }, &|_| None);
+            let start = nbt::read_start(&held, NAME, 0, StructureType::RuinedPortal, [x, z]);
+            let pieces = start.unwrap_or_else(|| panic!("none in {x} {z}")).pieces;
+            let PieceKind::RuinedPortal(portal) = &pieces[0].kind else {
+                panic!("{:?}", pieces[0].kind);
+            };
+            assert_eq!(portal.position, position, "{x} {z}");
+            let name = format!("minecraft:ruined_portal/portal_{template}");
+            assert_eq!(
+                (portal.template, portal.rotation),
+                (&*name, rotation),
+                "{x} {z}"
+            );
+            assert_eq!(portal.mirrored, mirrored, "{x} {z}");
+            assert!(portal.blackstone && !portal.cold && !portal.air_pocket);
+            assert!(!portal.vines && !portal.overgrown && portal.mossiness == 0.0);
+        }
+        // And `/locate` answers with the nearest of them.
+        let (at, name) = generator.closest_structure([280, 70, 70], &[NAME]).unwrap();
+        assert_eq!((at, name), ([272, 0, 64], NAME));
     }
 }
