@@ -354,6 +354,10 @@ fn what_is_not_written_is_refused() {
         assert!(refused.contains(why), "{why}: {refused}");
     }
     let listed = |held: Vec<Value>| json!({"element_type": "list_pool_element", "projection": "rigid", "elements": held});
+    let mut liquid = listed(vec![well(json!([]))]);
+    liquid["override_liquid_settings"] = json!("apply_waterlogging");
+    let why = refused(liquid, json!({}));
+    assert!(why.contains("is not supported"), "{why}");
     for (element, why) in [
         (listed(Vec::new()), "a list holds"),
         (

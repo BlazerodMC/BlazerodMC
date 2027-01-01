@@ -668,7 +668,7 @@ fn the_two_templates_of_a_watchtower_are_written() {
         &mut random,
         &connect,
     );
-    let chunk = &protos[4].chunk;
+    let chunk = protos[4].chunk();
     let count = |block: Block| {
         let heights = tower.min[1]..=tower.max[1];
         let places = heights.flat_map(|y| (0..256).map(move |i| [i % 16, y, i / 16]));
@@ -768,7 +768,7 @@ fn of_the_jigsaw_structures_those_compared_with_vanilla_are_switched_on() {
         .map(|structure| structure.name.as_str())
         .collect();
     let villages = ["desert", "plains", "savanna", "snowy", "taiga"];
-    let mut expected = ["trail_ruins", "trial_chambers"]
+    let mut expected = ["pillager_outpost", "trail_ruins", "trial_chambers"]
         .map(|name| format!("minecraft:{name}"))
         .to_vec();
     expected.extend(villages.map(|kind| format!("minecraft:village_{kind}")));

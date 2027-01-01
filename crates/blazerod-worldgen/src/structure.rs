@@ -148,11 +148,7 @@ pub enum TerrainAdjustment {
 
 /// The structures whose pieces are read, and which start nowhere until a comparison with
 /// vanilla has been made.
-const NOT_COMPARED: [&str; 3] = [
-    "minecraft:jungle_pyramid",
-    "minecraft:pillager_outpost",
-    "minecraft:stronghold",
-];
+const NOT_COMPARED: [&str; 2] = ["minecraft:jungle_pyramid", "minecraft:stronghold"];
 
 /// A `worldgen/structure`.
 #[derive(Debug)]

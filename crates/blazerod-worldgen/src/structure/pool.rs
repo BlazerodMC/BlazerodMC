@@ -89,7 +89,7 @@ pub enum Projection {
 }
 
 /// An element made of a template.
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct Piece {
     pub name: String,
     pub template: &'static Template,

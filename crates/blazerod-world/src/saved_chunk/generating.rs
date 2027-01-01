@@ -181,7 +181,7 @@ impl SavedChunk {
             for (key, value) in ["x", "y", "z"].into_iter().zip(at) {
                 filled.insert(key, Tag::Int(value));
             }
-            filled.insert("components", Tag::Compound(Compound::new()));
+            add_components(&mut filled);
             *entity = filled;
             self.modified = true;
         }
@@ -225,7 +225,7 @@ impl SavedChunk {
             if seed != 0 {
                 filled.insert("LootTableSeed", Tag::Long(seed));
             }
-            filled.insert("components", Tag::Compound(Compound::new()));
+            add_components(&mut filled);
             *entity = filled;
             self.modified = true;
         }
@@ -371,6 +371,14 @@ fn entity_of_loot(block: Block) -> Option<&'static str> {
         _ if name.ends_with("copper_chest") => Some("minecraft:chest"),
         _ if name.ends_with("shulker_box") => Some("minecraft:shulker_box"),
         _ => None,
+    }
+}
+
+/// Vanilla saves every block entity with its components: none, unless its template gave
+/// some, as the name and rarity of the ominous banner.
+fn add_components(entity: &mut Compound) {
+    if entity.get("components").is_none() {
+        entity.insert("components", Tag::Compound(Compound::new()));
     }
 }
 

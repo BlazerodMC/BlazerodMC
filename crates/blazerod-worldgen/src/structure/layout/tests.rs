@@ -397,3 +397,50 @@ fn joined_pieces_stay_within_the_padding() {
     let lowered = lay([0, over + 1], seed).unwrap();
     assert!(high(&lowered).unwrap() < top);
 }
+
+/// A template of the outposts, by the last part of its name.
+fn outpost_piece(name: &str) -> crate::structure::pool::Piece {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/generated");
+    let text = fs::read(path.join("datapack_entries.json")).expect("run `cargo xtask vanilla`");
+    let entries: Value = serde_json::from_slice(&text).unwrap();
+    let registries = Registries::from_entries(&entries).unwrap();
+    let start = ["minecraft:pillager_outpost/base_plates"];
+    let pools = Pools::load(&registries, &start).unwrap();
+    let name = format!("minecraft:pillager_outpost/{name}");
+    let both = ["base_plates", "features"].map(|pool| {
+        let (_, pool) = pools
+            .get(&format!("minecraft:pillager_outpost/{pool}"))
+            .unwrap();
+        pool
+    });
+    let mut pieces = both
+        .iter()
+        .flat_map(|pool| &pool.elements)
+        .flat_map(Element::templates);
+    pieces
+        .find(|piece| piece.name == name)
+        .expect("a template")
+        .clone()
+}
+
+/// Of the templates of a list, the first alone gives the jigsaws; its box is the most
+/// of them along each side.
+#[test]
+fn a_list_joins_by_its_first_template_and_covers_them_all() {
+    let [first, second] = ["feature_cage1", "base_plate"].map(outpost_piece);
+    let sizes = [first.template.size, second.template.size];
+    let list = Element::List(Box::new([first, second]));
+    let alone = Element::Template(Box::new(outpost_piece("feature_cage1")));
+    let places = |element: &Element| {
+        let mut random = Random::Legacy(LegacyRandom::new(1));
+        let joints = joints(element, [0; 3], Rotation::None, &mut random);
+        joints.iter().map(|joint| joint.pos).collect::<Vec<_>>()
+    };
+    assert_eq!(places(&list), places(&alone));
+    assert!(!places(&list).is_empty());
+
+    let most: [i32; 3] = std::array::from_fn(|a| i32::from(sizes[0][a].max(sizes[1][a])) - 1);
+    let covered = bounds(&list, [0; 3], Rotation::None);
+    assert_eq!(covered.max, most);
+    assert_ne!(covered.max, bounds(&alone, [0; 3], Rotation::None).max);
+}
