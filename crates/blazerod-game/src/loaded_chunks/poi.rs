@@ -131,6 +131,23 @@ impl LoadedChunks {
         records.filter(move |&found| around.admits(found) && wanted(found.1.kind))
     }
 
+    /// `getInSquare`: the records up to `reach` blocks from `center` along x and along z,
+    /// whatever their height.
+    pub fn points_in_square(&self, center: [i32; 3], reach: i32) -> impl Iterator<Item = Found> {
+        let around = Around {
+            center,
+            radius: reach,
+            occupancy: Occupancy::Any,
+        };
+        let records = around
+            .chunks()
+            .filter_map(move |pos| Some((pos, self.pois_of(pos)?)))
+            .flat_map(|(pos, pois)| pois.heights().flat_map(move |y| pois.section(pos, y)));
+        records.filter(move |(at, _)| {
+            (at[0] - center[0]).abs() <= reach && (at[2] - center[2]).abs() <= reach
+        })
+    }
+
     /// `findClosestWithType`: the first of those as close.
     #[must_use]
     pub fn closest_point(

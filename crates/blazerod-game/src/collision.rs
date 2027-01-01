@@ -25,6 +25,13 @@ pub use shape::{BlockView, Mover};
 pub(crate) use shape::{Parts, offset, outline_offset, parts};
 use shape::{Region, Solid, gather};
 
+/// The collision boxes of the blocks around `bounds`, with no body to ask them for.
+pub(crate) fn block_boxes(view: &impl BlockView, bounds: Bounds) -> Vec<Bounds> {
+    let mut solids = Vec::new();
+    gather(view, None, Region::new(bounds), &mut solids);
+    solids.iter().flat_map(Solid::world_boxes).collect()
+}
+
 /// The threshold below which two coordinates are considered identical.
 pub(crate) const EPSILON: f64 = 1.0e-7;
 /// Margin of the collision flags and of shrunk boxes, a `float` in vanilla.
