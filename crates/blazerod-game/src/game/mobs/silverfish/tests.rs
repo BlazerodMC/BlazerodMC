@@ -18,6 +18,8 @@ fn run(game: &mut Game, line: &str) {
 /// A game at night with a loaded player of the game mode `mode`, and the cell of their feet.
 fn ready(mode: &str) -> (Game, i32, [i32; 3]) {
     let mut game = game();
+    // Every draw of the run: the ids of the creatures, from which theirs follow, too.
+    game.entities.random = LegacyRandom::new(7);
     let player = join(&mut game, 1);
     advance(&mut game);
     advance(&mut game);
@@ -113,7 +115,9 @@ fn a_hurt_one_wakes_the_others_a_second_later() {
     let (mut game, player, feet) = ready("creative");
     let at = plus(feet, 0, 0, 3);
     den(&mut game, at);
-    let hidden = plus(at, -10, -1, 10);
+    // Well inside what is searched, whichever way it strolls meanwhile: the limits have
+    // their own test. Over the dirt, so that the newcomer has no stone to hide in.
+    let hidden = plus(at, -4, 0, 4);
     set(&mut game, hidden, Block::INFESTED_STONE);
     let one = summon(&mut game, "silverfish", at);
     let kind = DAMAGE_TYPE.registry.id("minecraft:player_attack").unwrap();
@@ -324,8 +328,9 @@ fn what_an_infested_one_lets_out_leaves_from_its_middle() {
 }
 
 #[test]
-fn hurting_the_infested_lets_silverfish_out() {
-    let (mut game, player, feet) = ready("survival");
+fn hurting_an_infested_creature_lets_silverfish_out() {
+    // Creative: none of what comes out bites.
+    let (mut game, _, feet) = ready("creative");
     let cow = summon(&mut game, "cow", plus(feet, 0, 0, 12));
     let mob = game.entities.store.get_mut::<Mob>(cow).unwrap();
     mob.add_effect(MobEffect::INFESTED, Instance::new(20_000, 0));
@@ -334,10 +339,12 @@ fn hurting_the_infested_lets_silverfish_out() {
         assert!(game.hurt_mob(cow, kind, 0.05, None));
         ticks(&mut game, 11);
     }
-    let out = silverfish(&game).into_iter();
-    let ids: Vec<i32> = out.map(|mob| mob.id).collect();
-    assert!(!ids.is_empty());
-    game.remove_entities(&ids);
+    assert!(!silverfish(&game).is_empty());
+}
+
+#[test]
+fn hurting_an_infested_player_lets_silverfish_out() {
+    let (mut game, player, _) = ready("survival");
     run(&mut game, "effect give @a infested infinite");
     let mut came = 0;
     for _ in 0..60 {

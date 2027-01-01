@@ -229,7 +229,7 @@
 | PLR-0225 | Raid omen triggering the raid on expiry | world/effect/RaidOmenMobEffect.java applyEffectTick | #120 | todo | | |
 | PLR-0226 | Oozing: slimes on death | world/effect/OozingMobEffect.java onMobRemoved | #120 | todo | | |
 | PLR-0227 | Weaving: cobwebs on death | world/effect/WeavingMobEffect.java onMobRemoved | #120 | todo | | |
-| PLR-0228 | Infestation: silverfish when hurt | world/effect/InfestedMobEffect.java onMobHurt | #119 | done | #1210 | `game::mobs::silverfish::tests::hurting_the_infested_lets_silverfish_out` |
+| PLR-0228 | Infestation: silverfish when hurt | world/effect/InfestedMobEffect.java onMobHurt | #119 | done | #1210 | `game::mobs::silverfish::tests::hurting_an_infested_player_lets_silverfish_out` |
 | PLR-0229 | Wind charged: wind explosion on death | world/effect/WindChargedMobEffect.java onMobRemoved | #120 | todo | | |
 | PLR-0230 | Area effects: nearby non-allied survival players (guardian, warden) | world/effect/MobEffectUtil.java addEffectToPlayersAround | #119 | todo | | |
 | PLR-0231 | Armor formula with toughness, effectiveness modified by enchantment | world/damagesource/CombatRules.java getDamageAfterAbsorb | #107 | wip | | `game::damage::tests::equipment_gives_the_attributes_and_the_damage_of_vanilla` (missing: no enchantment changes what the armor takes) |
