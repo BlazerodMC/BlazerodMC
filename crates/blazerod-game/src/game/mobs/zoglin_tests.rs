@@ -6,7 +6,7 @@ use crate::game::Game;
 use crate::game::movement::tests::{FLOOR, packets, world};
 use crate::mob::{Mob, ZOGLIN};
 
-const Y: f64 = FLOOR as f64;
+const Y: f64 = FLOOR;
 
 fn hard(mode: GameType) -> (Game, i32) {
     let (mut game, id) = world(mode, &[]);
@@ -30,7 +30,8 @@ fn mob(game: &Game, id: i32) -> &Mob {
 #[test]
 fn it_is_big_and_a_young_one_small_and_weak() {
     let (mut game, _) = hard(GameType::Creative);
-    let grown = summon(&mut game, &format!("zoglin 5.5 {Y} 0.5"));
+    // A tag keeps `finalizeSpawn`, which draws a young one, away.
+    let grown = summon(&mut game, &format!("zoglin 5.5 {Y} 0.5 {{IsBaby:0b}}"));
     let young = summon(&mut game, &format!("zoglin 8.5 {Y} 0.5 {{IsBaby:1b}}"));
     let (grown, young) = (mob(&game, grown), mob(&game, young));
     assert_eq!(grown.species.kind, EntityType::ZOGLIN);
@@ -46,8 +47,9 @@ fn it_is_big_and_a_young_one_small_and_weak() {
 fn it_goes_for_creatures_but_not_for_its_kind_or_creepers() {
     for (other, hunted) in [("cow", true), ("creeper", false), ("zoglin", false)] {
         let (mut game, _) = hard(GameType::Creative);
-        let zoglin = summon(&mut game, &format!("zoglin 5.5 {Y} 0.5"));
-        let other_id = summon(&mut game, &format!("{other} 8.5 {Y} 0.5 {{NoAI:1b}}"));
+        let zoglin = summon(&mut game, &format!("zoglin 5.5 {Y} 0.5 {{IsBaby:0b}}"));
+        let line = format!("{other} 8.5 {Y} 0.5 {{NoAI:1b,IsBaby:0b}}");
+        let other_id = summon(&mut game, &line);
         let mut wanted = false;
         for _ in 0..200 {
             game.tick();
@@ -61,7 +63,8 @@ fn it_goes_for_creatures_but_not_for_its_kind_or_creepers() {
 fn a_blow_tosses_a_player_up_and_away() {
     let (mut game, id) = hard(GameType::Survival);
     let at = game.players[&id].player.position;
-    let zoglin = summon(&mut game, &format!("zoglin {} {Y} {}", at[0] + 1.5, at[2]));
+    let line = format!("zoglin {} {Y} {} {{IsBaby:0b}}", at[0] + 1.5, at[2]);
+    let zoglin = summon(&mut game, &line);
     let mut told = Vec::new();
     let mut hurt = false;
     for _ in 0..100 {
