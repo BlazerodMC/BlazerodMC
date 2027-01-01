@@ -225,7 +225,7 @@ impl Game {
         let coat = mob.species.wool && !mob.shorn();
         let wool = coat.then(|| crate::sign::COLORS[usize::from(mob.color())]);
         let players_doing = mob.player_kill();
-        let breeze = mob.is_breeze();
+        let (breeze, blaze) = (mob.is_breeze(), mob.is_blaze());
         if let Some(killer) = killer {
             self.count_kill(killer, false);
             if let Some(kind) = self.kind_of(id) {
@@ -262,7 +262,7 @@ impl Game {
                     Some(size) => i32::from(size),
                     None => category.experience(&mut self.entities.random),
                 };
-                if breeze {
+                if breeze || blaze {
                     points = 10;
                 }
                 if young {

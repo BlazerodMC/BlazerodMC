@@ -306,7 +306,13 @@ impl Game {
             self.damaged_by(target, cause, 0.0, shooter, Some(through));
         } else {
             let direct = Some((hit.id, hit.velocity));
-            self.hurt_mob_by(target, cause, 0.0, shooter, direct);
+            // `Snowball.onHitEntity`: a blaze is hurt by one.
+            let blaze = self.mobs().get(target).is_some_and(Mob::is_blaze);
+            let damage = match blaze && hit.kind == EntityType::SNOWBALL {
+                true => 3.0,
+                false => 0.0,
+            };
+            self.hurt_mob_by(target, cause, damage, shooter, direct);
         }
     }
 }

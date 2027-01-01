@@ -10,6 +10,7 @@ use super::Mob;
 use super::goals::Goal;
 use crate::game::mobs::biome_tagged;
 
+mod blaze;
 mod bogged;
 mod breeze;
 mod chicken;
@@ -30,6 +31,7 @@ mod witch;
 mod zombie;
 mod zombified_piglin;
 
+pub use blaze::BLAZE;
 pub use bogged::BOGGED;
 pub use breeze::BREEZE;
 pub use chicken::CHICKEN;
@@ -192,6 +194,8 @@ pub(crate) enum SpawnRule {
     Monster,
     /// `Monster.checkSurfaceMonstersSpawnRules`: a monster's, under the open sky.
     SurfaceMonster,
+    /// `Monster.checkAnyLightMonsterSpawnRules`: any light, on a ground which takes one.
+    AnyLight,
     /// `Monster.checkColdVariantSpawnRules`: a monster's, under the open sky or the powder
     /// snow below it, or anywhere in the biomes which have them underground.
     ColdMonster,
@@ -267,7 +271,8 @@ pub struct Species {
 }
 
 /// The species the server has.
-pub(crate) const SPECIES: [&Species; 20] = [
+pub(crate) const SPECIES: [&Species; 21] = [
+    &BLAZE,
     &BOGGED,
     &BREEZE,
     &CHICKEN,
@@ -322,7 +327,7 @@ impl Species {
 
     /// `EntityType.fireImmune`: no fire nor lava does it any harm.
     pub(crate) fn fire_immune(&self) -> bool {
-        self.kind == EntityType::ZOMBIFIED_PIGLIN
+        matches!(self.kind, EntityType::BLAZE | EntityType::ZOMBIFIED_PIGLIN)
     }
 
     /// Whether it is a `Zombie`, which hunts villagers and calls for help.

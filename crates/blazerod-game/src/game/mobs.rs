@@ -67,6 +67,7 @@ const CLIMBING: u8 = 16;
 const USING_ITEM: u8 = 17;
 /// Whether a bogged has lost its mushrooms.
 const SHEARED: u8 = 16;
+const BLAZE_FLAGS: u8 = 16;
 const AGE_LOCKED: u8 = 17;
 /// `AbstractCubeMob.ID_SIZE`, after those two.
 const SIZE: u8 = 18;
@@ -127,7 +128,8 @@ fn fields(mob: &Mob) -> impl Iterator<Item = Field> {
         mob.pose()
     };
     let has = |effect| mob.effects.get(effect).is_some();
-    let shared = i8::from(mob.burning)
+    // A charged blaze shows flames (`isOnFire`).
+    let shared = i8::from(mob.burning || mob.blaze.charged)
         | (i8::from(mob.swimming()) * SWIMMING as i8)
         | (i8::from(has(MobEffect::INVISIBILITY)) * INVISIBLE as i8)
         | (i8::from(has(MobEffect::GLOWING)) * GLOWING as i8);
@@ -174,6 +176,9 @@ fn fields(mob: &Mob) -> impl Iterator<Item = Field> {
         Some((MOB_FLAGS, Byte(flags), Byte(0))),
         mob.cube_size()
             .map(|size| (SIZE, Int(i32::from(size)), Int(1))),
+        // `Blaze.DATA_FLAGS_ID`, whose first bit says it is charged.
+        mob.is_blaze()
+            .then(|| (BLAZE_FLAGS, Byte(i8::from(mob.blaze.charged)), Byte(0))),
         mob.species
             .wool
             .then(|| (WOOL, Byte(mob.wool_byte()), Byte(0))),
@@ -416,6 +421,8 @@ pub(crate) fn biome_tagged(id: u16, tag: &str) -> bool {
 
 #[cfg(test)]
 mod animal_tests;
+#[cfg(test)]
+mod blaze_tests;
 #[cfg(test)]
 mod cube_tests;
 #[cfg(test)]

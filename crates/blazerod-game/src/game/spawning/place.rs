@@ -253,6 +253,7 @@ impl Game {
                         .is_some_and(|c| sees_sky(c, [x, y, z]))
             }
             Some(SpawnRule::Slime) => self.slime_rule([x, y, z]),
+            Some(SpawnRule::AnyLight) => self.rules.difficulty != Difficulty::Peaceful,
             Some(SpawnRule::ColdMonster) => {
                 self.dark_enough([x, y, z])
                     && below.is_some_and(BlockState::valid_spawn)
