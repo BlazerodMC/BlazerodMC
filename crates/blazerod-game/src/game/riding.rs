@@ -1,7 +1,7 @@
 //! Who sits in what (`Entity.startRiding`, `stopRiding`): a player in a seat of a boat.
 //! [`Playing::riding`] is the one place which says it.
 
-use blazerod_data::{CustomStat, Fluid};
+use blazerod_data::{CustomStat, EntityType, Fluid};
 use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::entity::SetPassengers;
 use blazerod_protocol::{List, VarInt};
@@ -17,7 +17,7 @@ use crate::entity_data::SHIFT;
 use crate::minecart::Minecart;
 
 /// `getMaxPassengers`.
-const SEATS: usize = 2;
+pub(super) const SEATS: usize = 2;
 /// `Avatar.DEFAULT_VEHICLE_ATTACHMENT`: how far over their feet a player sits.
 const SITS: f64 = 0.6;
 /// How far beyond the reach an entity is used.
@@ -38,6 +38,24 @@ pub(super) fn passengers(vehicle: i32, riders: &[i32]) -> Clientbound<'static> {
 fn cart_seat(cart: &Minecart) -> [f64; 3] {
     let [x, y, z] = cart.position;
     [x, y + f64::from(0.1875_f32) - SITS, z]
+}
+
+/// The point of the seat of `rider`, of the type `kind`, in the vehicle of `vehicle`.
+pub(super) fn seat_point(
+    game: &Game,
+    vehicle: i32,
+    rider: i32,
+    kind: EntityType,
+) -> Option<[f64; 3]> {
+    if let Some(cart) = game.minecarts().get(vehicle) {
+        let [x, y, z] = cart.position;
+        // `LOWERED_PASSENGER_ATTACHMENT`: a villager sits on the floor of a cart.
+        let lowered = kind == EntityType::VILLAGER || kind == EntityType::WANDERING_TRADER;
+        let up = if lowered { 0.0 } else { f64::from(0.1875_f32) };
+        return Some([x, y + up, z]);
+    }
+    let [x, y, z] = seat(game.boats().get(vehicle)?, rider);
+    Some([x, y + SITS, z])
 }
 
 /// Where the feet of `rider` are on `boat` (`positionRider`, `getPassengerAttachmentPoint`).

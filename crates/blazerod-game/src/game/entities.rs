@@ -270,7 +270,13 @@ impl Tracked {
             let add = self.mirror.add(self.kind, self.uuid);
             let data = (!self.data.is_empty()).then(|| self.set_data());
             let more = match entity {
-                Entity::Mob(mob) => mobs::after_data(mob),
+                Entity::Mob(mob) => {
+                    let mut after = mobs::after_data(mob);
+                    if let Some(vehicle) = mob.vehicle {
+                        after.push(riding::passengers(vehicle, &mob.mates));
+                    }
+                    after
+                }
                 Entity::ArmorStand(stand) => armor_stands::after_data(stand),
                 Entity::Boat(boat) if !boat.riders.is_empty() => {
                     vec![riding::passengers(boat.id, &boat.riders)]
@@ -321,6 +327,11 @@ impl Tracked {
                 to_self: false,
                 packet,
             });
+            self.appearance = None;
+        }
+        if let Entity::Mob(mob) = entity
+            && std::mem::take(&mut mob.reseated)
+        {
             self.appearance = None;
         }
         // Who sits in it is told at once.
@@ -447,6 +458,22 @@ impl Tracked {
     }
 }
 
+/// Who sits in a vehicle stays through a change of its data, and what sits stays seated.
+fn keep_riders(old: &Entity, new: &mut Entity) {
+    match (old, new) {
+        (Entity::Boat(old), Entity::Boat(new)) => {
+            (new.riders, new.stowed) = (old.riders.clone(), old.stowed.clone());
+        }
+        (Entity::Minecart(old), Entity::Minecart(new)) => {
+            (new.riders, new.stowed) = (old.riders.clone(), old.stowed.clone());
+        }
+        (Entity::Mob(old), Entity::Mob(new)) => {
+            (new.vehicle, new.mates) = (old.vehicle, old.mates.clone());
+        }
+        _ => {}
+    }
+}
+
 /// What of `old` is known only while the server runs and has to stay with `new`.
 fn keep_links(old: &Entity, new: &mut Entity) {
     match (old, new) {
@@ -541,6 +568,7 @@ impl Game {
             return false;
         };
         keep_links(old, &mut entity);
+        keep_riders(old, &mut entity);
         // What a frame tells the comparators is kept beside it.
         let framed = self.entities.store.get::<Frame>(id);
         let framed = framed.map(|frame| (frame.block, frame.map()));
@@ -641,6 +669,9 @@ impl Game {
 
     /// Destroys the entities `ids`: they leave the world and lose their scores.
     pub(super) fn remove_entities(&mut self, ids: &[i32]) {
+        for &id in ids {
+            self.leave_seats(id);
+        }
         for &id in ids {
             self.spill_cargo(id);
         }
