@@ -1420,6 +1420,8 @@ impl Game {
             stonecutter_recipes: recipes_sent(),
         }));
         self.send_permissions(id, playing);
+        // `markAllDirty`: whatever was sent in an earlier session.
+        Arc::make_mut(&mut playing.player.statistics).mark_all_changed();
         let (settings, entries) = playing.player.book.initial();
         playing.send(&Clientbound::RecipeBookSettings(settings));
         playing.send(&Clientbound::RecipeBookAdd(packets::RecipeBookAdd {

@@ -78,14 +78,8 @@ impl Statistics {
                     kind: kind.id(),
                     value: entry,
                 };
-                // All are sent at the first request (`markAllDirty` of who joins).
-                counts.insert(
-                    stat,
-                    Count {
-                        value,
-                        changed: true,
-                    },
-                );
+                let changed = false;
+                counts.insert(stat, Count { value, changed });
             }
         }
         Self {
@@ -142,6 +136,13 @@ impl Statistics {
             value: 0,
             changed: true,
         };
+    }
+
+    /// Has them all sent at the next request, as for who joins (`markAllDirty`).
+    pub fn mark_all_changed(&mut self) {
+        for count in self.counts.values_mut() {
+            count.changed = true;
+        }
     }
 
     /// Those which changed since they were last taken, in order.

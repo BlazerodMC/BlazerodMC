@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use blazerod_data::{Block, CustomStat, Item, StatType};
 use blazerod_nbt::Compound;
 use blazerod_protocol::VarInt;
@@ -6,10 +8,10 @@ use blazerod_protocol::play::clientbound::StatCount;
 use blazerod_protocol::play::serverbound::PlayerCommandAction;
 use blazerod_world::save::GameType;
 
-use crate::game::movement::tests::{FLOOR, SPAWN, advance, go, packets, world};
+use crate::game::movement::tests::{FLOOR, SPAWN, advance, arrive_as, go, packets, world};
 use crate::game::{Game, Input};
 use crate::inventory::{Slot, Stack};
-use crate::stats::Stat;
+use crate::stats::{Stat, Statistics};
 
 fn player() -> (Game, i32) {
     let (mut game, id) = world(GameType::Survival, &[]);
@@ -213,4 +215,26 @@ fn who_lies_down_has_not_been_long_without_rest() {
     assert_eq!(count(&game, id, CustomStat::TIME_SINCE_REST), 0);
     run(&mut game, 5);
     assert_eq!(count(&game, id, CustomStat::TIME_SINCE_REST), 0);
+}
+
+#[test]
+fn who_joins_is_told_all_their_statistics_at_the_first_request() {
+    let (mut game, id) = player();
+    run(&mut game, 3);
+    ask(&mut game, id);
+    let (_, gone) = game.leave(id).unwrap();
+    let written = gone.statistics.write().unwrap();
+    // While their save waits, then once it is read from the file.
+    let waiting = gone.statistics.clone();
+    for statistics in [waiting, Arc::new(Statistics::read(&written, 1))] {
+        let mut back = (*gone).clone();
+        back.statistics = statistics;
+        let id = arrive_as(&mut game, back, 1);
+        advance(&mut game, &[]);
+        game.players.get_mut(&id).unwrap().loading = 0;
+        let told = ask(&mut game, id);
+        let left = VarInt(CustomStat::LEAVE_GAME.id().into());
+        assert!(told.iter().any(|one| one.value == left), "{told:?}");
+        game.leave(id);
+    }
 }
