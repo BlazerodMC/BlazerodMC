@@ -11,7 +11,7 @@ use blazerod_nbt::{Compound, MAX_DEPTH, Tag, write_named};
 use blazerod_world::ChunkPos;
 use blazerod_world::region::{Compression, RegionStorage};
 
-use crate::chunks::DIMENSION;
+use blazerod_world::saved_chunk::Dimension;
 
 pub struct Encoded {
     pub nbt: Vec<u8>,
@@ -20,9 +20,14 @@ pub struct Encoded {
 }
 
 /// `None` for a chunk unchanged since it was read: there is nothing to write.
-pub fn one(compression: Compression, chunk: &LoadedChunk, time: i64) -> Option<Encoded> {
+pub fn one(
+    compression: Compression,
+    dimension: &Dimension,
+    chunk: &LoadedChunk,
+    time: i64,
+) -> Option<Encoded> {
     let saved = chunk.saved().filter(|_| chunk.is_unsaved())?;
-    let mut root = saved.write(&DIMENSION);
+    let mut root = saved.write(dimension);
     root.insert("LastUpdate", Tag::Long(time));
     leave_out_too_deep(&mut root, chunk.chunk.pos());
     let mut nbt = Vec::new();
@@ -53,10 +58,14 @@ fn leave_out_too_deep(root: &mut Compound, pos: ChunkPos) {
 }
 
 /// [`one`] of each, in order. A panic is the caller's.
-pub fn all(compression: Compression, chunks: &[(&LoadedChunk, i64)]) -> Vec<Option<Encoded>> {
+pub fn all(
+    compression: Compression,
+    dimension: &Dimension,
+    chunks: &[(&LoadedChunk, i64)],
+) -> Vec<Option<Encoded>> {
     let each = |part: &[(&LoadedChunk, i64)]| -> Vec<_> {
         let part = part.iter();
-        part.map(|&(chunk, time)| one(compression, chunk, time))
+        part.map(|&(chunk, time)| one(compression, dimension, chunk, time))
             .collect()
     };
     // The workers and the tick have as many threads: the standard library has no priority.

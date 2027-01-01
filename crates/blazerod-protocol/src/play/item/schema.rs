@@ -53,6 +53,8 @@ pub(super) enum Schema {
     Container,
     /// A list of stacks, up to this many.
     Stacks(usize),
+    /// One `ItemStackTemplate`.
+    Template,
     /// A component without a network codec, sent as its NBT (`fromCodecWithRegistries`).
     NbtUnit,
 }
@@ -473,6 +475,13 @@ static TRIM: Schema = Record(&[
     ),
 ]);
 
+/// `PotDecorations`: what each side was made of.
+static POT_DECORATIONS: Schema = Record(&[
+    optional("back", Schema::Template),
+    optional("left", Schema::Template),
+    optional("right", Schema::Template),
+    optional("front", Schema::Template),
+]);
 static BANNER_PATTERNS: Schema = List(&Record(&[
     required(
         "pattern",
@@ -550,6 +559,7 @@ pub(super) fn schema(kind: Kind) -> Option<&'static Schema> {
         Kind::FIREWORKS => &FIREWORKS,
         Kind::FIREWORK_EXPLOSION => &FIREWORK_EXPLOSION,
         Kind::BANNER_PATTERNS => &BANNER_PATTERNS,
+        Kind::POT_DECORATIONS => &POT_DECORATIONS,
         Kind::BUNDLE_CONTENTS => &const { Schema::Stacks(usize::MAX) },
         Kind::CHARGED_PROJECTILES => &const { Schema::Stacks(1024) },
         Kind::USE_EFFECTS => &USE_EFFECTS,

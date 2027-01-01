@@ -291,7 +291,7 @@ impl Writer {
             .collect();
         let mut chunks = Vec::with_capacity(entries.len());
         let mut packed = Vec::with_capacity(entries.len());
-        let encoded = encode::all(self.compression, &changed);
+        let encoded = encode::all(self.compression, &self.source.dimension, &changed);
         for ((pos, (chunk, ..)), encoded) in entries.iter().zip(encoded) {
             if let Some(Encoded { nbt, record }) = encoded {
                 self.make_way(chunk)?;

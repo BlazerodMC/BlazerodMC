@@ -1,8 +1,6 @@
 //! What a piglin does (`PiglinAi`): it idles about, and admires the gold it is handed before
 //! it throws something back (`ADMIRE_ITEM`).
 
-use blazerod_worldgen::random::RandomSource;
-
 use super::super::goals::Seen;
 use super::{Activity, Aim, Ask, Behaviour as Frame, Kind, Mob, one_of};
 use crate::collision::{BlockView, Collider};
