@@ -116,7 +116,7 @@ fn the_boots_wear_as_one_goes_over_the_souls() {
         }
         match &game.players[&id].player.inventory().slots[36] {
             Slot::Stack(stack) => stack.durability().map(|(damage, _)| damage),
-            Slot::Empty => None,
+            _ => None,
         }
     };
     // Twelve in a hundred of the steps, about.
