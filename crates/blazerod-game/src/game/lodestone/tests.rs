@@ -80,7 +80,7 @@ fn one_which_follows_where_no_chunk_is_keeps_its_place() {
     let (mut game, id) = beside(GameType::Survival, 1);
     let far = [10_000, AT[1], 0];
     let playing = game.players.get_mut(&id).unwrap();
-    let slot = &mut playing.player.inventory_mut().slots[36];
+    let slot = &mut playing.player.inventory_mut().slots[0];
     let Slot::Stack(stack) = slot else {
         panic!("no compass");
     };
