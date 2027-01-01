@@ -188,7 +188,6 @@ fn a_place_in_another_dimension_changes_nothing_in_the_overworld() {
         "playsound minecraft:entity.pig.ambient master @a ~ ~ ~",
         "spawnpoint p7 ~ ~ ~",
         "setworldspawn ~ ~ ~",
-        "locate structure minecraft:fortress",
         "execute store result block ~ ~ ~ x int 1 run seed",
         "execute if block ~ ~ ~ minecraft:chest run setblock ~ ~ ~ minecraft:stone",
     ] {
@@ -242,4 +241,26 @@ fn a_store_writes_in_the_dimension_where_it_was_set_up() {
     assert_eq!(run(&mut game, line).1, Some(20), "{line}");
     let (told, _) = run(&mut game, "data get block 1 1 2 cooking_total_time");
     assert!(told.ends_with("20"), "{told}");
+}
+
+#[test]
+fn a_search_is_made_in_the_dimension_of_its_source() {
+    let (mut game, _, _) = apart();
+    for (line, dimension) in [
+        ("locate structure minecraft:fortress", "minecraft:overworld"),
+        (
+            "execute in the_nether run locate structure minecraft:fortress",
+            NETHER,
+        ),
+        (
+            "execute at p8 run locate biome minecraft:crimson_forest",
+            NETHER,
+        ),
+    ] {
+        run(&mut game, line);
+        let [job] = &game.take_locate_jobs()[..] else {
+            panic!("{line}");
+        };
+        assert_eq!(job.dimension, dimension, "{line}");
+    }
 }
