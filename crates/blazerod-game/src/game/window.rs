@@ -263,7 +263,12 @@ impl Playing {
             menu: VarInt(LECTERN_MENU),
             title: RawNbt(&bytes),
         }));
-        let content = set_content(window, 0, vec![wire(book)], ItemStack::EMPTY);
+        // A book from a file may be larger than a frame: it is cut as a menu is.
+        let mut shown = [wire(book)];
+        if crate::inventory::fit(&mut shown, crate::inventory::MAX_CONTENT).is_err() {
+            return;
+        }
+        let content = set_content(window, 0, shown.to_vec(), ItemStack::EMPTY);
         if let Ok(out) = content {
             self.out.push(out);
         }

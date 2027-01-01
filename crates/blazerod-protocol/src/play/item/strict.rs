@@ -136,6 +136,10 @@ fn refuse(kind: Kind, tag: &Tag) -> Result<(), Refusal> {
         Kind::ITEM_MODEL => identifier(tag).map(drop).map_err(invalid),
         // What is in a text is for the caller, which knows text components.
         Kind::CUSTOM_NAME | Kind::ITEM_NAME => text_shape(tag).map_err(invalid),
+        // Read whole by [`Component::from_nbt`].
+        Kind::WRITABLE_BOOK_CONTENT | Kind::WRITTEN_BOOK_CONTENT => {
+            map(tag).map(drop).map_err(invalid)
+        }
         Kind::LORE => {
             let lines = super::value::elements(tag).ok_or_else(|| "Not a list".to_owned());
             let lines: Vec<_> = lines.map_err(invalid)?.collect();
