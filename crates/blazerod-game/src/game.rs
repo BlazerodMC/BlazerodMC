@@ -60,6 +60,8 @@ pub(crate) mod border;
 mod breaking;
 mod breathing;
 mod brushing;
+#[cfg(test)]
+mod bubble_tests;
 mod buckets;
 mod campfires;
 mod carts;
