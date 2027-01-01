@@ -1534,14 +1534,31 @@ fn an_idle_dimension_is_closed_and_read_back_in_the_same_run() {
     players.open_dimension(NETHER, netherrack()).unwrap();
     hold_in(&mut players, NETHER);
     assert!(put(&mut players, NETHER, Block::GOLD_BLOCK).is_some());
+    within(&mut players, NETHER, |game| {
+        game.run_console("worldborder set 500", true);
+    });
+    let narrowed = border_size(&mut players, NETHER);
     // Open twice is open once.
     players.open_dimension(NETHER, netherrack()).unwrap();
+    assert_eq!(players.dimensions.len(), 1);
+    // While its chunk is not on disk yet, it stays.
+    players.dimensions[0]
+        .saver()
+        .hold_writes(Duration::from_secs(3));
+    let held = std::time::Instant::now();
+    for _ in 0..40 {
+        players.tick();
+        players.receive();
+    }
+    assert!(held.elapsed() < Duration::from_secs(3), "the tick waited");
     assert_eq!(players.dimensions.len(), 1);
     until_closed(&mut players);
     assert_eq!(players.game.in_dimension(NETHER, |_| ()), None);
     // Written by the time it is closed, the server running on.
     assert_eq!(stored_in(&world.dir, NETHER), Some(Block::GOLD_BLOCK));
     players.open_dimension(NETHER, netherrack()).unwrap();
+    // Written at the close, and read again.
+    assert_eq!(border_size(&mut players, NETHER), narrowed);
     hold_in(&mut players, NETHER);
     // Another block says what was there.
     assert_eq!(
@@ -1566,6 +1583,8 @@ fn saving_off_and_on_reaches_every_dimension() {
         players.receive();
     }
     assert_eq!(players.dimensions.len(), 1);
+    // A writer which was not told would have written by now.
+    sleep(Duration::from_millis(500));
     assert_eq!(stored_in(&world.dir, NETHER), None);
     players.run_console("save-all flush", true);
     players.tick();
