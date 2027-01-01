@@ -29,8 +29,8 @@ use super::movement::View;
 use super::riding;
 use super::visibility::{removal, within_reach};
 use super::{
-    Game, Out, Playing, arrows, chunk_of, cloud, encoded, entity_files, items, mobs, orbs, rockets,
-    thrown,
+    Game, Out, Playing, arrows, chunk_of, cloud, encoded, entity_files, fireballs, items, mobs,
+    orbs, rockets, thrown,
 };
 use super::{falling, tnt};
 use crate::block_data::without;
@@ -188,6 +188,10 @@ impl Tracked {
                 Mirror::thrown(id, interval, &now, thrown.owner_id),
                 thrown::data(thrown),
             ),
+            Entity::Fireball(ball) => (
+                Mirror::thrown(id, interval, &now, ball.owner_id),
+                fireballs::data(),
+            ),
             Entity::Cloud(cloud) => (Mirror::new(id, interval, &now), cloud::data(cloud)),
             Entity::Falling(block) => (
                 Mirror::falling(id, interval, &now, i32::from(block.state.id())),
@@ -304,6 +308,7 @@ impl Tracked {
             | Entity::Bolt(_)
             | Entity::OminousItem(_)
             | Entity::WindCharge(_)
+            | Entity::Fireball(_)
             | Entity::Rocket(_) => self.unsent.then(|| self.data.clone()),
             // Compared with what was last told, so that no change of a creature is forgotten.
             Entity::Mob(mob) => Some(mobs::changes(mob, &self.data)).filter(|now| !now.is_empty()),
@@ -484,6 +489,9 @@ fn keep_links(old: &Entity, new: &mut Entity) {
             new.owner_id = old.owner_id;
         }
         (Entity::Thrown(old), Entity::Thrown(new)) if new.owner == old.owner => {
+            new.owner_id = old.owner_id;
+        }
+        (Entity::Fireball(old), Entity::Fireball(new)) if new.owner == old.owner => {
             new.owner_id = old.owner_id;
         }
         (Entity::Rocket(old), Entity::Rocket(new)) if new.owner == old.owner => {
@@ -767,6 +775,7 @@ impl Game {
         let edges = self.border.edges();
         self.tire_monsters();
         self.entities.store.day_time = self.day_time();
+        self.entities.store.dimension = self.dimension;
         let customers = self.players.iter();
         self.entities.store.customers = customers
             .filter_map(|(&id, playing)| Some((playing.trading()?, id)))
@@ -835,6 +844,7 @@ impl Game {
         self.lose_pearls();
         self.break_thrown();
         self.burst_wind_charges();
+        self.strike_with_fireballs();
         self.look_from_clouds();
         self.strike_lightning();
         self.sound_arrows();

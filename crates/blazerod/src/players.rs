@@ -819,6 +819,14 @@ impl Players {
             latency: join.latency,
             transferred: join.transferred,
         };
+        if let Some(from) = &arrival.player.set_down_from {
+            let (dimension, [x, y, z]) = from.as_ref();
+            let dimension = dimension.as_str();
+            log::info!(
+                "{} is set down at the spawn: {dimension} is not open. They were at {x} {y} {z}",
+                arrival.name
+            );
+        }
         match self.place(session.uuid, |game| game.join(arrival)) {
             Some(id) => {
                 self.game.joined(session.uuid, &join.name, join.ip);

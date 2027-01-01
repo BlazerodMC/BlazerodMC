@@ -16,16 +16,19 @@ mod chicken;
 mod cow;
 mod creeper;
 mod drowned;
+mod hoglin;
 mod husk;
 mod magma_cube;
 mod pig;
 mod piglin;
+mod piglin_brute;
 mod sheep;
 mod silverfish;
 mod skeleton;
 mod slime;
 mod spider;
 mod stray;
+mod strider;
 mod villager;
 mod witch;
 mod zombie;
@@ -38,16 +41,19 @@ pub use cow::COW;
 pub use creeper::CREEPER;
 pub use drowned::DROWNED;
 pub(crate) use drowned::IN_WATER as DROWNED_IN_WATER;
+pub use hoglin::HOGLIN;
 pub use husk::HUSK;
 pub use magma_cube::MAGMA_CUBE;
 pub use pig::PIG;
 pub use piglin::PIGLIN;
+pub use piglin_brute::PIGLIN_BRUTE;
 pub use sheep::SHEEP;
 pub use silverfish::SILVERFISH;
 pub use skeleton::SKELETON;
 pub use slime::SLIME;
 pub use spider::{CAVE_SPIDER, SPIDER};
 pub use stray::STRAY;
+pub use strider::STRIDER;
 pub use villager::VILLAGER;
 pub use witch::WITCH;
 pub use zombie::ZOMBIE;
@@ -205,6 +211,8 @@ pub(crate) enum SpawnRule {
     Slime,
     /// `Drowned.checkDrownedSpawnRules`, in water over water.
     Drowned,
+    /// `Strider.checkStriderSpawnRules`, in lava with air over it.
+    Strider,
     /// `MagmaCube.checkMagmaCubeSpawnRules`, on the ground: anywhere a monster may be.
     MagmaCube,
 }
@@ -275,17 +283,19 @@ pub struct Species {
 }
 
 /// The species the server has.
-pub(crate) const SPECIES: [&Species; 21] = [
+pub(crate) const SPECIES: &[&Species] = &[
     &BOGGED,
     &BREEZE,
     &CHICKEN,
     &COW,
     &CREEPER,
     &DROWNED,
+    &HOGLIN,
     &HUSK,
     &MAGMA_CUBE,
     &PIG,
     &PIGLIN,
+    &PIGLIN_BRUTE,
     &SHEEP,
     &SILVERFISH,
     &SKELETON,
@@ -293,6 +303,7 @@ pub(crate) const SPECIES: [&Species; 21] = [
     &SPIDER,
     &CAVE_SPIDER,
     &STRAY,
+    &STRIDER,
     &VILLAGER,
     &WITCH,
     &ZOMBIE,
@@ -300,6 +311,11 @@ pub(crate) const SPECIES: [&Species; 21] = [
 ];
 
 impl Species {
+    /// `AgeableMob`: every creature of `Category`, and the hoglin, a monster which is an animal.
+    pub(crate) fn ages(&self) -> bool {
+        self.category.ages() || self.kind == EntityType::HOGLIN
+    }
+
     /// Whether its ways lead through water as over land (`AmphibiousPathNavigation`).
     pub(crate) fn amphibious(&self) -> bool {
         self.kind == EntityType::DROWNED
@@ -333,7 +349,7 @@ impl Species {
     pub(crate) fn fire_immune(&self) -> bool {
         matches!(
             self.kind,
-            EntityType::MAGMA_CUBE | EntityType::ZOMBIFIED_PIGLIN
+            EntityType::MAGMA_CUBE | EntityType::STRIDER | EntityType::ZOMBIFIED_PIGLIN
         )
     }
 
@@ -349,7 +365,8 @@ impl Species {
     #[must_use]
     pub fn of(id: &str) -> Option<&'static Self> {
         SPECIES
-            .into_iter()
+            .iter()
+            .copied()
             .find(|species| species.kind.name() == id)
     }
 

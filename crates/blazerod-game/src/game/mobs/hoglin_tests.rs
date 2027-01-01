@@ -1,0 +1,130 @@
+use blazerod_data::EntityType;
+use blazerod_data::synced::DAMAGE_TYPE;
+use blazerod_nbt::Tag;
+use blazerod_protocol::play::Clientbound;
+use blazerod_protocol::play::entity::EntityValue;
+use blazerod_world::save::GameType;
+
+use crate::game::Game;
+use crate::game::movement::tests::{FLOOR, packets, world};
+use crate::mob::{BABY_AGE, HOGLIN, Mob};
+
+const Y: f64 = FLOOR;
+
+fn flat() -> (Game, i32) {
+    let (mut game, id) = world(GameType::Creative, &[]);
+    game.game_rules.values.spawn_mobs = false;
+    game.run_console("difficulty hard", true);
+    packets(&mut game, id);
+    (game, id)
+}
+
+fn summon(game: &mut Game, line: &str) -> i32 {
+    let before: Vec<i32> = game.mobs().iter().map(|mob| mob.id).collect();
+    game.run_console(&format!("summon {line}"), true);
+    let mut made = game.mobs().iter().map(|mob| mob.id);
+    made.find(|id| !before.contains(id)).expect("summoned")
+}
+
+fn mob(game: &Game, id: i32) -> &Mob {
+    game.mobs().get(id).expect("there")
+}
+
+#[test]
+fn it_is_there_big_or_young_and_grows_up() {
+    let (mut game, _) = flat();
+    let grown = summon(&mut game, &format!("hoglin 5.5 {Y} 0.5 {{Age:0}}"));
+    let young = summon(&mut game, &format!("hoglin 8.5 {Y} 0.5 {{Age:-2}}"));
+    let (big, little) = (mob(&game, grown), mob(&game, young));
+    assert!(std::ptr::eq(big.species, &HOGLIN));
+    assert_eq!(big.species.kind, EntityType::HOGLIN);
+    assert_eq!((big.max_health(), big.attack_damage()), (40.0, 6.0));
+    assert_eq!(big.knockback_resistance(), f64::from(0.6_f32));
+    assert_eq!(big.dimensions()[1], 1.4);
+    assert!(little.baby());
+    assert_eq!(little.attack_damage(), 0.5);
+    assert_eq!(little.dimensions()[1], 0.85);
+    for _ in 0..3 {
+        game.tick();
+    }
+    assert!(!mob(&game, young).baby());
+    assert_eq!(mob(&game, young).attack_damage(), 6.0);
+}
+
+#[test]
+fn one_in_five_of_those_made_is_young() {
+    let (mut game, _) = flat();
+    let mut young = 0;
+    for _ in 0..200 {
+        let id = summon(&mut game, &format!("hoglin 5.5 {Y} 0.5"));
+        let made = mob(&game, id);
+        young += u32::from(made.baby());
+        assert!(!made.baby() || made.age == BABY_AGE);
+        game.run_console("kill @e[type=hoglin]", true);
+        for _ in 0..21 {
+            game.tick();
+        }
+    }
+    assert!((20..=70).contains(&young), "{young}");
+}
+
+#[test]
+fn what_its_file_says_of_turning_is_kept_and_a_new_one_says_so() {
+    let (mut game, _) = flat();
+    let tags = "{TimeInOverworld:120,IsImmuneToZombification:1b,CannotBeHunted:1b,Age:0}";
+    let kept = summon(&mut game, &format!("hoglin 5.5 {Y} 0.5 {tags}"));
+    let fresh = summon(&mut game, &format!("hoglin 8.5 {Y} 0.5"));
+    let saved = mob(&game, kept).save();
+    assert_eq!(saved.get("TimeInOverworld"), Some(&Tag::Int(120)));
+    assert_eq!(saved.get("IsImmuneToZombification"), Some(&Tag::Byte(1)));
+    assert_eq!(saved.get("CannotBeHunted"), Some(&Tag::Byte(1)));
+    assert!(saved.get("Age").is_some());
+    let saved = mob(&game, fresh).save();
+    assert_eq!(saved.get("TimeInOverworld"), Some(&Tag::Int(0)));
+    assert_eq!(saved.get("IsImmuneToZombification"), Some(&Tag::Byte(0)));
+    assert_eq!(saved.get("CannotBeHunted"), Some(&Tag::Byte(0)));
+}
+
+#[test]
+fn players_are_told_when_one_will_not_shake() {
+    for (tags, immune) in [
+        ("{Age:0}", false),
+        ("{Age:0,IsImmuneToZombification:1b}", true),
+    ] {
+        let (mut game, id) = flat();
+        summon(&mut game, &format!("hoglin 5.5 {Y} 0.5 {tags}"));
+        game.tick();
+        let told = packets(&mut game, id);
+        let data = told.iter().find_map(|packet| match packet {
+            Clientbound::SetEntityData(data) => Some(data.values.clone()),
+            _ => None,
+        });
+        let data = data.expect("data");
+        assert_eq!(data.contains(&(18, EntityValue::Boolean(true))), immune);
+    }
+}
+
+#[test]
+fn a_young_one_killed_gives_three_points_and_nothing_else() {
+    for (age, points) in [("{Age:-200}", 3), ("{Age:0}", 5)] {
+        let (mut game, id) = flat();
+        let hoglin = summon(&mut game, &format!("hoglin 5.5 {Y} 0.5 {age}"));
+        let kind = DAMAGE_TYPE.registry.id("minecraft:player_attack");
+        game.hurt_mob(hoglin, kind.expect("a kind"), 1000.0, Some(id));
+        let given: i32 = game.orbs().iter().map(|orb| orb.value * orb.count).sum();
+        assert_eq!(given, points, "{age}");
+        assert_eq!(game.items().iter().count() == 0, points == 3, "{age}");
+    }
+}
+
+#[test]
+fn one_which_vanilla_saved_young_grows_into_its_6_points() {
+    let (mut game, _) = flat();
+    let tags = r#"{Age:-2,attributes:[{id:"minecraft:attack_damage",base:0.5d}]}"#;
+    let young = summon(&mut game, &format!("hoglin 5.5 {Y} 0.5 {tags}"));
+    assert_eq!(mob(&game, young).attack_damage(), 0.5);
+    for _ in 0..3 {
+        game.tick();
+    }
+    assert_eq!(mob(&game, young).attack_damage(), 6.0);
+}

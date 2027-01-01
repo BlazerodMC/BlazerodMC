@@ -4,7 +4,7 @@
 //! trial spawner, which takes it as vanilla's does.
 
 use blazerod_data::properties::{self, TrialSpawnerState};
-use blazerod_data::{Block, Item};
+use blazerod_data::{Block, EntityType, Item};
 use blazerod_nbt::{Compound, Tag};
 use blazerod_protocol::{BlockPos, Identifier};
 use blazerod_text::Text;
@@ -163,7 +163,7 @@ impl Game {
         let (at, variant, kind) = (parent.position, parent.variant, parent.species.kind);
         let color = parent.color();
         let villager = parent.villager().then(|| parent.clone());
-        let has_young = |species: &&Species| species.category.ages() || species.young_flag;
+        let has_young = |species: &&Species| species.ages() || species.young_flag;
         let fits = species.filter(|species| species.kind == kind);
         let Some(species) = fits.filter(has_young) else {
             return false;
@@ -171,7 +171,7 @@ impl Game {
         let uuid = self.random_uuid();
         self.last_entity_id += 1;
         let mut mob = Mob::new(species, self.last_entity_id, uuid, at);
-        if species.category.ages() {
+        if species.ages() {
             // `getBreedOffspring`, of the parent with itself.
             mob.variant = variant;
             mob.set_age(BABY_AGE);
@@ -187,6 +187,8 @@ impl Game {
         }
         mob.born_of_an_egg();
         let mut mob = dressed(mob, stack, false);
+        // `Hoglin.getBreedOffspring`.
+        mob.persistent |= species.kind == EntityType::HOGLIN;
         if species.young_flag {
             // `Zombie.onOffspringSpawnedFromEgg`.
             let special = self.special_difficulty(at);
