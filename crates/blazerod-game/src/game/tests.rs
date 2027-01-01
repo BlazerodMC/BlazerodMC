@@ -88,7 +88,7 @@ pub(super) fn wild(game: &mut Game) {
     (rules.spawn_mobs, rules.spawn_monsters) = (true, true);
 }
 
-fn client(model_customisation: u8) -> ClientInformation<'static> {
+pub(super) fn client(model_customisation: u8) -> ClientInformation<'static> {
     ClientInformation {
         language: McString("en_us".into()),
         view_distance: 2,

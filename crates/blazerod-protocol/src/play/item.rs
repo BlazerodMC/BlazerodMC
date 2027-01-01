@@ -402,6 +402,29 @@ pub(crate) fn decode_item(reader: &mut Reader) -> Result<Item, Error> {
         .ok_or(Error::UnknownVariant(id))
 }
 
+/// `ItemStackTemplate`: a stack which is always there, its item written before its count.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ItemTemplate(pub ItemStack);
+
+impl Encode for ItemTemplate {
+    fn encode(&self, out: &mut Vec<u8>) -> Result<(), Error> {
+        VarInt(self.0.item.id().into()).encode(out)?;
+        VarInt(self.0.count).encode(out)?;
+        self.0.encode_patch(out)
+    }
+}
+
+impl<'a> Decode<'a> for ItemTemplate {
+    fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
+        let item = decode_item(reader)?;
+        let count = reader.var_int()?;
+        let added = reader.length(reader.remaining())?;
+        let removed = reader.length(reader.remaining())?;
+        let mut budget = Budget::new();
+        ItemStack::read_patch(item, count, added, removed, reader, &mut budget).map(Self)
+    }
+}
+
 /// `HashedStack.ActualItem`: what a click says about a stack, with the components reduced to
 /// hashes. Read for its shape; nothing of it is applied.
 #[derive(Debug, Clone, PartialEq)]

@@ -119,6 +119,7 @@ packet_set! {
         COOKIE_REQUEST => CookieRequest(CookieRequest),
         MERCHANT_OFFERS => MerchantOffers(MerchantOffers),
         OPEN_SCREEN => OpenScreen(OpenScreen<'a>),
+        UPDATE_ADVANCEMENTS => UpdateAdvancements(UpdateAdvancements<'a>),
         CUSTOM_PAYLOAD => CustomPayload(common_out::CustomPayload<'a>),
         DISCONNECT => Disconnect(common_out::Disconnect<'a>),
         DISGUISED_CHAT => DisguisedChat(DisguisedChat<'a>),

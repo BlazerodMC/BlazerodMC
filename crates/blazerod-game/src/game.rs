@@ -40,6 +40,7 @@ use crate::player_chunks::PlayerChunks;
 use crate::tracker::Tracker;
 
 pub mod access;
+mod advancement_screen;
 mod scoreboard;
 pub(crate) use scoreboard::{CRITERIA, SLOTS};
 mod arrows;
@@ -1422,6 +1423,7 @@ impl Game {
             entries,
             replace: true,
         }));
+        playing.send_advancements();
         self.send_scoreboard(playing);
         playing.teleport();
         if let Some(data) = self.rules.server_data.as_ref().filter(|_| !transferred) {
