@@ -34,6 +34,8 @@ const GHAST_WARNS: i32 = 1015;
 const GHAST_SHOOTS: i32 = 1016;
 /// `getCurrentSwingDuration` of an empty hand.
 const SWING: i32 = 6;
+/// The ticks a wither skeleton's blow withers.
+const WITHERING: i32 = 200;
 /// `entity_event` of an attack which tosses, and `SoundSource.HOSTILE`.
 const ATTACKING: i8 = 4;
 const HOSTILE_SOURCE: i32 = 5;
@@ -322,6 +324,9 @@ impl Game {
             them.hurt_by(id);
         }
         self.ignite_for(target, fire_seconds(weapon.as_ref()));
+        if by == EntityType::WITHER_SKELETON {
+            self.add_mob_effect(target, MobEffect::WITHER, Instance::new(WITHERING, 0));
+        }
         if empty_handed && let Some(hunger) = self.hunger_of(by, at) {
             self.add_mob_effect(target, MobEffect::HUNGER, hunger);
         }
@@ -497,6 +502,10 @@ impl Game {
         self.ignite_for(player, fire_seconds(weapon.as_ref()));
         if venomous {
             self.poison(player);
+        }
+        // `WitherSkeleton.doHurtTarget`.
+        if by == EntityType::WITHER_SKELETON {
+            self.add_effect(player, MobEffect::WITHER, Instance::new(WITHERING, 0));
         }
         if empty_handed && let Some(hunger) = self.hunger_of(by, at) {
             self.add_effect(player, MobEffect::HUNGER, hunger);
