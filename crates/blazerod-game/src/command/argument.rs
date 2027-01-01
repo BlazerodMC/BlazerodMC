@@ -28,6 +28,7 @@ use crate::MAX_KEPT_DEPTH;
 
 const MAX_MESSAGE: usize = 256;
 const RECIPES: &str = "minecraft:recipe";
+const ADVANCEMENTS: &str = "minecraft:advancement";
 const MOB_EFFECTS: &str = "minecraft:mob_effect";
 
 /// `TimeArgument.UNITS`: no unit means ticks.
@@ -47,6 +48,8 @@ pub enum ArgumentType {
     TagName,
     QuotedString,
     GreedyString,
+    /// The criterion after an advancement: the server suggests those of that one.
+    AdvancementCriterion,
     /// `MessageArgument`: the rest of the line, 256 units at most. Selectors in it are not
     /// resolved yet.
     Message,
@@ -71,6 +74,10 @@ pub enum ArgumentType {
     Effect,
     /// `TimeArgument`: ticks, from the unit `d`, `s` or `t`, at least the given ones.
     Time(Option<i32>),
+    /// The rate of `tick rate`: a float from 1 to 10000, with 20 suggested.
+    TickRate,
+    /// A `TimeArgument` of a tick at least, with these suggested.
+    TickTime(&'static [&'static str]),
     /// `Vec2Argument`: two coordinates of the ground.
     Vec2,
     /// `RotationArgument`: the yaw, then the pitch.
@@ -109,6 +116,7 @@ pub enum ArgumentType {
     Enchantment,
     /// `ResourceArgument` of the recipes which can be learned.
     Recipe,
+    Advancement,
     /// An attribute of the registry.
     Attribute,
     /// `IdentifierArgument`, as written.
@@ -179,6 +187,12 @@ pub(super) const GAME_MODES: [(&str, GameType); 4] = [
     ("spectator", GameType::Spectator),
 ];
 
+/// `MIN_TICKRATE` and `MAX_TICKRATE`.
+const TICK_RATES: Bounds<f32> = Bounds {
+    min: Some(1.0),
+    max: Some(10000.0),
+};
+
 /// Value of an argument.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Value {
@@ -216,6 +230,8 @@ pub enum Value {
     Enchantment(usize),
     /// The index of a recipe in `recipes::BOOK`.
     Recipe(u16),
+    /// The name of an advancement, which the game looks up in its tree.
+    Advancement(String),
     DamageType(usize),
     Attribute(usize),
     /// The bounds of a range, a missing one being open. At least one is there.
@@ -356,6 +372,8 @@ impl ArgumentType {
             Self::Integer(b) => Value::Integer(number!(b, i32, "int", "integer")),
             Self::Long(b) => Value::Long(number!(b, i64, "long", "long")),
             Self::Float(b) => Value::Float(number!(b, f32, "float", "float")),
+            Self::TickRate => Value::Float(number!(TICK_RATES, f32, "float", "float")),
+            Self::TickTime(_) => Value::Integer(time(reader, Some(1))?),
             Self::Double(b) => Value::Double(number!(b, f64, "double", "double")),
             Self::Word | Self::TagName => {
                 reader.unquoted();
@@ -370,7 +388,7 @@ impl ArgumentType {
                     return Ok(Raw::Slice);
                 }
             },
-            Self::GreedyString => {
+            Self::GreedyString | Self::AdvancementCriterion => {
                 reader.cursor = reader.input.len();
                 return Ok(Raw::Slice);
             }
@@ -430,6 +448,7 @@ impl ArgumentType {
             Self::ScoreboardSlot => scoreboard_slot(reader)?,
             Self::Enchantment => Value::Enchantment(resource(reader, &ENCHANTMENT.registry)?),
             Self::Recipe => Value::Recipe(recipe(reader)?),
+            Self::Advancement => Value::Advancement(item::identifier(reader)?.as_str().to_owned()),
             Self::Attribute => Value::Attribute(resource(reader, &Attribute::REGISTRY)?),
             Self::Identifier | Self::Modifier => {
                 Value::String(item::identifier(reader)?.as_str().to_owned())
@@ -488,10 +507,17 @@ impl ArgumentType {
             Self::Integer(bounds) => Argument::Integer(bounds),
             Self::Long(bounds) => Argument::Long(bounds),
             Self::Float(bounds) => Argument::Float(bounds),
+            Self::TickRate => Argument::Float(TICK_RATES),
+            Self::TickTime(_) => Argument::Time(Bounds {
+                min: Some(1),
+                max: None,
+            }),
             Self::Double(bounds) => Argument::Double(bounds),
             Self::Word | Self::TagName => Argument::Plain(CommandArgumentType::WORD),
             Self::QuotedString => Argument::Plain(CommandArgumentType::QUOTED_STRING),
-            Self::GreedyString => Argument::Plain(CommandArgumentType::GREEDY_STRING),
+            Self::GreedyString | Self::AdvancementCriterion => {
+                Argument::Plain(CommandArgumentType::GREEDY_STRING)
+            }
             Self::Message => Argument::Plain(CommandArgumentType::MESSAGE),
             Self::GameMode => Argument::Plain(CommandArgumentType::GAMEMODE),
             Self::Entity(flags) => Argument::Entity(flags),
@@ -533,6 +559,9 @@ impl ArgumentType {
             Self::Enchantment => Argument::Resource(registry_name(&ENCHANTMENT.registry)),
             Self::Recipe => {
                 Argument::Resource(Identifier::parse(RECIPES).expect("a constant identifier"))
+            }
+            Self::Advancement => {
+                Argument::Resource(Identifier::parse(ADVANCEMENTS).expect("a constant identifier"))
             }
             Self::DamageType => Argument::Resource(registry_name(&DAMAGE_TYPE.registry)),
             Self::Timeline => Argument::Resource(registry_name(&TIMELINE.registry)),

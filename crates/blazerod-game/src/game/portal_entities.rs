@@ -61,7 +61,7 @@ struct Goer {
 type Exits = HashMap<[i32; 3], Option<Option<Rectangle>>>;
 
 /// The cooldown of `entity` after a crossing; `None` for what never goes through
-/// (`canUsePortal`). Ender pearls stay for now: their owner would have to follow.
+/// (`canUsePortal`).
 fn delay_of(entity: &Entity) -> Option<i32> {
     match entity {
         Entity::Item(_) | Entity::Orb(_) | Entity::Falling(_) | Entity::Tnt(_) => Some(DELAY),
@@ -75,12 +75,11 @@ fn delay_of(entity: &Entity) -> Option<i32> {
             let here = mob.vehicle.is_none() && mob.asleep.is_none() && !mob.dead();
             (!boss && here).then_some(DELAY)
         }
-        Entity::Thrown(thrown) => {
-            (thrown.kind != EntityType::ENDER_PEARL).then_some(PROJECTILE_DELAY)
-        }
-        Entity::Arrow(_) | Entity::Fireball(_) | Entity::WindCharge(_) | Entity::Rocket(_) => {
-            Some(PROJECTILE_DELAY)
-        }
+        Entity::Thrown(_)
+        | Entity::Arrow(_)
+        | Entity::Fireball(_)
+        | Entity::WindCharge(_)
+        | Entity::Rocket(_) => Some(PROJECTILE_DELAY),
         Entity::Boat(_) | Entity::Minecart(_) => Some(VEHICLE_DELAY),
         Entity::Bobber(_)
         | Entity::Bolt(_)
@@ -402,6 +401,8 @@ impl Game {
 
 #[cfg(test)]
 mod boss_tests;
+#[cfg(test)]
+mod pearl_tests;
 #[cfg(test)]
 mod rider_tests;
 #[cfg(test)]

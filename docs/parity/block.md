@@ -415,7 +415,7 @@
 | BLK-0411 | Dispenser: buckets (emptying) | core/dispenser/EmptyBucketDispenseBehavior.java execute | #191 | wip | #908 | game::dispensers::tool_tests::a_full_bucket_is_poured (missing: no creature buckets) |
 | BLK-0412 | Dispenser: equipping entities | core/dispenser/EquipDispenseBehavior.java execute | #191 | wip | #908 | game::dispensers::tests::a_player_in_front_is_dressed_from_every_side (missing: only players are dressed) |
 | BLK-0413 | Dispenser: boats and minecarts | core/dispenser/PlaceBoatDispenseBehavior.java execute | #191 | wip | | `game::riding::cargo::a_dispenser_launches_a_boat_on_water_and_drops_it_elsewhere` (lacks: minecarts) |
-| BLK-0414 | Dispenser: building the wither and golems | core/dispenser/SpawnWitherFromWitherSkeletonSkullDispenseBehavior.java execute | #191 | todo | | |
+| BLK-0414 | Dispenser: building the wither and golems | core/dispenser/SpawnWitherFromWitherSkeletonSkullDispenseBehavior.java execute | #191 | wip | #1337 | `wither::tests::a_dispenser_places_the_skull_over_the_body_and_keeps_it_without_one` (lacks: golems) |
 | BLK-0415 | Dispenser: shearing, brush, bone meal and other tools | core/dispenser/ShearDispenseBehavior.java execute | #191 | wip | #908 | game::dispensers::tool_tests::bone_meal_grows_what_takes_it game::dispensers::tool_tests::shears_harvest_a_full_hive_and_wear (missing: no brushing) |
 | BLK-0416 | Anvil: fall and damage to entities | world/level/block/AnvilBlock.java falling | #112 | done | | an_anvil_hurts_what_it_lands_on |
 | BLK-0417 | Anvil: deterioration | world/level/block/AnvilBlock.java damage | #112 | done | #829 | `game::window::anvil_tests::a_taking_may_wear_the_block_until_it_breaks` |
@@ -467,7 +467,7 @@
 | BLK-0463 | XP of ores on breaking | world/level/block/DropExperienceBlock.java spawnAfterBreak | #114 | done |  | `game::drops::tests::an_ore_that_gives_experience_leaves_orbs` |
 | BLK-0464 | Infested block releasing a silverfish | world/level/block/InfestedBlock.java spawnAfterBreak | #60 | done | #1210 | `game::mobs::silverfish::tests::a_broken_infested_block_lets_one_out`, `game::mobs::silverfish::tests::a_blast_lets_one_out` |
 | BLK-0465 | Building golems | world/level/block/CarvedPumpkinBlock.java trySpawnGolem | #113 | todo | | |
-| BLK-0466 | Building the wither | world/level/block/WitherSkullBlock.java checkSpawn | #116 | todo | | |
+| BLK-0466 | Building the wither | world/level/block/WitherSkullBlock.java checkSpawn | #116 | done | #1337 | `wither::tests::the_third_skull_a_player_places_makes_a_wither`, `wither::tests::it_is_built_any_way_round`, `wither::tests::a_wrong_shape_or_peaceful_makes_nothing` |
 | BLK-0467 | Slime: bouncing and no fall damage | world/level/block/SlimeBlock.java fallOn | #115 | done |  | `game::damage::tests::blocks_pass_a_fall_on_as_vanilla_does`, `game::effects::tests::a_gentle_fall_bounces_where_gravity_would_not` |
 | BLK-0468 | Honey: sliding down the sides | world/level/block/HoneyBlock.java entityInside | #114 | wip |  | `game::damage::tests::a_slide_against_honey_ends_the_fall` (lacks: no sound or particles; creatures do not slide) |
 | BLK-0469 | Hay: reduced fall damage | world/level/block/HayBlock.java fallOn | #114 | done |  | `game::damage::tests::blocks_pass_a_fall_on_as_vanilla_does` |
@@ -526,4 +526,4 @@
 | BLK-0522 | Placing on a fluid (lily pad, frogspawn) | world/item/PlaceOnFluidBlockItem.java use | #111 | done | #988 | `game::place::water_plant_tests`, `game::place::water_plant_tests::a_use_aimed_at_a_source_lays_it_on_the_water` |
 | BLK-0523 | Shovel, axe, hoe: data-driven block transformations (conditions, face, loot, sound, wear) | world/item/component/BlockTransformers.java bootstrap | #112 | done | #1019 | `every_transformer_of_the_datapack_is_read_whole`, `an_axe_strips_logs_along_each_axis_and_from_either_hand`, `a_shovel_digs_a_path_under_air_from_any_face_but_below` |
 | BLK-0524 | Axe on copper: deoxidation and wax removal, doors and double chests | world/item/component/BlockTransformers.java copper | #112 | done | #1019 | `game::transform::tests`, `game::transform::tests::an_axe_takes_wax_off_and_scrapes_one_stage_at_a_time`, `game::transform::tests::both_halves_of_a_copper_door_follow_either` |
-| BLK-0525 | Compass on a lodestone: binding and target tracking | world/item/CompassItem.java useOn | #111 | todo | | |
+| BLK-0525 | Compass on a lodestone: binding and target tracking | world/item/CompassItem.java useOn | #111 | done | | `game::lodestone::tests` |

@@ -1,6 +1,6 @@
 //! The saddle of a strider: put on, sat on, sheared off and left by the dead.
 
-use blazerod_data::{Item, SoundEvent};
+use blazerod_data::{CustomStat, Item, SoundEvent};
 use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::clientbound::SoundHolder;
 use blazerod_protocol::play::entity::EquipmentSlot;
@@ -196,4 +196,53 @@ fn one_who_rides_a_strider_which_dies_gets_off_and_the_saddle_falls() {
     assert_eq!(game.players[&player].vehicle, None);
     let items: Vec<Item> = game.items().iter().map(|one| one.stack.kind.item).collect();
     assert!(items.contains(&Item::SADDLE), "{items:?}");
+}
+
+#[test]
+fn a_pig_is_saddled_sat_on_and_sheared_and_its_way_counted_as_a_pigs() {
+    let (mut game, player, id) = beside("summon pig 2.5 -60 0.5 {NoAI:1b}");
+    hold(&mut game, player, Item::SADDLE);
+    used(&mut game, player, id);
+    assert!(strider(&game, id).saddled() && held(&game, player).is_none());
+    let sounds = sent(&mut game, player, id).2;
+    let saddling = i32::from(SoundEvent::ENTITY_PIG_SADDLE.id());
+    assert!(sounds.contains(&saddling), "{sounds:?}");
+    // Its food is for eating, not for getting on.
+    hold(&mut game, player, Item::CARROT);
+    used(&mut game, player, id);
+    assert_eq!(game.players[&player].vehicle, None);
+    // The empty hand gets on.
+    let slot = game.players[&player].hand_slot(false);
+    let playing = game.players.get_mut(&player).unwrap();
+    playing.player.inventory_mut().slots[slot] = Slot::Empty;
+    used(&mut game, player, id);
+    assert_eq!(game.players[&player].vehicle, Some(id));
+    game.tick();
+    let counted = |game: &Game, stat| {
+        let stat = crate::stats::Stat::custom(stat);
+        game.players[&player].player.statistics.get(stat)
+    };
+    let before = counted(&game, CustomStat::PIG_ONE_CM);
+    let other = counted(&game, CustomStat::STRIDER_ONE_CM);
+    game.entities
+        .store
+        .get_mut::<Mob>(id)
+        .unwrap()
+        .body
+        .position = [4.5, -60.0, 0.5];
+    game.tick();
+    assert_eq!(counted(&game, CustomStat::PIG_ONE_CM) - before, 200);
+    assert_eq!(counted(&game, CustomStat::STRIDER_ONE_CM), other);
+    game.input(player, Input::Sneak(true)).unwrap();
+    game.tick();
+    game.input(player, Input::Sneak(false)).unwrap();
+    hold(&mut game, player, Item::SHEARS);
+    used(&mut game, player, id);
+    assert!(!strider(&game, id).saddled());
+}
+
+#[test]
+fn a_young_pig_has_its_seat_lower() {
+    let (game, _, id) = beside("summon pig 2.5 -60 0.5 {NoAI:1b,Age:-24000}");
+    assert_eq!(strider(&game, id).seat_height(), 0.5);
 }

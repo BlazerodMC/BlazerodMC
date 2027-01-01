@@ -53,13 +53,13 @@
 | GEN-0049 | `block_pile` feature | reports/registries.json (worldgen/feature_type) | #196 | done | | `the_templates_of_a_village_are_written_as_vanilla_writes_them` |
 | GEN-0050 | `blue_ice` feature | reports/registries.json (worldgen/feature_type) | #196 | done | | `icebergs_and_blue_ice_match_vanilla` |
 | GEN-0051 | `bonus_chest` feature | reports/registries.json (worldgen/feature_type) | #196 | todo | | |
-| GEN-0052 | `chorus_plant` feature | reports/registries.json (worldgen/feature_type) | #196 | todo | | |
+| GEN-0052 | `chorus_plant` feature | reports/registries.json (worldgen/feature_type) | #196 | done | | `the_features_of_the_end_write_what_vanillas_do` |
 | GEN-0053 | `coral_claw` feature | reports/registries.json (worldgen/feature_type) | #196 | done | | `corals_match_vanilla` |
 | GEN-0054 | `coral_tree` feature | reports/registries.json (worldgen/feature_type) | #196 | done | | `corals_match_vanilla` |
 | GEN-0055 | `crevasse` feature | reports/registries.json (worldgen/feature_type) | #196 | done | | `tree::crevasses_match_vanilla`, `tree::hostile_crevasses_are_refused`, `tree::a_crevasse_counts_the_work_of_its_widest_cracks` |
 | GEN-0056 | `delta_feature` feature | reports/registries.json (worldgen/feature_type) | #196 | done | | `the_features_of_the_nether_write_what_vanillas_do`, `hostile_features_of_the_nether_are_refused` |
 | GEN-0057 | `disk` feature | reports/registries.json (worldgen/feature_type) | #196 | done | | `disks_match_vanilla` |
-| GEN-0058 | `end_gateway` feature | reports/registries.json (worldgen/feature_type) | #196 | todo | | |
+| GEN-0058 | `end_gateway` feature | reports/registries.json (worldgen/feature_type) | #196 | done | | `the_features_of_the_end_write_what_vanillas_do`, `a_gateway_keeps_its_exit` |
 | GEN-0059 | `end_island` feature | reports/registries.json (worldgen/feature_type) | #196 | done | | `the_features_of_the_end_write_what_vanillas_do` |
 | GEN-0060 | `end_platform` feature | reports/registries.json (worldgen/feature_type) | #196 | done | | `the_features_of_the_end_write_what_vanillas_do` |
 | GEN-0061 | `end_podium` feature | reports/registries.json (worldgen/feature_type) | #196 | todo | | |

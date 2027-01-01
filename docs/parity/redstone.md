@@ -24,7 +24,7 @@
 | RED-0020 | `spawn_golem_from_carved_pumpkin` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | todo | | |
 | RED-0021 | `spawn_mob` dispenser behavior | reports/registries.json (dispense_behavior_type) | #187 | done | #973 | `a_dispenser_spawns_from_every_face_but_the_powered_one`, `a_dispenser_keeps_an_egg_which_makes_nothing` |
 | RED-0022 | `spawn_tnt` dispenser behavior | reports/registries.json (dispense_behavior_type) | #188 | done | | game::dispensers::tool_tests::tnt_comes_out_lit_in_front_of_every_face, neither_lights_tnt_where_the_rules_forbid_it |
-| RED-0023 | `spawn_wither_from_wither_skeleton_skull` dispenser behavior | reports/registries.json (dispense_behavior_type) | #188 | todo | | |
+| RED-0023 | `spawn_wither_from_wither_skeleton_skull` dispenser behavior | reports/registries.json (dispense_behavior_type) | #188 | done | #1337 | `wither::tests::a_dispenser_places_the_skull_over_the_body_and_keeps_it_without_one` |
 | RED-0024 | `transform_block` dispenser behavior | reports/registries.json (dispense_behavior_type) | #188 | done |  | `game::dispensers::tests::a_dispenser_waxes_what_is_in_front_and_drops_the_comb_otherwise` |
 | RED-0025 | Neighbor update order: west, east, down, up, north, south | world/level/redstone/NeighborUpdater.java updateNeighborsAtExceptFromFacing | #190 | done | #782 | world_change::tests::neighbour_updates_match_vanilla, block::redstone::tests::circuits_as_in_vanilla |
 | RED-0026 | Shape updates in an order distinct from that of neighbor updates | world/level/block/state/BlockBehaviour.java updateNeighbourShapes | #190 | done | #782 | world_change::tests::neighbour_updates_match_vanilla |

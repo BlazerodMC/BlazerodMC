@@ -1,6 +1,7 @@
 //! The chunks around the one being decorated, as features read and write them
 //! (`WorldGenRegion` over `ProtoChunk`s).
 
+use std::borrow::Cow;
 use std::{
     collections::{BTreeMap, BTreeSet, HashSet},
     sync::Arc,
@@ -54,7 +55,7 @@ pub struct ProtoChunk {
     /// What the spawners among them spawn.
     pub spawners: BTreeMap<[i32; 3], &'static str>,
     /// What templates gave the block entities among them to hold, as NBT.
-    pub block_data: BTreeMap<[i32; 3], &'static [u8]>,
+    pub block_data: BTreeMap<[i32; 3], Cow<'static, [u8]>>,
     /// The minecarts with a chest which structures put in it, with their loot.
     pub minecarts: Vec<([i32; 3], Loot)>,
     /// The entities which the templates of structures put in it, as saved.
@@ -371,9 +372,9 @@ impl<'a> Region<'a> {
     }
 
     /// What the block entity just set holds.
-    pub fn set_block_data(&mut self, pos: [i32; 3], data: &'static [u8]) {
+    pub fn set_block_data(&mut self, pos: [i32; 3], data: impl Into<Cow<'static, [u8]>>) {
         if let Some(index) = self.index(pos[0], pos[2]) {
-            self.chunks[index].block_data.insert(pos, data);
+            self.chunks[index].block_data.insert(pos, data.into());
         }
     }
 
