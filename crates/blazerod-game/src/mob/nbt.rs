@@ -11,6 +11,8 @@ use crate::effect::Effects;
 use crate::game::LEVELS;
 use crate::item_entity::nbt::{FARTHEST, motion, numbers, rotation, uuid, words};
 
+/// The memory of whom a piglin is angry at.
+const ANGRY: &str = "minecraft:angry_at";
 /// The modifier `finalizeSpawn` draws on the follow range.
 const SPAWN_BONUS: &str = "minecraft:random_spawn_bonus";
 /// The memories of the points a villager holds.
@@ -179,6 +181,9 @@ impl Mob {
                 data.insert(key, Tag::String(name.into()));
             }
         }
+        if self.piglin() {
+            self.save_anger(&mut data);
+        }
         if let Some(effects) = self.effects.write() {
             data.insert("active_effects", effects);
         }
@@ -223,6 +228,25 @@ impl Mob {
             let mut memory = Compound::new();
             memory.insert("value", Tag::Compound(at));
             memories.insert(key, Tag::Compound(memory));
+        }
+        brain.insert("memories", Tag::Compound(memories));
+        data.insert("Brain", Tag::Compound(brain));
+    }
+
+    /// The `angry_at` memory of a piglin, with the ticks it has left.
+    fn save_anger(&self, data: &mut Compound) {
+        let mut brain = compound(data.get("Brain"));
+        let mut memories = Compound::new();
+        for (name, value) in compound(brain.get("memories")).iter() {
+            if name.as_bytes() != ANGRY.as_bytes() {
+                memories.insert(name.clone(), value.clone());
+            }
+        }
+        if let (Some(at), Some(left)) = (self.brain.angry_at.get(), self.brain.angry_at.left()) {
+            let mut memory = Compound::new();
+            memory.insert("value", words(at));
+            memory.insert("ttl", Tag::Long(left.into()));
+            memories.insert(ANGRY, Tag::Compound(memory));
         }
         brain.insert("memories", Tag::Compound(memories));
         data.insert("Brain", Tag::Compound(brain));
@@ -331,6 +355,15 @@ impl Mob {
             }
             if let Some((site, dimension)) = memory(data, POTENTIAL) {
                 (mob.brain.potential, mob.brain.potential_in) = (Some(site), dimension);
+            }
+        }
+        if mob.piglin() {
+            let memories = compound(compound(data.get("Brain")).get("memories"));
+            let angry = compound(memories.get(ANGRY));
+            let left = angry.get("ttl").and_then(Tag::as_int);
+            let left = left.and_then(|left| u32::try_from(left).ok());
+            if let (Some(at), Some(left)) = (uuid(angry.get("value")), left) {
+                mob.brain.angry_at.set_for(at, left);
             }
         }
         mob.refit();

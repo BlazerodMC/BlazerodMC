@@ -77,6 +77,7 @@ fn it_does_not_leap_into_what_hurts() {
             hands: [blazerod_data::Item::AIR; 2],
             crouching: false,
             gilded: false,
+            uuid: 0,
         };
         mob.landing(&world, target)
     };

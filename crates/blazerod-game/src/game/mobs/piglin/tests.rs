@@ -290,7 +290,7 @@ fn a_hit_by_a_gilded_player_angers_the_grown_ones_around_for_half_a_minute() {
     assert_eq!(ids[0], struck);
     let angry: Vec<_> = ids
         .iter()
-        .map(|&id| mob(&game, id).brain.angry_at.get() == Some(player))
+        .map(|&id| mob(&game, id).brain.angry_at.get() == Some(game.players[&player].uuid))
         .collect();
     // Within sixteen blocks of the one struck.
     assert_eq!(angry, [true, true, true, false]);
@@ -385,4 +385,86 @@ fn one_hit_by_a_creature_may_admire_again_at_once() {
     assert!(one.may_admire());
     one.stop_admiring(true, 400);
     assert!(!one.may_admire());
+}
+
+#[test]
+fn the_dead_are_forgiven() {
+    let (mut game, player, piglin) = facing(3.0, GROWN);
+    wear(&mut game, player, HEAD, Item::GOLDEN_HELMET);
+    run(
+        &mut game,
+        "damage @e[type=piglin,limit=1] 1 minecraft:player_attack by @p",
+    );
+    assert!(mob(&game, piglin).brain.angry_at.get().is_some());
+    game.players.get_mut(&player).unwrap().player.health = 0.0;
+    for _ in 0..3 {
+        game.tick();
+    }
+    assert_eq!(mob(&game, piglin).brain.angry_at.get(), None);
+}
+
+#[test]
+fn the_anger_is_saved_with_the_one_it_is_at() {
+    let (mut game, player, piglin) = facing(3.0, GROWN);
+    run(
+        &mut game,
+        "damage @e[type=piglin,limit=1] 1 minecraft:player_attack by @p",
+    );
+    let uuid = game.players[&player].uuid;
+    let one = mob(&game, piglin);
+    let left = one.brain.angry_at.left();
+    let back = Mob::load(99, &one.save(), 1).unwrap();
+    assert_eq!(back.brain.angry_at.get(), Some(uuid));
+    assert_eq!(back.brain.angry_at.left(), left);
+    assert!(left.is_some_and(|left| left > 590), "{left:?}");
+}
+
+#[test]
+fn the_unseen_and_the_sneaking_are_noticed_from_nearer() {
+    let noticed = |south: f64, invisible: bool| {
+        let (mut game, player, piglin) = facing(south, "{PersistenceRequired:1b,NoGravity:1b}");
+        if invisible {
+            run(&mut game, "effect give @a minecraft:invisibility infinite");
+        }
+        let [x, y, z] = game.players[&player].player.position;
+        (0..25).any(|_| {
+            let held = game.entities.store.get_mut::<Mob>(piglin).unwrap();
+            held.position = [x, y, z + south];
+            game.tick();
+            mob(&game, piglin).hunt.target == Some(player)
+        })
+    };
+    // Seven in a hundred of the range for one invisible without armor: two blocks at least.
+    assert!(noticed(8.0, false));
+    assert!(!noticed(8.0, true));
+    assert!(noticed(1.5, true));
+}
+
+#[test]
+fn the_nearer_of_two_foes_is_kept() {
+    let (mut game, player, struck) = facing(3.0, GROWN);
+    wear(&mut game, player, HEAD, Item::GOLDEN_HELMET);
+    let far = crate::game::tests::join(&mut game, 7);
+    let [x, y, z] = game.players[&player].player.position;
+    game.players.get_mut(&far).unwrap().player.position = [x, y, z + 14.0];
+    let near_uuid = game.players[&player].uuid;
+    game.hurt_piglin(struck, Some(player));
+    // One farther than the target by more than four blocks turns nobody.
+    game.entities
+        .store
+        .get_mut::<Mob>(struck)
+        .unwrap()
+        .hunt
+        .target = Some(player);
+    game.hurt_piglin(struck, Some(far));
+    assert_eq!(mob(&game, struck).brain.angry_at.get(), Some(near_uuid));
+    game.entities
+        .store
+        .get_mut::<Mob>(struck)
+        .unwrap()
+        .hunt
+        .target = None;
+    game.hurt_piglin(struck, Some(far));
+    let far_uuid = game.players[&far].uuid;
+    assert_eq!(mob(&game, struck).brain.angry_at.get(), Some(far_uuid));
 }

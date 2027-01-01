@@ -62,6 +62,7 @@ fn food_is_seen_from_ten_blocks_and_from_eight_on_a_player_who_crouches() {
     let crouched = |east| Follower {
         crouching: true,
         gilded: false,
+        uuid: 0,
         ..holding(east, WHEAT)
     };
     assert!(follows(crouched(8.0)));
@@ -216,6 +217,7 @@ fn a_crouching_player_is_looked_at_from_less_far() {
         let players = [Follower {
             crouching,
             gilded: false,
+            uuid: 0,
             ..player(east)
         }];
         mob.nearest(6.0, &seen(&world, &players)).is_some()
