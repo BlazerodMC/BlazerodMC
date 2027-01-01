@@ -151,7 +151,8 @@ impl Game {
                 round.charged(at, charge);
                 others += 1;
                 made += 1;
-                if made >= CLUSTER {
+                // `getMaxSpawnClusterSize`: a ghast comes alone.
+                if made >= CLUSTER || species.kind == blazerod_data::EntityType::GHAST {
                     return;
                 }
             }
@@ -269,6 +270,10 @@ impl Game {
             }
             Some(SpawnRule::Slime) => self.slime_rule([x, y, z]),
             Some(SpawnRule::AnyLight) => self.rules.difficulty != Difficulty::Peaceful,
+            Some(SpawnRule::Ghast) => {
+                self.rules.difficulty != Difficulty::Peaceful
+                    && self.entities.random.next_int_bounded(20) == 0
+            }
             // The ground is `ON_GROUND`'s to ask, which a spawner does not.
             Some(SpawnRule::Piglin) => {
                 below.is_none_or(|below| below.block() != Block::NETHER_WART_BLOCK)

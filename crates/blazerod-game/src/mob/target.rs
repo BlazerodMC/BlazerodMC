@@ -80,6 +80,7 @@ impl Mob {
                         | Goal::Throw(_)
                         | Goal::CubeAttack
                         | Goal::Blaze
+                        | Goal::Fireball
                 )
             })
     }
@@ -195,6 +196,8 @@ impl Mob {
             && !self.hunt.avenging
             // A slime has no `HurtByTargetGoal`.
             && self.cube_size().is_none()
+            // Nor a ghast.
+            && !self.is_ghast()
             && self.hunt.answered != Some(at)
             && seen.players.iter().any(|p| p.id == id && p.attackable)
         {
@@ -267,8 +270,11 @@ impl Mob {
                 let far = (range * one.visibility).max(NEVER_UNSEEN);
                 squared(self.position, one.position) <= far * far
             })
-            // A slime looks for nobody more than four blocks above or below it.
-            .filter(|one| self.cube_size().is_none() || (one.position[1] - y).abs() <= 4.0)
+            // A slime and a ghast look for nobody more than four blocks above or below them.
+            .filter(|one| {
+                let level = self.cube_size().is_some() || self.is_ghast();
+                !level || (one.position[1] - y).abs() <= 4.0
+            })
             .filter(|one| self.sees(one, seen))
             .map(|one| (squared(eyes, one.position), one.id))
             .min_by(|a, b| a.0.total_cmp(&b.0))
