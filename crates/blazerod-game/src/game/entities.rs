@@ -276,6 +276,10 @@ impl Tracked {
             let more = match entity {
                 Entity::Mob(mob) => {
                     let mut after = mobs::after_data(mob);
+                    // `sendPairingData`: who sits on it, then what it sits on.
+                    if !mob.riders.is_empty() {
+                        after.push(riding::passengers(mob.id, &mob.riders));
+                    }
                     if let Some(vehicle) = mob.vehicle {
                         after.push(riding::passengers(vehicle, &mob.mates));
                     }
@@ -837,8 +841,12 @@ impl Game {
                 .settled(&mut pass, at, |chunk| listed(chunks, tickets, chunk));
         }
         // `Projectile.onHit`: whatever flies sends back what it meets, before its own hit.
-        for (owner, target) in std::mem::take(&mut pass.met) {
-            self.redirect_fireball(target, owner);
+        // In the order they flew: one sent back before its turn meets nobody where it was going.
+        let mut turned = Vec::new();
+        for (by, owner, target) in std::mem::take(&mut pass.met) {
+            if !turned.contains(&by) && self.redirect_fireball(target, owner) {
+                turned.push(target);
+            }
         }
         let gone = pass.gone;
         self.sound_mobs();
