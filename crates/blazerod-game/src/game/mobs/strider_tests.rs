@@ -1,9 +1,11 @@
 //! A strider in the game: what its viewers are told, the rain, and where one appears.
 
+use blazerod_nbt::Tag;
 use blazerod_protocol::play::entity::EntityValue;
 
 use super::tests::{only, ready, run};
-use crate::mob::{STRIDER, Species};
+use crate::game::{EntityJob, Game};
+use crate::mob::{Mob, STRIDER, Species};
 
 #[test]
 fn a_strider_out_of_the_warm_is_told_as_shivering() {
@@ -36,4 +38,137 @@ fn a_strider_appears_in_lava_with_air_on_it() {
     assert!(!game.on_ground(species, [5, -60, 5]));
     run(&mut game, "setblock 2 -58 2 stone");
     assert!(!game.on_ground(species, [2, -60, 2]));
+}
+
+fn named<'a>(game: &'a Game, name: &str) -> Vec<&'a Mob> {
+    let mobs = game.mobs().iter();
+    mobs.filter(|mob| mob.species.kind.name() == name).collect()
+}
+
+const PIGLIN: &str = "minecraft:zombified_piglin";
+const STRIDERS: &str = "minecraft:strider";
+
+#[test]
+fn a_strider_carries_who_it_is_summoned_with() {
+    let (mut game, _) = ready();
+    run(
+        &mut game,
+        r#"summon strider 2.5 -60 2.5 {Passengers:[{id:"minecraft:zombified_piglin"}]}"#,
+    );
+    for _ in 0..5 {
+        game.tick();
+    }
+    let [strider] = named(&game, STRIDERS)[..] else {
+        panic!("one strider");
+    };
+    let [rider] = named(&game, PIGLIN)[..] else {
+        panic!("one rider");
+    };
+    assert_eq!(strider.riders, [rider.id]);
+    assert_eq!(rider.vehicle, Some(strider.id));
+    let over = rider.position[1] - strider.position[1];
+    assert!((over - 1.0).abs() < 0.1, "{over}");
+    // The rider is written within it, not beside it.
+    game.release_entities();
+    let jobs = game.take_entity_jobs().into_iter();
+    let written: Vec<_> = jobs
+        .flat_map(|job| match job {
+            EntityJob::Write { entities, .. } => entities,
+            EntityJob::Read { .. } => Vec::new(),
+        })
+        .collect();
+    let [entry] = &written[..] else {
+        panic!("{written:?}");
+    };
+    assert!(matches!(entry.get("Passengers"), Some(Tag::List(list)) if list.len() == 1));
+    let (mut game, _) = ready();
+    run(
+        &mut game,
+        r#"summon strider 2.5 -60 2.5 {Passengers:[{id:"minecraft:zombified_piglin"}]}"#,
+    );
+    let [rider] = named(&game, PIGLIN)[..] else {
+        panic!("one rider");
+    };
+    assert!(rider.vehicle.is_some());
+    run(&mut game, "kill @e[type=strider]");
+    for _ in 0..30 {
+        game.tick();
+    }
+    let [rider] = named(&game, PIGLIN)[..] else {
+        panic!("the rider stays");
+    };
+    assert_eq!(rider.vehicle, None);
+}
+
+#[test]
+fn a_young_strider_on_a_warm_one_is_warm() {
+    let (mut game, _) = ready();
+    run(&mut game, "fill 0 -61 0 5 -61 5 lava");
+    run(
+        &mut game,
+        r#"summon strider 2.5 -60 2.5 {NoAI:1b,Passengers:[{id:"minecraft:strider",Age:-24000}]}"#,
+    );
+    for _ in 0..5 {
+        game.tick();
+    }
+    let young = game.mobs().iter().find(|mob| mob.baby()).unwrap();
+    assert!(!young.strider.cold);
+}
+
+/// The striders which `count` calls of `finalizeSpawn` make.
+fn drawn(game: &mut Game, count: u32) -> Vec<Mob> {
+    let made = (0..count).map(|_| game.new_mob(&STRIDER, [2.5, -60.0, 2.5]));
+    made.collect()
+}
+
+#[test]
+fn some_new_striders_carry_a_piglin_with_the_stick_and_some_a_young_one() {
+    let (mut game, _) = ready();
+    let made = drawn(&mut game, 900);
+    assert!(made.iter().all(|mob| !mob.baby()));
+    let riders = |name: &str| {
+        let carry = made.iter().filter(|mob| {
+            mob.jockey
+                .as_ref()
+                .is_some_and(|one| one.species.kind.name() == name)
+        });
+        carry.collect::<Vec<_>>()
+    };
+    let (piglins, young) = (riders(PIGLIN), riders(STRIDERS));
+    // One in thirty, and one in ten of the others.
+    assert!((15..50).contains(&piglins.len()), "{}", piglins.len());
+    assert!((60..120).contains(&young.len()), "{}", young.len());
+    let held = |mob: &Mob, slot: &str| match mob.tag("equipment") {
+        Some(Tag::Compound(equipment)) => equipment.get(slot).is_some(),
+        _ => false,
+    };
+    for mob in &piglins {
+        assert!(held(mob, "saddle") && mob.tag("drop_chances").is_some());
+        assert!(held(mob.jockey.as_ref().unwrap(), "mainhand"));
+    }
+    for mob in &young {
+        let rider = mob.jockey.as_ref().unwrap();
+        assert!(rider.baby() && rider.jockey.is_none() && !held(mob, "saddle"));
+    }
+    // Both are in the world once the first is.
+    let mut made = made;
+    let at = made.iter().position(|mob| mob.jockey.is_some()).unwrap();
+    let carrier = made.swap_remove(at);
+    let id = carrier.id;
+    let (mut other, _) = ready();
+    other.last_entity_id = carrier.jockey.as_ref().unwrap().id;
+    other.add_entity(carrier);
+    assert_eq!(other.mobs().iter().count(), 2);
+    assert_eq!(other.mobs().get(id).unwrap().riders.len(), 1);
+}
+
+#[test]
+fn no_piglin_rides_where_no_monster_appears() {
+    let (mut game, _) = ready();
+    game.game_rules.values.spawn_monsters = false;
+    let made = drawn(&mut game, 600);
+    assert!(made.iter().all(|mob| {
+        let rider = mob.jockey.as_ref();
+        rider.is_none_or(|one| one.species.kind.name() == STRIDERS)
+    }));
 }

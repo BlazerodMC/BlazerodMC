@@ -393,9 +393,15 @@ impl Game {
         if species.kind == EntityType::HOGLIN && hoglin_young(random) {
             mob.set_age(BABY_AGE);
         }
-        if species.ages() && others > 0 && random.next_float() <= BABY_CHANCE {
+        // A strider makes its group anew, whose first is never young.
+        let grouped = species.ages() && species.kind != EntityType::STRIDER;
+        if grouped && others > 0 && random.next_float() <= BABY_CHANCE {
             mob.set_age(BABY_AGE);
         }
+        if species.kind == EntityType::STRIDER {
+            self.strider_jockey(&mut mob, position, pack);
+        }
+        let random = &mut self.entities.random;
         // `CaveSpider.finalizeSpawn` does not reach that of every creature.
         if species.kind != EntityType::CAVE_SPIDER {
             let bonus = FOLLOW_SPREAD * (random.next_double() - random.next_double());
@@ -428,6 +434,8 @@ pub(crate) fn biome_tagged(id: u16, tag: &str) -> bool {
         .any(|(name, ids)| *name == tag && ids.contains(&id))
 }
 
+mod jockey;
+
 #[cfg(test)]
 mod animal_tests;
 #[cfg(test)]
@@ -450,6 +458,8 @@ mod pig_tests;
 mod skeleton_kinds_tests;
 #[cfg(test)]
 mod spider_tests;
+#[cfg(test)]
+mod strider_tests;
 #[cfg(test)]
 pub(super) mod tests;
 #[cfg(test)]

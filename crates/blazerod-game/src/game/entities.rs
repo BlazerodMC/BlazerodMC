@@ -469,6 +469,7 @@ fn keep_riders(old: &Entity, new: &mut Entity) {
         }
         (Entity::Mob(old), Entity::Mob(new)) => {
             (new.vehicle, new.mates) = (old.vehicle, old.mates.clone());
+            new.riders.clone_from(&old.riders);
         }
         _ => {}
     }
@@ -532,6 +533,10 @@ impl Game {
     /// Puts `entity`, the newest one, into the world.
     pub(super) fn add_entity(&mut self, entity: impl Into<Entity>) {
         let mut entity = entity.into();
+        let jockey = match &mut entity {
+            Entity::Mob(mob) => mob.jockey.take(),
+            _ => None,
+        };
         // Setting the stack marks it: the first announcement sends it again.
         if let Entity::Item(item) = &mut entity {
             item.dirty = true;
@@ -548,6 +553,11 @@ impl Game {
         );
         let id = entry.entity.id();
         self.frame_shows(id, false);
+        if let Some(rider) = jockey {
+            let seated = rider.id;
+            self.add_entity(*rider);
+            self.sit(seated, id);
+        }
     }
 
     /// `data` in place of what the entity `id` holds (`EntityDataAccessor.setData`): its kind

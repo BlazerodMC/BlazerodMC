@@ -11,23 +11,40 @@ use super::riding::{SEATS, seat_point};
 use crate::boat::{has_chest, is_boat};
 use crate::collision::Bounds;
 use crate::entities::{Entity, Store, section};
-use crate::mob::Mob;
+use crate::mob::{Mob, Species};
 
 /// Whether the entry is of a boat or a cart which holds riders.
 pub(super) fn carries(data: &Compound) -> bool {
     let vehicle = match data.get("id") {
         Some(Tag::String(id)) => {
             let id = id.to_string_lossy();
-            is_boat(&id) || id == EntityType::MINECART.name()
+            is_boat(&id) || id == EntityType::MINECART.name() || Species::of(&id).is_some()
         }
         _ => false,
     };
     vehicle && data.get("Passengers").is_some()
 }
 
+fn compound(tag: &Tag) -> Option<Compound> {
+    match tag {
+        Tag::Compound(compound) => Some(compound.clone()),
+        _ => None,
+    }
+}
+
 /// `ridingOffset`: how far under the seat the feet of a creature are.
-fn sinks(kind: EntityType) -> f64 {
+fn sinks(kind: EntityType, baby: bool) -> f64 {
     match kind {
+        // `BABY_DIMENSIONS` of a zombie has a seat of its own.
+        EntityType::ZOMBIE
+        | EntityType::HUSK
+        | EntityType::DROWNED
+        | EntityType::ZOMBIE_VILLAGER
+        | EntityType::ZOMBIFIED_PIGLIN
+            if baby =>
+        {
+            -0.1875
+        }
         EntityType::ZOMBIE
         | EntityType::HUSK
         | EntityType::DROWNED
@@ -49,6 +66,7 @@ pub(super) fn mob_riders<'a>(
     let riders = match entity {
         Entity::Boat(boat) => boat.riders.as_slice(),
         Entity::Minecart(cart) => cart.riders.as_slice(),
+        Entity::Mob(mob) => mob.riders.as_slice(),
         _ => &[],
     };
     riders
@@ -68,10 +86,14 @@ pub(super) fn save_with_riders(store: &Store, entity: &Entity) -> Compound {
     let seated = mob_riders(store, entity)
         .filter_map(|id| store.get::<Mob>(id))
         .map(Mob::save);
-    let riders: Vec<Tag> = seated
+    let mut riders: Vec<Tag> = seated
         .chain(stowed.iter().cloned())
         .map(Tag::Compound)
         .collect();
+    // Those a creature could not seat are still among its tags.
+    if let Some(Tag::List(kept)) = entry.get("Passengers") {
+        riders.extend(kept.iter().cloned());
+    }
     if !riders.is_empty() {
         entry.insert("Passengers", Tag::List(riders));
     }
@@ -85,6 +107,10 @@ impl Game {
         if store.get::<crate::boat::Boat>(vehicle).is_some() {
             let boat = store.get_mut::<crate::boat::Boat>(vehicle)?;
             return Some((&mut boat.riders, &mut boat.riders_changed));
+        }
+        if store.get::<Mob>(vehicle).is_some() {
+            let mob = store.get_mut::<Mob>(vehicle)?;
+            return Some((&mut mob.riders, &mut mob.reseated));
         }
         let cart = store.get_mut::<crate::minecart::Minecart>(vehicle)?;
         Some((&mut cart.riders, &mut cart.riders_changed))
@@ -145,6 +171,11 @@ impl Game {
             None => {
                 if let Some(cart) = self.entities.store.get_mut::<crate::minecart::Minecart>(id) {
                     cart.stowed = stowed;
+                } else if let Some(mob) = self.entities.store.get_mut::<Mob>(id)
+                    && !stowed.is_empty()
+                {
+                    let stowed = stowed.into_iter().map(Tag::Compound).collect();
+                    mob.set_tag("Passengers", Tag::List(stowed));
                 }
             }
         }
@@ -152,7 +183,7 @@ impl Game {
     }
 
     /// `startRiding` of a creature.
-    fn sit(&mut self, mob: i32, vehicle: i32) {
+    pub(super) fn sit(&mut self, mob: i32, vehicle: i32) {
         let Some((riders, changed)) = self.seats_of(vehicle) else {
             return;
         };
@@ -171,16 +202,20 @@ impl Game {
             return;
         };
         let mates = riders.clone();
+        let vehicle_mob = self.mobs().get(vehicle);
+        let warm = vehicle_mob.is_some_and(|mob| mob.is_strider() && !mob.strider.cold);
         for &id in &mates {
-            let Some(kind) = self.mobs().get(id).map(|mob| mob.species.kind) else {
+            let sitter = self.mobs().get(id);
+            let Some((kind, baby)) = sitter.map(|mob| (mob.species.kind, mob.baby())) else {
                 continue;
             };
             let Some([x, y, z]) = seat_point(self, vehicle, id, kind) else {
                 continue;
             };
-            let at = [x, y + sinks(kind), z];
+            let at = [x, y + sinks(kind, baby), z];
             if let Some(mob) = self.entities.store.get_mut::<Mob>(id) {
                 mob.body.position = at;
+                mob.warmed = warm;
                 mob.mates.clone_from(&mates);
             }
             self.entity_moved(id);
@@ -205,6 +240,15 @@ impl Game {
             } else {
                 self.take_up_into_boat(id);
             }
+            self.seat(id);
+        }
+        let mounts: Vec<i32> = self
+            .mobs()
+            .iter()
+            .filter(|mob| !mob.riders.is_empty())
+            .map(|mob| mob.id)
+            .collect();
+        for id in mounts {
             self.seat(id);
         }
         let carts: Vec<i32> = self.minecarts().iter().map(|cart| cart.id).collect();
@@ -306,17 +350,18 @@ impl Game {
     /// Before `id` leaves the world: a rider gives its seat up, and a vehicle sets down
     /// who sits in it.
     pub(super) fn leave_seats(&mut self, id: i32) {
-        if let Some(vehicle) = self.mobs().get(id).and_then(|mob| mob.vehicle) {
-            if let Some((riders, changed)) = self.seats_of(vehicle) {
-                riders.retain(|&rider| rider != id);
-                *changed = true;
-            }
-            return;
+        if let Some(vehicle) = self.mobs().get(id).and_then(|mob| mob.vehicle)
+            && let Some((riders, changed)) = self.seats_of(vehicle)
+        {
+            riders.retain(|&rider| rider != id);
+            *changed = true;
         }
-        let floor = match (self.boats().get(id), self.minecarts().get(id)) {
-            (Some(boat), _) => boat.position[1],
-            (None, Some(cart)) => cart.position[1],
-            (None, None) => return,
+        let mount = self.mobs().get(id).map(|mob| mob.position[1]);
+        let floor = match (self.boats().get(id), self.minecarts().get(id), mount) {
+            (Some(boat), ..) => boat.position[1],
+            (None, Some(cart), _) => cart.position[1],
+            (None, None, Some(y)) => y,
+            (None, None, None) => return,
         };
         self.set_out(id, floor);
     }
@@ -332,6 +377,12 @@ impl Game {
             } else if let Some(cart) = store.get_mut::<crate::minecart::Minecart>(vehicle) {
                 let stowed = std::mem::take(&mut cart.stowed);
                 (cart.riders.clone(), stowed, cart.position)
+            } else if let Some(mob) = store.get_mut::<Mob>(vehicle) {
+                let stowed = match mob.tag("Passengers") {
+                    Some(Tag::List(kept)) => kept.iter().filter_map(compound).collect(),
+                    _ => Vec::new(),
+                };
+                (mob.riders.clone(), stowed, mob.position)
             } else {
                 return;
             };
@@ -341,6 +392,7 @@ impl Game {
             };
             mob.vehicle = None;
             mob.mates.clear();
+            mob.warmed = false;
             mob.reseated = true;
             mob.body.position[1] = mob.body.position[1].max(floor);
             self.entity_moved(rider);
