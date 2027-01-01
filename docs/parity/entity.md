@@ -155,9 +155,9 @@
 | ENT-0151 | `warden` entity | reports/registries.json (entity_type) | #127 | todo | | |
 | ENT-0152 | `wind_charge` entity | reports/registries.json (entity_type) | #127 | done | #1200 | `game::wind::tests::a_charge_is_kept_with_its_chunk` |
 | ENT-0153 | `witch` entity | reports/registries.json (entity_type) | #127 | wip | #1137 | `game::mobs::witch_tests` (missing: healing raiders, the cat of the hut) |
-| ENT-0154 | `wither` entity | reports/registries.json (entity_type) | #127 | todo | | |
+| ENT-0154 | `wither` entity | reports/registries.json (entity_type) | #127 | done | #1337 | game::wither::tests, game::wither::fight_tests |
 | ENT-0155 | `wither_skeleton` entity | reports/registries.json (entity_type) | #127 | wip | #1310 | `game::mobs::wither_tests` (lacks: natural spawning in fortresses, turtles and iron golems to hunt) |
-| ENT-0156 | `wither_skull` entity | reports/registries.json (entity_type) | #127 | todo | | |
+| ENT-0156 | `wither_skull` entity | reports/registries.json (entity_type) | #127 | done | #1349 | game::wither::fight_tests |
 | ENT-0157 | `wolf` entity | reports/registries.json (entity_type) | #127 | todo | | |
 | ENT-0158 | `zoglin` entity | reports/registries.json (entity_type) | #127 | wip | | `game::mobs::zoglin_tests` (lacks: brain, shields) |
 | ENT-0159 | `zombie` entity | reports/registries.json (entity_type) | #127 | wip | | (missing: does not turn into a drowned, breaks no door, calls no help) |
@@ -352,7 +352,7 @@
 | ENT-0348 | Charge/spear attack (kinetic, stab): damage, knockback, dismounting | world/entity/LivingEntity.java stabAttack | #135 | wip | | `game::combat::tests::a_spear_jabs_through_everyone_in_line` (missing: no dismounting) |
 | ENT-0349 | Totem of undying (hands) with effects and animation | world/entity/LivingEntity.java checkTotemDeathProtection | #135 | todo | | |
 | ENT-0350 | Death: kill score, loot, event, pose, log of named entities | world/entity/LivingEntity.java die | #135 | wip |  | `game::death::tests::a_death_is_told_and_the_body_leaves_after_twenty_ticks` (lacks: kill score, log of named entities) |
-| ENT-0351 | Wither rose on the Wither's victims (mob_griefing) | world/entity/LivingEntity.java createWitherRose | #135 | todo | | |
+| ENT-0351 | Wither rose on the Wither's victims (mob_griefing) | world/entity/LivingEntity.java createWitherRose | #135 | wip (lacks: a player killed by the blast of a skull) | wither, part 3 | game::wither::fight_tests |
 | ENT-0352 | Death loot: table, parameters (killer, luck), seed, mob_drops gamerule, not for babies | world/entity/LivingEntity.java dropFromLootTable | #136 | wip | #1288 | `game::mobs::cube_tests`, `game::mobs::equipment_tests` (lacks: luck) |
 | ENT-0353 | XP on death: recent player condition, enchantment modifier | world/entity/LivingEntity.java dropExperience | #136 | wip | | `a_cow_finished_by_kill_after_a_hit_still_gives_experience` (missing: no enchantment modifier) |
 | ENT-0354 | Interaction, shearing and gift loot tables | world/entity/LivingEntity.java dropFromEntityInteractLootTable | #136 | todo | | |
@@ -427,7 +427,7 @@
 | ENT-0423 | Accelerating projectiles (fireballs): inertia, removal at height or in a missing chunk | world/entity/projectile/hurtingprojectile/AbstractHurtingProjectile.java tick | #178 | wip | #1283 | `game::fireballs::tests::a_fireball_gathers_speed_the_way_it_goes_and_loses_a_part_of_it` (lacks: the removal in a missing chunk and over the world has no test, nor that of one whose shooter is gone) |
 | ENT-0424 | Small fireball: 5 damage, setting on fire, fire placement | world/entity/projectile/hurtingprojectile/SmallFireball.java onHitBlock | #178 | done | #1283 | `game::fireballs::tests::a_small_fireball_hurts_and_sets_alight_who_it_flies_into`, `game::fireballs::tests::a_small_fireball_lights_what_it_lands_on_unless_creatures_may_not` |
 | ENT-0425 | Large fireball: incendiary explosion according to mob_griefing | world/entity/projectile/hurtingprojectile/LargeFireball.java onHit | #178 | done | #1283 | `game::fireballs::tests::a_large_fireball_explodes_where_it_stops`, `game::fireballs::tests::a_large_fireball_does_six_to_who_it_flies_into` |
-| ENT-0426 | Wither skull: damage, Wither healing, effect according to difficulty, dangerous variant | world/entity/projectile/hurtingprojectile/WitherSkull.java onHitEntity | #178 | done | #1349 | |
+| ENT-0426 | Wither skull: damage, Wither healing, effect according to difficulty, dangerous variant | world/entity/projectile/hurtingprojectile/WitherSkull.java onHitEntity | #178 | done | #1349 | game::wither::fight_tests |
 | ENT-0427 | Dragon fireball: breath cloud | world/entity/projectile/hurtingprojectile/DragonFireball.java onHit | #178 | todo | | |
 | ENT-0428 | Wind charge: wind burst explosion without block damage, propulsion, anti-deflection 5 ticks | world/entity/projectile/hurtingprojectile/windcharge/AbstractWindCharge.java onHit | #178 | wip | #1200, #1214 | `game::wind::tests::a_charge_thrown_at_the_feet_lifts_the_thrower_without_harm_and_forgives_the_fall`, `game::wind::tests::a_burst_turns_what_a_hand_turns_and_no_iron`, `game::wind::tests::a_burst_puts_a_candle_out_and_rings_a_bell`, `game::wind::tests::a_burst_throws_a_boat` (lacks: the anti-deflection) |
 | ENT-0429 | Shulker bullet: guided axis-by-axis path, levitation, destructible | world/entity/projectile/ShulkerBullet.java selectNextMoveDirection | #177 | todo | | |
@@ -636,9 +636,9 @@
 | ENT-0632 | Struck villager becomes a persistent witch, POIs released | world/entity/npc/villager/Villager.java thunderHit | #169 | todo | | |
 | ENT-0633 | Dead villager: witnesses notified, trading closed, POIs released | world/entity/npc/villager/Villager.java die | #169 | wip |  | `game::window::trading_tests::the_window_closes_when_the_villager_dies_or_is_left` (lacks: witnesses, POIs released) |
 | ENT-0634 | Wandering trader: offers (purchase, uncommon, common), despawn after the delay unless trading | world/entity/npc/wanderingtrader/WanderingTrader.java updateTrades/maybeDespawn | #169 | todo | | |
-| ENT-0635 | Wither: armor below half health (arrows, wind charges, ice balls ignored), immunities | world/entity/boss/wither/WitherBoss.java hurtServer | #181 | todo | | |
-| ENT-0636 | Wither: block destruction after being hurt (mob_griefing, wither_immune tag) | world/entity/boss/wither/WitherBoss.java customServerAiStep | #181 | todo | | |
-| ENT-0637 | Wither: boss bar, nether star with extended duration, no despawn outside peaceful | world/entity/boss/wither/WitherBoss.java dropCustomDeathLoot/checkDespawn | #181 | todo | | |
+| ENT-0635 | Wither: armor below half health (arrows, wind charges, ice balls ignored), immunities | world/entity/boss/wither/WitherBoss.java hurtServer | #181 | done | wither, part 3 | game::wither::fight_tests |
+| ENT-0636 | Wither: block destruction after being hurt (mob_griefing, wither_immune tag) | world/entity/boss/wither/WitherBoss.java customServerAiStep | #181 | done | wither, part 3 | game::wither::fight_tests |
+| ENT-0637 | Wither: boss bar, nether star with extended duration, no despawn outside peaceful | world/entity/boss/wither/WitherBoss.java dropCustomDeathLoot/checkDespawn | #181 | done | wither, part 3 | game::wither::tests, game::wither::fight_tests |
 | ENT-0638 | Dragon: multipart boxes and flight history for the neck/tail position | world/entity/boss/enderdragon/EnderDragon.java tickPart | #181 | todo | | |
 | ENT-0639 | Dragon: healing by the nearest crystal (1 HP/10 ticks) and 10 damage on destruction of the linked crystal | world/entity/boss/enderdragon/EnderDragon.java checkCrystals/onCrystalDestroyed | #181 | todo | | |
 | ENT-0640 | Dragon: pushes and hurts entities, destroys the blocks it passes through (mob_griefing, immune tags) | world/entity/boss/enderdragon/EnderDragon.java knockBack/checkWalls | #181 | todo | | |

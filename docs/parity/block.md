@@ -415,7 +415,7 @@
 | BLK-0411 | Dispenser: buckets (emptying) | core/dispenser/EmptyBucketDispenseBehavior.java execute | #191 | wip | #908 | game::dispensers::tool_tests::a_full_bucket_is_poured (missing: no creature buckets) |
 | BLK-0412 | Dispenser: equipping entities | core/dispenser/EquipDispenseBehavior.java execute | #191 | wip | #908 | game::dispensers::tests::a_player_in_front_is_dressed_from_every_side (missing: only players are dressed) |
 | BLK-0413 | Dispenser: boats and minecarts | core/dispenser/PlaceBoatDispenseBehavior.java execute | #191 | wip | | `game::riding::cargo::a_dispenser_launches_a_boat_on_water_and_drops_it_elsewhere` (lacks: minecarts) |
-| BLK-0414 | Dispenser: building the wither and golems | core/dispenser/SpawnWitherFromWitherSkeletonSkullDispenseBehavior.java execute | #191 | todo | | |
+| BLK-0414 | Dispenser: building the wither and golems | core/dispenser/SpawnWitherFromWitherSkeletonSkullDispenseBehavior.java execute | #191 | wip (lacks: golems) | #1337 | game::wither::tests |
 | BLK-0415 | Dispenser: shearing, brush, bone meal and other tools | core/dispenser/ShearDispenseBehavior.java execute | #191 | wip | #908 | game::dispensers::tool_tests::bone_meal_grows_what_takes_it game::dispensers::tool_tests::shears_harvest_a_full_hive_and_wear (missing: no brushing) |
 | BLK-0416 | Anvil: fall and damage to entities | world/level/block/AnvilBlock.java falling | #112 | done | | an_anvil_hurts_what_it_lands_on |
 | BLK-0417 | Anvil: deterioration | world/level/block/AnvilBlock.java damage | #112 | done | #829 | `game::window::anvil_tests::a_taking_may_wear_the_block_until_it_breaks` |
@@ -467,7 +467,7 @@
 | BLK-0463 | XP of ores on breaking | world/level/block/DropExperienceBlock.java spawnAfterBreak | #114 | done |  | `game::drops::tests::an_ore_that_gives_experience_leaves_orbs` |
 | BLK-0464 | Infested block releasing a silverfish | world/level/block/InfestedBlock.java spawnAfterBreak | #60 | done | #1210 | `game::mobs::silverfish::tests::a_broken_infested_block_lets_one_out`, `game::mobs::silverfish::tests::a_blast_lets_one_out` |
 | BLK-0465 | Building golems | world/level/block/CarvedPumpkinBlock.java trySpawnGolem | #113 | todo | | |
-| BLK-0466 | Building the wither | world/level/block/WitherSkullBlock.java checkSpawn | #116 | todo | | |
+| BLK-0466 | Building the wither | world/level/block/WitherSkullBlock.java checkSpawn | #116 | done | #1337 | game::wither::tests |
 | BLK-0467 | Slime: bouncing and no fall damage | world/level/block/SlimeBlock.java fallOn | #115 | done |  | `game::damage::tests::blocks_pass_a_fall_on_as_vanilla_does`, `game::effects::tests::a_gentle_fall_bounces_where_gravity_would_not` |
 | BLK-0468 | Honey: sliding down the sides | world/level/block/HoneyBlock.java entityInside | #114 | wip |  | `game::damage::tests::a_slide_against_honey_ends_the_fall` (lacks: no sound or particles; creatures do not slide) |
 | BLK-0469 | Hay: reduced fall damage | world/level/block/HayBlock.java fallOn | #114 | done |  | `game::damage::tests::blocks_pass_a_fall_on_as_vanilla_does` |
