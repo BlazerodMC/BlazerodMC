@@ -2015,10 +2015,11 @@ fn a_dimension_is_opened_for_who_goes_there_and_who_was_saved_there() {
     std::fs::remove_dir_all(dir).unwrap();
 }
 
-/// Without a generator for it, nobody goes there and who was saved there is told why.
+/// While the nether is not open, nobody goes there, and who was saved there is set down at
+/// the spawn, their place in the file kept for when it opens.
 #[test]
-fn a_dimension_which_cannot_be_opened_takes_nobody() {
-    let (dir, world, mut players, requests) = flat("dimension-not-offered", "");
+fn a_closed_dimension_takes_nobody_and_keeps_who_was_there() {
+    let (dir, world, mut players, requests) = flat("dimension-closed", "");
     offering(&mut players);
     let (_sender, mut queue) = connect(&mut players, &requests, 1);
     settle(&mut players);
@@ -2027,22 +2028,48 @@ fn a_dimension_which_cannot_be_opened_takes_nobody() {
         players.dimensions.len() == 1 && chunks > 0
     });
     players.close();
+    let there = |world: &World| {
+        let file = world.dir.load_player(1).unwrap().value.unwrap();
+        (file.get("Dimension").cloned(), file.get("Pos").cloned())
+    };
+    let kept = there(&world);
+    assert_eq!(kept.0, Some(Tag::String(NETHER.into())));
     drop(world);
 
     let (world, mut players, requests) = reopen(&dir, "");
-    let (_sender, inbox) = mpsc::channel(INBOX);
-    let (reply, prepared) = oneshot::channel();
-    let prepare = Request::Prepare(Prepare {
-        uuid: 1,
-        inbox,
-        reply,
+    let (_sender, mut queue) = connect(&mut players, &requests, 1);
+    run_until(&mut players, &mut queue, |players, chunks| {
+        players.entering.is_empty() && chunks > 0
     });
-    assert!(requests.try_send(prepare).is_ok());
-    let refused = answered(&mut players, prepared);
-    assert!(matches!(refused, Err(Refusal::Dimension(there)) if there == NETHER));
-    players.run_console(GO, true);
+    assert!(players.game.entity_id(1).is_some());
     assert!(players.game.open_dimensions().is_empty());
+    let told = format!("{:?}", players.run_console(GO, true).lines);
+    assert!(told.contains("not open on this server yet"), "{told}");
+    players.close();
+    // Their file still says the nether, where it did.
+    assert_eq!(there(&world), kept);
+    drop(world);
+
+    // Opened, they enter it where they were.
+    let (world, mut players, requests) = reopen(&dir, "");
+    offering(&mut players);
+    let (_sender, mut queue) = connect(&mut players, &requests, 1);
+    run_until(&mut players, &mut queue, |players, chunks| {
+        players.entering.is_empty() && chunks > 0
+    });
+    let in_it = players
+        .game
+        .in_dimension(NETHER, |nether| nether.entity_id(1).is_some());
+    assert_eq!(in_it, Some(true));
     players.close();
     drop(world);
     std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn the_nether_is_open_only_when_its_land_lacks_nothing() {
+    assert!(super::dimensions::nether_is_open(&[]));
+    assert!(!super::dimensions::nether_is_open(&[
+        "minecraft:fortress".to_owned()
+    ]));
 }

@@ -393,8 +393,13 @@ pub fn open(config: &Config, world: &World, lists: Lists) -> io::Result<(Gate, O
         players.game.set_noise_terrain(noise.sea_level());
     }
     if let Some(noise) = &world.nether {
-        players.offer_nether(Some(noise.sea_level()));
-        players.nether = Some(noise.clone());
+        if dimensions::nether_is_open(noise.missing()) {
+            players.offer_nether(Some(noise.sea_level()));
+            players.nether = Some(noise.clone());
+        } else {
+            let lacks = noise.missing().join(", ");
+            log::warn!("The Nether is not open: its land still lacks {lacks}");
+        }
     }
     let game = &mut players.game;
     load_world_state(&world.dir, None, GAME_RULES, "The game rules", |data| {

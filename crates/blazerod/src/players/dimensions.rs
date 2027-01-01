@@ -12,6 +12,16 @@ use super::Players;
 
 const NETHER: &str = "minecraft:the_nether";
 
+/// Lets the tests of the binary go to a Nether which is not whole: a debug build alone reads
+/// it.
+const TEST_NETHER: &str = "BLAZEROD_TEST_NETHER";
+
+/// Whether players may go to a Nether whose land lacks `missing`: a chunk of it carries no
+/// mark of that and is never finished later, so nobody makes one before nothing is missing.
+pub(super) fn nether_is_open(missing: &[String]) -> bool {
+    missing.is_empty() || cfg!(debug_assertions) && std::env::var_os(TEST_NETHER).is_some()
+}
+
 use crate::chunks::{Saver, Source};
 use crate::entities::EntityFiles;
 use crate::light::Light;

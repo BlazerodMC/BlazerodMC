@@ -150,7 +150,10 @@ fn gold(server: &mut Server, client: &mut Client, word: &str) -> String {
 }
 
 fn start(dir: common::Scratch) -> Server {
-    Server::spawn(common::blazerod(), dir)
+    let mut command = common::blazerod();
+    // The Nether is not open to players yet.
+    command.env("BLAZEROD_TEST_NETHER", "1");
+    Server::spawn(command, dir)
 }
 
 #[test]
