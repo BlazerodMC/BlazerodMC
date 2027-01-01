@@ -350,8 +350,8 @@
 | IA-0346 | Reputation: villager curing, trading, injury and killing events (witnesses) | world/entity/npc/villager/Villager.java onReputationEventFrom | #167 | todo | | |
 | IA-0347 | Iron golem summoned by gossip/panic: 5 villagers (or 3 when panicking) having slept recently, LEGACY_IRON_GOLEM position | world/entity/npc/villager/Villager.java spawnGolemIfNeeded | #167 | todo | | |
 | IA-0348 | Wandering trader: drinks an invisibility potion at night and milk by day, flees zombies and illagers | world/entity/npc/wanderingtrader/WanderingTrader.java registerGoals | #167 | todo | | |
-| IA-0349 | Wither: three heads with independent targets within 30 blocks, random shots at nothing on normal/hard | world/entity/boss/wither/WitherBoss.java customServerAiStep | #164 | todo | | |
-| IA-0350 | Wither: flight above the target, rare blue skull (0.1%) from the central head | world/entity/boss/wither/WitherBoss.java aiStep/performRangedAttack | #164 | todo | | |
+| IA-0349 | Wither: three heads with independent targets within 30 blocks, random shots at nothing on normal/hard | world/entity/boss/wither/WitherBoss.java customServerAiStep | #164 | done | #1349 | |
+| IA-0350 | Wither: flight above the target, rare blue skull (0.1%) from the central head | world/entity/boss/wither/WitherBoss.java aiStep/performRangedAttack | #164 | done | #1349 | |
 | IA-0351 | Dragon: graph of 24 nodes on three rings and its own pathfinding | world/entity/boss/enderdragon/EnderDragon.java findClosestNode/findPath | #164 | todo | | |
 | IA-0352 | Dragon holding pattern phase: orbit, choice of landing or strafing depending on remaining crystals | world/entity/boss/enderdragon/phases/DragonHoldingPatternPhase.java findNewTarget | #164 | todo | | |
 | IA-0353 | Dragon strafe phase: fireball after 5 ticks of alignment | world/entity/boss/enderdragon/phases/DragonStrafePlayerPhase.java doServerTick | #164 | todo | | |

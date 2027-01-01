@@ -74,6 +74,8 @@ const BLAZE_FLAGS: u8 = 16;
 const CHARGING: u8 = 16;
 /// `WitherBoss.DATA_ID_INV`, after the targets of its three heads.
 const BIRTH: u8 = 19;
+/// `DATA_TARGET_A`, `B` and `C`: whom each head looks at.
+const HEADS: [u8; 3] = [16, 17, 18];
 /// `Strider.DATA_SUFFOCATING`, after the ticks of a boost.
 const SUFFOCATING: u8 = 19;
 /// `Strider.DATA_BOOST_TIME`: the ticks its boost lasts.
@@ -275,6 +277,10 @@ fn fields(mob: &Mob) -> impl Iterator<Item = Field> {
             ),
         ]
     });
+    let heads = mob.is_wither().then(|| {
+        std::array::from_fn::<_, 3, _>(|head| (HEADS[head], Int(mob.wither.heads[head]), Int(0)))
+    });
+    let heads = heads.into_iter().flatten();
     let fuse = mob.creeper().then(|| {
         [
             (SWELL_DIR, Int(mob.fuse.dir), Int(-1)),
@@ -292,7 +298,7 @@ fn fields(mob: &Mob) -> impl Iterator<Item = Field> {
     };
     let fields = fields.into_iter().flatten().chain(variant);
     let fields = fields.chain(conversions.map(shakes));
-    fields.chain(fuse).chain(villager)
+    fields.chain(heads).chain(fuse).chain(villager)
 }
 
 /// What a newcomer is told of `mob`: what differs from what is defined.
