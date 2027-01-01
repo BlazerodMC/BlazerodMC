@@ -18,12 +18,12 @@ One line per feature, in one file per domain. Statuses: `todo`, `wip`, `done`. A
 | [Redstone](parity/redstone.md) | 85 | 54 |
 | [AI](parity/ai.md) | 377 | 54 |
 | [World](parity/world.md) | 267 | 65 |
-| [World generation](parity/worldgen.md) | 567 | 387 |
+| [World generation](parity/worldgen.md) | 567 | 388 |
 | [Spawn](parity/spawn.md) | 105 | 41 |
 | [Configuration](parity/config.md) | 129 | 92 |
 | [Storage](parity/storage.md) | 141 | 38 |
 | [Light](parity/light.md) | 13 | 13 |
-| **Total** | **5738** | **2564** |
+| **Total** | **5738** | **2565** |
 
 ## Origin
 
