@@ -336,6 +336,7 @@ impl Game {
             if mobs_drop {
                 self.drop_entity_loot(table, &context, at);
                 self.drop_equipment(id, players_doing, &enchantments, at);
+                self.drop_carried_block(id, at);
             }
             if players_doing && mobs_drop {
                 // A cube is worth its size.

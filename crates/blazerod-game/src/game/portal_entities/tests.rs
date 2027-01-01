@@ -500,3 +500,5 @@ fn a_stack_of_three_crosses_whole_and_once() {
     let seated = |e: &Entity| matches!(e, Entity::Mob(mob) if mob.vehicle.is_some());
     assert_eq!(held(&mut game, seated), [0, 2]);
 }
+
+mod carried;

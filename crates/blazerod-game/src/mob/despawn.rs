@@ -35,7 +35,9 @@ impl Mob {
         };
         let beyond = |distance: f64| nearest > distance * distance;
         // `requiresCustomPersistence`: nor does one who sits somewhere.
-        let persistent = self.persistent() || self.vehicle.is_some();
+        // `requiresCustomPersistence`: also one which carries a block.
+        let persistent =
+            self.persistent() || self.vehicle.is_some() || self.enderman.carried.is_some();
         let goes = !persistent && self.species.despawns_far;
         if goes && beyond(self.species.category.despawn_distance()) {
             self.removed = true;

@@ -1,19 +1,26 @@
 //! The endermen: who looks at them, the anger it rouses, and their teleporting
 //! (`Enderman` and the goals of its own).
 
-use blazerod_data::{BlockState, Fluid, SoundEvent};
+use blazerod_data::{Block, BlockState, Fluid, Item, SoundEvent};
+use blazerod_protocol::BlockPos;
 use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::clientbound::EntityEvent;
 use blazerod_worldgen::random::RandomSource;
 
 use super::super::Game;
+use super::super::drops::DEFAULT_PICKUP_DELAY;
+use crate::block::can_survive;
+use crate::collision::Bounds;
 use crate::collision::Collider;
 use crate::experience_orb::Follower;
 use crate::game::LEVELS;
 use crate::game::movement::View;
 use crate::inventory::{Slot, item_tagged};
+use crate::loot::{Broken, Cause, Tool};
 use crate::mob::{Mob, tagged};
-use crate::raycast::{clip_colliders, clip_visual};
+use crate::raycast::{clip, clip_colliders, clip_visual};
+use crate::world_change::UPDATE_ALL;
+use blazerod_world::save::GameType;
 
 /// How straight one must look at it, shared out over the distance.
 const CONE: f64 = 0.025;
@@ -32,6 +39,9 @@ const PARTICLES: i32 = 2018;
 const TELEPORTED: i8 = 46;
 /// How often it tries to get out of the way of a projectile.
 const TRIES: u32 = 64;
+/// The odds at each check of setting a block down, and of taking one up (`reducedTickDelay`).
+const LEAVES: i32 = 1000;
+const TAKES: i32 = 10;
 
 impl Game {
     /// Once every other tick for each enderman, as its goals are asked.
@@ -50,6 +60,7 @@ impl Game {
         for id in due {
             self.tend_enderman(id, &players);
             self.daylight_enderman(id);
+            self.meddle(id);
         }
     }
 
@@ -213,6 +224,128 @@ impl Game {
             mob.anger.targeted = false;
         }
         self.teleport_away(id);
+    }
+
+    /// `EndermanLeaveBlockGoal` and `EndermanTakeBlockGoal`, when `mob_griefing` lets it.
+    fn meddle(&mut self, id: i32) {
+        if !self.game_rules.values.mob_griefing {
+            return;
+        }
+        let Some(mob) = self.entities.store.get_mut::<Mob>(id) else {
+            return;
+        };
+        let (carried, [x, y, z]) = (mob.enderman.carried, mob.position);
+        let random = &mut mob.ai.random;
+        let one_in = if carried.is_some() { LEAVES } else { TAKES };
+        if random.next_int_bounded(one_in) != 0 {
+            return;
+        }
+        // Where: `wide` blocks about it, and `high` up from its feet.
+        let (wide, high) = match carried {
+            Some(_) => (2.0, 2.0),
+            None => (4.0, 3.0),
+        };
+        let at = [
+            x - wide / 2.0 + random.next_double() * wide,
+            y + random.next_double() * high,
+            z - wide / 2.0 + random.next_double() * wide,
+        ]
+        .map(|c| c.floor() as i32);
+        match carried {
+            Some(state) => {
+                self.leave_block(id, at, state);
+            }
+            None => {
+                self.take_block(id, at);
+            }
+        }
+    }
+
+    /// Takes the block at `at`, if it may be carried and nothing is before it.
+    pub(super) fn take_block(&mut self, id: i32, at: [i32; 3]) -> bool {
+        let Some(mob) = self.mobs().get(id) else {
+            return false;
+        };
+        let [x, _, z] = mob.position.map(|c| c.floor());
+        let middle = at.map(|c| f64::from(c) + 0.5);
+        let from = [x + 0.5, middle[1], z + 0.5];
+        let view = View::new(&self.chunks);
+        let state = view.state(at);
+        // Straight from over its feet; a line of no length meets nothing.
+        let reached = match clip(&view, from, middle, false) {
+            Some(hit) => hit.pos == at,
+            None => from == middle,
+        };
+        if !reached || !tagged(state.block(), "minecraft:enderman_holdable") {
+            return false;
+        }
+        self.chunks
+            .change_block(at, Block::AIR.default_state(), UPDATE_ALL);
+        if let Some(mob) = self.entities.store.get_mut::<Mob>(id) {
+            mob.enderman.carried = Some(state.block().default_state());
+        }
+        true
+    }
+
+    /// Sets what it carries down at `at`: in air, on a whole block, where it can stay and
+    /// nobody is.
+    pub(super) fn leave_block(&mut self, id: i32, at: [i32; 3], carried: BlockState) -> bool {
+        let [x, y, z] = at;
+        let Some(heights) = self.chunks.heights(at) else {
+            return false;
+        };
+        let state = self.chunks.shaped_by_neighbors(at, carried);
+        let view = View::new(&self.chunks);
+        let below = view.state([x, y - 1, z]);
+        let whole = matches!(below.collision_shape(), [[0.0, 0.0, 0.0, 1.0, 1.0, 1.0]]);
+        let min = at.map(f64::from);
+        let cell = Bounds {
+            min,
+            max: min.map(|c| c + 1.0),
+        };
+        if !view.state(at).air()
+            || below.block() == Block::BEDROCK
+            || !whole
+            || !can_survive(&view, heights, at, state)
+            || self.entities.store.anything_in(cell, id)
+            // A player, who is not in the store: a spectator is nobody.
+            || self.players.values().any(|one| {
+                let seen = one.player.game_mode != GameType::Spectator && !one.death.buried;
+                let body = one.size().bounds(one.player.position);
+                seen && (0..3).all(|a| body.min[a] < cell.max[a] && body.max[a] > cell.min[a])
+            })
+        {
+            return false;
+        }
+        self.chunks.change_block(at, state, UPDATE_ALL);
+        if let Some(mob) = self.entities.store.get_mut::<Mob>(id) {
+            mob.enderman.carried = None;
+        }
+        true
+    }
+
+    /// `dropCustomDeathLoot`: what a tool with silk touch gets of the block it carried.
+    pub(super) fn drop_carried_block(&mut self, id: i32, at: [f64; 3]) {
+        let Some(state) = self.mobs().get(id).and_then(|mob| mob.enderman.carried) else {
+            return;
+        };
+        let tool = Tool {
+            item: Item::DIAMOND_AXE,
+            enchantments: &[("minecraft:silk_touch", 1)],
+        };
+        let broken = Broken {
+            state,
+            cause: Cause::Player(tool),
+            correct_tool: true,
+            above: None,
+            below: None,
+        };
+        let [x, y, z] = at.map(|c| c.floor() as i32);
+        for stack in self.rolled_stacks(BlockPos { x, y, z }, &broken, None) {
+            let mut item = self.new_item(at, stack);
+            item.pickup_delay = DEFAULT_PICKUP_DELAY;
+            self.add_item(item);
+        }
     }
 
     /// `teleport`: anywhere within 32 blocks, 32 down to 31 up.

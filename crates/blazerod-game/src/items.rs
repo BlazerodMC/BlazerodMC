@@ -147,5 +147,18 @@ impl Store {
     }
 }
 
+impl Store {
+    /// Whether any entity but `but` reaches into `area`.
+    pub(crate) fn anything_in(&self, area: Bounds, but: i32) -> bool {
+        let mut found = Vec::new();
+        let (low, high) = reached(area);
+        let keep = |_, entity: &Entity| {
+            entity.id() != but && !entity.removed() && meet(entity.body().bounds(), area)
+        };
+        self.find(low, high, None, keep, &mut found);
+        !found.is_empty()
+    }
+}
+
 #[cfg(test)]
 mod tests;
