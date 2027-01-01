@@ -43,6 +43,7 @@ pub mod access;
 mod command_storage;
 mod scoreboard;
 pub(crate) use scoreboard::{CRITERIA, SLOTS};
+mod anchors;
 mod armor_stands;
 mod arrows;
 pub(crate) mod beacons;

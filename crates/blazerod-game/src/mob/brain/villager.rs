@@ -121,6 +121,7 @@ pub(super) const KIND: Kind = Kind {
         (1, Activity::Panic, of(Behaviour::Flee)),
         (2, Activity::Idle, IDLE),
         (2, Activity::Rest, of(Behaviour::WalkHome)),
+        (3, Activity::Core, Frame::FollowCustomer),
         (3, Activity::Rest, of(Behaviour::CheckHome)),
         (3, Activity::Rest, of(Behaviour::SleepInBed)),
         (5, Activity::Idle, LOOK),
