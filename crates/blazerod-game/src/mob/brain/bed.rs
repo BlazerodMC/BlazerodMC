@@ -159,7 +159,7 @@ impl Mob {
         if squared(self.position, center(home)) >= CHECKED * CHECKED {
             return false;
         }
-        if !seen.world.beds(home, 0, false).contains(&home) {
+        if !seen.world.bed_at(home) {
             self.brain.home = None;
         } else if free_bed(seen.world, home) == Some(false) && self.asleep.is_none() {
             self.brain.home = None;
@@ -179,6 +179,8 @@ impl Mob {
         {
             return false;
         }
+        // No step is left to hold a door open (`SleepInBed.start`).
+        self.shut_doors_but(seen, &[]);
         self.brain.walk_target.erase();
         self.brain.cant_reach.erase();
         self.brain.beds.push(BedAsk::Lie(home));

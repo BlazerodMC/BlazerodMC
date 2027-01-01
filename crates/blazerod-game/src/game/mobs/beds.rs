@@ -45,6 +45,16 @@ impl Game {
         }
     }
 
+    /// `kickVillagerOutOfBed`: false if no villager sleeps in the bed at `bed`.
+    pub(in crate::game) fn kick_sleeper(&mut self, bed: [i32; 3]) -> bool {
+        let sleeper = self.mobs().iter().find(|mob| mob.asleep == Some(bed));
+        let Some(id) = sleeper.map(|mob| mob.id) else {
+            return false;
+        };
+        self.raise_mob(id, bed);
+        true
+    }
+
     /// `startSleeping`, if nobody got into the bed first.
     fn lay_mob(&mut self, id: i32, head @ [x, y, z]: [i32; 3]) {
         let Some(state) = self.chunks.block_state(x, y, z) else {

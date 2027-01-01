@@ -388,6 +388,11 @@ impl BlockView for View<'_> {
         found.into_iter().map(|(at, _)| at).collect()
     }
 
+    fn bed_at(&self, at: [i32; 3]) -> bool {
+        let record = self.chunks.point_at(at);
+        record.is_some_and(|record| record.kind.name == "minecraft:home")
+    }
+
     fn border(&self) -> Option<[f64; 4]> {
         self.border
     }

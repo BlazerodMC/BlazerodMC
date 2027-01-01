@@ -41,6 +41,11 @@ pub trait BlockView {
         Vec::new()
     }
 
+    /// Whether villagers may claim the bed at `at`.
+    fn bed_at(&self, at: [i32; 3]) -> bool {
+        self.beds(at, 0, false).contains(&at)
+    }
+
     fn sees_sky(&self, _pos: [i32; 3]) -> bool {
         true
     }

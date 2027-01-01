@@ -15,6 +15,10 @@ struct World {
 }
 
 impl BlockView for World {
+    fn sees_sky(&self, [x, y, z]: [i32; 3]) -> bool {
+        !(y + 1..y + 20).any(|y| self.blocks.contains_key(&[x, y, z]))
+    }
+
     fn block_state(&self, x: i32, y: i32, z: i32) -> Option<BlockState> {
         self.blocks.get(&[x, y, z]).copied()
     }
@@ -278,4 +282,87 @@ fn only_a_resting_villager_walks_home() {
     walks(&mut mob);
     assert_eq!(mob.brain.activity, Activity::Rest);
     assert!(walks(&mut mob));
+}
+
+#[test]
+fn nothing_is_looked_for_at_the_first_tick() {
+    let mut world = World::floor();
+    world.bed([5, 0, 0], false);
+    for seed in 0..20 {
+        let mut mob = Mob::new(&VILLAGER, 1, seed, [0.5, 0.0, 0.5]);
+        mob.claim_bed(&world.seen(), &mut Collider::default());
+        assert!(mob.brain.beds.is_empty(), "{seed}");
+    }
+}
+
+#[test]
+fn a_retry_waits_four_hundred_ticks_at_most_and_is_forgotten_after_as_many() {
+    let mut world = World::floor();
+    world.bed([5, 0, 0], false);
+    world.shut_in([5, 0, 0]);
+    let mut mob = villager();
+    mob.ticks = 5000;
+    mob.brain.claim_at = Some(0);
+    let retry = |bed, tried| Retry {
+        bed,
+        tried,
+        next: 0,
+        delay: 390,
+    };
+    mob.brain.retries = vec![retry([5, 0, 0], 4900), retry([9, 0, 0], 4600)];
+    mob.claim_bed(&world.seen(), &mut Collider::default());
+    let kept: Vec<_> = mob
+        .brain
+        .retries
+        .iter()
+        .map(|one| (one.bed, one.delay))
+        .collect();
+    assert_eq!(kept, [([5, 0, 0], 400)]);
+}
+
+#[test]
+fn lying_down_ends_the_walk_and_shuts_the_door_behind() {
+    let mut world = World::floor();
+    world.bed([1, 0, 0], false);
+    let door = [-1, 0, 0];
+    let state = Block::OAK_DOOR.default_state();
+    let state = state.set(properties::OPEN, true).unwrap();
+    world.blocks.insert(door, state);
+    let mut mob = villager();
+    mob.brain.home = Some([1, 0, 0]);
+    mob.brain.opened = vec![door];
+    mob.walk_at(Aim::Spot([1.5, 0.0, 0.5]), 0.5, 1);
+    assert!(mob.lie_in_bed(&world.seen()));
+    assert!(!mob.brain.walk_target.is_set());
+    assert_eq!(mob.brain.doors, [(door, false)]);
+    assert!(mob.brain.opened.is_empty());
+}
+
+#[test]
+fn one_with_a_bed_looks_for_no_roof() {
+    let mut world = World::floor();
+    let mut mob = villager();
+    for x in -1..=1 {
+        for z in -1..=1 {
+            world.blocks.insert([x, 3, z], Block::STONE.default_state());
+        }
+    }
+    mob.brain.home = Some([9, 0, 0]);
+    let shelter = super::super::villager::Behaviour::Shelter;
+    let mut collider = Collider::default();
+    assert!(!mob.villager_start(shelter, &world.seen(), &mut collider));
+    assert!(!mob.brain.walk_target.is_set());
+}
+
+#[test]
+fn a_sleeper_says_nothing() {
+    let mut mob = villager();
+    mob.asleep = Some([0, 0, 0]);
+    for _ in 0..20 {
+        mob.play_ambient();
+    }
+    assert!(mob.noises.is_empty());
+    mob.asleep = None;
+    mob.play_ambient();
+    assert_eq!(mob.noises.len(), 1);
 }
