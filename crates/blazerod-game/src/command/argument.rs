@@ -71,9 +71,9 @@ pub enum ArgumentType {
     Effect,
     /// `TimeArgument`: ticks, from the unit `d`, `s` or `t`, at least the given ones.
     Time(Option<i32>),
-    /// The rate of `tick rate`: a float from 1 to 10000, completed by the server.
+    /// The rate of `tick rate`: a float from 1 to 10000, with 20 suggested.
     TickRate,
-    /// A `TimeArgument` of a tick at least, completed by the server with these.
+    /// A `TimeArgument` of a tick at least, with these suggested.
     TickTime(&'static [&'static str]),
     /// `Vec2Argument`: two coordinates of the ground.
     Vec2,
@@ -169,8 +169,6 @@ pub enum Offer {
     Sequences,
     /// The triggers which the player who asks may use.
     Triggers,
-    /// Words which are always offered (`SuggestLiteralString`).
-    Literals(&'static [&'static str]),
     /// Every trigger objective: vanilla leaves out those every target has enabled.
     AllTriggers,
     /// The ids of the command storage which hold something.
@@ -489,8 +487,6 @@ impl ArgumentType {
         match self {
             Self::GameProfile(offer) if offer != Offer::Online => Some(offer),
             Self::Sequence => Some(Offer::Sequences),
-            Self::TickRate => Some(Offer::Literals(&["20"])),
-            Self::TickTime(offered) => Some(Offer::Literals(offered)),
             Self::Storage => Some(Offer::Storage),
             Self::TriggerObjective(offer) => Some(offer),
             _ => None,

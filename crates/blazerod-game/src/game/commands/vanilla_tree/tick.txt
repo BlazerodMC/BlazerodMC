@@ -2,7 +2,7 @@ help tick (query|rate|sprint)
 3 tick restricted
 3 tick query run
 3 tick rate
-3 tick rate <rate> run Float(Bounds { min: Some(1.0), max: Some(10000.0) }) AskServer
+3 tick rate <rate> run Float(Bounds { min: Some(1.0), max: Some(10000.0) }) Literal(List([McString("20")]))
 3 tick sprint
 3 tick sprint stop run
-3 tick sprint <time> run Time(Bounds { min: Some(1), max: None }) AskServer
+3 tick sprint <time> run Time(Bounds { min: Some(1), max: None }) Literal(List([McString("60s"), McString("1d"), McString("3d")]))

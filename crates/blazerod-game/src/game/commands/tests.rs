@@ -2296,20 +2296,50 @@ fn the_list_commands_complete_their_names() {
         )
     );
     assert!(TREE.parse("op !é?", 0, 4).stages().is_ok());
-    let asked = |node: &Node| {
-        matches!(&node.kind, NodeKind::Argument { suggestions, .. }
-            if *suggestions == Some(Suggestions::AskServer))
-    };
-    // `op`, `deop`, `pardon`, `pardon-ip`, `whitelist add` and `whitelist remove`, and the
-    // time markers and timelines of `time`, with and without `of`, and the sequences of
-    // `random value`, `roll` and `reset`, the modifiers of `attribute`,
-    // the recipes of `recipe give` and `take`, the tags of `tag remove`, and the score holders
-    // (ten) and objectives (one) of `scoreboard players`, the objective of `trigger`, and the
-    // score holders of `execute if score` (six, and six of `unless`) and `store` (two), and
-    // the ids of `data`: a target of `get`, `merge`, `remove` and `modify`, and the source
-    // of each operation of `modify`, `from` and `string`, of each target (thirty), and those
-    // of `execute if data`, `unless data` and `store` into data (four).
-    assert_eq!(tree_packet(3).nodes.iter().filter(|n| asked(n)).count(), 83);
+    assert_eq!(asked_by_command(&tree_packet(3).nodes), ASKED);
+}
+
+/// How many arguments of each command at the root ask the server for their suggestions, in
+/// alphabetical order, as vanilla's tree has them.
+const ASKED: &[(&str, usize)] = &[
+    ("attribute", 2),
+    ("data", 34),
+    ("deop", 1),
+    ("execute", 18),
+    ("op", 1),
+    ("pardon", 1),
+    ("pardon-ip", 1),
+    ("random", 3),
+    ("recipe", 2),
+    ("scoreboard", 12),
+    ("tag", 1),
+    ("time", 4),
+    ("trigger", 1),
+    ("whitelist", 2),
+];
+
+/// `ASKED` of a tree: what a redirect leads to is another command's.
+fn asked_by_command<'a>(nodes: &'a [Node<'_>]) -> Vec<(&'a str, usize)> {
+    let at = |index: i32| &nodes[usize::try_from(index).unwrap()];
+    let mut found = Vec::new();
+    for &root in &nodes[0].children {
+        let mut below = vec![root];
+        let mut asked = 0;
+        while let Some(index) = below.pop() {
+            let node = at(index);
+            below.extend(node.children.iter().copied());
+            if let NodeKind::Argument { suggestions, .. } = &node.kind {
+                asked += usize::from(*suggestions == Some(Suggestions::AskServer));
+            }
+        }
+        if let NodeKind::Literal(name) = &at(root).kind
+            && asked > 0
+        {
+            found.push((name.0.as_ref(), asked));
+        }
+    }
+    found.sort_unstable();
+    found
 }
 
 /// Every message argument is signed (`SignableCommand.of`).
