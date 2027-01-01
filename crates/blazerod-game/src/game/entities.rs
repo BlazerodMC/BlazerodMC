@@ -635,6 +635,10 @@ impl Game {
         let edges = self.border.edges();
         self.tire_monsters();
         self.entities.store.day_time = self.day_time();
+        let customers = self.players.iter();
+        self.entities.store.customers = customers
+            .filter_map(|(&id, playing)| Some((playing.trading()?, id)))
+            .collect();
         let mut pass = self.entities.store.begin_tick();
         loop {
             let (chunks, tickets) = (&self.chunks, &self.tickets);

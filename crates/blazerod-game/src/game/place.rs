@@ -309,6 +309,7 @@ impl Game {
             || self.use_flower_pot(id, click)
             || self.use_composter(id, click)
             || self.use_snack(id, click)
+            || self.use_anchor(id, click)
             || self.use_hive(id, click)
             || self.use_campfire(id, click)
             || self.use_vault(id, click)

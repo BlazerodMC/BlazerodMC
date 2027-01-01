@@ -15,6 +15,11 @@ mod doors;
 pub(crate) use bed::BedAsk;
 mod villager;
 
+/// How near a customer is followed from, how near it walks up to it, and how fast.
+const FOLLOWED_WITHIN: f64 = 4.0;
+const FOLLOW_CLOSE: i32 = 2;
+const FOLLOW_SPEED: f64 = 0.5;
+
 /// The most a `RunOne` chooses from: vanilla's villagers have ten at most.
 const CHOICES: usize = 16;
 const LOOK_TURN: f32 = 45.0;
@@ -154,6 +159,8 @@ pub(super) enum Behaviour {
     MoveToTarget(u32, u32),
     /// `InteractWithDoor`.
     InteractWithDoor,
+    /// `LookAndFollowTradingPlayerSink`.
+    FollowCustomer,
     /// `RunOne`: the first of these which starts, tried in a drawn order.
     /// Made by [`one_of`].
     RunOne(&'static [(Behaviour, u8)]),
@@ -279,6 +286,11 @@ impl Mob {
             Behaviour::MoveToTarget(from, until) => (self.brain.led.is_none()
                 && self.set_out(seen, collider))
             .then(|| Started::Until(self.ticks_between(from, until))),
+            Behaviour::FollowCustomer => {
+                self.customer_to_follow(seen)?;
+                self.follow_customer(seen);
+                Some(Started::Until(u32::MAX))
+            }
             Behaviour::InteractWithDoor => {
                 self.brain.led?;
                 self.mind_doors(seen);
@@ -329,6 +341,7 @@ impl Mob {
                 let at = Self::place_of(target.aim, seen);
                 !self.walk.done() && at.is_some_and(|(at, _)| !self.reached(at, target.close))
             }),
+            Behaviour::FollowCustomer => self.customer_to_follow(seen).is_some(),
             _ => true,
         }
     }
@@ -340,6 +353,7 @@ impl Mob {
         collider: &mut Collider,
     ) {
         match behaviour {
+            Behaviour::FollowCustomer => self.follow_customer(seen),
             Behaviour::LookAtTarget => {
                 let aim = self.brain.look_target.get();
                 if let Some(([x, y, z], eyes)) = aim.and_then(|aim| Self::place_of(aim, seen)) {
@@ -370,12 +384,32 @@ impl Mob {
     fn stop_behaviour(&mut self, behaviour: Behaviour) {
         match behaviour {
             Behaviour::LookAtTarget => self.brain.look_target.erase(),
+            Behaviour::FollowCustomer => {
+                self.brain.walk_target.erase();
+                self.brain.look_target.erase();
+            }
             Behaviour::MoveToTarget(..) => {
                 self.walk.stop();
                 self.brain.walk_target.erase();
                 self.brain.led = None;
             }
             _ => {}
+        }
+    }
+
+    /// The one who trades with it, while near, and neither hurt just now nor in water.
+    fn customer_to_follow<V: BlockView>(&self, seen: &Seen<V>) -> Option<i32> {
+        let id = self
+            .customer
+            .filter(|_| self.hurt_time == 0 && seen.fluids.0 <= 0.0)?;
+        let player = seen.players.iter().find(|one| one.id == id && one.alive)?;
+        (squared(self.position, player.position) <= FOLLOWED_WITHIN * FOLLOWED_WITHIN).then_some(id)
+    }
+
+    fn follow_customer<V: BlockView>(&mut self, seen: &Seen<V>) {
+        if let Some(id) = self.customer_to_follow(seen) {
+            self.walk_at(Aim::Body(id), FOLLOW_SPEED, FOLLOW_CLOSE);
+            self.brain.look_target.set(Aim::Body(id));
         }
     }
 
