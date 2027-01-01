@@ -200,16 +200,8 @@ impl Game {
                 entity.body_mut().portal_cooldown = delay;
                 continue;
             }
-            // Who sits in it and is a player: they go together, which is not done yet.
-            let ridden = match entity {
-                Entity::Boat(boat) => boat.riders.as_slice(),
-                Entity::Minecart(cart) => cart.riders.as_slice(),
-                _ => &[],
-            };
-            if !ridden.iter().any(|id| self.players.contains_key(id)) {
-                entity.body_mut().held = Some(at);
-                goers.push(Goer { id, at, delay });
-            }
+            entity.body_mut().held = Some(at);
+            goers.push(Goer { id, at, delay });
         }
         goers
     }
@@ -367,15 +359,50 @@ impl Game {
             let [x, y, z] = motion(data.get("Motion"));
             data.insert("Motion", doubles([-z, y, x]));
         }
+        // The players who sit in it, in the order of their seats.
+        let seated = match entity {
+            Entity::Boat(boat) => boat.riders.as_slice(),
+            Entity::Minecart(cart) => cart.riders.as_slice(),
+            _ => &[],
+        };
+        let riders: Vec<i32> = seated
+            .iter()
+            .copied()
+            // One who has just died stays, and is got off (`canUsePortal`).
+            .filter(|id| {
+                let playing = self.players.get(id);
+                playing.is_some_and(|playing| playing.player.health > 0.0)
+            })
+            .collect();
+        let uuid = entity.uuid();
+        // They leave with it and sit in it again at once, as one step (`teleportCrossDimension`):
+        // it never ticks with their seats free.
+        let mut leaving = Vec::new();
+        for id in riders {
+            self.stay(id);
+            let Some(playing) = self.players.get(&id) else {
+                continue;
+            };
+            let look = [playing.player.yaw + turn, playing.player.pitch];
+            leaving.extend(self.depart(id).map(|playing| (id, playing, look)));
+        }
         // Not destroyed: what it holds goes with it.
         self.unload_entities(&ids);
         self.in_level(to, |there| {
             if let Some(unheld) = there.enter(data) {
                 there.keep_unheld(position, vec![unheld]);
             }
+            for (id, playing, look) in leaving {
+                there.arrive(id, playing, Some((position, look)), Some(turn));
+                there.sit_again(id, uuid);
+            }
         });
     }
 }
 
+#[cfg(test)]
+mod boss_tests;
+#[cfg(test)]
+mod rider_tests;
 #[cfg(test)]
 mod tests;

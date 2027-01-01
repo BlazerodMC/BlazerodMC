@@ -215,6 +215,11 @@ impl Saver {
         }
     }
 
+    #[cfg(test)]
+    pub fn is_held(&self) -> bool {
+        self.holds
+    }
+
     /// Has written what is held back now.
     pub fn write_held(&self) {
         let _ = self.jobs.send(Job::WriteHeld);
