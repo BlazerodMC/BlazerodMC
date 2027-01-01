@@ -72,6 +72,8 @@ const SHEARED: u8 = 16;
 const BLAZE_FLAGS: u8 = 16;
 /// `Ghast.DATA_IS_CHARGING`.
 const CHARGING: u8 = 16;
+/// `WitherBoss.DATA_ID_INV`, after the targets of its three heads.
+const BIRTH: u8 = 19;
 /// `Strider.DATA_SUFFOCATING`, after the ticks of a boost.
 const SUFFOCATING: u8 = 19;
 const AGE_LOCKED: u8 = 17;
@@ -202,6 +204,8 @@ fn fields(mob: &Mob) -> impl Iterator<Item = Field> {
         }),
         mob.is_enderman()
             .then_some((STARED_AT, Boolean(mob.enderman.stared_at), Boolean(false))),
+        mob.is_wither()
+            .then_some((BIRTH, Int(mob.wither.birth), Int(0))),
         mob.species
             .wool
             .then(|| (WOOL, Byte(mob.wool_byte()), Byte(0))),

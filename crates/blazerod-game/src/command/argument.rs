@@ -60,6 +60,9 @@ pub enum ArgumentType {
     ItemPredicate,
     /// `BlockPosArgument`: whole coordinates, or parts of them after `~` and `^`.
     BlockPos,
+    /// `ColumnPosArgument`: the column of a block, read as a [`Value::BlockPos`] on the
+    /// ground of the source.
+    ColumnPos,
     /// `BlockStateArgument`.
     BlockState,
     /// `BlockPredicateArgument`.
@@ -397,6 +400,7 @@ impl ArgumentType {
             }
             Self::Item => Value::Item(Box::new(item::parse(reader)?)),
             Self::BlockPos => Value::BlockPos(block_pos(reader)?),
+            Self::ColumnPos => Value::BlockPos(column_pos(reader)?),
             Self::ItemPredicate => Value::ItemPredicate(item::parse_predicate(reader)?),
             Self::BlockState => Value::Block(Box::new(block::parse_state(reader)?)),
             Self::BlockPredicate => Value::Filter(Box::new(block::parse_predicate(reader)?)),
@@ -493,6 +497,7 @@ impl ArgumentType {
             Self::Entity(flags) => Argument::Entity(flags),
             Self::Item => Argument::Plain(CommandArgumentType::ITEM_STACK),
             Self::BlockPos => Argument::Plain(CommandArgumentType::BLOCK_POS),
+            Self::ColumnPos => Argument::Plain(CommandArgumentType::COLUMN_POS),
             Self::ItemPredicate => Argument::Plain(CommandArgumentType::ITEM_PREDICATE),
             Self::BlockState => Argument::Plain(CommandArgumentType::BLOCK_STATE),
             Self::BlockPredicate => Argument::Plain(CommandArgumentType::BLOCK_PREDICATE),
@@ -920,6 +925,31 @@ fn block_pos(reader: &mut Reader) -> Result<Vec3, SyntaxError> {
     Ok(match local {
         true => Vec3::Local(all.map(|(_, value)| value)),
         false => Vec3::World(all),
+    })
+}
+
+/// `ColumnPosArgument.parse`: `x` and `z` alone, the height that of the source.
+fn column_pos(reader: &mut Reader) -> Result<Vec3, SyntaxError> {
+    let start = reader.cursor;
+    let local = reader.peek() == Some(u16::from(b'^'));
+    let mut both = [(false, 0.0); 2];
+    for (axis, found) in both.iter_mut().enumerate() {
+        if axis > 0 {
+            if reader.peek() != Some(u16::from(b' ')) {
+                reader.cursor = start;
+                return Err(SyntaxError::new("argument.pos2d.incomplete", start));
+            }
+            reader.cursor += 1;
+        }
+        *found = match local {
+            true => (true, local_coordinate(reader, start)?),
+            false => block_coordinate(reader)?,
+        };
+    }
+    let [x, z] = both;
+    Ok(match local {
+        true => Vec3::Local([x.1, 0.0, z.1]),
+        false => Vec3::World([x, (true, 0.0), z]),
     })
 }
 

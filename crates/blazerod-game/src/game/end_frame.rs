@@ -131,7 +131,7 @@ impl Game {
 
     /// `globalLevelEvent`: every player hears it, from its side, unless the game rule keeps it to
     /// those near. Those of another dimension hear it where they stand.
-    fn heard_by_all(&mut self, event: i32, at: [i32; 3]) {
+    pub(super) fn heard_by_all(&mut self, event: i32, at: [i32; 3]) {
         if !self.game_rules.values.global_sound_events {
             return self.level_event(event, at, 0);
         }

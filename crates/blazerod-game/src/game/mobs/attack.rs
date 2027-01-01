@@ -59,6 +59,7 @@ impl Game {
                     || mob.blaze.shot.is_some()
                     || mob.ghast.warned
                     || mob.ghast.shot.is_some()
+                    || mob.is_wither()
                     || mob.silverfish.news.is_some()
                     || !mob.brain.doors.is_empty()
                     || !mob.brain.asks.is_empty()
@@ -105,6 +106,7 @@ impl Game {
             for hop in hops {
                 self.cube_news(id, hop);
             }
+            self.wither_news(id);
             if let Some(news) = burrows {
                 self.silverfish_news(id, news);
             }
