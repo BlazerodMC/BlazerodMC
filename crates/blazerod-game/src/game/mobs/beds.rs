@@ -8,7 +8,7 @@ use blazerod_protocol::play::clientbound::EntityEvent;
 use super::Mob;
 use crate::collision::BlockView;
 use crate::game::Game;
-use crate::mob::BedAsk;
+use crate::mob::Ask;
 use crate::world_change::UPDATE_ALL;
 
 /// The height of the top of a bed, and how far above it a sleeper is put (`setPosToBed`).
@@ -19,30 +19,48 @@ const CLAIMED_EVENT: i8 = 14;
 
 impl Game {
     /// Does what the brain of the villager `id` asks.
-    pub(super) fn mob_bed(&mut self, id: i32, ask: BedAsk) {
+    pub(super) fn mob_bed(&mut self, id: i32, ask: Ask) {
         match ask {
-            BedAsk::Claim(bed) => {
+            Ask::Claim(bed) => {
                 let taken = self.chunks.take_point(bed, 0, |_| true, |_, at| at == bed);
                 if taken.is_some()
                     && let Some(mob) = self.entities.store.get_mut::<Mob>(id)
                 {
                     (mob.brain.home, mob.brain.home_in) = (Some(bed), self.dimension);
-                    // The green of a claim.
-                    let event = EntityEvent {
-                        entity_id: id,
-                        event: CLAIMED_EVENT,
-                    };
-                    self.send_to_viewers(id, &Clientbound::EntityEvent(event));
+                    self.tell_happy(id);
                 }
             }
-            BedAsk::Forsake(bed) => {
+            Ask::Forsake(bed) => {
                 if !self.mobs().iter().any(|mob| mob.asleep == Some(bed)) {
                     self.chunks.release_point(bed);
                 }
             }
-            BedAsk::Lie(bed) => self.lay_mob(id, bed),
-            BedAsk::Rise(bed) => self.raise_mob(id, bed),
+            Ask::ClaimJob(site) => {
+                let taken = self
+                    .chunks
+                    .take_point(site, 0, |_| true, |_, at| at == site);
+                if taken.is_some()
+                    && let Some(mob) = self.entities.store.get_mut::<Mob>(id)
+                {
+                    (mob.brain.potential, mob.brain.potential_in) = (Some(site), self.dimension);
+                }
+            }
+            Ask::Release(site) => {
+                self.chunks.release_point(site);
+            }
+            Ask::Employed => self.tell_happy(id),
+            Ask::Lie(bed) => self.lay_mob(id, bed),
+            Ask::Rise(bed) => self.raise_mob(id, bed),
         }
+    }
+
+    /// The green particles of a claim.
+    fn tell_happy(&mut self, id: i32) {
+        let event = EntityEvent {
+            entity_id: id,
+            event: CLAIMED_EVENT,
+        };
+        self.send_to_viewers(id, &Clientbound::EntityEvent(event));
     }
 
     /// `kickVillagerOutOfBed`: false if no villager sleeps in the bed at `bed`.
@@ -108,11 +126,12 @@ impl Game {
             return;
         };
         let (bed, home) = (mob.asleep, mob.brain.home.take());
+        let sites = [mob.brain.job.take(), mob.brain.potential.take()];
         if let Some(bed) = bed {
             self.raise_mob(id, bed);
         }
-        if let Some(home) = home {
-            self.chunks.release_point(home);
+        for held in [home].into_iter().chain(sites).flatten() {
+            self.chunks.release_point(held);
         }
     }
 }

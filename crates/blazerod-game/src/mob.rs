@@ -11,7 +11,7 @@
 mod bow;
 mod brain;
 mod breeze;
-pub(crate) use brain::BedAsk;
+pub(crate) use brain::Ask;
 mod control;
 pub(crate) mod convert;
 mod creeper;
