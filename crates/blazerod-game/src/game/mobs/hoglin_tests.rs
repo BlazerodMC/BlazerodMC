@@ -398,3 +398,53 @@ fn a_blow_ends_its_calm_and_it_fights_back() {
     }
     assert!(game.players[&id].player.health < 20.0);
 }
+
+/// How far a young hoglin and the grown one which stands east of it are after 60 ticks,
+/// a player of `mode` standing west of the young one.
+fn apart_after(mode: GameType) -> f64 {
+    let (mut game, id) = world(mode, &[]);
+    game.game_rules.values.spawn_mobs = false;
+    game.run_console("difficulty hard", true);
+    let at = game.players[&id].player.position;
+    let [grown, young] = [("Age:0", 10.0), ("Age:-24000", 3.0)].map(|(age, east)| {
+        let tags = format!(
+            "{{{age},IsImmuneToZombification:1b,NoAI:{}}}",
+            u8::from(age == "Age:0")
+        );
+        let line = format!("hoglin {} {Y} {} {tags}", at[0] + east, at[2]);
+        summon(&mut game, &line)
+    });
+    for _ in 0..60 {
+        game.tick();
+    }
+    mob(&game, grown).position[0] - mob(&game, young).position[0]
+}
+
+#[test]
+fn a_young_one_follows_a_grown_one_and_not_while_it_fights() {
+    assert!(apart_after(GameType::Creative) < 5.0);
+    assert!(apart_after(GameType::Survival) > 7.0);
+}
+
+#[test]
+fn two_which_court_strike_nobody() {
+    let (mut game, id) = world(GameType::Survival, &[]);
+    game.game_rules.values.spawn_mobs = false;
+    game.run_console("difficulty hard", true);
+    let at = game.players[&id].player.position;
+    let tags = "{IsBaby:0b,Age:0,IsImmuneToZombification:1b}";
+    let pair = [(2.0, 0.0), (0.0, 2.0)].map(|(x, z)| {
+        let line = format!("hoglin {} {Y} {} {tags}", at[0] + x, at[2] + z);
+        summon(&mut game, &line)
+    });
+    game.tick();
+    let health = game.players[&id].player.health;
+    for one in pair {
+        feed(&mut game, id, one);
+        assert!(mob(&game, one).persistent);
+    }
+    for _ in 0..40 {
+        game.tick();
+    }
+    assert_eq!(game.players[&id].player.health, health);
+}

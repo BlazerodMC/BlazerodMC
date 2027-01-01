@@ -100,6 +100,9 @@ fn every_animal_follows_its_food_eats_it_and_has_young() {
         }
         let young = game.mobs().iter().filter(|mob| mob.baby()).count();
         assert_eq!((game.mobs().iter().count(), young), (3, 1), "{name}");
+        // Only a hoglin's young one stays for having been born so.
+        let stays = game.mobs().iter().any(|mob| mob.baby() && mob.persistent);
+        assert!(!stays, "{name}");
     }
 }
 
