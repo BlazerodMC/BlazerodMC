@@ -96,8 +96,9 @@ fn shown(game: &Game, player: i32, slot: i16) -> Option<(&'static str, i32)> {
 /// The `uses` of each entry of the villager's `Recipes`.
 fn uses(game: &Game, villager: i32) -> Vec<i32> {
     let mob = game.mobs().get(villager).unwrap();
+    // One which has lost its job counts none.
     let Some(Tag::Compound(offers)) = mob.tag("Offers") else {
-        panic!("no offers");
+        return Vec::new();
     };
     let Some(Tag::List(recipes)) = offers.get("Recipes") else {
         panic!("no recipes");
@@ -356,6 +357,16 @@ fn a_villager_speaks_of_the_price_at_most_once_in_twenty_ticks() {
 /// levels among them: what leaves is what the trades which were counted took.
 #[test]
 fn random_clicks_make_and_lose_nothing() {
+    click_at_random(None);
+}
+
+/// The same while the villager loses its job with the window open: nothing is sold after.
+#[test]
+fn random_clicks_around_the_loss_of_a_job_make_and_lose_nothing() {
+    click_at_random(Some(1500));
+}
+
+fn click_at_random(jobless_at: Option<i32>) {
     let stacks = [
         (0, "minecraft:wheat", 64),
         (1, "minecraft:emerald", 40),
@@ -382,8 +393,21 @@ fn random_clicks_make_and_lose_nothing() {
     let mut random = XoroshiroRandom::new(103);
     let mut under = |bound: i32| random.next_int_bounded(bound);
     open(&mut game, player, villager);
-    for _ in 0..6000 {
+    let mut sold = None;
+    for step in 0..6000 {
+        if jobless_at == Some(step) {
+            if game.players[&player].window_id() == 0 {
+                open(&mut game, player, villager);
+            }
+            sold = Some(uses(&game, villager));
+            let mob = game.entities.store.get_mut::<Mob>(villager).unwrap();
+            mob.set_profession("minecraft:none");
+        }
         if game.players[&player].window_id() == 0 {
+            // The jobless one opens no more, and the inventory is no part of this.
+            if sold.is_some() {
+                break;
+            }
             open(&mut game, player, villager);
         }
         // What the window asks for, before it may change.
@@ -439,6 +463,11 @@ fn random_clicks_make_and_lose_nothing() {
             let item = Item::from_name(name).unwrap();
             assert_eq!(count(&game, player, item), due, "{name}");
         }
+    }
+    if let Some(sold) = sold {
+        assert!(sold.iter().sum::<i32>() > 10, "{sold:?}");
+        assert_eq!(game.players[&player].trading(), None);
+        return;
     }
     let used = uses(&game, villager);
     assert!(used[0] > 3 && used[1] > 30, "{used:?}");
@@ -599,4 +628,44 @@ fn a_villager_stays_by_its_customer_and_the_window_stays_open() {
     assert_eq!(game.mobs().get(villager).unwrap().customer, Some(player));
     assert_eq!(game.mobs().get(other).unwrap().customer, None);
     assert!(far < 3.0, "{far}");
+}
+
+#[test]
+fn the_window_closes_when_the_block_of_the_job_is_broken() {
+    let (mut game, player, _) = shop("{NoAI:1b}", &[]);
+    let [x, y, z] = game.players[&player]
+        .player
+        .position
+        .map(|c| c.floor() as i32);
+    let site = [x + 2, y, z + 2];
+    run(
+        &mut game,
+        &format!("setblock {} {y} {} composter", site[0], site[2]),
+    );
+    let data = format!(
+        "{{PersistenceRequired:1b,VillagerData:{{profession:\"minecraft:farmer\",level:1}},\
+         Brain:{{memories:{{\"minecraft:job_site\":{{value:{{dimension:\"minecraft:overworld\",\
+         pos:[I;{},{y},{}]}}}}}}}}}}",
+        site[0], site[2]
+    );
+    run(
+        &mut game,
+        &format!("summon villager {x} {y} {} {data}", z + 2),
+    );
+    let villager = game.mobs().iter().last().unwrap().id;
+    game.tick();
+    open(&mut game, player, villager);
+    for _ in 0..5 {
+        game.tick();
+    }
+    assert_eq!(game.players[&player].trading(), Some(villager));
+    run(
+        &mut game,
+        &format!("setblock {} {y} {} air", site[0], site[2]),
+    );
+    for _ in 0..3 {
+        game.tick();
+    }
+    assert_eq!(game.mobs().get(villager).unwrap().profession(), "none");
+    assert_eq!(game.players[&player].trading(), None);
 }

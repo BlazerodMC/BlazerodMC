@@ -180,8 +180,8 @@ fn a_site_which_is_gone_is_forgotten_from_near_by() {
         (mob.brain.job.is_some(), mob.brain.potential.is_some())
     };
     assert_eq!(check("minecraft:mason", NEAR, NEAR), (true, true));
-    // Another's kind is not its job, though something to claim.
-    assert_eq!(check("minecraft:farmer", NEAR, NEAR), (false, true));
+    // Another's kind is neither its job nor what it may claim.
+    assert_eq!(check("minecraft:farmer", NEAR, NEAR), (false, false));
     assert_eq!(
         check("minecraft:mason", [15, 0, 0], [15, 0, 0]),
         (false, false)
@@ -190,4 +190,38 @@ fn a_site_which_is_gone_is_forgotten_from_near_by() {
         check("minecraft:mason", [16, 0, 0], [16, 0, 0]),
         (true, true)
     );
+}
+
+#[test]
+fn a_claim_whose_block_gives_no_profession_of_its_own_is_forgotten() {
+    let forgotten = |job, there| {
+        let world = World::with(&[(NEAR, there)]);
+        let mut mob = villager(job);
+        mob.brain.potential = Some(NEAR);
+        mob.check_job(&world.seen());
+        mob.brain.potential.is_none()
+    };
+    for there in [
+        "minecraft:home",
+        "minecraft:meeting",
+        "minecraft:beehive",
+        "minecraft:lightning_rod",
+    ] {
+        assert!(forgotten("minecraft:none", there), "{there}");
+    }
+    assert!(!forgotten("minecraft:none", "minecraft:mason"));
+    assert!(forgotten("minecraft:farmer", "minecraft:mason"));
+    assert!(!forgotten("minecraft:mason", "minecraft:mason"));
+}
+
+#[test]
+fn only_a_profession_is_written_and_a_change_of_it_drops_the_offers() {
+    let mut mob = villager("minecraft:farmer");
+    mob.set_tag("Offers", Tag::Compound(blazerod_nbt::Compound::new()));
+    mob.set_profession("minecraft:home");
+    mob.set_profession("minecraft:farmer");
+    assert_eq!(mob.profession(), "farmer");
+    assert!(mob.tag("Offers").is_some());
+    mob.set_profession("minecraft:mason");
+    assert!(mob.tag("Offers").is_none());
 }

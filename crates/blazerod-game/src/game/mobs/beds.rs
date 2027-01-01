@@ -120,6 +120,12 @@ impl Game {
         mob.stand_as_put();
     }
 
+    /// The name of the point of interest at `at`, without its namespace.
+    fn point_name(&self, at: [i32; 3]) -> Option<&'static str> {
+        let name = self.chunks.point_at(at)?.kind.name;
+        name.strip_prefix("minecraft:")
+    }
+
     /// What a dead villager held is free for others (`releaseAllPois`, `die`).
     pub(super) fn leave_home(&mut self, id: i32) {
         let Some(mob) = self.entities.store.get_mut::<Mob>(id) else {
@@ -127,11 +133,20 @@ impl Game {
         };
         let (bed, home) = (mob.asleep, mob.brain.home.take());
         let sites = [mob.brain.job.take(), mob.brain.potential.take()];
+        let job = mob.profession();
         if let Some(bed) = bed {
             self.raise_mob(id, bed);
         }
-        for held in [home].into_iter().chain(sites).flatten() {
-            self.chunks.release_point(held);
+        // `releasePoi`: only what is still of the kind it was claimed as.
+        let home = home.filter(|&at| self.point_name(at) == Some("home"));
+        let [held, claimed] = sites;
+        let held = held.filter(|&at| self.point_name(at) == Some(job));
+        let claimed = claimed.filter(|&at| {
+            let kind = self.point_name(at);
+            kind.is_some_and(|kind| kind != "home" && kind != "meeting")
+        });
+        for point in [home, held, claimed].into_iter().flatten() {
+            self.chunks.release_point(point);
         }
     }
 }

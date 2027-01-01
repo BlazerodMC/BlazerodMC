@@ -2,6 +2,7 @@
 //! held and lost (`GoToPotentialJobSite`, `AssignProfessionFromJobSite`, `ResetProfession`,
 //! `ValidateNearbyPoi`).
 
+use blazerod_data::VillagerProfession;
 use blazerod_nbt::Tag;
 use blazerod_worldgen::random::RandomSource;
 
@@ -39,6 +40,15 @@ pub(super) struct Retry {
 pub(super) struct Seek {
     pub(super) due: Option<u32>,
     pub(super) retries: Vec<Retry>,
+}
+
+fn short(name: &str) -> &str {
+    name.strip_prefix("minecraft:").unwrap_or(name)
+}
+
+/// Whether a point of this name is a job site: those are named as their professions.
+pub(crate) fn gives(kind: &str) -> bool {
+    VillagerProfession::from_name(&format!("minecraft:{}", short(kind))).is_some()
 }
 
 fn center([x, y, z]: [i32; 3]) -> [f64; 3] {
@@ -129,10 +139,8 @@ impl Mob {
         if self.baby() || self.brain.job.is_some() || self.brain.potential.is_some() {
             return;
         }
+        // A nitwit looks too: no point is of its kind.
         let job = self.profession();
-        if job == "nitwit" {
-            return;
-        }
         let mut seek = std::mem::take(&mut self.brain.job_seek);
         if self.due(&mut seek) {
             let of = (job != "none").then_some(job);
@@ -205,7 +213,6 @@ impl Mob {
             return false;
         }
         self.set_profession("minecraft:none");
-        self.remove_tag("Offers");
         true
     }
 
@@ -213,18 +220,16 @@ impl Mob {
     pub(super) fn check_job<V: BlockView>(&mut self, seen: &Seen<V>) -> bool {
         let near = |site: [i32; 3]| squared(self.position, center(site)) < CHECKED * CHECKED;
         let job = self.profession();
+        let kind = |site| seen.world.site_at(site).map(short);
         if let Some(site) = self.brain.job.filter(|&site| near(site))
-            && seen
-                .world
-                .site_at(site)
-                .and_then(|kind| kind.strip_prefix("minecraft:"))
-                != Some(job)
+            && kind(site) != Some(job)
         {
             self.brain.job = None;
         }
+        // The claim counts while its block still gives a profession, the one it has if any.
         if let Some(site) = self.brain.potential
             && squared(self.position, center(site)) < CHECKED * CHECKED
-            && seen.world.site_at(site).is_none()
+            && !kind(site).is_some_and(|kind| gives(kind) && (job == "none" || job == kind))
         {
             self.brain.potential = None;
             self.brain.approached = None;

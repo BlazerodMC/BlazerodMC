@@ -148,7 +148,14 @@ impl Mob {
             .unwrap_or("none")
     }
 
+    /// `setVillagerData`: at a change of profession the offers are forgotten.
     pub(crate) fn set_profession(&mut self, name: &str) {
+        if VillagerProfession::from_name(name).is_none() {
+            return;
+        }
+        if name.strip_prefix("minecraft:") != Some(self.profession()) {
+            self.remove_tag("Offers");
+        }
         let mut data = match self.tag("VillagerData") {
             Some(Tag::Compound(data)) => data.clone(),
             _ => Compound::new(),
