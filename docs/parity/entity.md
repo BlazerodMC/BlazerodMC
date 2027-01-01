@@ -108,7 +108,7 @@
 | ENT-0104 | `parrot` entity | reports/registries.json (entity_type) | #125 | todo | | |
 | ENT-0105 | `phantom` entity | reports/registries.json (entity_type) | #125 | todo | | |
 | ENT-0106 | `pig` entity | reports/registries.json (entity_type) | #125 | wip | | `game::mobs::pig_tests::a_summoned_pig_is_shown_with_its_size_health_and_looks` (missing: not ridden or saddled) |
-| ENT-0107 | `piglin` entity | reports/registries.json (entity_type) | #125 | wip | #1262, #1278 | `game::mobs::piglin::tests::it_takes_one_ingot_admires_it_and_pays` (lacks: gold on the ground, hunting, zombification) |
+| ENT-0107 | `piglin` entity | reports/registries.json (entity_type) | #125 | wip | #1262, #1278, #1304 | `game::mobs::piglin::tests::it_takes_one_ingot_admires_it_and_pays` (lacks: hunting, zombification) |
 | ENT-0108 | `piglin_brute` entity | reports/registries.json (entity_type) | #125 | wip | #1285 | `game::mobs::piglin::tests::a_brute_attacks_whatever_the_player_wears` (lacks: zombification) |
 | ENT-0109 | `pillager` entity | reports/registries.json (entity_type) | #125 | todo | | |
 | ENT-0110 | `player` entity | reports/registries.json (entity_type) | #125 | wip |  | `game::visibility::tests::a_newcomer_appears_at_once_and_sees_the_others_once_its_chunks_are_sent` (lacks: not compared as a whole) |
@@ -156,7 +156,7 @@
 | ENT-0152 | `wind_charge` entity | reports/registries.json (entity_type) | #127 | done | #1200 | `game::wind::tests::a_charge_is_kept_with_its_chunk` |
 | ENT-0153 | `witch` entity | reports/registries.json (entity_type) | #127 | wip | #1137 | `game::mobs::witch_tests` (missing: healing raiders, the cat of the hut) |
 | ENT-0154 | `wither` entity | reports/registries.json (entity_type) | #127 | todo | | |
-| ENT-0155 | `wither_skeleton` entity | reports/registries.json (entity_type) | #127 | todo | | |
+| ENT-0155 | `wither_skeleton` entity | reports/registries.json (entity_type) | #127 | wip | #1310 | `game::mobs::wither_tests` (lacks: natural spawning in fortresses, turtles and iron golems to hunt) |
 | ENT-0156 | `wither_skull` entity | reports/registries.json (entity_type) | #127 | todo | | |
 | ENT-0157 | `wolf` entity | reports/registries.json (entity_type) | #127 | todo | | |
 | ENT-0158 | `zoglin` entity | reports/registries.json (entity_type) | #127 | wip | | `game::mobs::zoglin_tests` (lacks: brain, shields) |
@@ -579,7 +579,7 @@
 | ENT-0575 | Skeleton in powder snow converted into stray | world/entity/monster/skeleton/Skeleton.java startFreezeConversion | #1192 | done | | `a_skeleton_in_powder_snow_becomes_a_stray_with_its_bow` |
 | ENT-0576 | Shearable bogged (mushrooms) | world/entity/monster/skeleton/Bogged.java shear | #1192 | done | | `shears_take_the_mushrooms_of_a_bogged_once`, `a_dispenser_shears_a_bogged_too` |
 | ENT-0577 | Creeper: fuse, explosion (×2 when charged by lightning), flint and steel, cloud of its effects, mob heads | world/entity/monster/Creeper.java explodeCreeper | #139 | wip | #1048 | `game::mobs::attack::tests::creeper::a_creeper_comes_and_blows_up`, `game::mobs::attack::tests::creeper::a_lit_creeper_blows_up`, `game::mobs::attack::tests::creeper::lightning_charges_it` (lacks: the cloud of its effects, mob heads) |
-| ENT-0578 | Zombification of hoglins and piglins outside the Nether (delay, gamerule/attribute) | world/entity/monster/piglin/AbstractPiglin.java finishConversion | #139 | todo | | |
+| ENT-0578 | Zombification of hoglins and piglins outside the Nether (delay, gamerule/attribute) | world/entity/monster/piglin/AbstractPiglin.java finishConversion | #139 | done | | `game::mobs::hoglin_tests` |
 | ENT-0579 | Breeding: feeding puts in love (600 ticks), radiating hearts, cancelled if age is non-zero | world/entity/animal/Animal.java mobInteract/setInLove | #137 | done | | `game::mobs::interact::tests::wheat_from_either_hand_puts_a_cow_in_love`, `game::mobs::breed::tests::two_cows_in_love_come_together_and_have_one_calf` |
 | ENT-0580 | Birth: baby, 6000-tick cooldown, 1-7 XP (mob_drops), statistic and criterion | world/entity/animal/Animal.java finalizeSpawnChildFromBreeding | #137 | wip | | `game::mobs::breed::tests::two_cows_in_love_come_together_and_have_one_calf` (missing: no statistic or advancement) |
 | ENT-0581 | Persistence of InLove and love cause | world/entity/animal/Animal.java addAdditionalSaveData | #137 | done | | `mob::love::tests::love_and_the_forced_age_are_saved` |

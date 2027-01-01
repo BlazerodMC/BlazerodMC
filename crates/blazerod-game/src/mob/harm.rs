@@ -39,6 +39,8 @@ pub(crate) enum Harm {
     Convert(usize),
     /// What its effects make of its attributes changed: the players are to be told.
     Attributes,
+    /// Long enough outside the Nether.
+    Zombify,
 }
 
 impl Mob {
