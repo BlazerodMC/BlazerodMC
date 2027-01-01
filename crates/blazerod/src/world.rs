@@ -177,7 +177,8 @@ pub fn open(config: &Config, root: &Path) -> Result<Option<World>, Box<dyn Error
         let made = noise_generator(&dir, &datapacks, nether);
         made.map_err(|reason| log::warn!("The Nether cannot be made: {reason}"))
             .ok()
-            .map(Arc::new)
+            // None of its structures is held to vanilla yet.
+            .map(|made| Arc::new(made.without_structures()))
     });
     Ok(Some(World {
         dir: Arc::new(dir),
