@@ -34,6 +34,8 @@ pub(crate) fn verdict(value: &Tag) -> Verdict {
 /// The component as vanilla writes it. Nothing else leaves for a client: a part which was not
 /// read and accepted could put it out.
 fn canonical(bytes: &[u8]) -> Result<Vec<u8>, Verdict> {
+    #[cfg(test)]
+    tests::READ.with(|read| read.set(read.get() + 1));
     let (tag, _) =
         blazerod_nbt::read_network(bytes, COMPONENT_NBT_QUOTA).map_err(|_| Verdict::NoText)?;
     let (text, verdict) = read(&tag.ok_or(Verdict::NoText)?);
@@ -43,6 +45,20 @@ fn canonical(bytes: &[u8]) -> Result<Vec<u8>, Verdict> {
     // Written out, a list may nest deeper than it did: a client reads it within the same bounds.
     blazerod_nbt::read_network(&written, COMPONENT_NBT_QUOTA).map_err(|_| Verdict::NotReadHere)?;
     Ok(written)
+}
+
+/// A page of a written book (`flatRestrictedCodec(32767)`): no longer as JSON.
+const PAGE: usize = 32_767;
+
+fn page(bytes: &mut Vec<u8>) -> Verdict {
+    let long = blazerod_nbt::read_network(bytes, COMPONENT_NBT_QUOTA)
+        .ok()
+        .and_then(|(tag, _)| Text::from_nbt(&tag?).0)
+        .is_some_and(|text| text.to_json().encode_utf16().count() > PAGE);
+    if long {
+        return Verdict::NoText;
+    }
+    rewrite(bytes)
 }
 
 /// Writes `bytes` as vanilla does, and says what they are.
@@ -68,7 +84,7 @@ pub(crate) fn settle(stack: &mut ItemStack) -> Verdict {
                 .pages
                 .iter_mut()
                 .flat_map(|page| std::iter::once(&mut page.raw).chain(page.filtered.as_mut()))
-                .map(rewrite)
+                .map(page)
                 .max()
                 .unwrap_or(Verdict::Text),
             Component::Data(_, value) => {

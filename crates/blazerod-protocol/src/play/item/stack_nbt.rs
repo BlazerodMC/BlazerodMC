@@ -13,7 +13,7 @@ use super::schema::CONTAINER_SLOTS;
 use super::value::elements;
 use super::{
     COMPONENT_NBT_QUOTA, Component, Filterable, ItemStack, MAX_GENERATION, MAX_LORE, MAX_NESTING,
-    MAX_PAGES, PAGE_LENGTH, TITLE_LENGTH, Value, WrittenBook,
+    MAX_PAGES, MAX_WRITTEN_PAGES, PAGE_LENGTH, TITLE_LENGTH, Value, WrittenBook,
 };
 use crate::MAX_STRING_LENGTH;
 use crate::{Identifier, List, VarInt};
@@ -224,6 +224,9 @@ fn read_component(kind: DataComponentType, value: &Tag, depth: u8) -> Option<Com
                     .collect::<Option<Vec<_>>>()?,
                 None => Vec::new(),
             };
+            if pages.len() > MAX_WRITTEN_PAGES {
+                return None;
+            }
             Component::WrittenBook(Box::new(WrittenBook {
                 title,
                 author,

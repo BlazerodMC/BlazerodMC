@@ -18,6 +18,8 @@ pub use value::Value;
 /// `WritableBookContent.MAX_PAGES` and `PAGE_EDIT_LENGTH`, `WrittenBookContent.TITLE_MAX_LENGTH`
 /// and `MAX_GENERATION`.
 pub const MAX_PAGES: usize = 100;
+/// The most pages of a written book. Vanilla sets no bound; the client writes 100 at most.
+pub const MAX_WRITTEN_PAGES: usize = 256;
 pub const PAGE_LENGTH: usize = 1024;
 pub const TITLE_LENGTH: usize = 32;
 pub const MAX_GENERATION: i32 = 3;
@@ -185,7 +187,7 @@ impl Encode for Component {
                 })?;
                 McString::<MAX_STRING_LENGTH>(book.author.as_str().into()).encode(out)?;
                 VarInt(book.generation).encode(out)?;
-                count(book.pages.len(), i32::MAX as usize)?.encode(out)?;
+                count(book.pages.len(), MAX_WRITTEN_PAGES)?.encode(out)?;
                 for page in &book.pages {
                     encode_filtered(page, out, |text, out| {
                         RawNbt::<COMPONENT_NBT_QUOTA>(text).encode(out)
@@ -296,7 +298,7 @@ impl Component {
                     .0
                     .into_owned();
                 let generation = reader.var_int()?;
-                let length = reader.length(reader.remaining())?;
+                let length = reader.length(MAX_WRITTEN_PAGES)?;
                 let mut pages = Vec::new();
                 for _ in 0..length {
                     pages.push(decode_filtered(reader, |reader| {

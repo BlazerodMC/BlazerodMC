@@ -8,6 +8,11 @@ use blazerod_protocol::{Decode, Reader};
 use super::{Verdict, settle, verdict};
 use crate::inventory::{Stack, wire_stack};
 
+thread_local! {
+    /// The texts read on this thread.
+    pub(super) static READ: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
 /// A stack of a file, as the server holds it.
 fn stack(text: &str) -> Stack {
     let units: Vec<u16> = text.encode_utf16().collect();
@@ -229,4 +234,39 @@ fn what_is_sent_is_what_vanilla_reads() {
         sent > 200 && refused > 200,
         "{sent} sent, {refused} refused"
     );
+}
+
+/// Ten sends of a menu with a book of 256 pages read each page once.
+#[test]
+fn a_text_is_read_once_however_often_it_is_sent() {
+    let pages = vec!["\"p\""; 256].join(",");
+    let book = stack(&format!(
+        "{{id:\"minecraft:written_book\",components:{{\"minecraft:written_book_content\":\
+         {{title:\"t\",author:\"a\",pages:[{pages}]}}}}}}"
+    ));
+    let before = READ.get();
+    for _ in 0..10 {
+        assert_eq!(wire_stack(&book).added.len(), 1);
+        // A copy with another count is the same kind of stack.
+        assert_eq!(wire_stack(&book.with_count(1)).added.len(), 1);
+    }
+    assert_eq!(READ.get() - before, 256);
+}
+
+/// 256 pages at most, each of 32,767 characters of JSON at most.
+#[test]
+fn a_page_and_their_number_are_bounded() {
+    let sent = |pages: String| {
+        let file = format!(
+            "{{id:\"minecraft:written_book\",components:{{\"minecraft:written_book_content\":\
+             {{title:\"t\",author:\"a\",pages:[{pages}]}}}}}}"
+        );
+        !wire_stack(&stack(&file)).added.is_empty()
+    };
+    let pages = |count: usize| vec!["\"p\""; count].join(",");
+    assert!(sent(pages(256)));
+    assert!(!sent(pages(257)));
+    // A string of JSON stands between two quotes.
+    assert!(sent(format!("\"{}\"", "a".repeat(32_765))));
+    assert!(!sent(format!("\"{}\"", "a".repeat(32_766))));
 }

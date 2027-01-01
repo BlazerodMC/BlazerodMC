@@ -390,10 +390,16 @@ impl Playing {
                 self.turn(rotation);
             }
             // `openItemGui`: the client reads the pages from the stack in that hand.
-            let written = |stack: Stack| stack.component("written_book_content").is_some();
-            if self.held(offhand).is_some_and(written) {
+            let written = |stack: &Stack| {
+                stack.kind.item == Item::WRITTEN_BOOK
+                    && stack.component("written_book_content").is_some()
+            };
+            if self.player.game_mode != GameType::Spectator
+                && self.held(offhand).filter(written).is_some()
+            {
                 let hand = VarInt(offhand.into());
                 self.send(&Clientbound::OpenBook(OpenBook { hand }));
+                self.count_entry(StatType::USED, Item::WRITTEN_BOOK.id(), 1);
             }
             let bucket = self.holds_bucket(offhand);
             if bucket || self.floating_slot(offhand).is_some() || self.boat_slot(offhand).is_some()
