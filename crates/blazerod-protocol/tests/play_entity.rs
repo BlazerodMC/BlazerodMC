@@ -321,7 +321,19 @@ fn entity_limits_and_refusals() {
         Error::UnknownRegistryId(2_097_151),
     );
     refused("87010101ff7f", Error::UnknownRegistryId(16_383));
-    refused("6601000fff", Error::UnknownVariant(15));
+    // The first serializer of the data which we do not have yet: one of ours reads from zeros.
+    let missing = (0..u8::MAX)
+        .find(|&number| {
+            let mut data = vec![number];
+            data.resize(64, 0);
+            let read = EntityValue::decode(&mut Reader::new(&data));
+            read == Err(Error::UnknownVariant(number.into()))
+        })
+        .expect("a serializer still to do");
+    refused(
+        &format!("660100{missing:02x}ff"),
+        Error::UnknownVariant(missing.into()),
+    );
     // At most 128 attributes.
     refused("8701018101", Error::TooLong { len: 129, max: 128 });
     let attribute = AttributeSnapshot {

@@ -1,0 +1,26 @@
+help advancement (grant|revoke)
+2 advancement restricted
+2 advancement grant
+2 advancement grant <targets> Entity(EntityFlags { single: false, players_only: true })
+2 advancement grant <targets> only
+2 advancement grant <targets> only <advancement> run Resource(Identifier("minecraft:advancement"))
+2 advancement grant <targets> only <advancement> <criterion> run Plain(CommandArgumentType(20)) AskServer
+2 advancement grant <targets> from
+2 advancement grant <targets> from <advancement> run Resource(Identifier("minecraft:advancement"))
+2 advancement grant <targets> until
+2 advancement grant <targets> until <advancement> run Resource(Identifier("minecraft:advancement"))
+2 advancement grant <targets> through
+2 advancement grant <targets> through <advancement> run Resource(Identifier("minecraft:advancement"))
+2 advancement grant <targets> everything run
+2 advancement revoke
+2 advancement revoke <targets> Entity(EntityFlags { single: false, players_only: true })
+2 advancement revoke <targets> only
+2 advancement revoke <targets> only <advancement> run Resource(Identifier("minecraft:advancement"))
+2 advancement revoke <targets> only <advancement> <criterion> run Plain(CommandArgumentType(20)) AskServer
+2 advancement revoke <targets> from
+2 advancement revoke <targets> from <advancement> run Resource(Identifier("minecraft:advancement"))
+2 advancement revoke <targets> until
+2 advancement revoke <targets> until <advancement> run Resource(Identifier("minecraft:advancement"))
+2 advancement revoke <targets> through
+2 advancement revoke <targets> through <advancement> run Resource(Identifier("minecraft:advancement"))
+2 advancement revoke <targets> everything run

@@ -125,6 +125,9 @@ const SAID: &[(&str, Option<i32>)] = &[
 ];
 
 const PLAYERS: &[(&str, Option<i32>)] = &[
+    ("advancement grant @a only minecraft:story/root", Some(2)),
+    ("advancement grant @a only minecraft:story/root", None),
+    ("advancement revoke @a only minecraft:story/root", Some(2)),
     ("recipe give @a stick", Some(2)),
     ("recipe give @a stick", None),
     ("recipe take @a stick", Some(2)),
@@ -338,6 +341,10 @@ fn what_is_answered_later_gives_its_result_then() {
 
 /// Each command, with the class of vanilla and what it returns there.
 const VANILLA: &[(&str, &str)] = &[
+    (
+        "advancement",
+        "AdvancementCommands: how many advancements changed, over all the players",
+    ),
     (
         "attribute",
         "AttributeCommand: (int)(value * scale) read, 1 changed",

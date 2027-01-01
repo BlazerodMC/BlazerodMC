@@ -15,7 +15,7 @@ use super::Budget;
 use super::schema::{CONTAINER_SLOTS, Field, Ids, Presence, Range, SOUNDS, Schema, schema};
 use super::{ItemStack, stack_nbt};
 use crate::types::MAX_STRING_LENGTH;
-use crate::{Decode, Encode, Error, Identifier, McString, Reader, VarInt};
+use crate::{BlockPos, Decode, Encode, Error, Identifier, McString, Reader, VarInt};
 
 /// The most effects one effect may hide, one inside the other. Vanilla has no bound on the
 /// network; each is a level of NBT, of which it reads 512, the item around them included.
@@ -151,6 +151,11 @@ fn read(schema: &Schema, tag: &Tag, depth: u8) -> Option<Value> {
         Schema::VarInt(min, max) => Value::Int(tag.as_int().filter(|v| (min..=max).contains(&v))?),
         Schema::CheckedPositive => Value::Int(tag.as_int().filter(|&v| v > 0)?),
         Schema::Int => Value::Int(tag.as_int()?),
+        Schema::BlockPos => {
+            let at: Vec<i32> = elements(tag)?.filter_map(|t| t.as_int()).collect();
+            let at = <[i32; 3]>::try_from(at).ok()?;
+            Value::List(at.into_iter().map(Value::Int).collect())
+        }
         // The low byte, whatever the number.
         Schema::UnsignedByte => Value::Int((tag.as_int()? as u8).into()),
         Schema::ListOfAtMost(most, of) => {
@@ -446,6 +451,13 @@ fn write(schema: &Schema, value: &Value) -> Option<Tag> {
         (Schema::CheckedPositive, Value::Int(v)) => Tag::Int((*v > 0).then_some(*v)?),
         (Schema::Rgb | Schema::Int, Value::Int(v)) => Tag::Int(*v),
         (Schema::UnsignedByte, Value::Int(v)) => Tag::Byte(u8::try_from(*v).ok()? as i8),
+        (Schema::BlockPos, Value::List(at)) => {
+            let ints = at.iter().map(|v| match v {
+                Value::Int(v) => Some(*v),
+                _ => None,
+            });
+            Tag::IntArray(ints.collect::<Option<_>>()?)
+        }
         (Schema::ListOfAtMost(most, of), Value::List(values)) if values.len() <= *most => {
             Tag::List(values.iter().map(|v| write(of, v)).collect::<Option<_>>()?)
         }
@@ -570,6 +582,12 @@ fn encode(schema: &Schema, value: &Value, out: &mut Vec<u8>) -> Result<(), Error
             Value::Int(v),
         ) => VarInt(*v).encode(out),
         (Schema::Rgb | Schema::Int, Value::Int(v)) => v.encode(out),
+        (Schema::BlockPos, Value::List(at)) => {
+            let [Value::Int(x), Value::Int(y), Value::Int(z)] = at[..] else {
+                return Err(Error::UnknownVariant(0));
+            };
+            BlockPos { x, y, z }.encode(out)
+        }
         (Schema::HolderOrDirect(_), Value::Int(v)) => VarInt(v.wrapping_add(1)).encode(out),
         (Schema::Effect(_), _) => encode_effect(value, out),
         (Schema::Potion(record), _) => encode(record, value, out),
@@ -714,6 +732,10 @@ fn decode(schema: &Schema, reader: &mut Reader, budget: &mut Budget) -> Result<V
             let count = reader.length(*most)?;
             let entry = |r: &mut Reader, budget: &mut Budget| decode(of, r, budget);
             Value::List(decode_entries(count, reader, budget, entry)?)
+        }
+        Schema::BlockPos => {
+            let BlockPos { x, y, z } = BlockPos::decode(reader)?;
+            Value::List([x, y, z].map(Value::Int).into())
         }
         Schema::CheckedPositive => {
             let value = reader.var_int()?;
