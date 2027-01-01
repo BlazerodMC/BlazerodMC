@@ -39,6 +39,7 @@ mod breed;
 mod breeze;
 mod career;
 mod combat;
+mod crossbow;
 mod cube;
 mod effects;
 mod enderman;
@@ -54,6 +55,7 @@ mod wool;
 /// `Entity.DATA_POSE`.
 const POSE: u8 = 6;
 /// `DATA_LIVING_ENTITY_FLAGS`, whose first bit says an item is in use.
+const CHARGING_CROSSBOW: u8 = 18;
 const LIVING_FLAGS: u8 = 8;
 /// `Mob.DATA_MOB_FLAGS_ID`, after the seven fields of `LivingEntity`.
 const MOB_FLAGS: u8 = 15;
@@ -78,10 +80,11 @@ const BIRTH: u8 = 19;
 const HEADS: [u8; 3] = [16, 17, 18];
 /// `Strider.DATA_SUFFOCATING`, after the ticks of a boost.
 const SUFFOCATING: u8 = 19;
-/// `Strider.DATA_BOOST_TIME`: the ticks its boost lasts.
+/// `DATA_BOOST_TIME` of a pig and of a strider: the ticks its boost lasts.
 const BOOST_TIME: u8 = 18;
 const AGE_LOCKED: u8 = 17;
-/// `Enderman.DATA_CREEPY` and `DATA_STARED_AT`, after the block it carries.
+/// `Enderman.DATA_CARRY_STATE`, `DATA_CREEPY` and `DATA_STARED_AT`.
+const CARRIED: u8 = 16;
 const CREEPY: u8 = 17;
 const STARED_AT: u8 = 18;
 /// `Hoglin.DATA_IMMUNE_TO_ZOMBIFICATION`: a hoglin which is not shakes outside the Nether.
@@ -175,11 +178,12 @@ fn fields(mob: &Mob) -> impl Iterator<Item = Field> {
             ),
         ]
     });
+    let using = mob.bow.drawn.is_some() || mob.crossbow.drawing.is_some();
     let fields = [
         Some((FLAGS, Byte(shared), Byte(0))),
         Some((AIR, Int(mob.air), Int(MAX_AIR))),
-        // A bow being drawn, for the arm which is raised.
-        Some((LIVING_FLAGS, Byte(mob.bow.drawn.is_some().into()), Byte(0))),
+        // A bow or a crossbow being drawn, for the arm which is raised.
+        Some((LIVING_FLAGS, Byte(using.into()), Byte(0))),
         Some((
             POSE,
             EntityValue::Pose(pose),
@@ -203,6 +207,14 @@ fn fields(mob: &Mob) -> impl Iterator<Item = Field> {
             (CHARGING, charging, Boolean(false))
         }),
         mob.is_enderman().then(|| {
+            let carried = mob
+                .enderman
+                .carried
+                .map_or(0, |state| i32::from(state.id()));
+            let none = EntityValue::OptionalBlockState(0);
+            (CARRIED, EntityValue::OptionalBlockState(carried), none)
+        }),
+        mob.is_enderman().then(|| {
             let creepy = Boolean(mob.hunt.target.is_some());
             (CREEPY, creepy, Boolean(false))
         }),
@@ -213,6 +225,11 @@ fn fields(mob: &Mob) -> impl Iterator<Item = Field> {
         mob.species
             .wool
             .then(|| (WOOL, Byte(mob.wool_byte()), Byte(0))),
+        // `Piglin.DATA_IS_CHARGING_CROSSBOW`.
+        mob.piglin().then(|| {
+            let charging = Boolean(mob.crossbow.drawing.is_some());
+            (CHARGING_CROSSBOW, charging, Boolean(false))
+        }),
         // A piglin's comes after that of `AbstractPiglin`.
         young.then_some((
             BABY + u8::from(mob.piglin()),
@@ -228,8 +245,9 @@ fn fields(mob: &Mob) -> impl Iterator<Item = Field> {
             Boolean(false),
         )),
         ages.then_some((AGE_LOCKED, Boolean(mob.age_locked), Boolean(false))),
-        mob.is_strider()
-            .then_some((BOOST_TIME, Int(mob.strider.boost_total), Int(0))),
+        mob.saddle()
+            .is_some()
+            .then_some((BOOST_TIME, Int(mob.steering.boost_total), Int(0))),
         mob.is_strider()
             .then_some((SUFFOCATING, Boolean(mob.strider.cold), Boolean(false))),
         mob.zombified().map(|_| {
@@ -490,6 +508,8 @@ mod blaze_tests;
 mod cube_tests;
 #[cfg(test)]
 mod drowned_tests;
+#[cfg(test)]
+mod enderman_block_tests;
 #[cfg(test)]
 mod enderman_tests;
 #[cfg(test)]

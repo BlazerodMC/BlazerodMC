@@ -183,6 +183,7 @@ impl<C> Tree<C> {
                             | ArgumentType::TimeMarker
                             | ArgumentType::Sequence
                             | ArgumentType::Recipe
+                            | ArgumentType::AdvancementCriterion
                             | ArgumentType::Modifier
                             | ArgumentType::TagName
                             | ArgumentType::Storage

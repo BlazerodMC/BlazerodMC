@@ -7,6 +7,7 @@ use blazerod_world::save::GameType;
 use crate::block_data::{READS, without};
 use crate::collision::BlockView;
 use crate::game::movement::tests::world;
+use crate::game::tests::unread_component;
 use crate::game::{Game, Out};
 use crate::inventory::Slot;
 
@@ -116,9 +117,10 @@ fn data_which_changes_nothing_is_a_failed_command() {
 fn an_item_which_cannot_be_kept_refuses_the_line() {
     let mut game = flat();
     set(&mut game, "chest");
+    let unread = unread_component();
     let lines = run(
         &mut game,
-        "setblock 2 -60 3 chest{Items:[{id:'stick',components:{'minecraft:lodestone_tracker':'a'}}]}",
+        &format!("setblock 2 -60 3 chest{{Items:[{{id:'stick',components:{{'{unread}':'a'}}}}]}}"),
     );
     assert!(
         lines.contains("The data of a block is not supported yet"),
@@ -353,7 +355,7 @@ fn a_trial_spawner_and_a_vault_keep_their_configs() {
     has(&mut game, "{server_data:{total_ejections_needed:4}}");
     for bad in ["config:{key_item:", "server_data:{items_to_eject:["] {
         let close = if bad.starts_with("config") { "}" } else { "]}" };
-        let item = "{id:'stick',components:{'minecraft:lodestone_tracker':'a'}}";
+        let item = format!("{{id:'stick',components:{{'{}':'a'}}}}", unread_component());
         let line = format!("setblock 2 -60 3 vault{{{bad}{item}{close}}}");
         assert!(
             run(&mut game, &line).contains("not supported yet"),

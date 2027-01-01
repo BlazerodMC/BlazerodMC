@@ -28,7 +28,6 @@ const NOT_YET: &[&str] = &[
     "minecraft:provides_trim_material",
     "minecraft:jukebox_playable",
     "minecraft:recipes",
-    "minecraft:lodestone_tracker",
     "minecraft:block_state",
     "minecraft:bees",
     "minecraft:sulfur_cube_content",

@@ -38,6 +38,7 @@ pub(super) struct GameRules {
     pub(super) pvp: bool,
     pub(super) random_tick_speed: i32,
     pub(super) mob_drops: bool,
+    pub(super) show_advancement_messages: bool,
     pub(super) spawn_mobs: bool,
     pub(super) spawn_monsters: bool,
     pub(super) spawner_blocks_work: bool,
@@ -77,6 +78,7 @@ impl Default for GameRules {
             pvp: true,
             random_tick_speed: 3,
             mob_drops: true,
+            show_advancement_messages: true,
             spawn_mobs: true,
             spawn_monsters: true,
             spawner_blocks_work: true,
@@ -179,6 +181,10 @@ impl GameRules {
             Integer(&mut self.random_tick_speed, 0..=ANY),
         );
         visit("minecraft:mob_drops", Boolean(&mut self.mob_drops));
+        visit(
+            "minecraft:show_advancement_messages",
+            Boolean(&mut self.show_advancement_messages),
+        );
         visit("minecraft:spawn_mobs", Boolean(&mut self.spawn_mobs));
         visit(
             "minecraft:spawn_monsters",

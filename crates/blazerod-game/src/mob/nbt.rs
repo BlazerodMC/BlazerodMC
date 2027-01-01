@@ -137,11 +137,8 @@ impl Mob {
                 }
             }
         }
-        if self.is_strider() {
-            put(
-                "item_based_steering",
-                Tag::Compound(self.strider.steering()),
-            );
+        if self.saddle().is_some() {
+            put("item_based_steering", Tag::Compound(self.steering.save()));
         }
         put("Fire", Tag::Short(held(self.fire)));
         let short = |ticks: u32| Tag::Short(i16::try_from(ticks).unwrap_or(i16::MAX));
@@ -163,6 +160,9 @@ impl Mob {
         if self.species.wool {
             put("Color", Tag::Byte(self.color() as i8));
             put("Sheared", Tag::Byte(self.shorn().into()));
+        }
+        if let Some(state) = self.enderman.carried {
+            put("carriedBlockState", crate::arrow::nbt::state_tag(state));
         }
         if self.neutral() {
             let end = if self.anger.end > 0 {
@@ -353,7 +353,7 @@ impl Mob {
             mob.love_cause = uuid(data.get("LoveCause"));
             mob.set_age(data.get("Age").and_then(Tag::as_int).unwrap_or(0));
         }
-        mob.strider.read_steering(data.get("item_based_steering"));
+        mob.steering.load(data.get("item_based_steering"));
         if species.young_flag && flag("IsBaby") {
             mob.set_age(-1);
         }
@@ -372,6 +372,11 @@ impl Mob {
             // Vanilla takes white for a number no colour has.
             mob.set_color(u8::try_from(color).ok().filter(|&c| c < 16).unwrap_or(0));
             mob.set_shorn(flag("Sheared"));
+        }
+        if mob.is_enderman() {
+            let carried = data.get("carriedBlockState");
+            let carried = carried.and_then(crate::arrow::nbt::state_of);
+            mob.enderman.carried = carried.filter(|state| !state.air());
         }
         if mob.neutral() {
             mob.anger.end = match data.get("anger_end_time") {
