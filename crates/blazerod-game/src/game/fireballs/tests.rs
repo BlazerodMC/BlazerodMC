@@ -1,12 +1,12 @@
+use blazerod_data::SoundEvent;
 use blazerod_data::{Block, BlockState, EntityType, Item, properties};
 use blazerod_nbt::Compound;
+use blazerod_protocol::play::Clientbound;
 use blazerod_world::save::GameType;
 use blazerod_worldgen::random::LegacyRandom;
-use blazerod_data::SoundEvent;
 
 use crate::collision::BlockView;
 use crate::fireball::Fireball;
-use crate::game::dispensers::tests::heard;
 use crate::game::movement::View;
 use crate::game::movement::tests::{FLOOR, advance, packets, world};
 use crate::game::{Game, Input};
@@ -273,11 +273,15 @@ fn incoming() -> (Game, i32, i32) {
 #[test]
 fn a_blow_sends_a_large_fireball_the_way_one_looks() {
     let (mut game, id, ball) = incoming();
-    heard(&mut game, id);
+    packets(&mut game, id);
     game.input(id, Input::Attack(ball)).unwrap();
     game.tick();
     let sound = i32::from(SoundEvent::ENTITY_PLAYER_ATTACK_NODAMAGE.id());
-    assert!(heard(&mut game, id).iter().any(|one| one.0 == sound));
+    let heard = |packet: &Clientbound| match packet {
+        Clientbound::Sound(one) => one.sound.registered() == Some(sound),
+        _ => false,
+    };
+    assert!(packets(&mut game, id).iter().any(heard));
     let uuid = game.players[&id].uuid;
     let one = flying(&game)[0];
     assert_eq!((one.owner, one.owner_id), (Some(uuid), id));
@@ -323,7 +327,10 @@ fn an_arrow_and_a_snowball_send_a_large_fireball_back() {
 fn a_creature_sends_a_large_fireball_the_way_it_looks() {
     let (mut game, _, ball) = incoming();
     let [x, y, z] = game.players.values().next().unwrap().player.position;
-    let line = format!("summon pig {x:?} {y:?} {:?} {{NoAI:1b,Rotation:[90f,0f]}}", z + 9.0);
+    let line = format!(
+        "summon pig {x:?} {y:?} {:?} {{NoAI:1b,Rotation:[90f,0f]}}",
+        z + 9.0
+    );
     game.run_console(&line, false);
     let pig = game.mobs().iter().last().unwrap();
     let (uuid, id) = (pig.uuid, pig.id);
