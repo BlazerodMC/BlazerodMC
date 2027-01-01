@@ -2,7 +2,7 @@
 //! by the item. Here they throw it, shoot it, put it on a player, drop it, or use it as a tool
 //! ([`tools`]). What places or summons is not done yet: the item stays.
 
-use blazerod_data::SoundEvent;
+use blazerod_data::{Block, BlockState, Item, SoundEvent, properties};
 use blazerod_world::save::GameType;
 
 use super::Game;
@@ -11,10 +11,12 @@ use super::place::BLOCKS_SOURCE;
 use super::thrown::NEUTRAL_SOURCE;
 use crate::arrow::{Arrow, Pickup, spread};
 use crate::block::Direction;
+use crate::collision::BlockView;
 use crate::collision::Bounds;
 use crate::inventory::{Slot, Stack};
 use crate::rocket::Rocket;
 use crate::thrown::{Thrown, kind_of};
+use crate::world_change::UPDATE_ALL;
 
 /// `power` and `uncertainty` of the two lists which shoot.
 const PLAIN_SHOT: (f32, f32) = (1.1, 6.0);
@@ -108,8 +110,13 @@ impl Game {
                     return true;
                 }
             }
-            // No golem and no wither is made yet, and these are never dropped.
+            // A skull which would finish a wither is placed; else it is worn, as the pumpkin
+            // is. No golem is made yet. Neither is ever dropped.
             Some("minecraft:carved_pumpkin" | "minecraft:wither_skeleton_skull") => {
+                if stack.kind.item == Item::WITHER_SKELETON_SKULL && self.place_skull(pos, facing) {
+                    self.clicked(pos, facing);
+                    return true;
+                }
                 let worn = self.dress(facing.from(pos), &one);
                 if worn {
                     self.clicked(pos, facing);
@@ -125,6 +132,31 @@ impl Game {
         }
         self.spit(pos, facing, one);
         self.clicked(pos, facing);
+        true
+    }
+
+    /// `SpawnWitherFromWitherSkeletonSkullDispenseBehavior`.
+    fn place_skull(&mut self, pos: [i32; 3], facing: Direction) -> bool {
+        let at @ [x, y, z] = facing.from(pos);
+        let empty = self
+            .chunks
+            .block_state(x, y, z)
+            .is_some_and(BlockState::air);
+        if !empty || !self.may_build_wither(at) {
+            return false;
+        }
+        // `RotationSegment.convertToSegment` of a direction.
+        let turn = match facing {
+            Direction::West => 4,
+            Direction::North => 8,
+            Direction::East => 12,
+            Direction::Down | Direction::Up | Direction::South => 0,
+        };
+        let skull = Block::WITHER_SKELETON_SKULL.default_state();
+        let turned = skull.set(properties::ROTATION, turn);
+        self.chunks
+            .change_block(at, turned.unwrap_or(skull), UPDATE_ALL);
+        self.build_wither(at);
         true
     }
 

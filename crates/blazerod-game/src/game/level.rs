@@ -78,6 +78,8 @@ pub(super) struct Level {
 #[derive(Debug)]
 pub struct Opened {
     pub border: Option<Tag>,
+    /// What its `chunk_tickets.dat` holds, if there is one.
+    pub tickets: Option<Tag>,
 }
 
 /// Opens the files of a dimension. `None` if that cannot be done now: it is asked again the
@@ -212,11 +214,14 @@ impl Game {
             return Some(rank);
         }
         let openable = self.openable.iter_mut().find(|o| o.rank == rank)?;
-        let Opened { border } = (openable.opener)()?;
+        let Opened { border, tickets } = (openable.opener)()?;
         self.open_dimension(name);
         // Before anybody arrives and is told of it.
         if let Some(data) = border {
             self.in_level(rank, |level| level.load_border(&data));
+        }
+        if let Some(data) = tickets {
+            self.in_level(rank, |level| level.load_chunk_tickets(&data));
         }
         Some(rank)
     }
