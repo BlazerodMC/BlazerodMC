@@ -340,6 +340,7 @@ impl Game {
             night,
             // Global.
             maps: _,
+            portal_searches: _,
             trees: _,
             fire_spread_radius: _,
             natural_regeneration: _,

@@ -136,6 +136,7 @@ pub struct Players {
     pub game: Game,
     /// Where `/locate` searches.
     locator: Locator,
+    portal_reads: portal_records::PortalReads,
     requests: mpsc::Receiver<Request>,
     /// Where the chunks come from.
     source: Arc<Source>,
@@ -349,6 +350,7 @@ pub fn open(config: &Config, world: &World, lists: Lists) -> io::Result<(Gate, O
     let players = Players {
         game: Game::new(rules, level.time),
         locator,
+        portal_reads: Default::default(),
         light: Light::start(&source)?,
         saver,
         disk: source.disk.clone(),
@@ -1194,6 +1196,7 @@ impl Players {
     /// A tick of the game; not called while paused.
     pub fn tick(&mut self) {
         self.game.tick();
+        self.search_portals();
         for id in self.game.take_map_requests() {
             self.storage.load_map(id);
         }
@@ -1369,3 +1372,4 @@ fn game_batch(game: &mut Game, id: i32) -> Vec<ToClient> {
 mod tests;
 
 mod dimensions;
+mod portal_records;

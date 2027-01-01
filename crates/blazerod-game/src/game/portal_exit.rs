@@ -253,7 +253,14 @@ impl Game {
         let mut found: Vec<[i32; 3]> = self
             .chunks
             .points_in_square(target, near)
-            .chain(stored.iter().copied())
+            // A chunk in memory answers for itself: it is newer than its file.
+            .chain(stored.iter().copied().filter(|&(at, _)| {
+                let pos = ChunkPos {
+                    x: at[0] >> 4,
+                    z: at[2] >> 4,
+                };
+                self.chunks.get(pos).is_none()
+            }))
             .filter(|(at, record)| record.kind.name == "minecraft:nether_portal" && within(*at))
             .map(|(at, _)| at)
             .collect();

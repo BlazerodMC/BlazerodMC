@@ -10,6 +10,7 @@ use super::Mob;
 use super::goals::Goal;
 use crate::game::mobs::biome_tagged;
 
+mod blaze;
 mod bogged;
 mod breeze;
 mod chicken;
@@ -31,9 +32,11 @@ mod stray;
 mod strider;
 mod villager;
 mod witch;
+mod zoglin;
 mod zombie;
 mod zombified_piglin;
 
+pub use blaze::BLAZE;
 pub use bogged::BOGGED;
 pub use breeze::BREEZE;
 pub use chicken::CHICKEN;
@@ -56,6 +59,7 @@ pub use stray::STRAY;
 pub use strider::STRIDER;
 pub use villager::VILLAGER;
 pub use witch::WITCH;
+pub use zoglin::ZOGLIN;
 pub use zombie::ZOMBIE;
 pub(crate) use zombie::handle_attributes;
 pub use zombified_piglin::ZOMBIFIED_PIGLIN;
@@ -204,6 +208,8 @@ pub(crate) enum SpawnRule {
     Piglin,
     /// `ZombifiedPiglin.checkZombifiedPiglinSpawnRules`: any light, but not on nether wart.
     ZombifiedPiglin,
+    /// `Monster.checkAnyLightMonsterSpawnRules`: any light, on a ground which takes one.
+    AnyLight,
     /// `Monster.checkColdVariantSpawnRules`: a monster's, under the open sky or the powder
     /// snow below it, or anywhere in the biomes which have them underground.
     ColdMonster,
@@ -282,10 +288,12 @@ pub struct Species {
     pub goals: &'static [(u8, Goal)],
 }
 
-/// The species the server has.
+/// The species the server has, by name.
 pub(crate) const SPECIES: &[&Species] = &[
+    &BLAZE,
     &BOGGED,
     &BREEZE,
+    &CAVE_SPIDER,
     &CHICKEN,
     &COW,
     &CREEPER,
@@ -301,11 +309,11 @@ pub(crate) const SPECIES: &[&Species] = &[
     &SKELETON,
     &SLIME,
     &SPIDER,
-    &CAVE_SPIDER,
     &STRAY,
     &STRIDER,
     &VILLAGER,
     &WITCH,
+    &ZOGLIN,
     &ZOMBIE,
     &ZOMBIFIED_PIGLIN,
 ];
@@ -349,7 +357,11 @@ impl Species {
     pub(crate) fn fire_immune(&self) -> bool {
         matches!(
             self.kind,
-            EntityType::MAGMA_CUBE | EntityType::STRIDER | EntityType::ZOMBIFIED_PIGLIN
+            EntityType::BLAZE
+                | EntityType::MAGMA_CUBE
+                | EntityType::STRIDER
+                | EntityType::ZOGLIN
+                | EntityType::ZOMBIFIED_PIGLIN
         )
     }
 
