@@ -1,5 +1,5 @@
-//! `DataCommands`: `data get` of an entity, a block entity or the storage, and what changes the
-//! two last.
+//! `DataCommands`: `data get`, `merge`, `remove` and `modify` of an entity, a block entity or the
+//! storage.
 
 mod pretty;
 #[cfg(test)]
@@ -52,7 +52,7 @@ pub(super) fn register(tree: &mut Tree<super::Action>, root: usize) {
 
 /// Whose data is asked for (`DataAccessor`).
 enum Holder {
-    Entity(Text),
+    Entity(i32, Text),
     Block([i32; 3]),
     Storage(String),
 }
@@ -61,7 +61,7 @@ impl Holder {
     /// The message with all of its data.
     fn query(&self, shown: Text) -> Text {
         match self {
-            Self::Entity(name) => Text::translatable("commands.data.entity.query")
+            Self::Entity(_, name) => Text::translatable("commands.data.entity.query")
                 .arg(name.clone())
                 .arg(shown),
             Self::Block([x, y, z]) => Text::translatable("commands.data.block.query")
@@ -78,7 +78,7 @@ impl Holder {
     /// The message of a change.
     fn modified(&self) -> Text {
         match self {
-            Self::Entity(name) => {
+            Self::Entity(_, name) => {
                 Text::translatable("commands.data.entity.modified").arg(name.clone())
             }
             Self::Block([x, y, z]) => Text::translatable("commands.data.block.modified")
@@ -94,7 +94,7 @@ impl Holder {
     /// The message of a number read with a scale.
     fn scaled(&self, path: String, scale: f64, value: i32) -> Text {
         let text = match self {
-            Self::Entity(name) => Text::translatable("commands.data.entity.get")
+            Self::Entity(_, name) => Text::translatable("commands.data.entity.get")
                 .arg(path)
                 .arg(name.clone()),
             Self::Block([x, y, z]) => Text::translatable("commands.data.block.get")
@@ -173,7 +173,7 @@ impl Game {
                 block_data::without(&entity.save(), &["id"])
             }),
         };
-        Ok((Holder::Entity(name), data))
+        Ok((Holder::Entity(id, name), data))
     }
 
     /// `BlockDataAccessor`: the entry of the block entity, with what is held written in it.

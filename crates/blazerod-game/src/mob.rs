@@ -255,7 +255,7 @@ pub(crate) fn surface(world: &impl BlockView, [x, y, z]: [i32; 3], state: BlockS
 
 /// Whether the movement of `body` from `from` to where it is met water. What is looked at is the
 /// box around both ends: exact for a fall, wide for a movement which also goes sideways.
-fn met_water(world: &impl BlockView, body: &Body, from: [f64; 3]) -> bool {
+pub(crate) fn met_water(world: &impl BlockView, body: &Body, from: [f64; 3]) -> bool {
     let bounds = body.bounds();
     let back: [f64; 3] = std::array::from_fn(|a| from[a] - body.position[a]);
     let min: [f64; 3] = std::array::from_fn(|a| bounds.min[a] + back[a].min(0.0) + 0.001);
@@ -935,7 +935,10 @@ impl Mob {
         }
         let drag = |base: f32, friction: f32| f64::from(friction * (1.0 - (1.0 - base)));
         let level = drag(DRAG[0], friction);
-        self.velocity = [x * level, y * drag(DRAG[1], 1.0), z * level];
+        self.velocity = match self.leaping() {
+            true => [x, y, z],
+            false => [x * level, y * drag(DRAG[1], 1.0), z * level],
+        };
         covered
     }
 

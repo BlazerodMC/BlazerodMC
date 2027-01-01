@@ -12,6 +12,8 @@ use crate::body::cell;
 use crate::collision::{BlockView, Collider};
 use crate::experience_orb::Follower;
 
+mod jump;
+
 /// The ticks a charge is inhaled, then those before another could leave.
 const CHARGE: u16 = 15;
 const RECOVER: u16 = 4;
@@ -20,6 +22,10 @@ const SHOT: u32 = 20;
 const COOLDOWN: u16 = 10;
 /// The ticks during which it wants to shoot, once a slide is over.
 const EAGER: u16 = 60;
+/// And once a leap is.
+const EAGER_AFTER_LEAP: u16 = 100;
+/// The ticks for which a hit is remembered.
+const HURT: u16 = 40;
 /// It shoots at what is closer than 16 blocks, squared.
 const RANGE: f64 = 256.0;
 /// A slide is given up after 20 to 40 ticks.
@@ -58,6 +64,15 @@ pub(crate) struct Breeze {
     shooting: Option<u32>,
     sliding: Option<u32>,
     pose: Option<Pose>,
+    /// The leap: the ticks before the next, those it still inhales, until which tick it
+    /// lasts at most, where to, and whether it left from water.
+    rest: Left,
+    inhaling: Left,
+    until: Option<u32>,
+    spot: [i32; 3],
+    from_water: bool,
+    /// The ticks for which it counts as just hurt (`HURT_BY`), by anything.
+    hurt: Left,
     /// The player a charge leaves for in this tick.
     pub(crate) shot: Option<i32>,
 }
@@ -65,6 +80,11 @@ pub(crate) struct Breeze {
 impl Mob {
     pub(crate) fn is_breeze(&self) -> bool {
         self.species.kind == EntityType::BREEZE
+    }
+
+    /// It was hurt (`HurtBySensor`).
+    pub(crate) fn hurt_felt(&mut self) {
+        self.breeze.hurt.set(HURT);
     }
 
     /// Whether it is on a slide, during which nothing else of its fight goes on.
@@ -84,6 +104,9 @@ impl Mob {
             &mut breeze.cooldown,
             &mut breeze.charging,
             &mut breeze.recovering,
+            &mut breeze.rest,
+            &mut breeze.inhaling,
+            &mut breeze.hurt,
         ] {
             left.pass();
         }
@@ -92,13 +115,19 @@ impl Mob {
             self.breeze.eager = Left::default();
         }
         self.go_on_sliding(target);
-        if self.breeze.sliding.is_none() {
+        if self.breeze.sliding.is_none() && !self.jumping() {
             self.go_on_shooting(target);
         }
+        // After the shot, which a landing thus leaves to the next tick.
+        self.go_on_leaping(seen);
         let Some(target) = target else {
             return;
         };
-        if self.breeze.shooting.is_some() || self.breeze.sliding.is_some() {
+        let busy = self.breeze.shooting.is_some() || self.breeze.sliding.is_some();
+        if busy || self.jumping() {
+            return;
+        }
+        if self.breeze.eager.gone() && self.start_leap(seen, target) {
             return;
         }
         // `ShootWhenStuck`: it cannot slide, so it shoots from where it is.
@@ -106,7 +135,7 @@ impl Mob {
         if self.breeze.eager.gone() {
             if afloat {
                 self.breeze.eager.set(EAGER);
-            } else if self.on_ground {
+            } else if self.on_ground && self.breeze.rest.gone() {
                 self.start_sliding(seen, collider, target);
             }
         }

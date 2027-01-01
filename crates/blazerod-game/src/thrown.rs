@@ -5,6 +5,7 @@ use std::ops::{Deref, DerefMut};
 
 use blazerod_data::{EntityType, Item};
 use blazerod_nbt::Compound;
+use blazerod_worldgen::random::{LegacyRandom, RandomSource};
 
 use crate::arrow::{FASTEST, Target, clear_of_owner, facing, lerp_rotation, margin_of, wet};
 use crate::block::Direction;
@@ -118,6 +119,13 @@ impl Thrown {
     pub(crate) fn launch(&mut self, velocity: [f64; 3]) {
         [self.yaw, self.pitch] = facing(velocity);
         self.velocity = velocity.map(|v| v.clamp(-FASTEST, FASTEST));
+        self.needs_sync = true;
+    }
+
+    /// `ProjectileDeflection.REVERSE`.
+    pub(crate) fn turn_back(&mut self, random: &mut LegacyRandom) {
+        self.yaw += 170.0 + random.next_float() * 20.0;
+        self.velocity = self.velocity.map(|v| v * -0.5);
         self.needs_sync = true;
     }
 

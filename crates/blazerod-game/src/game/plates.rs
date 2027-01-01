@@ -2,7 +2,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use blazerod_data::{Block, EntityType, Plate, properties};
+use blazerod_data::{Block, Plate, properties};
 use blazerod_world::save::GameType;
 use blazerod_world::ticks::NORMAL_PRIORITY;
 
@@ -77,11 +77,11 @@ pub(super) fn cells(body: &Bounds) -> impl Iterator<Item = [i32; 3]> + use<> {
     })
 }
 
-/// `isIgnoringBlockTriggers`, of those held here: neither counted on a plate nor in a string.
+/// `isIgnoringBlockTriggers`, of those held here (there are no bats yet, which ignore them too):
+/// neither counted on a plate nor in a string.
 fn ignores_triggers(entity: &Entity) -> bool {
     match entity {
         Entity::ArmorStand(stand) => stand.marker,
-        Entity::Mob(mob) => mob.species.kind == EntityType::BAT,
         Entity::OminousItem(_) => true,
         _ => false,
     }
