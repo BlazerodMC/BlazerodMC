@@ -242,7 +242,8 @@ impl Game {
         let ages = mob.species.ages();
         let hoglin = mob.species.kind == EntityType::HOGLIN;
         // A piglin's child is worth no more.
-        let young = mob.species.young_flag && baby && !mob.piglin();
+        let zoglin = mob.species.kind == EntityType::ZOGLIN;
+        let young = mob.species.young_flag && baby && !mob.piglin() && !zoglin;
         // `PiglinBrute.xpReward`, where the other monsters give their kind's.
         let reward = mob.brute().then_some(BRUTE_EXPERIENCE);
         let on_fire = mob.fire > 0;
