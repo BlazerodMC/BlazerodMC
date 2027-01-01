@@ -233,7 +233,7 @@
 | ADM-0229 | `/clone` command | reports/commands.json | #253 | wip | | `game::commands::clone::tests::a_box_is_copied_whatever_the_order_of_its_corners` (lacks: the other dimensions, the data of a block in a filter; a copied block entity is only sent to clients with its chunk) |
 | ADM-0230 | `/compute` command | reports/commands.json | #253 | todo | | |
 | ADM-0231 | `/damage` command | reports/commands.json | #253 | wip | #880 | `game::commands::damage::tests::a_player_is_hurt_by_the_amount_of_the_type`, `game::commands::damage::tests::what_cannot_be_hurt_is_said_to_be_invulnerable`, `game::commands::damage::tests::the_entities_of_the_source_are_the_cause_and_the_direct_one` (lacks: items on the ground are not hurt; creatures have no armor) |
-| ADM-0232 | `/data` command | reports/commands.json | #253 | wip | | `game::commands::data::tests` (lacks: `modify compute`, `storage`, `merge`, `remove` and `modify` of entities) |
+| ADM-0232 | `/data` command | reports/commands.json | #253 | wip | | `game::commands::data::tests` (lacks: `modify compute`, `merge`, `remove` and `modify` of entities) |
 | ADM-0233 | `/datapack` command | reports/commands.json | #253 | todo | | |
 | ADM-0234 | `/debug` command | reports/commands.json | #253 | todo | | |
 | ADM-0235 | `/defaultgamemode` command | reports/commands.json | #253 | done | #638 | `players::tests::admin::server_settings_apply_at_once_and_save_all_writes_them`, `game::commands::tests::the_packets_are_those_of_vanilla` |
@@ -477,7 +477,7 @@
 | ADM-0473 | Data get: numeric return depending on the type, only one tag allowed | server/commands/data/DataCommands.java getData | #251 | done | | `game::commands::data::tests::data_get_answers_with_a_block_entity_and_what_a_path_leads_to`, `game::commands::data::tests::data_get_says_why_it_cannot_answer` |
 | ADM-0474 | Data on an entity: players not modifiable, UUID preserved | server/commands/data/EntityDataAccessor.java setData | #251 | todo | | |
 | ADM-0475 | Data on a block entity: full reload and update sent to clients | server/commands/data/BlockDataAccessor.java setData | #251 | wip | | `game::commands::data::tests::data_merge_puts_compounds_together`, `game::commands::data::tests::data_remove_takes_out_what_the_path_names` (lacks: block entities whose data this server does not read) |
-| ADM-0476 | Persistent NBT command storage by identifier | server/commands/data/StorageDataAccessor.java setData | #251 | todo | | |
+| ADM-0476 | Persistent NBT command storage by identifier | server/commands/data/StorageDataAccessor.java setData | #251 | done | | `players::tests::the_command_storage_of_a_world_is_read_and_saved`, `game::commands::data::tests::the_storage_keeps_what_is_put_under_an_id` |
 | ADM-0477 | Item: replace, cyclic fill and override on slot ranges of blocks or entities | server/commands/item/ItemCommands.java setItems | #251 | todo | | |
 | ADM-0478 | Item modify: loot modifier applied then quantity clamped to the max stack | server/commands/item/ItemCommands.java applyModifier | #251 | todo | | |
 | ADM-0479 | Command execution bounded by chain length and number of forks (game rules) | commands/Commands.java executeCommandInContext | #246 | wip |  | `game::commands::execute::tests::a_line_which_would_make_too_many_sources_stops_in_silence` (lacks: the two limits are fixed, the game rules are not read; execute only) |

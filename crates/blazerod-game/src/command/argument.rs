@@ -140,6 +140,8 @@ pub enum ArgumentType {
     NbtPath,
     /// `NbtTagArgument`.
     Nbt,
+    /// An id of the command storage, which the server completes.
+    Storage,
 }
 
 /// What a [`ArgumentType::GameProfile`] completes.
@@ -162,6 +164,8 @@ pub enum Offer {
     Triggers,
     /// Every trigger objective: vanilla leaves out those every target has enabled.
     AllTriggers,
+    /// The ids of the command storage which hold something.
+    Storage,
 }
 
 /// The names of `GameType`, in its order.
@@ -428,7 +432,7 @@ impl ArgumentType {
             }
             Self::DamageType => Value::DamageType(resource(reader, &DAMAGE_TYPE.registry)?),
             Self::Timeline => Value::Timeline(resource(reader, &TIMELINE.registry)?),
-            Self::Sound | Self::TimeMarker | Self::Sequence => {
+            Self::Sound | Self::TimeMarker | Self::Sequence | Self::Storage => {
                 Value::String(item::identifier(reader)?.as_str().to_owned())
             }
             Self::IntRange => int_range(reader)?,
@@ -467,6 +471,7 @@ impl ArgumentType {
         match self {
             Self::GameProfile(offer) if offer != Offer::Online => Some(offer),
             Self::Sequence => Some(Offer::Sequences),
+            Self::Storage => Some(Offer::Storage),
             Self::TriggerObjective(offer) => Some(offer),
             _ => None,
         }
@@ -527,9 +532,12 @@ impl ArgumentType {
             Self::DamageType => Argument::Resource(registry_name(&DAMAGE_TYPE.registry)),
             Self::Timeline => Argument::Resource(registry_name(&TIMELINE.registry)),
             Self::Attribute => Argument::Resource(registry_name(&Attribute::REGISTRY)),
-            Self::Sound | Self::TimeMarker | Self::Sequence | Self::Identifier | Self::Modifier => {
-                Argument::Plain(CommandArgumentType::RESOURCE_LOCATION)
-            }
+            Self::Sound
+            | Self::TimeMarker
+            | Self::Sequence
+            | Self::Identifier
+            | Self::Modifier
+            | Self::Storage => Argument::Plain(CommandArgumentType::RESOURCE_LOCATION),
             Self::IntRange => Argument::Plain(CommandArgumentType::INT_RANGE),
             Self::Biome => Argument::ResourceOrTag(registry_name(&WORLDGEN_BIOME.registry)),
             Self::Structure => Argument::ResourceOrTag(

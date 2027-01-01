@@ -1,4 +1,4 @@
-//! `data merge`, `data remove` and `data modify` of a block entity.
+//! `data merge`, `data remove` and `data modify` of a block entity or of the storage.
 
 use blazerod_nbt::{Compound, Tag, snbt};
 use blazerod_text::Text;
@@ -36,24 +36,43 @@ pub(in crate::game::commands) enum Change {
     Modify(Operation, Origin),
 }
 
-/// `data merge block <target> <nbt>`.
+/// `data merge (block|storage) <target> <nbt>`.
 pub(super) fn register_merge(tree: &mut Tree<Action>, data: usize) {
     let merge = tree.literal(data, "merge");
-    let target = block(tree, merge, "target");
-    let nbt = tree.argument(target, "nbt", ArgumentType::Compound);
-    tree.executes(nbt, Action::DataChange(Change::Merge));
+    for target in targets(tree, merge) {
+        let nbt = tree.argument(target, "nbt", ArgumentType::Compound);
+        tree.executes(nbt, Action::DataChange(Change::Merge));
+    }
 }
 
 /// `data remove` and `data modify`, which come after `data get`.
 pub(super) fn register_rest(tree: &mut Tree<Action>, data: usize) {
     let remove = tree.literal(data, "remove");
-    let target = block(tree, remove, "target");
-    let path = tree.argument(target, "path", ArgumentType::NbtPath);
-    tree.executes(path, Action::DataChange(Change::Remove));
-
+    for target in targets(tree, remove) {
+        let path = tree.argument(target, "path", ArgumentType::NbtPath);
+        tree.executes(path, Action::DataChange(Change::Remove));
+    }
     let modify = tree.literal(data, "modify");
-    let target = block(tree, modify, "target");
-    let path = tree.argument(target, "targetPath", ArgumentType::NbtPath);
+    for target in targets(tree, modify) {
+        let path = tree.argument(target, "targetPath", ArgumentType::NbtPath);
+        register_operations(tree, path);
+    }
+}
+
+/// `block <target>` and `storage <target>` under `parent`.
+fn targets(tree: &mut Tree<Action>, parent: usize) -> [usize; 2] {
+    let kinds = [
+        ("block", ArgumentType::BlockPos),
+        ("storage", ArgumentType::Storage),
+    ];
+    kinds.map(|(literal, argument)| {
+        let literal = tree.literal(parent, literal);
+        tree.argument(literal, "target", argument)
+    })
+}
+
+/// What `data modify` does with what it takes, under its target path.
+fn register_operations(tree: &mut Tree<Action>, path: usize) {
     let operations = [
         ("insert", Operation::Insert),
         ("prepend", Operation::Prepend),
@@ -74,7 +93,12 @@ pub(super) fn register_rest(tree: &mut Tree<Action>, data: usize) {
                 single: true,
                 players_only: false,
             });
-            for (kind, argument) in [("entity", one), ("block", ArgumentType::BlockPos)] {
+            let sources = [
+                ("entity", one),
+                ("block", ArgumentType::BlockPos),
+                ("storage", ArgumentType::Storage),
+            ];
+            for (kind, argument) in sources {
                 let kind = tree.literal(literal, kind);
                 let source = tree.argument(kind, "source", argument);
                 tree.executes(source, asked(origin));
@@ -93,12 +117,6 @@ pub(super) fn register_rest(tree: &mut Tree<Action>, data: usize) {
         let value = tree.argument(value, "value", ArgumentType::Nbt);
         tree.executes(value, asked(Origin::Value));
     }
-}
-
-/// `block <name>` under `parent`.
-fn block(tree: &mut Tree<Action>, parent: usize, name: &str) -> usize {
-    let block = tree.literal(parent, "block");
-    tree.argument(block, name, ArgumentType::BlockPos)
 }
 
 /// The arguments of the three commands, by name.
@@ -145,42 +163,40 @@ impl Game {
         output: &mut ConsoleOutput,
     ) {
         match self.data_change(source, change, &Asked::read(arguments)) {
-            Ok(([x, y, z], result)) => {
-                let message = Text::translatable("commands.data.block.modified");
-                let message = message.arg(x).arg(y).arg(z);
-                self.succeed(source, message, true, result, output);
+            Ok((holder, result)) => {
+                self.succeed(source, holder.modified(), true, result, output);
             }
             Err(error) => self.fail(source, error, output),
         }
     }
 
-    /// The block whose data was changed and the result of the command.
+    /// Whose data was changed and the result of the command.
     fn data_change(
         &mut self,
         source: &Source,
         change: Change,
         asked: &Asked,
-    ) -> Result<([i32; 3], i32), Text> {
+    ) -> Result<(Holder, i32), Text> {
         // What is taken from another is read before the target is looked at.
         let values = match change {
             Change::Modify(_, origin) => self.origin_values(source, origin, asked)?,
             _ => Vec::new(),
         };
-        let Some(&Value::BlockPos(pos)) = asked.target else {
-            return Err(Text::translatable("commands.data.block.invalid"));
-        };
-        let (holder, data) = self.block_entity_data(source, pos)?;
-        let Holder::Block(pos) = holder else {
-            return Err(Text::translatable("commands.data.block.invalid"));
+        let (holder, data) = match asked.target {
+            Some(&Value::BlockPos(pos)) => self.block_entity_data(source, pos)?,
+            Some(Value::String(id)) => self.storage_data(id),
+            _ => return Err(Text::translatable("commands.data.block.invalid")),
         };
         let (data, changed) = changed(change, data, &values, asked)?;
         // `remove` and `modify` give back how many places changed, `merge` one.
         let result = i32::try_from(changed).unwrap_or(i32::MAX);
-        if !self.chunks.set_block_data(pos, &data) {
+        match &holder {
+            Holder::Storage(id) => self.command_storage.set(id, data),
+            Holder::Block(pos) if self.chunks.set_block_data(*pos, &data) => {}
             // Vanilla takes any data: this server only what it can keep.
-            return Err(Text::translatable("commands.setblock.failed"));
+            _ => return Err(Text::translatable("commands.setblock.failed")),
         }
-        Ok((pos, result))
+        Ok((holder, result))
     }
 
     fn origin_values(
@@ -195,6 +211,7 @@ impl Game {
         let data = match asked.source {
             Some(Value::Selector(target)) => self.entity_data(source, target)?.1,
             Some(&Value::BlockPos(pos)) => self.block_entity_data(source, pos)?.1,
+            Some(Value::String(id)) => self.storage_data(id).1,
             _ => return Ok(Vec::new()),
         };
         let data = Tag::Compound(data);
@@ -298,8 +315,13 @@ fn merge_at(path: &NbtPath, root: &mut Tag, values: &[Tag]) -> Result<usize, Tex
         merge(&mut combined, value);
     }
     let mut changed = 0;
-    let targets = path.get_or_create(root, || Tag::Compound(Compound::new()));
-    for target in targets.map_err(refused)? {
+    let new = || Tag::Compound(Compound::new());
+    if path.get_or_create(root, new).map_err(refused)?.is_empty()
+        && let Some(element) = path.array_element(root)
+    {
+        return Err(expected(&element));
+    }
+    for target in path.get_or_create(root, new).map_err(refused)? {
         let Tag::Compound(target) = target else {
             return Err(expected(target));
         };

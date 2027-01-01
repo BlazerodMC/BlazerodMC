@@ -799,6 +799,146 @@ fn operators_are_told_of_a_change() {
     assert!(told);
 }
 
+/// What `data get storage <id>` shows.
+fn stored(game: &mut Game, id: &str) -> String {
+    let (told, _) = run(game, &format!("data get storage {id}"));
+    let full = if id.contains(':') {
+        id.to_owned()
+    } else {
+        format!("minecraft:{id}")
+    };
+    let start = said("commands.data.storage.query", &[&full, ""]);
+    told.strip_prefix(&start).unwrap_or(&told).to_owned()
+}
+
+fn stored_change(game: &mut Game, command: &str, id: &str, result: i32) {
+    let (told, got) = run(game, command);
+    let wanted = said("commands.data.storage.modified", &[id]);
+    assert_eq!((told, got), (wanted, Some(result)), "{command}");
+}
+
+fn offered(game: &Game) -> Vec<String> {
+    game.offered(crate::command::Offer::Storage)
+}
+
+#[test]
+fn the_storage_keeps_what_is_put_under_an_id() {
+    let mut game = flat();
+    // Every id has data, empty from the start.
+    assert_eq!(stored(&mut game, "a"), "{}");
+    assert_eq!(offered(&game), Vec::<String>::new());
+    let merge = "data merge storage a {n:1,l:[]}";
+    stored_change(&mut game, merge, "minecraft:a", 1);
+    failed(&mut game, merge, "commands.data.merge.failed", &[]);
+    assert_eq!(stored(&mut game, "a"), stored(&mut game, "minecraft:a"));
+    let append = "data modify storage a l append value 4";
+    stored_change(&mut game, append, "minecraft:a", 1);
+    let copy = "data modify storage my:b/c copy set from storage a l";
+    stored_change(&mut game, copy, "my:b/c", 1);
+    assert_eq!(stored(&mut game, "my:b/c"), "{copy: [4]}");
+    let text = "data modify storage my:b/c text set string storage a n";
+    stored_change(&mut game, text, "my:b/c", 1);
+    assert_eq!(stored(&mut game, "my:b/c"), "{copy: [4], text: \"1\"}");
+    let (told, result) = run(&mut game, "data get storage a n 2.5");
+    let wanted = said(
+        "commands.data.storage.get",
+        &["n", "minecraft:a", "2.50", "2"],
+    );
+    assert_eq!((told, result), (wanted, Some(2)));
+    assert_eq!(offered(&game), ["minecraft:a", "my:b/c"]);
+    // A block takes from it and gives to it.
+    run(
+        &mut game,
+        "setblock 2 -60 3 minecraft:chest{CustomName:\"C\"}",
+    );
+    let from = "data modify storage a name set from block 2 -60 3 CustomName";
+    stored_change(&mut game, from, "minecraft:a", 1);
+    let other = "data modify storage a name set value \"D\"";
+    stored_change(&mut game, other, "minecraft:a", 1);
+    let to = "data modify block 2 -60 3 CustomName set from storage a name";
+    modified(&mut game, to, 1);
+    // Emptied, an id is offered no more.
+    for path in ["copy", "text"] {
+        let remove = format!("data remove storage my:b/c {path}");
+        stored_change(&mut game, &remove, "my:b/c", 1);
+    }
+    assert_eq!(offered(&game), ["minecraft:a"]);
+    // A change refused for its depth leaves the id as it was.
+    let before = stored(&mut game, "a");
+    let deep = "q.".repeat(256) + "b";
+    let line = format!("data modify storage a {deep} set value 1");
+    failed(&mut game, &line, "arguments.nbtpath.too_deep", &[]);
+    assert_eq!(stored(&mut game, "a"), before);
+}
+
+#[test]
+fn the_storage_is_saved_by_namespace_and_only_once_changed() {
+    let mut game = flat();
+    assert!(game.take_command_storage().is_empty());
+    run(&mut game, "data merge storage my:a {x:1}");
+    run(&mut game, "data merge storage b {y:2}");
+    let taken = game.take_command_storage();
+    let names: Vec<&str> = taken.iter().map(|(name, _)| name.as_str()).collect();
+    assert_eq!(names, ["minecraft", "my"]);
+    assert!(game.take_command_storage().is_empty());
+    let mut other = flat();
+    for (namespace, data) in &taken {
+        assert!(other.load_command_storage(namespace, data), "{namespace}");
+    }
+    // What is read is no change.
+    assert!(other.take_command_storage().is_empty());
+    assert_eq!(stored(&mut other, "my:a"), "{x: 1}");
+    assert_eq!(stored(&mut other, "b"), "{y: 2}");
+    for wrong in [
+        Tag::Int(1),
+        tag("{}"),
+        tag("{contents:1}"),
+        tag("{contents:{a:1}}"),
+    ] {
+        assert!(!other.load_command_storage("my", &wrong), "{wrong:?}");
+    }
+    assert_eq!(stored(&mut other, "my:a"), "{x: 1}");
+}
+
+/// A float out of the range of an array stops at its end, a whole number wraps; and what ends
+/// inside an array is named for what it is.
+#[test]
+fn an_array_takes_numbers_as_vanilla_casts_them() {
+    let mut game = flat();
+    run(
+        &mut game,
+        "data merge storage a {b:[B;0b],i:[I;0],l:[L;0L]}",
+    );
+    for (line, shown) in [
+        ("b[0] set value 200.0f", "[B; 127b]"),
+        ("b[0] set value -1e30d", "[B; -128b]"),
+        ("b[0] set value 300", "[B; 44b]"),
+        ("b[0] set value -0.5d", "[B; -1b]"),
+        ("i[0] set value 1e30d", "[I; 2147483647]"),
+        ("i[0] set value 4294967297L", "[I; 1]"),
+        ("l[0] set value -1e30f", "[L; -9223372036854775808L]"),
+    ] {
+        run(&mut game, &format!("data modify storage a {line}"));
+        let path = &line[..1];
+        let (told, _) = run(&mut game, &format!("data get storage a {path}"));
+        assert!(told.ends_with(shown), "{line}: {told}");
+    }
+    let line = "data modify storage a b[0] append value 1";
+    failed(
+        &mut game,
+        line,
+        "commands.data.modify.expected_list",
+        &["-1b"],
+    );
+    let line = "data modify storage a b[0] merge value {}";
+    failed(
+        &mut game,
+        line,
+        "commands.data.modify.expected_object",
+        &["-1b"],
+    );
+}
+
 #[test]
 fn the_bees_and_the_flower_of_a_hive_are_merged_and_removed() {
     let mut game = flat();
@@ -816,4 +956,22 @@ fn the_bees_and_the_flower_of_a_hive_are_merged_and_removed() {
             .0
             .contains("flower_pos")
     );
+}
+
+#[test]
+fn a_change_which_changes_nothing_or_goes_too_deep_is_refused() {
+    let mut game = flat();
+    let set = "data modify storage a o merge value {k:1}";
+    stored_change(&mut game, set, "minecraft:a", 1);
+    failed(&mut game, set, "commands.data.merge.failed", &[]);
+    // A value of 200 levels at the end of a path of 100: neither is too deep alone.
+    let value = "{a:".repeat(199) + "{}" + &"}".repeat(199);
+    let path = "q.".repeat(99) + "b";
+    let line = format!("data modify storage a {path} set value {value}");
+    failed(&mut game, &line, "arguments.nbtpath.too_deep", &[]);
+    // A path of thousands of names makes nothing, which would take a call for each to drop.
+    let path = "q.".repeat(12_000) + "b";
+    let line = format!("data modify storage a {path} set value 1");
+    failed(&mut game, &line, "arguments.nbtpath.too_deep", &[]);
+    assert_eq!(stored(&mut game, "a"), "{o: {k: 1}}");
 }

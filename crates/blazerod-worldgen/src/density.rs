@@ -61,7 +61,7 @@ impl Output {
 
 /// The router of a world: its noise settings and its seed (`RandomState`). With no
 /// neighbouring terrain to blend with and no structure: `blend_*` and `beardifier` are neutral.
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct Router {
     graph: Graph,
     outputs: [usize; 8],
