@@ -98,6 +98,9 @@ impl Game {
         if self.trade_with(id, target, offhand) {
             return;
         }
+        if self.tend_saddle(id, target, offhand, stack.as_ref()) {
+            return;
+        }
         let Some(stack) = stack else {
             return;
         };
