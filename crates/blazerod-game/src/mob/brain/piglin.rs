@@ -3,9 +3,9 @@
 
 use super::super::goals::{Seen, squared};
 use super::{Activity, Aim, Ask, Behaviour as Frame, Kind, Mob, Sense, one_of};
-use blazerod_nbt::{Compound, Tag};
 use crate::collision::{BlockView, Collider};
 use blazerod_data::SoundEvent;
+use blazerod_nbt::{Compound, Tag};
 
 const SPEED: f64 = 0.6;
 /// The ticks between two looks for one without gold.

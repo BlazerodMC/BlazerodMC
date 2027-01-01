@@ -156,9 +156,8 @@ impl Game {
             .collect();
         near.sort_by(|a, b| a.0.total_cmp(&b.0));
         // Nearest first: the first one seen ends the search.
-        let seen = |at: [f64; 3]| {
-            clip_colliders(&view, eyes, [at[0], at[1] + 0.125, at[2]]).is_none()
-        };
+        let seen =
+            |at: [f64; 3]| clip_colliders(&view, eyes, [at[0], at[1] + 0.125, at[2]]).is_none();
         near.into_iter().find(|one| seen(one.1)).map(|one| one.2)
     }
 
