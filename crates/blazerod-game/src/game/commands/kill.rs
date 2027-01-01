@@ -92,11 +92,11 @@ impl Game {
         let mut name = None;
         let mut gone = Vec::new();
         for &id in &victims {
-            if let Some(playing) = self.players.get(&id) {
+            if let Some(playing) = self.player(id) {
                 name = alone.then(|| decorated_name(playing));
                 // `LivingEntity.kill`. It does nothing to the dead, nor to a client not
                 // loaded yet.
-                self.hurt(id, "minecraft:generic_kill", f32::MAX);
+                self.at_player(id, |game| game.hurt(id, "minecraft:generic_kill", f32::MAX));
             } else if let Some(entity) = self.stored(id) {
                 name = alone.then(|| stored_display_name(entity));
                 if matches!(entity, Stored::Mob(_)) {

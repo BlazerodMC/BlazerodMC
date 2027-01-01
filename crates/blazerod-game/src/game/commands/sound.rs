@@ -132,7 +132,7 @@ impl Game {
             }
             None => source
                 .entity
-                .filter(|id| self.players.contains_key(id))
+                .filter(|&id| self.player(id).is_some())
                 .into_iter()
                 .collect(),
         };
@@ -229,7 +229,7 @@ impl Game {
         };
         let reached = count(players.len());
         for id in players {
-            if let Some(playing) = self.players.get_mut(&id) {
+            if let Some(playing) = self.player_mut(id) {
                 playing.out.push(out.clone());
             }
         }

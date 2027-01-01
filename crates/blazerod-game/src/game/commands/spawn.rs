@@ -11,7 +11,7 @@ use blazerod_world::save::Spawn;
 
 use super::{Action, ConsoleOutput, Source};
 use crate::command::{ArgumentType, Tree, Value};
-use crate::game::{Game, decorated_name};
+use crate::game::{Game, decorated_name, travel};
 use crate::respawn::RespawnPoint;
 
 /// `Level.isInSpawnableBounds`: far beyond the height of the world.
@@ -63,7 +63,7 @@ impl Game {
         });
         let players = match (
             targets,
-            source.entity.filter(|id| self.players.contains_key(id)),
+            source.entity.filter(|&id| self.player(id).is_some()),
         ) {
             (Some(targets), _) => self.find_players(source, targets),
             (None, Some(id)) => vec![id],
@@ -93,12 +93,12 @@ impl Game {
             forced: true,
         };
         for id in &players {
-            if let Some(playing) = self.players.get_mut(id) {
+            if let Some(playing) = self.player_mut(*id) {
                 playing.player.respawn = Some(point.clone());
             }
         }
         let alone = match players[..] {
-            [id] => self.players.get(&id).map(decorated_name),
+            [id] => self.player(id).map(decorated_name),
             _ => None,
         };
         let many = if alone.is_some() {
@@ -142,7 +142,7 @@ impl Game {
         if spawn != self.rules.spawn {
             self.rules.spawn = spawn;
             self.world_spawn_moved = true;
-            for playing in self.players.values_mut() {
+            for (_, playing) in travel::everyone_mut(&mut self.players, &mut self.others) {
                 Self::send_spawn_position(&self.rules.spawn, playing);
             }
         }

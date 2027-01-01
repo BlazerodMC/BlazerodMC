@@ -223,10 +223,10 @@ fn only_an_open_dimension_is_gone_to_and_only_by_a_teleport() {
     let told = console(&mut game, &format!("execute in {end} run tp p1 0 0 0"));
     assert!(told.contains("Unknown dimension"), "{told}");
     assert_eq!(game.elsewhere(id), None);
-    // Nothing else acts there yet, and nothing is done here in its place.
+    // Any command acts there, where no chunk is loaded yet: nothing is done here.
     let placed = format!("execute in {NETHER} run setblock 0 -50 0 minecraft:stone");
     let told = console(&mut game, &placed);
-    assert!(told.contains("Unknown dimension"), "{told}");
+    assert!(told.contains("That position is not loaded"), "{told}");
     let here = game.chunks.block_state(0, -50, 0);
     assert_eq!(here, Some(blazerod_data::Block::AIR.default_state()));
 }
