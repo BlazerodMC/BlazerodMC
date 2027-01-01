@@ -2,6 +2,7 @@
 
 use blazerod_nbt::Tag;
 use blazerod_protocol::play::entity::EntityValue;
+use blazerod_worldgen::random::LegacyRandom;
 
 use super::tests::{only, ready, run};
 use crate::game::weather::tests::land;
@@ -11,7 +12,7 @@ use crate::mob::{Mob, STRIDER, Species};
 #[test]
 fn a_strider_out_of_the_warm_is_told_as_shivering() {
     let (mut game, _) = ready();
-    run(&mut game, "summon strider 2.5 -60 2.5");
+    run(&mut game, "summon strider 2.5 -60 2.5 {}");
     game.tick();
     let told = super::data(only(&game));
     assert!(told.contains(&(19, EntityValue::Boolean(true))), "{told:?}");
@@ -27,7 +28,10 @@ fn the_rain_hurts_a_strider() {
         game.tick();
     }
     let [x, y, z] = game.players[&player].player.position;
-    run(&mut game, &format!("summon strider {x} {y} {}", z + 4.0));
+    run(
+        &mut game,
+        &format!("summon strider {x} {y} {} {{}}", z + 4.0),
+    );
     for _ in 0..30 {
         game.tick();
     }
@@ -124,6 +128,8 @@ fn a_young_strider_on_a_warm_one_is_warm() {
 
 /// The striders which `count` calls of `finalizeSpawn` make.
 fn drawn(game: &mut Game, count: u32) -> Vec<Mob> {
+    // The same draws at every run.
+    game.entities.random = LegacyRandom::new(7);
     let made = (0..count).map(|_| game.new_mob(&STRIDER, [2.5, -60.0, 2.5]));
     made.collect()
 }
@@ -152,7 +158,17 @@ fn some_new_striders_carry_a_piglin_with_the_stick_and_some_a_young_one() {
     };
     for mob in &piglins {
         assert!(held(mob, "saddle") && mob.tag("drop_chances").is_some());
-        assert!(held(mob.jockey.as_ref().unwrap(), "mainhand"));
+        let rider = mob.jockey.as_ref().unwrap();
+        let Some(Tag::Compound(equipment)) = rider.tag("equipment") else {
+            panic!("no equipment");
+        };
+        let Some(Tag::Compound(hand)) = equipment.get("mainhand") else {
+            panic!("{equipment:?}");
+        };
+        let Some(Tag::String(item)) = hand.get("id") else {
+            panic!("{hand:?}");
+        };
+        assert_eq!(item.to_string_lossy(), "minecraft:warped_fungus_on_a_stick");
     }
     for mob in &young {
         let rider = mob.jockey.as_ref().unwrap();
@@ -179,4 +195,61 @@ fn no_piglin_rides_where_no_monster_appears() {
         let rider = mob.jockey.as_ref();
         rider.is_none_or(|one| one.species.kind.name() == STRIDERS)
     }));
+}
+
+#[test]
+fn a_strider_of_a_pack_is_not_young_by_itself() {
+    let (mut game, _) = ready();
+    game.entities.random = LegacyRandom::new(7);
+    for _ in 0..300 {
+        let mut pack = crate::mob::Pack::default();
+        let mob = game.new_mob_of_pack(&STRIDER, [2.5, -60.0, 2.5], 3, &mut pack);
+        assert!(!mob.baby());
+    }
+}
+
+/// How far over its vehicle the rider of the summoned `line` sits.
+fn over(line: &str) -> f64 {
+    let (mut game, _) = ready();
+    run(&mut game, line);
+    game.tick();
+    let rider = game.mobs().iter().find(|mob| mob.vehicle.is_some());
+    let rider = rider.expect("a rider");
+    let vehicle = game.mobs().get(rider.vehicle.unwrap()).unwrap();
+    rider.position[1] - vehicle.position[1]
+}
+
+#[test]
+fn a_young_strider_and_a_young_zombie_have_seats_of_their_own() {
+    let on_young = over(
+        r#"summon strider 2.5 -60 2.5 {Age:-24000,NoAI:1b,Passengers:[{id:"minecraft:villager"}]}"#,
+    );
+    assert!((on_young - 0.656_25).abs() < 1.0e-6, "{on_young}");
+    let zombie = over(
+        r#"summon strider 2.5 -60 2.5 {NoAI:1b,Passengers:[{id:"minecraft:zombie",IsBaby:1b}]}"#,
+    );
+    let top = f64::from(1.7_f32);
+    assert!((zombie - (top - 0.1875)).abs() < 1.0e-6, "{zombie}");
+}
+
+#[test]
+fn a_rider_goes_where_the_strider_goes_and_is_cold_with_it() {
+    let (mut game, _) = ready();
+    run(
+        &mut game,
+        r#"summon strider 2.5 -60 2.5 {Passengers:[{id:"minecraft:strider",Age:-24000}]}"#,
+    );
+    run(
+        &mut game,
+        "tp @e[type=strider,limit=1,sort=arbitrary] 8.5 -60 8.5",
+    );
+    for _ in 0..3 {
+        game.tick();
+    }
+    let young = game.mobs().iter().find(|mob| mob.baby()).unwrap();
+    let carrier = game.mobs().get(young.vehicle.unwrap()).unwrap();
+    assert!((young.position[0] - carrier.position[0]).abs() < 0.5);
+    assert!(carrier.position[0] > 7.0, "{:?}", carrier.position);
+    // On stone both shiver: a cold one warms nobody.
+    assert!(carrier.strider.cold && young.strider.cold);
 }

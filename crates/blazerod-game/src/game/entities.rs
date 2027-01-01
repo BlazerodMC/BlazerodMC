@@ -341,6 +341,8 @@ impl Tracked {
         }
         // Who sits in it is told at once.
         let seated = match entity {
+            Entity::Mob(mob) => std::mem::take(&mut mob.riders_changed)
+                .then(|| riding::passengers(mob.id, &mob.riders)),
             Entity::Boat(boat) => std::mem::take(&mut boat.riders_changed)
                 .then(|| riding::passengers(boat.id, &boat.riders)),
             Entity::Minecart(cart) => std::mem::take(&mut cart.riders_changed)
