@@ -273,7 +273,7 @@ pub struct Species {
 }
 
 /// The species the server has.
-pub(crate) const SPECIES: [&Species; 21] = [
+pub(crate) const SPECIES: [&Species; 22] = [
     &BOGGED,
     &BREEZE,
     &CHICKEN,
