@@ -1,6 +1,5 @@
 //! The damage of the world to creatures: what their tick noted, and the void.
 
-use super::super::entities::MIN_Y;
 use super::super::movement::{View, cell};
 use blazerod_data::SoundEvent;
 use blazerod_data::synced::DAMAGE_TYPE;
@@ -22,7 +21,7 @@ const VOID_DEPTH: i32 = 64;
 impl Game {
     /// Hurts the creatures as their tick noted, in ID order.
     pub(in crate::game) fn harm_mobs(&mut self) {
-        let floor = f64::from(MIN_Y - VOID_DEPTH);
+        let floor = f64::from(self.min_y() - VOID_DEPTH);
         let found: Vec<i32> = self
             .mobs()
             .iter()

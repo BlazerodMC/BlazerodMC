@@ -98,7 +98,7 @@ fn old_speed(speed: f64) -> f64 {
 
 impl Playing {
     /// `updateFluidInteraction`, for the pose and the fall.
-    fn sense(&mut self, view: &View) {
+    pub(super) fn sense(&mut self, view: &View) {
         let bounds = self.bounds();
         let min = bounds.min.map(|c| c + 0.001);
         let max = bounds.max.map(|c| c - 0.001);

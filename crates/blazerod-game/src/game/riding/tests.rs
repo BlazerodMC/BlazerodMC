@@ -460,3 +460,29 @@ fn the_way_made_in_a_boat_is_counted() {
     let counted = game.players[&player].player.statistics.get(stat) - before;
     assert_eq!(counted, (moved * 100.0).round() as i32);
 }
+
+#[test]
+fn who_steers_a_boat_is_told_how_a_burst_throws_it() {
+    for kind in ["oak_boat", "oak_chest_boat"] {
+        let (mut game, player) = ready();
+        accept(&mut game, player);
+        run(&mut game, "gamemode survival @a");
+        let [x, y, z] = game.players[&player].player.position;
+        run(&mut game, &format!("summon {kind} {x} {y} {}", z + 2.0));
+        game.tick();
+        let id = game.boats().iter().next().unwrap().id;
+        use_it(&mut game, player, id);
+        game.tick();
+        assert_eq!(game.players[&player].riding(), Some(id));
+        game.take_out(player);
+        let [bx, by, bz] = boat(&game, id).position;
+        game.wind_burst([bx + 1.0, by + 0.3, bz]);
+        let pushes = told(&mut game, player, |packet| match packet {
+            Clientbound::AddEntityMotion(motion) if motion.entity_id.0 == id => {
+                Some(motion.impulse.x)
+            }
+            _ => None,
+        });
+        assert!(pushes.iter().any(|&x| x < -0.3), "{kind} {pushes:?}");
+    }
+}
