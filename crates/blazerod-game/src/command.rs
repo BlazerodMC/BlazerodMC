@@ -18,7 +18,8 @@ mod usage;
 pub use argument::{ArgumentType, Offer, Value, Vec2, Vec3};
 pub use block::{BlockInput, BlockPredicate};
 pub use item::{ItemInput, ItemPredicate};
-pub use nbt_path::NbtPath;
+pub(crate) use nbt_path::merge;
+pub use nbt_path::{NbtPath, Refused};
 pub use parse::{Parsed, Stage};
 pub use reader::SyntaxError;
 #[cfg(feature = "test-support")]

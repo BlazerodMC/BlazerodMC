@@ -1,4 +1,5 @@
-use blazerod_data::{EntityType, Item, SoundEvent};
+use blazerod_data::properties::{EXTENDED, HINGE, LIT, OPEN, POWERED};
+use blazerod_data::{BlockState, EntityType, Item, SoundEvent};
 use blazerod_nbt::Compound;
 use blazerod_protocol::VarInt;
 use blazerod_protocol::play::Clientbound;
@@ -11,6 +12,7 @@ use crate::entities::Entity;
 use crate::game::explosion::Interaction;
 use crate::game::movement::View;
 use crate::game::movement::tests::{FLOOR, SPAWN, advance, arrive, go, packets, world};
+use crate::game::place::tests::click;
 use crate::game::{Game, Input};
 use crate::inventory::{Slot, Stack};
 use crate::wind_charge::WindCharge;
@@ -390,4 +392,166 @@ fn a_charge_spares_who_threw_it_while_it_leaves_them() {
     advance(&mut game, &[]);
     assert_eq!(flying(&game).len(), 1);
     assert_eq!(game.players[&id].player.health, health);
+}
+
+/// The state of the block `block` put two cells east of the player, after a burst at it.
+fn after_a_burst(block: &str) -> BlockState {
+    let (mut game, id) = holder(GameType::Creative, 0.0);
+    let [x, y, z] = game.players[&id].player.position;
+    let cell = [x.floor() as i32 + 2, y as i32, z.floor() as i32];
+    let [a, b, c] = cell;
+    // A support for what hangs on the east side.
+    game.run_console(&format!("setblock {} {b} {c} stone", a + 1), false);
+    game.run_console(&format!("setblock {a} {b} {c} {block}"), false);
+    game.wind_burst([f64::from(a) + 0.5, f64::from(b) + 0.5, f64::from(c) + 0.5]);
+    View::new(&game.chunks).block_state(a, b, c).unwrap()
+}
+
+#[test]
+fn a_burst_turns_what_a_hand_turns_and_no_iron() {
+    for (block, property) in [
+        ("oak_door[half=lower]", OPEN),
+        ("copper_door[half=lower]", OPEN),
+        ("oak_trapdoor", OPEN),
+        ("oak_fence_gate", OPEN),
+        ("stone_button[face=wall,facing=west]", POWERED),
+        ("lever[face=wall,facing=west]", POWERED),
+    ] {
+        let after = after_a_burst(block);
+        assert_eq!(after.get(property), Some(true), "{block}");
+    }
+    for block in [
+        "iron_door[half=lower]",
+        "iron_trapdoor",
+        "oak_trapdoor[powered=true]",
+        "oak_fence_gate[powered=true]",
+        "oak_door[half=lower,powered=true]",
+    ] {
+        assert_eq!(after_a_burst(block).get(OPEN), Some(false), "{block}");
+    }
+}
+
+#[test]
+fn a_burst_puts_a_candle_out_and_rings_a_bell() {
+    let (mut game, id) = holder(GameType::Creative, 0.0);
+    let [x, y, z] = game.players[&id].player.position;
+    let (a, b, c) = (x.floor() as i32 + 1, y as i32, z.floor() as i32);
+    game.run_console(&format!("setblock {a} {b} {c} candle[lit=true]"), false);
+    game.run_console(&format!("setblock {a} {b} {} bell", c + 1), false);
+    advance(&mut game, &[]);
+    packets(&mut game, id);
+    game.wind_burst([f64::from(a) + 0.5, f64::from(b) + 0.5, f64::from(c) + 0.5]);
+    let candle = View::new(&game.chunks).block_state(a, b, c).unwrap();
+    assert_eq!(candle.get(LIT), Some(false));
+    advance(&mut game, &[]);
+    let sent = packets(&mut game, id);
+    assert!(
+        sent.iter().any(|p| matches!(p, Clientbound::BlockEvent(_))),
+        "{sent:?}"
+    );
+    let heard = i32::from(SoundEvent::BLOCK_CANDLE_EXTINGUISH.id()).to_string();
+    assert!(
+        sent.iter().any(
+            |p| matches!(p, Clientbound::Sound(s) if format!("{:?}", s.sound).contains(&heard))
+        )
+    );
+}
+
+#[test]
+fn a_dispenser_and_an_ominous_spawner_let_charges_go() {
+    let (mut game, id) = holder(GameType::Creative, 0.0);
+    let [x, y, z] = game.players[&id].player.position;
+    let (a, b, c) = (x.floor() as i32, y as i32 + 3, z.floor() as i32);
+    let items = "{Items:[{Slot:0b,id:\"minecraft:wind_charge\",count:2}]}";
+    game.run_console(
+        &format!("setblock {a} {b} {c} dispenser[facing=east]{items}"),
+        false,
+    );
+    packets(&mut game, id);
+    game.run_console(&format!("setblock {} {b} {c} redstone_block", a - 1), false);
+    for _ in 0..6 {
+        advance(&mut game, &[]);
+    }
+    let heard = i32::from(SoundEvent::ENTITY_WIND_CHARGE_THROW.id()).to_string();
+    let sounds = packets(&mut game, id);
+    let thrown = sounds.iter().find_map(|packet| match packet {
+        Clientbound::Sound(sound) if format!("{:?}", sound.sound).contains(&heard) => Some(sound),
+        _ => None,
+    });
+    let thrown = thrown.expect("heard");
+    assert_eq!(thrown.volume, 0.5);
+    assert!((0.33..0.5).contains(&thrown.pitch), "{}", thrown.pitch);
+    let shot = flying(&game);
+    assert_eq!(shot.len(), 1);
+    let [dx, dy, dz] = shot[0].velocity;
+    assert!(
+        (dx - 1.0).abs() < 0.12 && dy.abs() < 0.12 && dz.abs() < 0.12,
+        "{dx} {dy} {dz}"
+    );
+    assert_eq!(shot[0].owner, None);
+    // It does not leave quite straight.
+    assert!(dy != 0.0 && dz != 0.0 && dx != 1.0, "{dx} {dy} {dz}");
+    let below = [f64::from(a) + 0.5, f64::from(b) + 4.0, f64::from(c) + 0.5];
+    game.let_go(below, Stack::new(Item::WIND_CHARGE, 1, Compound::new()));
+    let down = flying(&game)[1].velocity;
+    assert!(down[1] < -0.88 && down[0].abs() < 0.12, "{down:?}");
+}
+
+#[test]
+fn a_burst_opens_whole_doors_as_a_player_places_them() {
+    let (mut game, id) = holder(GameType::Creative, 45.0);
+    let [x, _, z] = game.players[&id].player.position;
+    let (x, y, z) = (x.floor() as i32, FLOOR as i32, z.floor() as i32 + 2);
+    let playing = game.players.get_mut(&id).unwrap();
+    let slot = playing.hand_slot(false);
+    let doors = Stack::new(Item::OAK_DOOR, 2, Compound::new());
+    playing.player.inventory_mut().slots[slot] = Slot::Stack(doors);
+    for x in [x, x - 1] {
+        click(&mut game, id, [x, y - 1, z], false);
+        advance(&mut game, &[]);
+    }
+    let halves = [[x, y, z], [x, y + 1, z], [x - 1, y, z], [x - 1, y + 1, z]];
+    let state =
+        |game: &Game, [x, y, z]: [i32; 3]| View::new(&game.chunks).block_state(x, y, z).unwrap();
+    for at in halves {
+        assert_eq!(state(&game, at).get(OPEN), Some(false), "{at:?}");
+    }
+    // A double door: one hinge on each side.
+    assert_ne!(
+        state(&game, halves[0]).get(HINGE),
+        state(&game, halves[2]).get(HINGE)
+    );
+    game.wind_burst([f64::from(x), f64::from(y) + 0.5, f64::from(z) - 0.2]);
+    for at in halves {
+        assert_eq!(state(&game, at).get(OPEN), Some(true), "{at:?}");
+    }
+}
+
+#[test]
+fn a_gate_turned_by_a_burst_tells_its_neighbours() {
+    let (mut game, id) = holder(GameType::Creative, 0.0);
+    let [x, y, z] = game.players[&id].player.position;
+    let (x, y, z) = (x.floor() as i32 + 2, y as i32, z.floor() as i32);
+    // A gate beside a piston, then the block which powers the piston from two over it: nothing
+    // tells the piston.
+    for line in [
+        format!("setblock {x} {y} {z} piston[facing=east]"),
+        format!("setblock {} {y} {z} oak_fence_gate", x - 1),
+        format!("setblock {x} {} {z} redstone_block", y + 2),
+    ] {
+        game.run_console(&line, false);
+    }
+    let extended = |game: &Game| {
+        let state = View::new(&game.chunks).block_state(x, y, z).unwrap();
+        state.get(EXTENDED)
+    };
+    for _ in 0..4 {
+        advance(&mut game, &[]);
+    }
+    assert_eq!(extended(&game), Some(false));
+    game.wind_burst([f64::from(x) - 0.5, f64::from(y) + 0.5, f64::from(z) + 0.5]);
+    for _ in 0..4 {
+        advance(&mut game, &[]);
+    }
+    assert_eq!(extended(&game), Some(true));
 }
