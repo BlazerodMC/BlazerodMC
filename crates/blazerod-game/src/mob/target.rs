@@ -346,8 +346,7 @@ impl Mob {
             })
             // A slime and a ghast look for nobody more than four blocks above or below them.
             .filter(|one| {
-                // So does an enderman for an endermite.
-                let level = self.cube_size().is_some() || self.is_ghast() || self.is_enderman();
+                let level = self.cube_size().is_some() || self.is_ghast();
                 !level || (one.position[1] - y).abs() <= 4.0
             })
             .filter(|one| self.sees(one, seen))

@@ -136,15 +136,12 @@ impl Store {
         };
         let range = if hunter { mob.follow_range() } else { NOTICED };
         let bounds = mob.body.bounds();
-        // An enderman looks four blocks up and down for its endermites.
-        let up = if mob.is_enderman() { 4.0 } else { range };
-        let reach = [range, up, range];
         let mut found = std::mem::take(&mut self.scratch);
         found.clear();
         if target.is_none() {
             // With the margin by which the sections are searched.
-            let low = section(std::array::from_fn(|a| bounds.min[a] - reach[a] - 2.0));
-            let high = section(std::array::from_fn(|a| bounds.max[a] + reach[a] + 2.0));
+            let low = section(bounds.min.map(|c| c - range - 2.0));
+            let high = section(bounds.max.map(|c| c + range + 2.0));
             let is_wanted = |_, entity: &Entity| matches!(entity, Entity::Mob(one) if wanted(one));
             self.find(low, high, None, is_wanted, &mut found);
         }

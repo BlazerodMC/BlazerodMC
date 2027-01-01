@@ -2,6 +2,7 @@
 
 use blazerod_data::EntityType;
 use blazerod_nbt::Tag;
+use blazerod_worldgen::random::LegacyRandom;
 
 use super::enderman_tests::{mob, ready, run, summon};
 use super::*;
@@ -75,10 +76,11 @@ fn a_pearl_leaves_one_now_and_then_where_the_thrower_stood() {
 }
 
 #[test]
-fn an_enderman_goes_for_one_it_sees_within_four_blocks_up() {
+fn an_enderman_goes_for_one_it_sees_high_or_low() {
     for (up, south, wall, hunted) in [
         (0.0, 5.0, false, true),
-        (9.0, 5.0, false, false),
+        (9.0, 5.0, false, true),
+        (70.0, 5.0, false, false),
         (0.0, 5.0, true, false),
     ] {
         let (mut game, _, at) = ready();
@@ -139,6 +141,9 @@ fn a_pearl_which_fetches_its_thrower_leaves_one_in_its_own_dimension() {
     assert!(game.open_dimension("minecraft:the_nether"));
     let uuid = game.players[&player].uuid;
     // The pearl lands in the other dimension, its thrower in this one.
+    game.in_dimension("minecraft:the_nether", |level| {
+        level.entities.random = LegacyRandom::new(7);
+    });
     let mut made = 0;
     for _ in 0..200 {
         game.in_dimension("minecraft:the_nether", |level| {

@@ -46,7 +46,7 @@
 | ENT-0042 | `elder_guardian` entity | reports/registries.json (entity_type) | #122 | todo | | |
 | ENT-0043 | `end_crystal` entity | reports/registries.json (entity_type) | #122 | todo | | |
 | ENT-0044 | `ender_dragon` entity | reports/registries.json (entity_type) | #122 | todo | | |
-| ENT-0045 | `ender_pearl` entity | reports/registries.json (entity_type) | #122 | wip | | `game::thrown::tests::a_pearl_brings_its_thrower_where_it_fell_and_hurts_them` (missing: no endermite) |
+| ENT-0045 | `ender_pearl` entity | reports/registries.json (entity_type) | #122 | wip | | `game::thrown::tests::a_pearl_brings_its_thrower_where_it_fell_and_hurts_them` |
 | ENT-0046 | `enderman` entity | reports/registries.json (entity_type) | #122 | wip | #1326, #1352 | `game::mobs::enderman_tests::one_who_looks_at_its_eyes_is_turned_on_after_a_moment` (lacks: splash bottles of water, boats and shulkers in its way) |
 | ENT-0047 | `endermite` entity | reports/registries.json (entity_type) | #123 | wip | #1364 | `game::mobs::endermite_tests::it_is_gone_after_two_minutes_unless_something_keeps_it` (lacks: powder snow) |
 | ENT-0048 | `evoker` entity | reports/registries.json (entity_type) | #123 | todo | | |
