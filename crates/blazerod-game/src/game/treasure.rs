@@ -128,6 +128,7 @@ impl Game {
             self.hunts.flying = Some(request);
             self.push_locate_job(LocateJob {
                 request,
+                dimension: self.dimension(),
                 origin: at,
                 asked: "what a map leads to".to_owned(),
                 wanted: Wanted::Chart(chart),

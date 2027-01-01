@@ -6,6 +6,7 @@ use crate::body::cell;
 use crate::collision::{BlockView, Bounds, Collider};
 use crate::entities::{Entity, Key, Store, section};
 use crate::item_entity::{HALF_WIDTH, HEIGHT, ItemEntity};
+use crate::mob::Mob;
 
 pub(crate) fn meet(a: Bounds, b: Bounds) -> bool {
     (0..3).all(|i| a.min[i] < b.max[i] && a.max[i] > b.min[i])
@@ -109,6 +110,21 @@ impl Store {
             }
         }
         self.scratch = near;
+    }
+
+    /// The creatures whose box meets `area`.
+    pub(crate) fn mobs_within(&self, area: Bounds, keep: impl Fn(&Mob) -> bool) -> Vec<i32> {
+        let mut found = Vec::new();
+        let (low, high) = reached(area);
+        let keep = |_, entity: &Entity| {
+            matches!(entity, Entity::Mob(mob)
+                if keep(mob) && meet(mob.body.bounds(), area))
+        };
+        self.find(low, high, None, keep, &mut found);
+        found
+            .into_iter()
+            .map(|at| self.entry(at).entity.id())
+            .collect()
     }
 
     /// The items present whose box meets `area`, in the order merging walks them.

@@ -176,7 +176,9 @@ impl Mob {
             match kept {
                 None => self.forget(),
                 // A villager is not lost for being out of sight (`mustSee` false).
-                Some(player) if seen.others.iter().any(|one| one.id == player.id) => {}
+                Some(player)
+                    if self.species.is_zombie()
+                        && seen.others.iter().any(|one| one.id == player.id) => {}
                 Some(_) if self.is_enderman() => {}
                 Some(player) if self.sees(&player, seen) && (!breeze || near(&player)) => {
                     self.hunt.unseen = 0;
