@@ -746,6 +746,7 @@ impl Store {
                     let day_time = self.day_time;
                     if let Some(mob) = self.at_mut::<Mob>(at) {
                         mob.darken = around.darken;
+                        mob.sea_level = around.sea_level;
                         mob.peaceful = around.peaceful;
                         mob.difficulty = around.difficulty;
                         mob.griefs = around.griefing;
