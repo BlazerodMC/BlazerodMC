@@ -95,7 +95,7 @@
 | CFG-0091 | Game rules disabling the movement check (player, elytra) | server/network/ServerGamePacketListenerImpl.java shouldCheckPlayerMovement | #134 | wip |  | `game::movement::tests::without_player_movement_check_no_move_is_too_quick`, `players::tests::the_game_starts_with_the_game_rules_of_its_world` (lacks: elytra_movement_check) |
 | CFG-0092 | Conversion of old text lists and player files to UUID at startup | server/players/OldUsersConverter.java convertPlayers | #529 | todo | | |
 | CFG-0093 | 20 TPS tick loop with catch-up and a rate-limited "Can't keep up" warning | server/MinecraftServer.java runServer | #13 | done | #283 | `tick::overload_skips_ticks_and_warns_at_most_every_15_seconds` |
-| CFG-0094 | Tick sprinting (no waiting) | server/MinecraftServer.java runServer | #288 | todo | | |
+| CFG-0094 | Tick sprinting (no waiting) | server/MinecraftServer.java runServer | #288 | done | | `tick::pace_tests::a_tick_lasts_what_the_rate_asks_and_a_sprint_waits_for_nothing` |
 | CFG-0095 | Crash report written to crash-reports/ then clean shutdown | server/MinecraftServer.java runServer | #13 | done | #283 | `server::a_panic_writes_a_report_and_stops_the_server` |
 | CFG-0096 | Incoming packets processed at the start of each tick | server/MinecraftServer.java processPacketsAndTick | #282 | done | #518 | `players::tests::a_turn_of_the_server_answers_what_had_arrived`, `tick::tests::what_arrived_is_taken_before_each_tick_is_played`, `play::a_player_enters_sees_the_world_moves_and_leaves` |
 | CFG-0097 | pause-when-empty-seconds: save, then only the network is ticked | server/MinecraftServer.java tickServer | #23 | done | #401 | `tick::tests::the_world_is_saved_every_6000_ticks_and_when_pausing` |

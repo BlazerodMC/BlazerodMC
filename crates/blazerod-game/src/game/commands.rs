@@ -63,6 +63,9 @@ mod spawn;
 mod summon;
 mod tag;
 mod teleport;
+mod tick;
+#[cfg(test)]
+mod tick_tests;
 mod time;
 mod title;
 mod trigger;
@@ -191,6 +194,7 @@ enum Action {
     Me,
     Locate,
     Forceload(forceload::Forceload),
+    Tick(tick::Tick),
     Msg,
     Random(random::Random),
     Advancement {
@@ -341,6 +345,7 @@ static TREE: LazyLock<Tree<Action>> = LazyLock::new(|| {
     tag::register(&mut tree, root);
     teleport::register(&mut tree, root);
     title::register_tellraw(&mut tree, root);
+    tick::register(&mut tree, root);
     time::register(&mut tree, root);
     title::register(&mut tree, root);
     trigger::register(&mut tree, root);
@@ -507,7 +512,16 @@ impl Game {
     /// Runs a line typed in the console; `inform_ops` is `broadcast-console-to-ops`.
     pub fn run_console(&mut self, line: &str, inform_ops: bool) -> ConsoleOutput {
         let command = line.strip_prefix('/').unwrap_or(line);
-        let source = Source {
+        let source = self.console_source(inform_ops);
+        let mut output = ConsoleOutput::default();
+        self.run(&source, command, &mut output);
+        self.apply_travels();
+        output
+    }
+
+    /// The console, as the source of a command.
+    fn console_source(&self, inform_ops: bool) -> Source {
+        Source {
             level: CONSOLE_LEVEL,
             player: None,
             name: Text::literal("Server"),
@@ -522,11 +536,7 @@ impl Game {
             forked: false,
             stores: Vec::new(),
             dimension: self.rank(),
-        };
-        let mut output = ConsoleOutput::default();
-        self.run(&source, command, &mut output);
-        self.apply_travels();
-        output
+        }
     }
 
     /// Runs a command received by RCON; `inform_ops` is `broadcast-rcon-to-ops`.
@@ -945,6 +955,9 @@ impl Game {
                 self.set_block_command(source, *mode, &stage.arguments, output);
             }
             Some(Action::Locate) => self.locate_command(source, &stage.arguments, output),
+            Some(Action::Tick(asked)) => {
+                self.tick_command(source, *asked, &stage.arguments, output);
+            }
             Some(Action::Forceload(asked)) => {
                 self.forceload_command(source, *asked, &stage.arguments, output);
             }

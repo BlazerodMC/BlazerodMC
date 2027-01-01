@@ -74,6 +74,10 @@ pub enum ArgumentType {
     Effect,
     /// `TimeArgument`: ticks, from the unit `d`, `s` or `t`, at least the given ones.
     Time(Option<i32>),
+    /// The rate of `tick rate`: a float from 1 to 10000, with 20 suggested.
+    TickRate,
+    /// A `TimeArgument` of a tick at least, with these suggested.
+    TickTime(&'static [&'static str]),
     /// `Vec2Argument`: two coordinates of the ground.
     Vec2,
     /// `RotationArgument`: the yaw, then the pitch.
@@ -182,6 +186,12 @@ pub(super) const GAME_MODES: [(&str, GameType); 4] = [
     ("adventure", GameType::Adventure),
     ("spectator", GameType::Spectator),
 ];
+
+/// `MIN_TICKRATE` and `MAX_TICKRATE`.
+const TICK_RATES: Bounds<f32> = Bounds {
+    min: Some(1.0),
+    max: Some(10000.0),
+};
 
 /// Value of an argument.
 #[derive(Debug, Clone, PartialEq)]
@@ -362,6 +372,8 @@ impl ArgumentType {
             Self::Integer(b) => Value::Integer(number!(b, i32, "int", "integer")),
             Self::Long(b) => Value::Long(number!(b, i64, "long", "long")),
             Self::Float(b) => Value::Float(number!(b, f32, "float", "float")),
+            Self::TickRate => Value::Float(number!(TICK_RATES, f32, "float", "float")),
+            Self::TickTime(_) => Value::Integer(time(reader, Some(1))?),
             Self::Double(b) => Value::Double(number!(b, f64, "double", "double")),
             Self::Word | Self::TagName => {
                 reader.unquoted();
@@ -495,6 +507,11 @@ impl ArgumentType {
             Self::Integer(bounds) => Argument::Integer(bounds),
             Self::Long(bounds) => Argument::Long(bounds),
             Self::Float(bounds) => Argument::Float(bounds),
+            Self::TickRate => Argument::Float(TICK_RATES),
+            Self::TickTime(_) => Argument::Time(Bounds {
+                min: Some(1),
+                max: None,
+            }),
             Self::Double(bounds) => Argument::Double(bounds),
             Self::Word | Self::TagName => Argument::Plain(CommandArgumentType::WORD),
             Self::QuotedString => Argument::Plain(CommandArgumentType::QUOTED_STRING),

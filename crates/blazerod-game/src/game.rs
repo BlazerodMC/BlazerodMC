@@ -106,6 +106,7 @@ mod lodestone;
 pub use border::border_is_read;
 pub use commands::forceload::chunk_tickets_are_read;
 pub use level::{Opened, Opener};
+pub use tick_rate::Pace;
 mod sitters;
 pub use explosion::Interaction;
 mod experience;
@@ -181,6 +182,7 @@ mod trials;
 mod vaults;
 
 mod fireballs;
+mod tick_rate;
 mod visibility;
 pub(crate) mod wear;
 mod weather;
@@ -588,6 +590,7 @@ pub struct Game {
     command_storage: command_storage::CommandStorage,
     night: night::Night,
     weather: weather::Weather,
+    tick_rate: tick_rate::TickRate,
     game_rules: rules::Rules,
     tick_count: u32,
     latency_ticks: u32,
@@ -999,6 +1002,7 @@ impl Game {
             command_storage: command_storage::CommandStorage::default(),
             night: night::Night::default(),
             weather: weather::Weather::default(),
+            tick_rate: tick_rate::TickRate::default(),
             game_rules: rules::Rules::default(),
             tick_count: 0,
             latency_ticks: 0,
@@ -1543,13 +1547,7 @@ impl Game {
             event: GameEventKind::LevelChunksLoadStart,
             param: 0.0,
         }));
-        playing.send(&Clientbound::TickingState(packets::TickingState {
-            tick_rate: 20.0,
-            frozen: false,
-        }));
-        playing.send(&Clientbound::TickingStep(packets::TickingStep {
-            steps: VarInt(0),
-        }));
+        self.send_ticking_state(playing);
     }
 
     fn set_time(&self, clocks: Vec<(VarInt, ClockState)>) -> Clientbound<'static> {
