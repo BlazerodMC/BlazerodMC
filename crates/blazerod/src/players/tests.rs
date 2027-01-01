@@ -1410,7 +1410,8 @@ fn nether_chunk(dir: &WorldDir) -> blazerod_world::saved_chunk::SavedChunk {
     let shape = Dimension {
         min_y: 0,
         height: 256,
-        sky_light: false,
+        // Read with a sky, to see that none was written.
+        sky_light: true,
         biomes: &WORLDGEN_BIOME.registry,
     };
     saved_chunk::read(&root, HELD, &shape).unwrap()
@@ -1461,6 +1462,8 @@ fn the_nether_tells_its_sea_level() {
 fn a_nether_of_noise_is_lit_saved_and_read_back() {
     let noise = nether_of_noise();
     let (dir, world, mut players, _requests) = flat("nether-noise", "");
+    let source = Source::of_dimension(&world.dir, NETHER, noise.clone(), players.disk.clone());
+    assert!(!source.unwrap().has_sky());
     players.open_noise_dimension(NETHER, noise.clone()).unwrap();
     hold_in(&mut players, NETHER);
     // The floor of bedrock, and a light put in the land.
