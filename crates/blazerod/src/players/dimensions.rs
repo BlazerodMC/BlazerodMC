@@ -6,7 +6,7 @@ use std::io;
 use std::sync::Arc;
 use std::time::Instant;
 
-use blazerod_game::generation::Generator;
+use blazerod_game::generation::{Generator, NoiseGenerator};
 
 use super::Players;
 
@@ -43,10 +43,33 @@ impl Players {
         name: &'static str,
         generator: impl Generator + 'static,
     ) -> io::Result<()> {
+        self.open(name, generator, None)
+    }
+
+    /// [`Self::open_dimension`] for a dimension of noise, whose chunks are decorated as
+    /// the overworld's are.
+    #[cfg_attr(
+        not(test),
+        expect(dead_code, reason = "opened once a player can go there, #590")
+    )]
+    pub(super) fn open_noise_dimension(
+        &mut self,
+        name: &'static str,
+        noise: Arc<NoiseGenerator>,
+    ) -> io::Result<()> {
+        self.open(name, noise.clone(), Some(noise))
+    }
+
+    fn open(
+        &mut self,
+        name: &'static str,
+        generator: impl Generator + 'static,
+        noise: Option<Arc<NoiseGenerator>>,
+    ) -> io::Result<()> {
         if !self.game.open_dimension(name) {
             return Ok(());
         }
-        let opened = self.files_of(name, generator);
+        let opened = self.files_of(name, generator, noise);
         match opened {
             Ok(files) => self.dimensions.push(files),
             Err(error) => {
@@ -61,6 +84,7 @@ impl Players {
         &mut self,
         name: &'static str,
         generator: impl Generator + 'static,
+        noise: Option<Arc<NoiseGenerator>>,
     ) -> io::Result<Files> {
         let disk = self.disk.clone();
         let source = Source::of_dimension(&self.dir, name, generator, disk.clone());
@@ -78,10 +102,15 @@ impl Players {
             )
         });
         loaded.unwrap_or(Ok(()))?;
+        let saver = Saver::start(&source, compression, sync)?;
+        // Before the light thread, which asks the generation for its chunks.
+        if let Some(noise) = noise {
+            source.start_generation(noise, Some(saver.handle()))?;
+        }
         Ok(Files {
             dimension: name,
             light: Light::start(&source)?,
-            saver: Saver::start(&source, compression, sync)?,
+            saver,
             entity_files: EntityFiles::start(folder.join("entities"), compression, sync, disk)?,
             source,
         })
