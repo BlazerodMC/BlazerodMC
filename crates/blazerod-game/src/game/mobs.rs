@@ -467,6 +467,7 @@ pub(crate) fn biome_tagged(id: u16, tag: &str) -> bool {
 }
 
 mod jockey;
+mod saddle;
 
 #[cfg(test)]
 mod animal_tests;
@@ -492,6 +493,8 @@ mod kinds_tests;
 mod magma_tests;
 #[cfg(test)]
 mod pig_tests;
+#[cfg(test)]
+mod saddle_tests;
 #[cfg(test)]
 mod skeleton_kinds_tests;
 #[cfg(test)]
