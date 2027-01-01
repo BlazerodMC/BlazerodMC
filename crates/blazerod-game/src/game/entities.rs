@@ -846,6 +846,7 @@ impl Game {
                 targets: &targets,
                 darken,
                 sea_level,
+                fast_lava: self.dimension == 1,
                 griefing: self.game_rules.values.mob_griefing,
                 peaceful,
                 difficulty: self.rules.difficulty as u8,

@@ -255,7 +255,7 @@ impl DerefMut for Mob {
 }
 
 /// How high water and lava stand above the feet, 0 without any.
-fn fluid_heights(world: &impl BlockView, body: &Body) -> [f64; 2] {
+pub(crate) fn fluid_heights(world: &impl BlockView, body: &Body) -> [f64; 2] {
     let bounds = body.bounds();
     let min = bounds.min.map(|c| c + 0.001);
     let max = bounds.max.map(|c| c - 0.001);

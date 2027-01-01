@@ -98,6 +98,8 @@ mod expel;
 mod explosion;
 mod fishing;
 mod gliding;
+#[cfg(test)]
+mod item_float_tests;
 mod lectern;
 mod level;
 pub use border::border_is_read;

@@ -371,6 +371,25 @@ impl BlockView for View<'_> {
         self.chunk(pos).map(|loaded| loaded.chunk.block(x, y, z))
     }
 
+    /// By the counters of the sections (`hasFluidAndLoaded`).
+    fn may_hold_fluid(&self, low: [i32; 3], high: [i32; 3]) -> bool {
+        let mut held = false;
+        for x in low[0] >> 4..=high[0] >> 4 {
+            for z in low[2] >> 4..=high[2] >> 4 {
+                let Some(loaded) = self.chunk(ChunkPos { x, z }) else {
+                    return false;
+                };
+                let (chunk, min_y) = (&loaded.chunk, loaded.chunk.min_y());
+                for section in (low[1] - min_y) >> 4..=(high[1] - min_y) >> 4 {
+                    let section = usize::try_from(section).ok();
+                    let found = section.and_then(|at| chunk.sections().get(at));
+                    held |= found.is_some_and(|one| one.counts().fluids > 0);
+                }
+            }
+        }
+        held
+    }
+
     fn sees_sky(&self, pos @ [x, _, z]: [i32; 3]) -> bool {
         let chunk = ChunkPos {
             x: x >> 4,
