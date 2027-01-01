@@ -32,6 +32,7 @@ mod stray;
 mod strider;
 mod villager;
 mod witch;
+mod zoglin;
 mod zombie;
 mod zombified_piglin;
 
@@ -58,6 +59,7 @@ pub use stray::STRAY;
 pub use strider::STRIDER;
 pub use villager::VILLAGER;
 pub use witch::WITCH;
+pub use zoglin::ZOGLIN;
 pub use zombie::ZOMBIE;
 pub(crate) use zombie::handle_attributes;
 pub use zombified_piglin::ZOMBIFIED_PIGLIN;
@@ -286,11 +288,12 @@ pub struct Species {
     pub goals: &'static [(u8, Goal)],
 }
 
-/// The species the server has.
+/// The species the server has, by name.
 pub(crate) const SPECIES: &[&Species] = &[
     &BLAZE,
     &BOGGED,
     &BREEZE,
+    &CAVE_SPIDER,
     &CHICKEN,
     &COW,
     &CREEPER,
@@ -306,11 +309,11 @@ pub(crate) const SPECIES: &[&Species] = &[
     &SKELETON,
     &SLIME,
     &SPIDER,
-    &CAVE_SPIDER,
     &STRAY,
     &STRIDER,
     &VILLAGER,
     &WITCH,
+    &ZOGLIN,
     &ZOMBIE,
     &ZOMBIFIED_PIGLIN,
 ];
@@ -357,6 +360,7 @@ impl Species {
             EntityType::BLAZE
                 | EntityType::MAGMA_CUBE
                 | EntityType::STRIDER
+                | EntityType::ZOGLIN
                 | EntityType::ZOMBIFIED_PIGLIN
         )
     }
