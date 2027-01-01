@@ -6,7 +6,6 @@ use blazerod_data::EntityType;
 use blazerod_nbt::{Compound, Tag};
 
 use super::Game;
-use super::entity_files::EntityJob;
 use super::riding::{SEATS, seat_point};
 use crate::boat::{has_chest, is_boat};
 use crate::collision::Bounds;
