@@ -1,0 +1,189 @@
+//! A player goes to the Nether by command, builds there, the server stops and starts again,
+//! they log in there, go back, and what they built and carry is where it was.
+
+use std::io::{Read, Write};
+use std::time::{Duration, Instant};
+
+use blazerod_protocol::common::clientbound::ClientIntent;
+use blazerod_protocol::configuration;
+use blazerod_protocol::play::serverbound::{ChatCommand, ChunkBatchReceived, KeepAlive};
+use blazerod_protocol::play::{Clientbound, Serverbound};
+use blazerod_protocol::{Decode, McString, Reader, VarInt};
+use blazerod_text::english_message;
+
+use super::common::client::{
+    Client, assert_finish, assert_start, assert_synchronized, client_information, known, packs,
+};
+use super::common::{self, Server};
+
+const SETTINGS: &str = "server-ip=127.0.0.1\nserver-port=0\nonline-mode=false\nwhite-list=false\n\
+     level-type=normal\nlevel-seed=1\nexperimental-noise-terrain=true\ngamemode=spectator\n\
+     difficulty=peaceful\nview-distance=2\nsimulation-distance=2";
+
+/// Into the game, and where the login says the player is.
+fn enter(server: &Server) -> (Client, String) {
+    let mut client = Client::join_as(server, "Notch", Some(256), ClientIntent::Login);
+    let patience = Some(Duration::from_secs(60));
+    client.stream.set_read_timeout(patience).unwrap();
+    client.send(client_information("en_us"));
+    assert_start(&mut client);
+    client.send(packs(known()));
+    assert_synchronized(&mut client, true);
+    let deadline = Instant::now() + Duration::from_secs(180);
+    loop {
+        assert!(Instant::now() < deadline, "the spawn is never prepared");
+        let body = client.packet();
+        let Ok(configuration::Clientbound::KeepAlive(alive)) =
+            configuration::Clientbound::decode(&body)
+        else {
+            assert_finish(&body);
+            break;
+        };
+        let answer = configuration::serverbound::KeepAlive { id: alive.id };
+        client.send(configuration::Serverbound::KeepAlive(answer));
+    }
+    let finish = super::common::client::finish();
+    client.send(finish);
+    let login = until(&mut client, |packet| match packet {
+        Clientbound::Login(login) => Some(login.spawn.dimension.as_str().to_owned()),
+        _ => None,
+    });
+    (client, login)
+}
+
+fn play(client: &mut Client, packet: Serverbound) {
+    let bytes = client.encode(&packet);
+    client.stream.write_all(&bytes).unwrap();
+}
+
+/// Reads, answering what keeps the connection and its chunks coming, until `found` finds.
+fn until<T>(client: &mut Client, mut found: impl FnMut(&Clientbound) -> Option<T>) -> T {
+    let deadline = Instant::now() + Duration::from_secs(180);
+    loop {
+        assert!(Instant::now() < deadline, "what is waited for never comes");
+        let body = client.packet();
+        let Ok(packet) = Clientbound::decode(&body) else {
+            continue;
+        };
+        match &packet {
+            Clientbound::KeepAlive(alive) => {
+                let answer = KeepAlive { id: alive.id };
+                play(client, Serverbound::KeepAlive(answer));
+            }
+            Clientbound::ChunkBatchFinished(_) => {
+                let received = ChunkBatchReceived {
+                    desired_chunks_per_tick: 25.0,
+                };
+                play(client, Serverbound::ChunkBatchReceived(received));
+            }
+            _ => {}
+        }
+        if let Some(found) = found(&packet) {
+            return found;
+        }
+    }
+}
+
+/// Until the chunk at the origin has been sent.
+fn chunk_at_origin(client: &mut Client) {
+    let id = blazerod_data::packets::play::clientbound::LEVEL_CHUNK_WITH_LIGHT;
+    let deadline = Instant::now() + Duration::from_secs(180);
+    loop {
+        assert!(Instant::now() < deadline, "the chunk never comes");
+        let body = client.packet();
+        let mut reader = Reader::new(&body);
+        if VarInt::decode(&mut reader).unwrap().0 == id {
+            let x = i32::decode(&mut reader).unwrap();
+            let z = i32::decode(&mut reader).unwrap();
+            if (x, z) == (0, 0) {
+                return;
+            }
+            continue;
+        }
+        if let Ok(Clientbound::KeepAlive(alive)) = Clientbound::decode(&body) {
+            let answer = KeepAlive { id: alive.id };
+            play(client, Serverbound::KeepAlive(answer));
+        } else if let Ok(Clientbound::ChunkBatchFinished(_)) = Clientbound::decode(&body) {
+            let received = ChunkBatchReceived {
+                desired_chunks_per_tick: 25.0,
+            };
+            play(client, Serverbound::ChunkBatchReceived(received));
+        }
+    }
+}
+
+fn command(client: &mut Client, line: &str) {
+    let command = ChatCommand {
+        command: McString(line.into()),
+    };
+    play(client, Serverbound::ChatCommand(command));
+}
+
+/// Goes to `(8, y, 8)` of the dimension, and waits for the chunk there.
+fn go(client: &mut Client, dimension: &str, y: i32) {
+    command(
+        client,
+        &format!("execute in {dimension} run tp @s 8.5 {y} 8.5"),
+    );
+    until(client, |packet| {
+        matches!(packet, Clientbound::Respawn(_)).then_some(())
+    });
+    chunk_at_origin(client);
+}
+
+/// What `clear` counts of the diamonds, and that no block of gold is said wrongly.
+fn diamonds(server: &mut Server, client: &mut Client) {
+    command(client, "clear @s minecraft:diamond 0");
+    let counted = english_message("commands.clear.test.single", &["5", "Notch"]);
+    server.read_until(|line| line.contains(&counted));
+}
+
+/// Says `word` if the block of gold is there, then that it has looked: the lines said.
+fn gold(server: &mut Server, client: &mut Client, word: &str) -> String {
+    command(
+        client,
+        &format!("execute if block 8 99 8 minecraft:gold_block run say {word}"),
+    );
+    command(client, "say looked");
+    server.read_until(|line| line.contains("[Notch] looked"))
+}
+
+fn start(dir: common::Scratch) -> Server {
+    Server::spawn(common::blazerod(), dir)
+}
+
+#[test]
+fn what_a_player_builds_and_carries_in_the_nether_is_kept_and_they_come_back() {
+    let _alone = common::alone();
+    let dir = Server::directory("nether-there-and-back", SETTINGS);
+    std::fs::write(dir.join("server.properties"), SETTINGS).unwrap();
+    let ops = r#"[{"uuid":"b50ad385-829d-3141-a216-7e7d7539ba7f","name":"Notch","level":4}]"#;
+    std::fs::write(dir.join("ops.json"), ops).unwrap();
+
+    let mut first = start(dir);
+    let (mut client, at) = enter(&first);
+    assert_eq!(at, "minecraft:overworld");
+    chunk_at_origin(&mut client);
+    command(&mut client, "give @s minecraft:diamond 5");
+    go(&mut client, "minecraft:the_nether", 100);
+    command(&mut client, "setblock 8 99 8 minecraft:gold_block");
+    let placed = english_message("commands.setblock.success", &["8", "99", "8"]);
+    first.read_until(|line| line.contains(&placed));
+    first.stop();
+
+    let mut second = start(first.dir.clone());
+    let (mut client, at) = enter(&second);
+    assert_eq!(at, "minecraft:the_nether");
+    chunk_at_origin(&mut client);
+    let said = gold(&mut second, &mut client, "kept");
+    assert!(said.contains("[Notch] kept"), "{said}");
+    diamonds(&mut second, &mut client);
+    go(&mut client, "minecraft:overworld", 100);
+    let said = gold(&mut second, &mut client, "astray");
+    assert!(!said.contains("[Notch] astray"), "{said}");
+    diamonds(&mut second, &mut client);
+    second.stop();
+
+    let nether = second.dir.join("world/dimensions/minecraft/the_nether");
+    assert!(nether.join("region/r.0.0.mca").exists());
+}

@@ -3,12 +3,14 @@
 //! turn, both at once, and what is written for one serves for every one.
 
 use std::io;
-use std::sync::Arc;
+use std::sync::{Arc, PoisonError};
 use std::time::Instant;
 
 use blazerod_game::generation::{Generator, NoiseGenerator};
 
 use super::Players;
+
+const NETHER: &str = "minecraft:the_nether";
 
 use crate::chunks::{Saver, Source};
 use crate::entities::EntityFiles;
@@ -34,10 +36,6 @@ impl Players {
     /// Opens the dimension `name`, made of `generator` where nothing is saved: its threads,
     /// its files where vanilla has them and its border. Nothing happens if it is open. It is
     /// closed as soon as nothing is in it: who opens it puts a ticket there at once.
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "opened once a player can go there, #590")
-    )]
     pub(super) fn open_dimension(
         &mut self,
         name: &'static str,
@@ -46,12 +44,42 @@ impl Players {
         self.open(name, generator, None)
     }
 
+    /// The nether can be opened from now on.
+    pub(super) fn offer_nether(&mut self, noise_sea_level: Option<i32>) {
+        self.game.set_openable(NETHER, noise_sea_level);
+        let elsewhere = self.elsewhere.lock();
+        elsewhere
+            .unwrap_or_else(PoisonError::into_inner)
+            .push(NETHER);
+    }
+
+    /// Gives their files to the dimensions which the game opened since the last time: a
+    /// player went there, or enters there.
+    fn attach_dimensions(&mut self) {
+        for name in self.game.open_dimensions() {
+            if self.dimensions.iter().any(|files| files.dimension == name) {
+                continue;
+            }
+            if let Err(error) = self.attach(name) {
+                log::error!("{name} cannot be opened: {error}");
+            }
+        }
+    }
+
+    fn attach(&mut self, name: &'static str) -> io::Result<()> {
+        #[cfg(test)]
+        if let Some(flat) = &self.flat_nether {
+            let flat = crate::world::flat_generator(flat);
+            return self.open_dimension(name, flat);
+        }
+        match &self.nether {
+            Some(noise) => self.open_noise_dimension(name, noise.clone()),
+            None => Ok(()),
+        }
+    }
+
     /// [`Self::open_dimension`] for a dimension of noise, whose chunks are decorated as
     /// the overworld's are.
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "opened once a player can go there, #590")
-    )]
     pub(super) fn open_noise_dimension(
         &mut self,
         name: &'static str,
@@ -66,7 +94,9 @@ impl Players {
         generator: impl Generator + 'static,
         noise: Option<Arc<NoiseGenerator>>,
     ) -> io::Result<()> {
-        if !self.game.open_dimension(name) {
+        // The game may have opened it already, for a player to be there.
+        self.game.open_dimension(name);
+        if self.dimensions.iter().any(|files| files.dimension == name) {
             return Ok(());
         }
         let opened = self.files_of(name, generator, noise);
@@ -135,6 +165,7 @@ impl Players {
     /// Runs `run` for the overworld, then for each other dimension which is open, with its
     /// game and its files in the fields.
     pub(super) fn each_dimension(&mut self, mut run: impl FnMut(&mut Self)) {
+        self.attach_dimensions();
         run(self);
         for at in 0..self.dimensions.len() {
             self.in_files(at, &mut run);

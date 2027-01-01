@@ -64,6 +64,8 @@ pub struct Arrivals {
     pub forced: bool,
     /// The world spawn, which `setworldspawn` changes.
     pub spawn: Arc<Mutex<Spawn>>,
+    /// The dimensions beside the overworld which the server can open.
+    pub elsewhere: Arc<Mutex<Vec<&'static str>>>,
     /// The chunks the spawn of a new player is searched in.
     pub source: Arc<Source>,
 }
@@ -856,7 +858,10 @@ impl Arrivals {
         };
         let player = Player::join(data, &rules, find).map_err(Refusal::Invalid)?;
         // Vanilla places it in that dimension. Placed anywhere else, it would be saved there.
-        if player.dimension.as_str() != OVERWORLD {
+        let dimension = player.dimension.as_str();
+        let served = self.elsewhere.lock();
+        let served = served.unwrap_or_else(PoisonError::into_inner);
+        if dimension != OVERWORLD && !served.contains(&dimension) {
             return Err(Refusal::Dimension(player.dimension.as_str().to_owned()));
         }
         Ok((Box::new(player), unplaced))

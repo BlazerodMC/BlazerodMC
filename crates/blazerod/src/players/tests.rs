@@ -1885,3 +1885,123 @@ fn a_stop_writes_what_a_dimension_still_waits_for() {
     players.close();
     std::fs::remove_dir_all(dir).unwrap();
 }
+
+/// A server which can open the nether, made of netherrack.
+fn offering(players: &mut Players) {
+    players.offer_nether(None);
+    players.flat_nether = Some(FlatSettings {
+        layers: vec![Layer {
+            height: 4,
+            block: Block::NETHERRACK,
+        }],
+        biome: 0,
+    });
+}
+
+/// Ticks, taking what is sent, until `done` says so; returns the chunks received.
+fn run_until(
+    players: &mut Players,
+    queue: &mut Queue,
+    mut done: impl FnMut(&mut Players, usize) -> bool,
+) {
+    let deadline = patient();
+    let mut chunks = 0;
+    loop {
+        players.receive();
+        players.tick();
+        players.flush();
+        while let Some(batch) = queue.try_next() {
+            let sent = batch
+                .iter()
+                .filter(|to| matches!(to, ToClient::Game(Out::Chunk(_))));
+            chunks += sent.count();
+        }
+        if done(players, chunks) {
+            return;
+        }
+        waited(deadline);
+    }
+}
+
+const GO: &str = "execute in minecraft:the_nether run tp p1 8 5 8";
+
+/// The nether is opened for who goes there, who is sent its chunks; they are saved there, and
+/// enter there again.
+#[test]
+fn a_dimension_is_opened_for_who_goes_there_and_who_was_saved_there() {
+    let (dir, world, mut players, requests) = flat("dimension-on-demand", "");
+    offering(&mut players);
+    let (_sender, mut queue) = connect(&mut players, &requests, 1);
+    settle(&mut players);
+    players.flush();
+    while queue.try_next().is_some() {}
+    assert!(players.dimensions.is_empty());
+    players.run_console(GO, true);
+    let mut before = None;
+    run_until(&mut players, &mut queue, |players, chunks| {
+        let from = *before.get_or_insert(chunks);
+        let loaded = players
+            .game
+            .in_dimension(NETHER, |nether| nether.has_chunk(ChunkPos { x: 0, z: 0 }));
+        loaded == Some(true) && chunks > from
+    });
+    assert_eq!(players.dimensions.len(), 1);
+    players.close();
+    drop(world);
+
+    let (world, mut players, requests) = reopen(&dir, "");
+    offering(&mut players);
+    let (_sender, mut queue) = connect(&mut players, &requests, 1);
+    run_until(&mut players, &mut queue, |players, chunks| {
+        players.entering.is_empty() && chunks > 0
+    });
+    let at = players.game.in_dimension(NETHER, |nether| {
+        (
+            nether.entity_id(1).is_some(),
+            nether.has_chunk(ChunkPos { x: 0, z: 0 }),
+        )
+    });
+    assert_eq!(at, Some((true, true)));
+    // Back in the overworld, the nether is left and closed.
+    players.run_console("execute in minecraft:overworld run tp p1 8 5 8", true);
+    assert_eq!(players.game.open_dimensions(), [NETHER], "until it is idle");
+    players.run_console("say moved", true);
+    run_until(&mut players, &mut queue, |players, _| {
+        players.dimensions.is_empty()
+    });
+    players.close();
+    drop(world);
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+/// Without a generator for it, nobody goes there and who was saved there is told why.
+#[test]
+fn a_dimension_which_cannot_be_opened_takes_nobody() {
+    let (dir, world, mut players, requests) = flat("dimension-not-offered", "");
+    offering(&mut players);
+    let (_sender, mut queue) = connect(&mut players, &requests, 1);
+    settle(&mut players);
+    players.run_console(GO, true);
+    run_until(&mut players, &mut queue, |players, chunks| {
+        players.dimensions.len() == 1 && chunks > 0
+    });
+    players.close();
+    drop(world);
+
+    let (world, mut players, requests) = reopen(&dir, "");
+    let (_sender, inbox) = mpsc::channel(INBOX);
+    let (reply, prepared) = oneshot::channel();
+    let prepare = Request::Prepare(Prepare {
+        uuid: 1,
+        inbox,
+        reply,
+    });
+    assert!(requests.try_send(prepare).is_ok());
+    let refused = answered(&mut players, prepared);
+    assert!(matches!(refused, Err(Refusal::Dimension(there)) if there == NETHER));
+    players.run_console(GO, true);
+    assert!(players.game.open_dimensions().is_empty());
+    players.close();
+    drop(world);
+    std::fs::remove_dir_all(dir).unwrap();
+}
