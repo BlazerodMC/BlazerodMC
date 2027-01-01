@@ -137,6 +137,15 @@ impl Game {
         let Some(mob) = self.entities.store.get_mut::<Mob>(id) else {
             return false;
         };
+        // `Shulker.hurtServer`: an arrow gets nowhere with a closed shell.
+        let arrow =
+            direct.is_some_and(|direct| self.entities.store.get::<Arrow>(direct.0).is_some());
+        let Some(mob) = self.entities.store.get_mut::<Mob>(id) else {
+            return false;
+        };
+        if mob.is_shulker() && mob.closed() && arrow {
+            return false;
+        }
         // `Enderman.hurtServer`: no projectile reaches it.
         if mob.is_enderman() && mob.vehicle.is_none() && tagged(kind, "minecraft:is_projectile") {
             self.dodge(id);
@@ -163,6 +172,16 @@ impl Game {
             return false;
         };
         mob.hurt_felt();
+        // Badly hurt, one time in four it is elsewhere.
+        if mob.is_shulker()
+            && mob.health < mob.max_health() * 0.5
+            && mob.ai.random.next_int_bounded(4) == 0
+        {
+            self.teleport_shulker(id);
+        }
+        let Some(mob) = self.entities.store.get_mut::<Mob>(id) else {
+            return false;
+        };
         mob.witch.scorched = tagged(kind, "minecraft:is_fire").then_some(mob.ticks);
         // The hurt sound stands in for the next of its own.
         if full {
@@ -261,6 +280,14 @@ impl Game {
         let random = &mut self.entities.random;
         if let Some(mob) = self.entities.store.get_mut::<Mob>(id) {
             mob.knockback(power, toward, random);
+        }
+    }
+
+    fn teleport_shulker(&mut self, id: i32) {
+        let min_y = self.min_y();
+        let view = View::new(&self.chunks);
+        if let Some(mob) = self.entities.store.get_mut::<Mob>(id) {
+            mob.teleport_shell(&view, &mut self.collider, min_y);
         }
     }
 

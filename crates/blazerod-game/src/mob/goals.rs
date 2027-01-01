@@ -68,6 +68,8 @@ pub enum Goal {
     SwimUp(f64),
     /// `Blaze.BlazeAttackGoal`.
     Blaze,
+    /// `Shulker.ShulkerPeekGoal`.
+    Peek,
     /// `StriderGoToLavaGoal`, with its speed.
     ToLava(f64),
     /// `SilverfishWakeUpFriendsGoal`.
@@ -283,6 +285,10 @@ impl Mob {
 
     fn may_start<V: BlockView>(&mut self, goal: Goal, seen: &Seen<V>) -> bool {
         match goal {
+            // Nobody to look at, one asking in twenty (`reducedTickDelay(40)`).
+            Goal::Peek => {
+                self.target_of(seen).is_none() && self.ai.random.next_int_bounded(20) == 0
+            }
             Goal::Float => self.swims(seen.fluids),
             Goal::Swell => self.swells(seen),
             Goal::Freeze => self.enderman.watched && self.target_of(seen).is_some(),
@@ -392,6 +398,7 @@ impl Mob {
 
     pub(super) fn goes_on<V: BlockView>(&mut self, goal: Goal, seen: &Seen<V>) -> bool {
         match goal {
+            Goal::Peek => self.target_of(seen).is_none() && self.shell.time > 0,
             Goal::Float => self.swims(seen.fluids),
             Goal::Swell => self.swells(seen),
             Goal::Freeze => self.enderman.watched && self.target_of(seen).is_some(),
@@ -446,6 +453,10 @@ impl Mob {
     fn start<V: BlockView>(&mut self, goal: Goal, seen: &Seen<V>, collider: &mut Collider) {
         if let Goal::ToBeach(modifier) = goal {
             self.start_to_bank(seen, collider, modifier);
+            return;
+        }
+        if goal == Goal::Peek {
+            self.start_peek();
             return;
         }
         if let Goal::ToLava(modifier) = goal {
@@ -530,6 +541,7 @@ impl Mob {
             | Goal::CallFriends
             | Goal::Blaze
             | Goal::Drift
+            | Goal::Peek
             | Goal::FaceWay
             | Goal::Fireball
             | Goal::WitherShoot
@@ -550,6 +562,9 @@ impl Mob {
 
     fn stop(&mut self, at: usize) {
         let goal = self.species.goals[at].1;
+        if goal == Goal::Peek && self.hunt.target.is_none() {
+            self.set_peek(0);
+        }
         if matches!(
             goal,
             Goal::Panic(_)
@@ -675,6 +690,7 @@ impl Mob {
                     self.walk_to(seen, collider, player.position, modifier);
                 }
             }
+            Goal::Peek => self.shell.time -= 1,
             Goal::Float => {
                 if self.ai.random.next_float() < 0.8 {
                     self.control.jump = true;

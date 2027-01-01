@@ -35,6 +35,7 @@ mod noise;
 mod others;
 mod panic;
 mod path;
+mod shulker;
 pub(crate) mod silverfish;
 mod species;
 mod strider;
@@ -66,6 +67,7 @@ pub(crate) use path::opened_by_mobs;
 pub(crate) fn path_kind_for_body(world: &impl BlockView, at: [i32; 3], size: [f64; 2]) -> f32 {
     path::kind_for_body(world, at, size, false).malus()
 }
+pub(crate) use shulker::NO_COLOR;
 pub use species::*;
 pub(crate) use witch::{News, potion_components};
 pub(crate) use wool::{Graze, drawn_color};
@@ -125,6 +127,8 @@ pub struct Mob {
     pub(crate) brain: brain::Brain,
     /// What a strider alone keeps.
     pub(crate) strider: strider::Strider,
+    /// The shell of a shulker.
+    pub(crate) shell: shulker::Shell,
     /// The time of the day, as last ticked.
     pub(crate) day_time: i64,
     /// The rank in `LEVELS` of the dimension it is in, as of its last tick.
@@ -370,6 +374,7 @@ impl Mob {
             others: Vec::new(),
             brain: brain::Brain::default(),
             strider: strider::Strider::default(),
+            shell: shulker::Shell::default(),
             day_time: 0,
             dimension: 0,
             pacified: 0,
@@ -479,7 +484,12 @@ impl Mob {
         }
         let size = self.species.size[usize::from(self.baby())];
         let cubes = self.cube_size().map_or(1.0, f32::from);
-        size.map(|by| by * cubes * self.scale)
+        let [width, mut height, eyes] = size.map(|by| by * cubes * self.scale);
+        // One which holds on to a floor grows upwards as it opens.
+        if self.is_shulker() && self.shell.face == 0 {
+            height *= 1.0 + self.shell.reach();
+        }
+        [width, height, eyes]
     }
 
     /// Gives up the way it was taking.
@@ -834,6 +844,9 @@ impl Mob {
         if self.creeper() && !self.dead() {
             self.tick_fuse();
         }
+        if self.is_shulker() && !self.dead() {
+            self.tick_shell(world, collider, min_y);
+        }
         let [water, lava] = fluid_heights(world, &self.body);
         self.in_water = water > 0.0;
         self.under_water = self.in_water && self.eyes_in_water(world);
@@ -936,7 +949,7 @@ impl Mob {
             self.walk.forward = 0.0;
         }
         // Who sits goes nowhere by itself, and one a player steers is moved by their client.
-        if self.vehicle.is_some() || self.strider.steered {
+        if self.vehicle.is_some() || self.strider.steered || self.is_shulker() {
             self.body.velocity = [0.0; 3];
             self.body.fall_distance = 0.0;
         } else if !self.no_ai {

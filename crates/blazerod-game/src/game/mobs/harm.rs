@@ -17,10 +17,24 @@ use crate::mob::{Category, Mob};
 
 /// The entity event of the bubbles of drowning.
 const DROWN_EVENT: i8 = 67;
+/// `LevelEvent.PARTICLES_SHULKER_TELEPORT`.
+const TELEPORTED: i32 = 2016;
 /// How far under the world the void starts.
 const VOID_DEPTH: i32 = 64;
 
 impl Game {
+    /// A shulker is elsewhere than in `from`: the level event 2016 says by how much.
+    fn jumped(&mut self, id: i32, from: [i32; 3]) {
+        let Some(mob) = self.mobs().get(id) else {
+            return;
+        };
+        let to = mob.position.map(|c| c.floor() as i32);
+        // `BlockUtil.packDifferenceInPosition` with a radius of eight.
+        let [x, y, z] = [0, 1, 2].map(|a| (to[a] - from[a] + 8) & 0xFF);
+        self.level_event(TELEPORTED, from, x << 16 | y << 8 | z);
+        self.entity_moved(id);
+    }
+
     /// `isSensitiveToWater`, in the rain.
     fn rain_on_striders(&mut self) {
         if !self.is_raining() {
@@ -102,6 +116,7 @@ impl Game {
                     Harm::Attributes => self.send_mob_attributes(id),
                     Harm::Convert(at) => self.convert_mob(id, at),
                     Harm::Zombify => self.zombify_mob(id),
+                    Harm::Jumped(from) => self.jumped(id, from),
                 }
             }
             // The list keeps its room for the next tick.

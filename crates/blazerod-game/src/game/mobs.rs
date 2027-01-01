@@ -78,6 +78,10 @@ const BIRTH: u8 = 19;
 const HEADS: [u8; 3] = [16, 17, 18];
 /// `Strider.DATA_SUFFOCATING`, after the ticks of a boost.
 const SUFFOCATING: u8 = 19;
+/// `Shulker.DATA_ATTACH_FACE_ID`, `DATA_PEEK_ID` and `DATA_COLOR_ID`.
+const ATTACH_FACE: u8 = 16;
+const PEEK: u8 = 17;
+const COLOR: u8 = 18;
 /// `Strider.DATA_BOOST_TIME`: the ticks its boost lasts.
 const BOOST_TIME: u8 = 18;
 const AGE_LOCKED: u8 = 17;
@@ -230,6 +234,14 @@ fn fields(mob: &Mob) -> impl Iterator<Item = Field> {
         ages.then_some((AGE_LOCKED, Boolean(mob.age_locked), Boolean(false))),
         mob.is_strider()
             .then_some((BOOST_TIME, Int(mob.strider.boost_total), Int(0))),
+        mob.is_shulker().then(|| {
+            let face = EntityValue::Direction(mob.shell.face.into());
+            (ATTACH_FACE, face, EntityValue::Direction(0))
+        }),
+        mob.is_shulker()
+            .then_some((PEEK, Byte(mob.shell.peek), Byte(0))),
+        mob.is_shulker()
+            .then_some((COLOR, Byte(mob.shell.color), Byte(crate::mob::NO_COLOR))),
         mob.is_strider()
             .then_some((SUFFOCATING, Boolean(mob.strider.cold), Boolean(false))),
         mob.zombified().map(|_| {
