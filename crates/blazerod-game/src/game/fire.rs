@@ -55,6 +55,11 @@ impl FireWorld for LoadedChunks {
         sea.is_some_and(|sea| falls_at(self, sea, pos) == Some(Precipitation::Rain))
     }
 
+    // The End is the dimension with no portal of the Nether.
+    fn bedrock_burns(&self) -> bool {
+        self.no_portals
+    }
+
     fn prime(&mut self, pos: [i32; 3]) {
         if !self.tnt_inert {
             self.primed.push(pos);
