@@ -12,7 +12,6 @@ pub static HOGLIN: Species = Species {
     category: Category::Monster,
     peaceful: false,
     despawns_far: true,
-    // The Nether does not make it yet: bastions and `/summon` do.
     // `checkHoglinSpawnRules` asks what a piglin's does: no nether wart below.
     spawn_rule: Some(SpawnRule::Piglin),
     size: [[1.396_484_4, 1.4, 1.19], [0.75, 0.85, 0.625]],
