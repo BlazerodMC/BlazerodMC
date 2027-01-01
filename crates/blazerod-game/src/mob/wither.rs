@@ -21,6 +21,8 @@ const KEPT: f64 = 0.6;
 /// Moving sideways faster than this, squared, it faces the way it goes.
 const FACES: f64 = 0.05;
 
+/// The ticks from a hit to the blocks around it going.
+const BREAKS_IN: u32 = 20;
 /// A side head reaches this far, and looks for others in a box grown by this much.
 const HEAD_REACH: f64 = 20.0;
 const HEAD_BOX: [f64; 3] = [20.0, 8.0, 20.0];
@@ -34,8 +36,12 @@ const IDLE_LOOKS: i32 = 15;
 const BLUE: f32 = 0.001;
 
 impl Wither {
-    /// Each hit counts as three looks of both side heads.
+    /// Each hit counts as three looks of both side heads, and starts the count to the
+    /// breaking of the blocks around it.
     pub(crate) fn hurried(&mut self) {
+        if self.break_in == 0 {
+            self.break_in = BREAKS_IN;
+        }
         self.idle_looks = self.idle_looks.map(|looks| looks + 3);
     }
 }
@@ -69,7 +75,10 @@ pub(crate) struct Wither {
     chased: Option<[f64; 3]>,
     /// `attackTime` of the centre head.
     attack_in: i32,
-    /// For the game.
+    /// `destroyBlocksTick`.
+    break_in: u32,
+    /// For the game: the blocks around it are to go, and its skulls.
+    pub(crate) breaks: bool,
     pub(crate) shots: Vec<Shot>,
 }
 
@@ -86,6 +95,8 @@ impl Default for Wither {
             idle_looks: [0; 2],
             chased: None,
             attack_in: -1,
+            break_in: 0,
+            breaks: false,
             shots: Vec::new(),
         }
     }
@@ -123,11 +134,20 @@ impl Mob {
             let target = self.target_of(seen);
             self.wither.heads[0] = target.map_or(0, |target| target.id);
             self.wither.chased = target.map(|target| target.position);
+            if self.wither.break_in > 0 {
+                self.wither.break_in -= 1;
+                self.wither.breaks |= self.wither.break_in == 0 && self.griefs;
+            }
             if self.ticks % 20 == 0 {
                 self.heal(HEAL);
             }
             self.fill_bar(self.health / self.max_health());
         }
+    }
+
+    /// `isPowered`: under half of its health, when arrows glance off it.
+    pub(crate) fn armoured(&self) -> bool {
+        self.health <= self.max_health() / 2.0
     }
 
     /// `getHeadX`, `getHeadY` and `getHeadZ`.
@@ -262,7 +282,7 @@ impl Mob {
         self.body.velocity[1] *= KEPT;
         if let Some([tx, ty, tz]) = self.wither.chased {
             let [x, y, z] = self.position;
-            let powered = self.health <= self.max_health() / 2.0;
+            let powered = self.armoured();
             let [mut vx, mut vy, mut vz] = self.body.velocity;
             if y < ty || !powered && y < ty + 5.0 {
                 vy = vy.max(0.0);

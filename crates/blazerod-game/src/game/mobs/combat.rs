@@ -12,6 +12,7 @@ use blazerod_worldgen::random::RandomSource;
 use super::super::Game;
 use super::super::damage::{Placed, tagged};
 use super::super::drops::DEFAULT_PICKUP_DELAY;
+use crate::arrow::Arrow;
 use crate::fireball::Fireball;
 use crate::loot::{Context, Tool};
 use crate::mob::dragon::HEAD_AND_NECK;
@@ -19,6 +20,7 @@ use crate::mob::effects::is_in;
 use crate::mob::gossip::Kind;
 use crate::mob::{DEATH_TICKS, Mob};
 use crate::tool;
+use crate::wind_charge::WindCharge;
 
 /// The knockback of any hit which has one: a 32 bit number in vanilla.
 const HURT_KNOCKBACK: f64 = 0.4_f32 as f64;
@@ -106,6 +108,16 @@ impl Game {
         let ball = direct.and_then(|direct| self.entities.store.get::<Fireball>(direct.0));
         let large = ball.is_some_and(|ball| ball.kind == EntityType::FIREBALL);
         let sent_back = large && by.is_some();
+        let mob_striker = striker.filter(|&by| self.mobs().get(by).is_some());
+        // What is among `AbstractArrow`, or a `WindCharge`: not that of a breeze.
+        let glances = direct.is_some_and(|(id, _)| {
+            self.entities.store.get::<Arrow>(id).is_some()
+                || self
+                    .entities
+                    .store
+                    .get::<WindCharge>(id)
+                    .is_some_and(|charge| !charge.breeze)
+        });
         let Some(mob) = self.entities.store.get_mut::<Mob>(id) else {
             return false;
         };
@@ -123,6 +135,7 @@ impl Game {
         let wither = mob.is_wither()
             && (friend
                 || tagged(kind, "minecraft:wither_immune_to")
+                || mob.armoured() && glances
                 || mob.wither.birth > 0 && !tagged(kind, "minecraft:bypasses_invulnerability"));
         if spared || kin || wither {
             return false;
@@ -182,6 +195,9 @@ impl Game {
             return false;
         };
         mob.hurt_felt();
+        if let Some(by) = mob_striker {
+            mob.hurt_by_mob(by);
+        }
         mob.witch.scorched = tagged(kind, "minecraft:is_fire").then_some(mob.ticks);
         // The hurt sound stands in for the next of its own.
         if full {
@@ -325,6 +341,11 @@ impl Game {
         let players_doing = mob.player_kill();
         let (breeze, blaze) = (mob.is_breeze(), mob.is_blaze());
         let wither = mob.is_wither();
+        // `createWitherRose`, by the kill credit and not by the killing blow.
+        let credit = self.mobs().get(id).and_then(Mob::mob_credit);
+        if credit.is_some_and(|by| self.is_wither(by)) {
+            self.leave_rose(at);
+        }
         if let Some(killer) = killer {
             self.count_kill(killer, false);
             if let Some(kind) = self.kind_of(id) {
@@ -358,7 +379,11 @@ impl Game {
             let mobs_drop = self.game_rules.values.mob_drops;
             if mobs_drop {
                 self.drop_entity_loot(table, &context, at);
+                if wither {
+                    self.drop_star(at);
+                }
                 self.drop_equipment(id, players_doing, &enchantments, at);
+                self.drop_carried_block(id, at);
             }
             if players_doing && mobs_drop {
                 // A cube is worth its size.

@@ -239,6 +239,18 @@ impl Game {
             let them = self.players.get(&by)?;
             Some(decorated_name(them))
         });
+        // `createWitherRose`: where no player has the kill, the creature which hurt last.
+        let slayer = playing
+            .damage
+            .slayer
+            .filter(|_| playing.damage.credit.is_none());
+        if slayer.is_some_and(|(by, ..)| self.is_wither(by)) {
+            let at = playing.player.position;
+            self.leave_rose(at);
+        }
+        let Some(playing) = self.players.get(&id) else {
+            return;
+        };
         let message = death_message(
             &playing.death.tracker.entries,
             decorated_name(playing),
@@ -338,6 +350,7 @@ impl Game {
                     to,
                     place: None,
                     portal: None,
+                    pearl: false,
                 });
                 continue;
             }
@@ -471,6 +484,7 @@ impl Game {
                 to: home,
                 place: None,
                 portal: None,
+                pearl: false,
             });
             return;
         }

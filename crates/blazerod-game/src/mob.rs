@@ -39,6 +39,7 @@ mod panic;
 mod path;
 pub(crate) mod silverfish;
 mod species;
+mod steering;
 mod strider;
 mod swim;
 mod target;
@@ -127,6 +128,8 @@ pub struct Mob {
     pub(crate) brain: brain::Brain,
     /// What a strider alone keeps.
     pub(crate) strider: strider::Strider,
+    /// Who steers it and its boost.
+    pub(crate) steering: steering::Steering,
     /// The time of the day, as last ticked.
     pub(crate) day_time: i64,
     /// The rank in `LEVELS` of the dimension it is in, as of its last tick.
@@ -190,6 +193,8 @@ pub struct Mob {
     pub(crate) graze: Option<wool::Graze>,
     /// The ticks for which the last hit of a player still counts for them.
     player_memory: u32,
+    /// `lastHurtByMob`: the last creature which hurt it, and the ticks it is remembered.
+    mob_memory: Option<(i32, u32)>,
     pub(crate) ai: goals::Ai,
     pub(crate) hunt: target::Hunt,
     pub(crate) bow: bow::Bow,
@@ -374,6 +379,7 @@ impl Mob {
             others: Vec::new(),
             brain: brain::Brain::default(),
             strider: strider::Strider::default(),
+            steering: steering::Steering::default(),
             day_time: 0,
             dimension: 0,
             pacified: 0,
@@ -438,6 +444,7 @@ impl Mob {
             griefs: false,
             darken: 0,
             player_memory: 0,
+            mob_memory: None,
             ambient_time: 0,
             ticks: 0,
             removed: false,
@@ -754,6 +761,17 @@ impl Mob {
         self.player_memory = PLAYER_MEMORY;
     }
 
+    /// `setLastHurtByMob`.
+    pub(crate) fn hurt_by_mob(&mut self, by: i32) {
+        self.mob_memory = Some((by, PLAYER_MEMORY));
+    }
+
+    /// `getKillCredit` where no player has it: the creature which does.
+    pub(crate) fn mob_credit(&self) -> Option<i32> {
+        let (by, _) = self.mob_memory.filter(|_| !self.player_kill())?;
+        Some(by)
+    }
+
     /// Whether a death now is a player's doing.
     pub(crate) fn player_kill(&self) -> bool {
         self.player_memory > 0
@@ -849,6 +867,8 @@ impl Mob {
         self.unhappy = self.unhappy.saturating_sub(1);
         self.cooldown = self.cooldown.saturating_sub(1);
         self.player_memory = self.player_memory.saturating_sub(1);
+        let left = |(by, ticks): (i32, u32)| Some((by, ticks.checked_sub(1)?));
+        self.mob_memory = self.mob_memory.and_then(left);
         self.fear = self.fear.saturating_sub(1);
         self.make_room(world, collider);
         if self.dead() {
@@ -880,9 +900,11 @@ impl Mob {
         if !self.dead() {
             self.speak();
         }
+        if !self.dead() {
+            self.tick_steering();
+        }
         if self.is_strider() && !self.dead() {
             self.warble();
-            self.tick_steering();
             if !self.no_ai {
                 self.feel_cold(world, lava);
             }
@@ -967,7 +989,7 @@ impl Mob {
             self.walk.forward = 0.0;
         }
         // Who sits goes nowhere by itself, and one a player steers is moved by their client.
-        if self.vehicle.is_some() || self.strider.steered {
+        if self.vehicle.is_some() || self.steering.steered {
             self.body.velocity = [0.0; 3];
             self.body.fall_distance = 0.0;
         } else if !self.no_ai {

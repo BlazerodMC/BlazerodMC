@@ -125,6 +125,9 @@ const SAID: &[(&str, Option<i32>)] = &[
 ];
 
 const PLAYERS: &[(&str, Option<i32>)] = &[
+    ("advancement grant @a only minecraft:story/root", Some(2)),
+    ("advancement grant @a only minecraft:story/root", None),
+    ("advancement revoke @a only minecraft:story/root", Some(2)),
     ("recipe give @a stick", Some(2)),
     ("recipe give @a stick", None),
     ("recipe take @a stick", Some(2)),
@@ -178,6 +181,10 @@ const ENTITIES: &[(&str, Option<i32>)] = &[
     ("fill 5 -60 5 6 -60 6 stone", Some(4)),
     ("clone 5 -60 5 6 -60 6 8 -60 8", Some(4)),
     ("kill @e[type=cow]", Some(2)),
+    ("tick rate 25", Some(25)),
+    ("tick query", Some(25)),
+    ("tick sprint 10", Some(1)),
+    ("tick sprint stop", Some(1)),
     ("forceload add 0 0 31 15", Some(2)),
     ("forceload query 0 0", Some(1)),
     ("forceload query", Some(2)),
@@ -339,6 +346,10 @@ fn what_is_answered_later_gives_its_result_then() {
 /// Each command, with the class of vanilla and what it returns there.
 const VANILLA: &[(&str, &str)] = &[
     (
+        "advancement",
+        "AdvancementCommands: how many advancements changed, over all the players",
+    ),
+    (
         "attribute",
         "AttributeCommand: (int)(value * scale) read, 1 changed",
     ),
@@ -452,6 +463,10 @@ const VANILLA: &[(&str, &str)] = &[
     (
         "whitelist",
         "WhitelistCommand: 1, or how many names are listed",
+    ),
+    (
+        "tick",
+        "TickCommand: the rate set or read, 1 for a sprint, a step or their end",
     ),
     ("trigger", "TriggerCommand: the new value of the score"),
     (

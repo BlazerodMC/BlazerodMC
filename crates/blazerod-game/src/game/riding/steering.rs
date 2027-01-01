@@ -2,7 +2,6 @@
 //! `handlePaddleBoat`): the server takes it if it is not too far and nothing is in the way, else
 //! it sends the client back to where the vehicle is.
 
-use blazerod_data::Item;
 use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::entity::MoveVehicle;
 
@@ -146,26 +145,27 @@ impl Game {
         }
     }
 
-    /// The saddled strider which `id` steers: who sits first on it and holds the stick.
+    /// The saddled creature which `id` steers: who sits first on it and holds the stick.
     pub(in crate::game) fn steered_mob(&self, id: i32) -> Option<i32> {
         let playing = self.players.get(&id)?;
         let vehicle = playing.riding()?;
         let mob = self.mobs().get(vehicle)?;
         let first = mob.riders.first() == Some(&id);
+        let wanted = mob.saddle()?.stick;
         let stick = [false, true].into_iter().any(|offhand| {
             let slot = playing.hand_slot(offhand);
             matches!(&playing.player.inventory().slots[slot],
-                Slot::Stack(stack) if stack.kind.item == Item::WARPED_FUNGUS_ON_A_STICK)
+                Slot::Stack(stack) if stack.kind.item == wanted)
         });
-        (first && stick && mob.is_strider() && mob.saddled() && !mob.dead()).then_some(vehicle)
+        (first && stick && mob.saddled() && !mob.dead()).then_some(vehicle)
     }
 
     /// `getControllingPassenger`, looked at each tick for a player on a creature.
     pub(in crate::game) fn take_the_reins(&mut self, id: i32, vehicle: i32) {
         let steered = self.steered_mob(id) == Some(vehicle);
         if let Some(mob) = self.entities.store.get_mut::<Mob>(vehicle) {
-            mob.strider.steered = steered;
-            mob.strider.tick_start = mob.body.position;
+            mob.steering.steered = steered;
+            mob.steering.tick_start = mob.body.position;
         }
         // One who puts the stick away moves nothing, and is not taken to float.
         if !steered
@@ -182,9 +182,9 @@ impl Game {
         let Some(mob) = self.mobs().get(vehicle) else {
             return;
         };
-        let (from, start) = (mob.position, mob.strider.tick_start);
+        let (from, start) = (mob.position, mob.steering.tick_start);
         let (bounds, mover) = (mob.body.bounds(), mob.body.mover());
-        let (was_on_ground, rested) = (mob.on_ground, mob.strider.rests);
+        let (was_on_ground, rested) = (mob.on_ground, mob.steering.rests);
         if let Some(playing) = self.players.get_mut(&id) {
             playing.charge_vehicle(from, target, &mut self.load);
         }
@@ -195,7 +195,7 @@ impl Game {
         }
         let seen = self.check_move(bounds, mover, (was_on_ground, rested), [from, target]);
         if let Some(mob) = self.entities.store.get_mut::<Mob>(vehicle) {
-            mob.strider.rests = seen.rests;
+            mob.steering.rests = seen.rests;
         }
         if seen.refused {
             self.send_mount_back(id, vehicle);

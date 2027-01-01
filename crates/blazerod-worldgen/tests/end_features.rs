@@ -6,6 +6,7 @@
 use std::fmt::Write as _;
 
 use blazerod_data::{Block, BlockState};
+use blazerod_nbt::Tag;
 use blazerod_world::ChunkPos;
 use blazerod_worldgen::{
     feature::Level,
@@ -39,14 +40,20 @@ fn ground(x: i32, y: i32, z: i32) -> BlockState {
 #[test]
 fn the_features_of_the_end_write_what_vanillas_do() {
     let dimension = json!({"settings": "minecraft:end", "min_y": 0, "height": 256});
-    let names = ["end_island", "end_platform"];
+    let names = [
+        "end_island",
+        "end_platform",
+        "chorus_plant",
+        "end_gateway_return",
+        "end_gateway_delayed",
+    ];
     let listed: Vec<Value> = names
         .iter()
         .map(|name| json!({"feature": format!("minecraft:{name}"), "placement": []}))
         .collect();
     let features = features::load(&dimension, json!([listed])).unwrap();
     assert_eq!(features.unwritten(), [""; 0]);
-    assert_eq!(CASES.lines().count(), 40);
+    assert_eq!(CASES.lines().count(), 130);
     let biomes = features::biomes(&features::entries()).len() as u16;
     let air = Block::AIR.default_state();
     for line in CASES.lines() {
@@ -89,4 +96,94 @@ fn the_features_of_the_end_write_what_vanillas_do() {
         let found = format!("{} {} {changed} {digest:016x}", u8::from(built), next);
         assert_eq!(words[5..].join(" "), found, "{line}");
     }
+}
+
+/// The block entity of a gateway holds where it leads: exactly there for the one back from
+/// an island, nowhere yet for the other.
+#[test]
+fn a_gateway_keeps_its_exit() {
+    let dimension = json!({"settings": "minecraft:end", "min_y": 0, "height": 256});
+    for (name, exit) in [("return", Some(vec![100, 50, 0])), ("delayed", None)] {
+        let feature = format!("minecraft:end_gateway_{name}");
+        let listed = json!([[{"feature": feature, "placement": []}]]);
+        let features = features::load(&dimension, listed).unwrap();
+        let biomes = features::biomes(&features::entries()).len() as u16;
+        let air = Block::AIR.default_state();
+        let mut chunks: [ProtoChunk; 9] = std::array::from_fn(|i| {
+            let pos = ChunkPos {
+                x: i as i32 % 3 - 1,
+                z: i as i32 / 3 - 1,
+            };
+            features::chunk(pos, 0, 256, air, [0, biomes], ground)
+        });
+        let mut region = Region::new(&mut chunks);
+        let source = Random::Xoroshiro(XoroshiroRandom::new(1));
+        let mut random = WorldgenRandom::new(source);
+        let placed = features.steps()[0][0];
+        assert!(
+            features
+                .kind(placed)
+                .place(&mut region, &mut random, [5, 70, 6])
+        );
+        let held = &chunks[4].block_data[&[5, 70, 6]];
+        let (held, _) = blazerod_nbt::read_named(held, 1 << 16).unwrap();
+        let text = |text: &str| Tag::String(text.into());
+        assert_eq!(held.get("id"), Some(&text("minecraft:end_gateway")));
+        assert_eq!(held.get("Age"), Some(&Tag::Long(0)));
+        assert_eq!(
+            held.get("exit_portal"),
+            exit.clone().map(Tag::IntArray).as_ref()
+        );
+        let exact = exit.map(|_| Tag::Byte(1));
+        assert_eq!(held.get("ExactTeleport"), exact.as_ref());
+    }
+}
+
+/// An exit which is not three numbers, and a missing `exact`, are refused.
+#[test]
+fn hostile_gateways_are_refused() {
+    let base = json!({"type": "minecraft:end_gateway", "exact": true, "exit": [1, 2, 3]});
+    assert!(features::with(&[], base.clone()).is_ok());
+    for (key, value) in [
+        ("exit", json!([1, 2])),
+        ("exit", json!([1, 2, 3, 4])),
+        ("exit", json!([1, 2, 2_147_483_648_i64])),
+        ("exit", json!("there")),
+        ("exact", json!(null)),
+    ] {
+        let mut feature = base.clone();
+        feature[key] = value;
+        features::refused(&[], feature, "end gateway");
+    }
+}
+
+/// `exact` says something of an exit only: without one nothing is kept of it.
+#[test]
+fn an_exact_gateway_without_an_exit_keeps_neither() {
+    let bare = json!({"type": "minecraft:end_gateway", "exact": true});
+    let listed = json!([[{"feature": bare, "placement": []}]]);
+    let dimension = json!({"settings": "minecraft:end", "min_y": 0, "height": 256});
+    let features = features::load(&dimension, listed).unwrap();
+    let biomes = features::biomes(&features::entries()).len() as u16;
+    let air = Block::AIR.default_state();
+    let mut chunks: [ProtoChunk; 9] = std::array::from_fn(|i| {
+        let pos = ChunkPos {
+            x: i as i32 % 3 - 1,
+            z: i as i32 / 3 - 1,
+        };
+        features::chunk(pos, 0, 256, air, [0, biomes], ground)
+    });
+    let mut region = Region::new(&mut chunks);
+    let source = Random::Xoroshiro(XoroshiroRandom::new(1));
+    let mut random = WorldgenRandom::new(source);
+    let placed = features.steps()[0][0];
+    assert!(
+        features
+            .kind(placed)
+            .place(&mut region, &mut random, [5, 70, 6])
+    );
+    let held = &chunks[4].block_data[&[5, 70, 6]];
+    let (held, _) = blazerod_nbt::read_named(held, 1 << 16).unwrap();
+    assert_eq!(held.get("ExactTeleport"), None);
+    assert_eq!(held.get("exit_portal"), None);
 }
