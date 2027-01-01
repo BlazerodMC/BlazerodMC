@@ -187,6 +187,7 @@ impl Game {
                 ) => self.dark_enough(block),
                 Some(
                     SpawnRule::Animal
+                    | SpawnRule::Strider
                     | SpawnRule::ZombifiedPiglin
                     | SpawnRule::Piglin
                     | SpawnRule::Ghast,

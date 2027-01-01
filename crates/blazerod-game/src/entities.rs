@@ -374,6 +374,8 @@ fn unsigned(low: i32, high: i32) -> impl Iterator<Item = i32> {
 pub(crate) struct Store {
     /// The ticks of the overworld clock, for the creatures which live by the hour.
     pub(crate) day_time: i64,
+    /// The rank in `LEVELS` of the dimension these are in.
+    pub(crate) dimension: usize,
     /// Each villager somebody is trading with, and who.
     pub(crate) customers: Vec<(i32, i32)>,
     /// Sorted by ID. Those gone keep their places until they are half of the list, so that
@@ -798,7 +800,7 @@ impl Store {
                 Entity::Mob(_) => {
                     self.gather_kin(at);
                     self.gather_others(at);
-                    let day_time = self.day_time;
+                    let (day_time, dimension) = (self.day_time, self.dimension);
                     let id = self.at_mut::<Mob>(at).map(|mob| mob.id);
                     let customer = self.customers.iter().find(|one| Some(one.0) == id);
                     let customer = customer.map(|one| one.1);
@@ -809,6 +811,7 @@ impl Store {
                         mob.difficulty = around.difficulty;
                         mob.griefs = around.griefing;
                         mob.day_time = day_time;
+                        mob.dimension = dimension;
                         mob.customer = customer;
                         if mob.villager() {
                             mob.fade_gossip(around.game_time);

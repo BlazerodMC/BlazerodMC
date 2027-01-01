@@ -36,6 +36,9 @@ const SKELETONS: [EntityType; 6] = [
 /// `VILLAGER_HURT`: what a blow adds to the bad name of a player.
 const HURT_GOSSIP: i32 = 25;
 
+/// What a piglin brute is worth.
+const BRUTE_EXPERIENCE: i32 = 20;
+
 impl Game {
     /// The hit of the damage type `kind` on the creature `id`, from the player `attacker`;
     /// whether it hurt.
@@ -229,7 +232,10 @@ impl Game {
         let ages = mob.species.ages();
         let hoglin = mob.species.kind == EntityType::HOGLIN;
         // A piglin's child is worth no more.
-        let young = mob.species.young_flag && baby && !mob.piglin();
+        let zoglin = mob.species.kind == EntityType::ZOGLIN;
+        let young = mob.species.young_flag && baby && !mob.piglin() && !zoglin;
+        // `PiglinBrute.xpReward`, where the other monsters give their kind's.
+        let reward = mob.brute().then_some(BRUTE_EXPERIENCE);
         let on_fire = mob.fire > 0;
         let coat = mob.species.wool && !mob.shorn();
         let wool = coat.then(|| crate::sign::COLORS[usize::from(mob.color())]);
@@ -268,8 +274,8 @@ impl Game {
             self.drop_entity_loot(table, &context, at);
             if players_doing {
                 // A cube is worth its size.
-                let mut points = match size {
-                    Some(size) => i32::from(size),
+                let mut points = match size.map(i32::from).or(reward) {
+                    Some(points) => points,
                     None => category.experience(&mut self.entities.random),
                 };
                 if breeze || blaze {

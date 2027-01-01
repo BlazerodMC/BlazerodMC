@@ -143,6 +143,7 @@ mod pistons;
 mod place;
 mod plates;
 mod portal_exit;
+mod portal_records;
 mod posture;
 pub(crate) mod potions;
 mod pots;
@@ -186,6 +187,7 @@ use expel::Watch;
 pub use expel::is_action;
 pub(crate) use movement::{CLIMBABLE, DOORS, FENCES, WALLS_AND_GATES, tagged as block_tagged};
 use movement::{Terrain, Travel, creative_price};
+pub use portal_records::PortalSearch;
 use prediction::Predictions;
 use visibility::Body;
 
@@ -524,6 +526,7 @@ pub struct Game {
     noise_sea_level: Option<i32>,
     commands: CommandRules,
     locating: commands::Locating,
+    portal_searches: portal_records::PortalSearches,
     /// A player ran `/stop`.
     stop_requested: bool,
     pub rules: Rules,
@@ -533,6 +536,9 @@ pub struct Game {
     /// the others which are open (see [`level`]).
     dimension: usize,
     others: Vec<level::Level>,
+    /// The dimensions the server can open once one is needed, each by its rank with the sea
+    /// level of its noise terrain.
+    openable: Vec<(usize, Option<i32>)>,
     /// The changes of dimension asked for and not made yet.
     travels: Vec<travel::Travel>,
     /// Those of the dimension.
@@ -949,6 +955,7 @@ impl Game {
             tickets,
             dimension: 0,
             others: Vec::new(),
+            openable: Vec::new(),
             travels: Vec::new(),
             players: BTreeMap::new(),
             natural_strikes: true,
@@ -956,6 +963,7 @@ impl Game {
             listed: Vec::new(),
             commands: CommandRules::default(),
             locating: commands::Locating::default(),
+            portal_searches: Default::default(),
             stop_requested: false,
             tracker: Tracker::default(),
             collider: Collider::default(),
@@ -1209,6 +1217,17 @@ impl Game {
     ///
     /// If a value of the player does not fit in a packet: the player has then not joined.
     pub fn join(&mut self, mut arrival: Arrival) -> Result<i32, Error> {
+        // One who was saved in another dimension enters it.
+        let there = self.reach_rank(arrival.player.dimension.as_str());
+        let back = self.rank();
+        if let Some(there) = there.filter(|&there| there != back)
+            && self.bring(there).is_some()
+        {
+            let joined = self.join(arrival);
+            // It is among the others since the first exchange.
+            let _ = self.bring(back);
+            return joined;
+        }
         // `ServerPlayer.readAdditionalSaveData`: nobody comes back asleep.
         let player = &mut arrival.player;
         if let Some(bed) = player.sleeping.take() {

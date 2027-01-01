@@ -1992,3 +1992,23 @@ fn a_batch_publishes_before_its_journal_goes() {
     }
     saver.close();
 }
+
+#[test]
+fn a_search_of_portals_reads_the_stored_chunks_and_generates_none() {
+    let flat = Flat::new("save-poi-portals");
+    let portals = |pos| {
+        let found = flat.source.saved_portals()(pos);
+        found.into_iter().map(|(at, _)| at).collect::<Vec<_>>()
+    };
+    // Nothing is stored, and nothing is made for being asked.
+    assert!(portals(POS).is_empty());
+    assert!(!flat.region.exists());
+    save_one(&flat, flat.changed(OTHER, Block::COMPOSTER));
+    assert!(portals(OTHER).is_empty());
+    save_one(&flat, flat.changed(POS, Block::NETHER_PORTAL));
+    let portal = [POS.x * 16, MIN_Y, POS.z * 16];
+    assert_eq!(portals(POS), [portal]);
+    // The blocks say it where the file says nothing.
+    fs::remove_dir_all(flat.source.folder.with_file_name("poi")).unwrap();
+    assert_eq!(portals(POS), [portal]);
+}
