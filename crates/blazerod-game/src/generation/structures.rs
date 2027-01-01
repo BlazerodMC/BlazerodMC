@@ -95,6 +95,7 @@ pub(super) struct Referenced {
     /// The chunk it starts in, among the nine; `None` for one further away, which is
     /// laid out again from the seed.
     at: Option<usize>,
+    source: ChunkPos,
     start: Start,
     /// As the file of that chunk had it.
     before: Start,
@@ -226,7 +227,16 @@ impl NoiseGenerator {
                 if let Some(mut start) = start {
                     let before = start.clone();
                     self.spawned_already(&mut start);
-                    found.push(Referenced { at, start, before });
+                    let source = ChunkPos {
+                        x: source[0],
+                        z: source[1],
+                    };
+                    found.push(Referenced {
+                        at,
+                        source,
+                        start,
+                        before,
+                    });
                 }
             }
         }
@@ -269,17 +279,23 @@ impl NoiseGenerator {
         let Some(state) = &self.structures else {
             return;
         };
-        for Referenced { at, start, before } in starts {
+        for referenced in starts {
+            let Referenced {
+                at,
+                source,
+                start,
+                before,
+            } = referenced;
             self.remember_spawners(&start);
-            let Some(at) = at else {
-                continue;
-            };
-            let held = &mut chunks[at];
-            if held.sealed || start == before {
+            if start == before {
                 continue;
             }
-            let mut structures = held.saved.structures().cloned().unwrap_or_default();
             let name = &state.structures().structures[start.structure].name;
+            let Some(held) = at.map(|at| &mut chunks[at]).filter(|held| !held.sealed) else {
+                self.made.keep(source, name, &before, &start);
+                continue;
+            };
+            let mut structures = held.saved.structures().cloned().unwrap_or_default();
             nbt::write_start(&mut structures, name, &start);
             held.saved.set_structures(structures);
         }
