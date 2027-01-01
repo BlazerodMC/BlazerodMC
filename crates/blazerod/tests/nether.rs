@@ -326,3 +326,32 @@ fn through_a_portal_and_back_a_player_arrives_where_they_left() {
     assert!(near(back, overworld), "{back:?}");
     second.stop();
 }
+
+/// The End, which a debug build may be told to open before it is whole: its land is sent, and
+/// who was saved there logs in there again.
+#[test]
+fn a_player_goes_to_the_end_and_is_kept_there() {
+    let _alone = common::alone();
+    let dir = Server::directory("end-there-and-back", SETTINGS);
+    std::fs::write(dir.join("server.properties"), SETTINGS).unwrap();
+    let ops = r#"[{"uuid":"b50ad385-829d-3141-a216-7e7d7539ba7f","name":"Notch","level":4}]"#;
+    std::fs::write(dir.join("ops.json"), ops).unwrap();
+    let open = |dir| {
+        let mut command = common::blazerod();
+        command.env("BLAZEROD_TEST_END", "1");
+        Server::spawn(command, dir)
+    };
+
+    let mut first = open(dir);
+    let (mut client, _) = enter(&first);
+    go(&first, &mut client, "minecraft:the_end", 100);
+    first.stop();
+
+    let mut second = open(first.dir.clone());
+    let (mut client, at) = enter(&second);
+    assert_eq!(at, "minecraft:the_end");
+    chunk_at_origin(&mut client);
+    second.stop();
+    let end = second.dir.join("world/dimensions/minecraft/the_end");
+    assert!(end.join("region/r.0.0.mca").exists());
+}

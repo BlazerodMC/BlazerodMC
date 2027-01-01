@@ -27,6 +27,55 @@ pub(super) fn nether_is_open(missing: &[String]) -> bool {
     missing.is_empty() || cfg!(debug_assertions) && std::env::var_os(TEST_NETHER).is_some()
 }
 
+pub(super) const END: &str = "minecraft:the_end";
+
+/// What the End lacks beside its land, which its generator names as missing (#1347): one line
+/// each, struck by the pull request which brings it. The End is not opened while one stands.
+pub(super) const END_LACKS: &[(&str, &str)] = &[
+    (
+        "end portal",
+        "its block takes nobody to the obsidian platform",
+    ),
+    (
+        "return",
+        "nothing brings back to the respawn point, with the credits",
+    ),
+    (
+        "things through the portal",
+        "items, creatures and vehicles stay on their side",
+    ),
+    ("end gateways", "their block moves nobody"),
+    ("ender dragon", "there is none"),
+    ("end crystals", "the spikes have none"),
+    ("boss bar", "the dragon's is not sent"),
+    ("exit podium", "there is none to go back by"),
+    ("dragon egg", "a first kill leaves none"),
+    ("gateway after a kill", "none is made"),
+    (
+        "respawning the dragon",
+        "crystals on the podium bring none back",
+    ),
+    ("fight's saved data", "the fight is forgotten at a stop"),
+    (
+        "shulkers",
+        "end cities are placed once, their shulkers with them",
+    ),
+    (
+        "locate",
+        "/locate searches the overworld's land for the End",
+    ),
+];
+
+/// Lets the tests of the binary go to an End which is not whole, as [`TEST_NETHER`] does.
+const TEST_END: &str = "BLAZEROD_TEST_END";
+
+/// Whether players may go to an End whose land lacks `missing` and which lacks `lacks`
+/// besides: both empty.
+pub(super) fn end_is_open(missing: &[String], lacks: &[(&str, &str)]) -> bool {
+    missing.is_empty() && lacks.is_empty()
+        || cfg!(debug_assertions) && std::env::var_os(TEST_END).is_some()
+}
+
 use crate::chunks::{Saver, Source};
 use crate::disk::Disk;
 use crate::entities::EntityFiles;
@@ -166,17 +215,20 @@ impl Players {
 
     /// The nether can be opened from now on, made of `noise`.
     pub(super) fn offer_nether(&mut self, noise: Option<Arc<NoiseGenerator>>) {
+        self.offer(NETHER, noise);
+    }
+
+    /// The dimension `name` can be opened from now on, made of `noise`.
+    pub(super) fn offer(&mut self, name: &'static str, noise: Option<Arc<NoiseGenerator>>) {
         let noise_sea_level = noise.as_ref().map(|noise| noise.sea_level());
-        let opener = self.opener(NETHER, noise);
-        self.game.set_openable(NETHER, noise_sea_level, opener);
+        let opener = self.opener(name, noise);
+        self.game.set_openable(name, noise_sea_level, opener);
         // What is forced there stays loaded with nobody in it: it is opened for that.
-        if super::forces_chunks(&self.dir, NETHER) {
-            self.game.reach_dimension(NETHER);
+        if super::forces_chunks(&self.dir, name) {
+            self.game.reach_dimension(name);
         }
         let elsewhere = self.elsewhere.lock();
-        elsewhere
-            .unwrap_or_else(PoisonError::into_inner)
-            .push(NETHER);
+        elsewhere.unwrap_or_else(PoisonError::into_inner).push(name);
     }
 
     /// What the game asks before it opens the dimension `name`: its files and its threads,

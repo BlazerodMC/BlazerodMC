@@ -40,6 +40,8 @@ pub struct World {
     /// The generator of `minecraft:the_nether`, where the overworld has `noise`: what a
     /// server opens that dimension with.
     pub nether: Option<Arc<NoiseGenerator>>,
+    /// The generator of `minecraft:the_end`, likewise.
+    pub end: Option<Arc<NoiseGenerator>>,
     /// The seed of `world_gen_settings.dat`.
     pub seed: i64,
     /// `level.dat`, as written at this start, or as read when nothing is written.
@@ -168,18 +170,22 @@ pub fn open(config: &Config, root: &Path) -> Result<Option<World>, Box<dyn Error
         _ => None,
     };
     // A world whose Nether cannot be made opens all the same: nothing goes there yet.
-    let nether = noise.as_ref().and_then(|_| {
-        let nether = ("minecraft:the_nether", Shape::NETHER);
-        let made = noise_generator(&dir, &datapacks, nether);
-        made.map_err(|reason| log::warn!("The Nether cannot be made: {reason}"))
-            .ok()
-            .map(Arc::new)
-    });
+    let beside = |name: &str, dimension: (&str, Shape)| {
+        noise.as_ref().and_then(|_| {
+            let made = noise_generator(&dir, &datapacks, dimension);
+            made.map_err(|reason| log::warn!("{name} cannot be made: {reason}"))
+                .ok()
+                .map(Arc::new)
+        })
+    };
+    let nether = beside("The Nether", ("minecraft:the_nether", Shape::NETHER));
+    let end = beside("The End", ("minecraft:the_end", Shape::END));
     Ok(Some(World {
         dir: Arc::new(dir),
         terrain,
         noise,
         nether,
+        end,
         // Both ways of opening a world have checked or written it.
         seed: seed.unwrap_or_default(),
         level,

@@ -37,6 +37,7 @@ use crate::test_dir;
 use crate::tick::TickLoop;
 
 mod admin;
+mod end;
 mod respawn;
 mod save;
 
