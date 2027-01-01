@@ -2,16 +2,26 @@
 //! souls and their sound behind (`soul_speed.json`). The modifiers are the server's; the client,
 //! told of them, moves by them.
 
-use blazerod_data::{ParticleType, SoundEvent};
+use std::sync::LazyLock;
+
+use blazerod_data::{Block, ParticleType, SoundEvent, synced};
 use blazerod_worldgen::random::RandomSource;
 
 use super::Game;
 use super::eating::PLAYERS_SOURCE;
-use crate::block::has_tag;
 use crate::body::cell;
 use crate::collision::BlockView;
 
-const SOUL_BLOCKS: &str = "minecraft:soul_speed_blocks";
+/// `#soul_speed_blocks`, looked up once.
+static SOUL_BLOCKS: LazyLock<&'static [u16]> = LazyLock::new(|| {
+    let blocks = synced::TAGS
+        .iter()
+        .filter(|one| one.registry == Block::REGISTRY.name);
+    let found = blocks
+        .flat_map(|one| one.tags)
+        .find(|tag| tag.0 == "minecraft:soul_speed_blocks");
+    found.map_or(&[], |tag| tag.1)
+});
 /// The `Inventory` slot of the boots.
 const FEET: usize = 36;
 /// The chance of one point of damage to the boots, for each level.
@@ -56,7 +66,7 @@ impl Game {
         let on_soul = self
             .chunks
             .block_state(below[0], below[1], below[2])
-            .is_some_and(|state| has_tag(state.block(), SOUL_BLOCKS));
+            .is_some_and(|state| SOUL_BLOCKS.contains(&state.block().id()));
         let flying = player.abilities.flying || playing.gliding();
         let riding = playing.riding().is_some();
         let moved = playing.known_movement;
@@ -91,7 +101,10 @@ impl Game {
             };
         }
         let runs = moved[0].hypot(moved[2]) >= MOVES;
-        if level.is_none() || self.tick_count % EVERY != 0 || !(grounded && on_soul && runs) {
+        if level.is_none()
+            || !self.tick_count.is_multiple_of(EVERY)
+            || !(grounded && on_soul && runs)
+        {
             return;
         }
         if flying {

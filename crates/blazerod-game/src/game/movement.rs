@@ -41,7 +41,7 @@ use crate::inventory::Creative;
 use crate::loaded_chunks::poi::{Around, Occupancy};
 use crate::loaded_chunks::{LoadedChunk, LoadedChunks};
 use crate::mob::tagged as block_tagged;
-use crate::player::{FEET_SLOT, index_of};
+use crate::player::FEET_SLOT;
 
 /// Per packet, the square of the tolerated distance beyond the velocity.
 const TOO_FAST: f32 = 100.0;
@@ -1144,8 +1144,7 @@ impl Playing {
             below.block().speed_factor()
         };
         // `getBlockSpeedFactor`: `movement_efficiency` makes up what a block takes.
-        let which = const { index_of("minecraft:movement_efficiency") };
-        let made_up = self.player.value(which) as f32;
+        let made_up = self.player.movement_efficiency;
         factor + made_up * (1.0 - factor)
     }
 
