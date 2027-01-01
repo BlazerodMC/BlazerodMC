@@ -17,6 +17,7 @@ use crate::game::combat::enchanted::enchanted;
 use crate::game::crossbow::{
     charge, draw_sounds, fan, is_rocket, ready_to_load, shot_pitch, turned, unload,
 };
+use crate::game::eating::PLAYERS_SOURCE;
 use crate::game::wear::worn;
 use crate::inventory::{Slot, Stack, read_slot};
 use crate::mob::Mob;
@@ -37,29 +38,30 @@ impl Game {
         };
         match news {
             News::Draws(held) => {
+                // As a player's, whoever draws.
                 for sound in draw_sounds(&crossbow, held) {
-                    self.crossbow_sound(id, sound, (0.5, 1.0));
+                    self.crossbow_sound(id, sound, PLAYERS_SOURCE, (0.5, 1.0));
                 }
                 if ready_to_load(&crossbow, held) {
                     self.load_for_creature(id, &crossbow);
                 }
             }
             News::Shoot(player) => self.creature_shoots(id, player, &crossbow),
-            News::Unload => {
-                let (shots, emptied) = unload(&crossbow);
-                if !shots.is_empty() {
-                    self.hand_over(id, &emptied);
-                }
-            }
         }
     }
 
-    fn crossbow_sound(&mut self, id: i32, sound: SoundEvent, loud: (f32, f32)) {
+    /// `Level.playSound` where the creature is, which is heard from a silent one too.
+    fn crossbow_sound(&mut self, id: i32, sound: SoundEvent, source: i32, loud: (f32, f32)) {
         let Some(mob) = self.mobs().get(id) else {
             return;
         };
-        let (at, source) = (mob.position, mob.species.category.sound_source());
-        self.creature_sound(id, at, i32::from(sound.id()), source, loud);
+        let (at, (volume, pitch)) = (mob.position, loud);
+        self.play_sound(None, at, i32::from(sound.id()), source, volume, pitch);
+    }
+
+    fn own_source(&self, id: i32) -> i32 {
+        let mob = self.mobs().get(id);
+        mob.map_or(PLAYERS_SOURCE, |mob| mob.species.category.sound_source())
     }
 
     /// The creature holds `crossbow` now.
@@ -106,7 +108,13 @@ impl Game {
             &crossbow.with_component("charged_projectiles", Some(list)),
         );
         let pitch = 1.0 / (self.entities.random.next_float() * 0.5 + 1.0) + 0.2;
-        self.crossbow_sound(id, SoundEvent::ITEM_CROSSBOW_LOADING_END, (1.0, pitch));
+        let source = self.own_source(id);
+        self.crossbow_sound(
+            id,
+            SoundEvent::ITEM_CROSSBOW_LOADING_END,
+            source,
+            (1.0, pitch),
+        );
     }
 
     /// `CrossbowItem.performShooting` at `player`, less exact the easier the difficulty.
@@ -166,7 +174,8 @@ impl Game {
                 Entity::from(arrow)
             };
             let pitch = shot_pitch(index, &mut self.entities.random);
-            self.crossbow_sound(id, SoundEvent::ITEM_CROSSBOW_SHOOT, (1.0, pitch));
+            let source = self.own_source(id);
+            self.crossbow_sound(id, SoundEvent::ITEM_CROSSBOW_SHOOT, source, (1.0, pitch));
             self.add_entity(shot);
             if !self.wear_crossbow(id, if rocket { 3 } else { 1 }) {
                 return;

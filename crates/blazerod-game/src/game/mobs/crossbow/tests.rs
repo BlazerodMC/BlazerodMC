@@ -66,13 +66,15 @@ fn arrows(game: &Game) -> Vec<Arrow> {
 }
 
 /// The ticks until `done`, 200 at most.
+#[track_caller]
 fn until(game: &mut Game, done: impl Fn(&Game) -> bool) -> u32 {
-    (1..=200)
-        .find(|_| {
-            game.tick();
-            done(game)
-        })
-        .expect("never")
+    for tick in 1..=200 {
+        game.tick();
+        if done(game) {
+            return tick;
+        }
+    }
+    panic!("never")
 }
 
 /// What is heard of `sound` among what the player was sent.
@@ -85,6 +87,8 @@ fn heard(sent: &[String], sound: SoundEvent) -> bool {
 fn a_piglin_draws_loads_waits_and_shoots() {
     for away in [[6.0, 0.0], [-6.0, 0.0], [0.0, 6.0], [0.0, -6.0]] {
         let (mut game, player) = ready();
+        // Where the aim is truest, so that the arrow does not miss.
+        run(&mut game, "difficulty hard");
         let id = piglin(&mut game, player, away, PLAIN);
         let drawing = until(&mut game, |game| mob(game, id).crossbow.drawing.is_some());
         let data = format!("{:?}", crate::game::mobs::data(mob(&game, id)));
@@ -200,18 +204,22 @@ fn the_aim_is_truer_the_harder_the_difficulty() {
     let (mut game, player) = ready();
     let id = piglin(&mut game, player, [0.0, 10.0], PLAIN);
     let mut widest = [0.0_f64; 2];
+    let mut rise = [0.0_f64; 2];
     for (at, difficulty) in ["easy", "hard"].into_iter().enumerate() {
         run(&mut game, &format!("difficulty {difficulty}"));
         game.entities.random = LegacyRandom::new(7);
         for _ in 0..100 {
             let hand = game.entities.store.get_mut::<Mob>(id).unwrap();
             hand.set_worn("mainhand", Some(Stack::plain(Item::CROSSBOW, 1).entry()));
-            let [x, _, z] = shoot(&mut game, player, id)[0].velocity;
+            let [x, y, z] = shoot(&mut game, player, id)[0].velocity;
+            rise[at] += y / z.abs() / 100.0;
             widest[at] = widest[at].max((x / z).abs());
         }
     }
     let [easy, hard] = widest;
     assert!(easy > 2.5 * hard && hard > 0.0, "{easy} {hard}");
+    // From the eyes to a third of the height, and two blocks above that: slightly up.
+    assert!((0.07..0.11).contains(&rise[1]), "{rise:?}");
 }
 
 #[test]
@@ -238,19 +246,62 @@ fn a_piglin_comes_into_range_and_backs_off_when_one_is_close() {
 }
 
 #[test]
-fn what_is_loaded_goes_when_the_target_is_lost() {
+fn what_is_loaded_stays_when_the_target_is_lost_and_is_shot_without_a_draw() {
     let (mut game, player) = ready();
     let id = piglin(&mut game, player, [0.0, 6.0], PLAIN);
     until(&mut game, |game| loaded(game, id) == 1);
     let name = game.players[&player].name.clone();
     run(&mut game, &format!("gamemode creative {name}"));
-    for _ in 0..3 {
+    for _ in 0..40 {
         game.tick();
     }
-    assert_eq!(loaded(&game, id), 0);
+    assert_eq!(loaded(&game, id), 1);
     assert!(mob(&game, id).crossbow.drawing.is_none() && arrows(&game).is_empty());
-    assert_eq!(
-        game.mobs().get(id).unwrap().species.kind,
-        EntityType::PIGLIN
+    run(&mut game, &format!("gamemode survival {name}"));
+    // The wait goes on where it was: no draw comes first.
+    let shot = until(&mut game, |game| {
+        assert!(mob(game, id).crossbow.drawing.is_none());
+        !arrows(game).is_empty()
+    });
+    assert!(shot <= 70, "{shot}");
+}
+
+#[test]
+fn a_brute_strikes_with_the_crossbow_it_holds() {
+    let (mut game, player) = ready();
+    let [x, y, z] = game.players[&player].player.position;
+    let line = format!(
+        "summon piglin_brute {x} {y} {} {{IsImmuneToZombification:1b,equipment:{{mainhand:{PLAIN}}}}}",
+        z + 4.0
     );
+    run(&mut game, &line);
+    let id = game.mobs().iter().last().unwrap().id;
+    assert_eq!(mob(&game, id).species.kind, EntityType::PIGLIN_BRUTE);
+    until(&mut game, |game| {
+        assert!(mob(game, id).crossbow.drawing.is_none());
+        game.players[&player].player.health < 20.0
+    });
+    assert!(arrows(&game).is_empty() && loaded(&game, id) == 0);
+}
+
+#[test]
+fn a_piglin_stands_while_it_draws_from_between_the_two_distances() {
+    let (mut game, player) = ready();
+    let id = piglin(&mut game, player, [0.0, 6.0], PLAIN);
+    until(&mut game, |game| mob(game, id).crossbow.drawing.is_some());
+    // Six blocks off, whatever it strolled to before it noticed.
+    let [x, y, z] = game.players[&player].player.position;
+    run(
+        &mut game,
+        &format!("tp @e[type=piglin] {x} {y} {}", z + 6.0),
+    );
+    for _ in 0..5 {
+        game.tick();
+    }
+    let from = mob(&game, id).position;
+    for _ in 0..15 {
+        game.tick();
+    }
+    let [x, _, z] = mob(&game, id).position;
+    assert!((x - from[0]).hypot(z - from[2]) < 0.5, "{from:?} {x} {z}");
 }

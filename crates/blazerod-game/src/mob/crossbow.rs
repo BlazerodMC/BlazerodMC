@@ -41,8 +41,6 @@ pub(crate) enum News {
     Draws(i32),
     /// At the player.
     Shoot(i32),
-    /// What is loaded is lost.
-    Unload,
 }
 
 /// What one with a crossbow remembers between two ticks.
@@ -57,6 +55,17 @@ pub(crate) struct Crossbow {
 }
 
 impl Mob {
+    /// Whether the main hand holds a crossbow: no more is read of it than its name.
+    pub(super) fn holds_crossbow(&self) -> bool {
+        let Some(Tag::Compound(worn)) = self.tag("equipment") else {
+            return false;
+        };
+        let Some(Tag::Compound(held)) = worn.get("mainhand") else {
+            return false;
+        };
+        matches!(held.get("id"), Some(Tag::String(id)) if id.to_string_lossy() == "minecraft:crossbow")
+    }
+
     /// What the main hand holds, if it is a crossbow.
     pub(crate) fn crossbow_held(&self) -> Option<Stack> {
         let Some(Tag::Compound(worn)) = self.tag("equipment") else {
@@ -68,12 +77,16 @@ impl Mob {
         }
     }
 
-    /// The attack is over: the draw stops and what is loaded goes (`CrossbowAttack.stop`).
+    /// What it fights with, if `armed` with a crossbow.
+    pub(super) fn crossbow_held_when(&self, armed: bool) -> Option<Stack> {
+        armed.then(|| self.crossbow_held()).flatten()
+    }
+
+    /// The attack is over: the draw stops. What is loaded stays loaded, and the next attack
+    /// goes on where this one was (`CrossbowAttack.stop`).
     pub(super) fn lower_crossbow(&mut self) {
-        if self.crossbow.running.take().is_some() {
-            self.crossbow.drawing = None;
-            self.crossbow.news.push(News::Unload);
-        }
+        self.crossbow.running = None;
+        self.crossbow.drawing = None;
     }
 
     /// One tick of the fight with a crossbow against `self.hunt.target`: `BackUpIfTooClose`,
