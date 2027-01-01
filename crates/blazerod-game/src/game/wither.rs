@@ -1,7 +1,7 @@
 //! The wither in the world: how players and dispensers build one, the bar those who see it are
 //! shown, and the blast which ends its birth.
 
-use blazerod_data::{Block, BlockState};
+use blazerod_data::{Block, BlockState, Item};
 use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::clientbound::{BossAction, BossEvent};
 use blazerod_protocol::{RawNbt, Uuid, VarInt};
@@ -9,11 +9,15 @@ use blazerod_world::save::Difficulty;
 
 use super::commands::kill::mob_name;
 use super::commands::network_nbt;
+use super::drops::DEFAULT_PICKUP_DELAY;
 use super::explosion::{Interaction, Source};
 use super::{Game, Out, encoded};
+use crate::block;
 use crate::collision::BlockView;
+use crate::fluid::left_by;
+use crate::inventory::Stack;
 use crate::mob::{Mob, WITHER, tagged};
-use crate::world_change::UPDATE_CLIENTS;
+use crate::world_change::{UPDATE_ALL, UPDATE_CLIENTS};
 
 #[cfg(test)]
 mod fight_tests;
@@ -25,6 +29,10 @@ const BROKEN: i32 = 2001;
 const BORN: i32 = 1023;
 /// `LevelEvent.SOUND_WITHER_BOSS_SHOOT`.
 const SHOOTS: i32 = 1024;
+/// `LevelEvent.SOUND_WITHER_BLOCK_BREAK`.
+const BREAKS: i32 = 1022;
+/// The age of a nether star as it is dropped (`setExtendedLifetime`).
+const STAR_AGE: i32 = -6000;
 /// `explode` at the end of the birth.
 const BLAST: f32 = 7.0;
 /// `BossBarColor.PURPLE`, `BossBarOverlay.PROGRESS`, and the darkened screen.
@@ -186,6 +194,7 @@ impl Game {
         let (uuid, progress) = (mob.uuid, mob.wither.bar);
         let moved = std::mem::take(&mut mob.wither.bar_moved);
         let shots = std::mem::take(&mut mob.wither.shots);
+        let breaks = std::mem::take(&mut mob.wither.breaks);
         let blast = std::mem::take(&mut mob.wither.blast);
         let name = mob_name(mob);
         let renamed = mob
@@ -215,6 +224,9 @@ impl Game {
             let way = std::array::from_fn(|a| shot.towards[a] - shot.from[a]);
             self.shoot_wither_skull(id, shot.from, way, shot.blue);
         }
+        if breaks && self.break_around(feet) && !silent {
+            self.level_event(BREAKS, feet.map(|c| c.floor() as i32), 0);
+        }
         if blast {
             let source = Source {
                 direct: Some((id, name)),
@@ -226,6 +238,64 @@ impl Game {
             if !silent {
                 self.heard_by_all(BORN, feet.map(|c| c.floor() as i32));
             }
+        }
+    }
+
+    /// The blocks in the way of a wither at `feet` go, and drop: those a column of four around it
+    /// holds which a wither can break. Whether any did.
+    fn break_around(&mut self, feet: [f64; 3]) -> bool {
+        let [x, y, z] = feet.map(|c| c.floor() as i32);
+        let mut any = false;
+        for dz in -1..=1 {
+            for dy in 0..=3 {
+                for dx in -1..=1 {
+                    let cell = [x + dx, y + dy, z + dz];
+                    let [cx, cy, cz] = cell;
+                    let there = self.chunks.block_state(cx, cy, cz).filter(|state| {
+                        !state.air() && !tagged(state.block(), "minecraft:wither_immune")
+                    });
+                    // A fluid stays, and nothing is heard of it.
+                    if let Some(there) = there.filter(|&there| left_by(there) != there) {
+                        self.chunks.destroy(cell, there);
+                        any |= self.chunks.change_block(cell, left_by(there), UPDATE_ALL);
+                    }
+                }
+            }
+        }
+        any
+    }
+
+    /// `dropCustomDeathLoot`: the nether star, which stays twice as long.
+    pub(super) fn drop_star(&mut self, at: [f64; 3]) {
+        let mut star = self.new_item(at, Stack::plain(Item::NETHER_STAR, 1));
+        (star.age, star.pickup_delay) = (STAR_AGE, DEFAULT_PICKUP_DELAY);
+        self.add_item(star);
+    }
+
+    pub(super) fn is_wither(&self, id: i32) -> bool {
+        self.mobs().get(id).is_some_and(Mob::is_wither)
+    }
+
+    /// `createWitherRose`, where something a wither has killed stood: the flower if it can
+    /// grow there and creatures may change blocks, else its item.
+    pub(super) fn leave_rose(&mut self, at: [f64; 3]) {
+        let cell @ [x, y, z] = at.map(|c| c.floor() as i32);
+        let rose = Block::WITHER_ROSE.default_state();
+        let grows = self.game_rules.values.mob_griefing
+            && self
+                .chunks
+                .block_state(x, y, z)
+                .is_some_and(BlockState::air)
+            && self
+                .chunks
+                .heights(cell)
+                .is_some_and(|heights| block::can_survive(&self.chunks, heights, cell, rose));
+        if grows {
+            self.chunks.change_block(cell, rose, UPDATE_ALL);
+        } else {
+            let mut item = self.new_item(at, Stack::plain(Item::WITHER_ROSE, 1));
+            item.pickup_delay = DEFAULT_PICKUP_DELAY;
+            self.add_item(item);
         }
     }
 }

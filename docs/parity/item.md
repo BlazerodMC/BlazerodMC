@@ -134,7 +134,7 @@
 | ITM-0130 | `kinetic_weapon` component | reports/registries.json (data_component_type) | #79 | done | | `game::combat::tests::charge::a_stored_charge_which_the_codec_refuses_leaves_that_of_the_item` |
 | ITM-0131 | `llama/variant` component | reports/registries.json (data_component_type) | #79 | todo | | |
 | ITM-0132 | `lock` component | reports/registries.json (data_component_type) | #79 | wip | #894 | (missing: the predicate of a lock is not evaluated, so a locked container opens for no item) |
-| ITM-0133 | `lodestone_tracker` component | reports/registries.json (data_component_type) | #79 | todo | | |
+| ITM-0133 | `lodestone_tracker` component | reports/registries.json (data_component_type) | #79 | done | | `a_lodestone_tracker_goes_as_vanilla_writes_it` |
 | ITM-0134 | `lore` component | reports/registries.json (data_component_type) | #79 | done | #1277 | `inventory::texts::tests::a_named_stack_is_sent_as_vanilla_sends_it` |
 | ITM-0135 | `map_decorations` component | reports/registries.json (data_component_type) | #79 | wip | #932 | `the_marks_of_a_stack_are_shown_on_its_map`: shown on maps, the red cross only |
 | ITM-0136 | `map_id` component | reports/registries.json (data_component_type) | #79 | done | #873 | game::maps::tests::a_map_in_hand_is_drawn_and_sent |
@@ -472,7 +472,7 @@
 | ITM-0468 | Bundle: selection of an element to remove | world/item/BundleItem.java toggleSelectedItem | #93 | todo | | |
 | ITM-0469 | Bundle: held emptying (first item, then every 2 ticks after 10 ticks, 200 max) | world/item/BundleItem.java onUseTick | #93 | todo | | |
 | ITM-0470 | Bundle destroyed on the ground: contents ejected | world/item/BundleItem.java onDestroyed | #93 | wip |  | (lacks: the contents spill, but no test with a bundle) |
-| ITM-0471 | Compass magnetized on a lodestone, tracking refreshed every tick | world/item/CompassItem.java useOn | #93 | todo | | |
+| ITM-0471 | Compass magnetized on a lodestone, tracking refreshed every tick | world/item/CompassItem.java useOn | #93 | done | | `game::lodestone::tests` |
 | ITM-0472 | Cushion placement: top face, special collision shape, no duplicate | world/item/CushionItem.java useOn | #93 | todo | | |
 | ITM-0473 | Debug stick: change or choose the property, reserved for creative operators | world/item/DebugStickItem.java handleInteraction | #93 | todo | | |
 | ITM-0474 | Dye and ink sacs change a sign's text (color, glow) | world/item/DyeItem.java tryApplyToSign | #93 | done | #866 | game::signs::tests::dyes_ink_and_wax_change_a_sign_and_are_used_up |
@@ -542,7 +542,7 @@
 | ITM-0538 | Kinetic weapon (spear): speed and duration conditions for damage, knockback, dismounting | world/item/component/KineticWeapon.java damageEntities | #98 | done | | `game::combat::tests::charge::a_charge_waits_for_its_delay_and_ends_after_its_longest` |
 | ITM-0539 | Recontact delay per target and multiplier on relative velocity | world/item/component/KineticWeapon.java damageEntities | #98 | done | | `game::combat::tests::charge::a_target_is_met_again_only_after_the_contact_cooldown` |
 | ITM-0540 | Piercing attack: hits all entities along the aim within reach | world/item/component/PiercingWeapon.java attack | #98 | done | | `game::combat::tests::a_spear_jabs_through_everyone_in_line`, `game::combat::tests::a_wall_stops_a_jab` |
-| ITM-0541 | Magnetized compass loses its target if the lodestone is destroyed | world/item/component/LodestoneTracker.java tick | #98 | todo | | |
+| ITM-0541 | Magnetized compass loses its target if the lodestone is destroyed | world/item/component/LodestoneTracker.java tick | #98 | done | | `game::lodestone::tests::it_forgets_a_lodestone_which_is_gone` |
 | ITM-0542 | Tool rules: first matching rule for speed and drops | world/item/component/Tool.java getMiningSpeed | #98 | done |  | `tool::every_item_mines_every_block_as_fast_as_vanilla_says`, `tool::a_tool_component_of_the_stack_replaces_that_of_the_item` |
 | ITM-0543 | Remainder after use given only if the stack decreased and outside creative | world/item/component/UseRemainder.java convertIntoRemainder | #98 | done |  | `game::eating::tests::the_remainder_of_one_of_a_stack_goes_elsewhere_or_falls`, `game::eating::tests::creative_eats_and_keeps_the_stack` |
 | ITM-0544 | Resolution of the components of a signed book on first opening, max page 32767 | world/item/component/WrittenBookContent.java resolveForItem | #98 | todo | | |

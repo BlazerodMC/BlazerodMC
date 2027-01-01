@@ -225,6 +225,7 @@ impl Game {
                     to,
                     place: Some((exit.position, [yaw + exit.turn, pitch])),
                     portal: Some(exit.turn),
+                    pearl: false,
                 });
             }
         }

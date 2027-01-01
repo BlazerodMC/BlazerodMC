@@ -1,3 +1,5 @@
+mod carried;
+
 use std::sync::Arc;
 
 use blazerod_data::synced::WORLDGEN_BIOME;
