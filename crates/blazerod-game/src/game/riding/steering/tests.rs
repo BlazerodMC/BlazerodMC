@@ -301,8 +301,10 @@ fn the_oars_are_sent_to_who_sees_the_boat() {
     let (mut game, player, boat_id, _) = aboard();
     let other = join(&mut game, 2);
     accept(&mut game, other);
-    advance(&mut game);
-    game.tick();
+    for _ in 0..10 {
+        advance(&mut game);
+    }
+    game.reconsider_entities(other);
     game.take_out(other);
     game.input(player, Input::Paddle([true, false])).unwrap();
     advance(&mut game);
