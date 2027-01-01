@@ -19,7 +19,7 @@
 | ENT-0015 | `blaze` entity | reports/registries.json (entity_type) | #121 | todo | | |
 | ENT-0016 | `block_display` entity | reports/registries.json (entity_type) | #121 | todo | | |
 | ENT-0017 | `bogged` entity | reports/registries.json (entity_type) | #1192 | done | | `the_arrows_of_a_stray_slow_and_those_of_a_bogged_poison`, `a_bogged_is_slower_with_its_bow` |
-| ENT-0018 | `breeze` entity | reports/registries.json (entity_type) | #121 | wip | #1234 | `game::mobs::breeze::tests` (lacks: it does not leap, and snowballs and other thrown things are not turned back) |
+| ENT-0018 | `breeze` entity | reports/registries.json (entity_type) | #121 | wip | #1251 | `game::mobs::breeze::tests::it_inhales_leaps_lands_and_is_eager_to_shoot`, `game::mobs::breeze::tests::it_slides_then_inhales_and_shoots_at_a_player`, `game::mobs::breeze::tests::a_snowball_comes_back_off_a_breeze_whole` (lacks: the pause after a slide which is stuck) |
 | ENT-0019 | `breeze_wind_charge` entity | reports/registries.json (entity_type) | #121 | wip | #1234 | `game::mobs::breeze::tests::its_charge_bursts_wide`, `game::mobs::breeze::tests::its_charge_hurts_what_it_flies_into` (lacks: comparison with vanilla of its flight) |
 | ENT-0020 | `camel` entity | reports/registries.json (entity_type) | #121 | todo | | |
 | ENT-0021 | `camel_husk` entity | reports/registries.json (entity_type) | #121 | todo | | |
@@ -149,7 +149,7 @@
 | ENT-0145 | `tropical_fish` entity | reports/registries.json (entity_type) | #127 | todo | | |
 | ENT-0146 | `turtle` entity | reports/registries.json (entity_type) | #127 | todo | | |
 | ENT-0147 | `vex` entity | reports/registries.json (entity_type) | #127 | todo | | |
-| ENT-0148 | `villager` entity | reports/registries.json (entity_type) | #127 | wip | #1092, #1114, #1129, #1147, #1165, #1188, #1222, #1247 | `mob::villager::tests::a_saved_villager_is_written_back_with_nothing_lost`, `game::mobs::villager_tests::a_jobless_one_shakes_its_head_at_the_main_hand_for_two_seconds` `game::mobs::attack::tests::villager::a_villager_flees_a_zombie`, `mob::brain::tests::it_stays_in_panic_while_the_one_who_hurt_it_is_within_six_blocks` (lacks: jobs, trading, breeding, gossip) |
+| ENT-0148 | `villager` entity | reports/registries.json (entity_type) | #127 | wip | #1092, #1114, #1129, #1147, #1165, #1188, #1222, #1247, #1252 | `mob::villager::tests::a_saved_villager_is_written_back_with_nothing_lost`, `game::mobs::villager_tests::a_jobless_one_shakes_its_head_at_the_main_hand_for_two_seconds` `game::mobs::attack::tests::villager::a_villager_flees_a_zombie`, `mob::brain::tests::it_stays_in_panic_while_the_one_who_hurt_it_is_within_six_blocks` (lacks: work at job sites, trading, breeding, gossip) |
 | ENT-0149 | `vindicator` entity | reports/registries.json (entity_type) | #127 | todo | | |
 | ENT-0150 | `wandering_trader` entity | reports/registries.json (entity_type) | #127 | todo | | |
 | ENT-0151 | `warden` entity | reports/registries.json (entity_type) | #127 | todo | | |

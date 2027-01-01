@@ -104,12 +104,15 @@ fn wire_offer(offer: &Offer) -> MerchantOffer {
     }
 }
 
-/// Whether the villager of the open window is gone, dead or too far.
+/// Whether the villager of the open window is gone, dead, too far, or of another profession:
+/// its offers went with the one it had (`setVillagerData`, `stopTrading`).
 pub(super) fn trader_gone(entities: &Store, playing: &Playing) -> bool {
     playing.trading().is_some_and(|villager| {
-        !entities
-            .get::<Mob>(villager)
-            .is_some_and(|mob| !mob.dead() && playing.reaches_to_use(&mob.body.bounds(), BEYOND))
+        !entities.get::<Mob>(villager).is_some_and(|mob| {
+            !mob.dead()
+                && mob.villager_data()[1] == playing.window.trade
+                && playing.reaches_to_use(&mob.body.bounds(), BEYOND)
+        })
     })
 }
 
@@ -183,6 +186,7 @@ impl Game {
             return;
         };
         let offers = priced(mob, playing);
+        playing.window.trade = mob.villager_data()[1];
         playing.player.inventory_mut().trading = Trading::new(offers);
         self.send_offers_of_villager(id, villager);
     }

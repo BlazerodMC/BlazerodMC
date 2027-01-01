@@ -1,4 +1,4 @@
-//! `data merge`, `data remove` and `data modify` of a block entity or of the storage.
+//! `data merge`, `data remove` and `data modify`.
 
 use blazerod_nbt::{Compound, Tag, snbt};
 use blazerod_text::Text;
@@ -36,7 +36,7 @@ pub(in crate::game::commands) enum Change {
     Modify(Operation, Origin),
 }
 
-/// `data merge (block|storage) <target> <nbt>`.
+/// `data merge <target> <nbt>`.
 pub(super) fn register_merge(tree: &mut Tree<Action>, data: usize) {
     let merge = tree.literal(data, "merge");
     for target in targets(tree, merge) {
@@ -59,15 +59,24 @@ pub(super) fn register_rest(tree: &mut Tree<Action>, data: usize) {
     }
 }
 
-/// `block <target>` and `storage <target>` under `parent`.
-fn targets(tree: &mut Tree<Action>, parent: usize) -> [usize; 2] {
+/// `entity <target>`, `block <target>` and `storage <target>` under `parent`.
+fn targets(tree: &mut Tree<Action>, parent: usize) -> [usize; 3] {
     let kinds = [
+        ("entity", one()),
         ("block", ArgumentType::BlockPos),
         ("storage", ArgumentType::Storage),
     ];
     kinds.map(|(literal, argument)| {
         let literal = tree.literal(parent, literal);
         tree.argument(literal, "target", argument)
+    })
+}
+
+/// A selector of one entity.
+fn one() -> ArgumentType {
+    ArgumentType::Entity(blazerod_protocol::commands::EntityFlags {
+        single: true,
+        players_only: false,
     })
 }
 
@@ -89,12 +98,8 @@ fn register_operations(tree: &mut Tree<Action>, path: usize) {
         let asked = |origin| Action::DataChange(Change::Modify(operation, origin));
         for (literal, origin) in [("from", Origin::From), ("string", Origin::Text)] {
             let literal = tree.literal(after, literal);
-            let one = ArgumentType::Entity(blazerod_protocol::commands::EntityFlags {
-                single: true,
-                players_only: false,
-            });
             let sources = [
-                ("entity", one),
+                ("entity", one()),
                 ("block", ArgumentType::BlockPos),
                 ("storage", ArgumentType::Storage),
             ];
@@ -183,6 +188,7 @@ impl Game {
             _ => Vec::new(),
         };
         let (holder, data) = match asked.target {
+            Some(Value::Selector(target)) => self.entity_data(source, target)?,
             Some(&Value::BlockPos(pos)) => self.block_entity_data(source, pos)?,
             Some(Value::String(id)) => self.storage_data(id),
             _ => return Err(Text::translatable("commands.data.block.invalid")),
@@ -193,9 +199,19 @@ impl Game {
         match &holder {
             Holder::Storage(id) => self.command_storage.set(id, data),
             Holder::Block(pos) if self.chunks.set_block_data(*pos, &data) => {}
+            Holder::Entity(id, _) if self.players.contains_key(id) => {
+                return Err(Text::translatable("commands.data.entity.invalid"));
+            }
+            Holder::Entity(id, _) if self.reload_entity(*id, &data) => {}
             // Vanilla takes any data: this server only what it can keep.
-            _ => return Err(Text::translatable("commands.setblock.failed")),
+            Holder::Block(_) => return Err(Text::translatable("commands.setblock.failed")),
+            Holder::Entity(..) => return Err(Text::translatable("commands.summon.failed")),
         }
+        // Vanilla names the entity as it is now.
+        let holder = match holder {
+            Holder::Entity(id, name) => Holder::Entity(id, self.entity_name(id).unwrap_or(name)),
+            other => other,
+        };
         Ok((holder, result))
     }
 
