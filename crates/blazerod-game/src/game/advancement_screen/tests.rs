@@ -84,7 +84,7 @@ fn every_join_empties_the_screen_and_tells_all_it_shows() {
     told_of.sort();
     assert_eq!(told_of, &expected[1..]);
     for (name, criteria) in progress {
-        let node = TREE.iter().find(|node| node.id == name).expect(name);
+        let node = TREE.iter().find(|node| node.id == *name).expect(name);
         assert_eq!(criteria.len(), node.requirements.iter().flatten().count());
         let met: Vec<_> = criteria.iter().filter(|one| one.1.is_some()).collect();
         if name == "minecraft:story/root" {
@@ -174,7 +174,7 @@ fn what_shows_depends_on_what_is_done() {
     let hidden = hidden.expect("a hidden one");
     let parent = TREE[hidden.parent.unwrap()].id.as_str();
     assert!(!shown(&[parent])(&hidden.id));
-    assert!(shown(&[hidden.id])(&hidden.id));
+    assert!(shown(&[&hidden.id])(&hidden.id));
 }
 
 #[test]

@@ -71,15 +71,15 @@ fn a_grant_shows_the_tree_tells_the_chat_and_goes_to_the_file() {
         said.contains("advancement") || said.contains("p1"),
         "{said}"
     );
-    let sent = sent(&mut game, id);
-    let [(reset, added, removed, met)] = &told(&sent)[..] else {
-        panic!("one packet: {sent:?}");
+    let packets = sent(&mut game, id);
+    let [(reset, added, removed, met)] = &told(&packets)[..] else {
+        panic!("one packet: {packets:?}");
     };
     assert!(!reset && removed.is_empty());
     let shown = ["mine_stone", "root", "upgrade_tools"];
     assert_eq!(added, &shown.map(|name| format!("minecraft:story/{name}")));
     assert_eq!(met, &[("minecraft:story/root".to_owned(), 1)]);
-    let announced = chat(&sent);
+    let announced = chat(&packets);
     let found = announced
         .iter()
         .filter(|one| one.contains("chat.type.advancement."));
@@ -98,14 +98,14 @@ fn a_grant_shows_the_tree_tells_the_chat_and_goes_to_the_file() {
         &mut game,
         "advancement grant p1 only minecraft:story/mine_stone",
     );
-    let sent = sent(&mut game, id);
-    let announced = chat(&sent);
+    let packets = sent(&mut game, id);
+    let announced = chat(&packets);
     let found = announced
         .iter()
         .filter(|one| one.contains("chat.type.advancement.task"));
     assert_eq!(found.count(), 1, "{announced:?}");
     // What was there is not added again, and what comes into view is.
-    let [(_, added, _, met)] = &told(&sent)[..] else {
+    let [(_, added, _, met)] = &told(&packets)[..] else {
         panic!("one packet");
     };
     assert_eq!(added, &["minecraft:story/iron_tools".to_owned()]);
@@ -125,8 +125,8 @@ fn a_second_grant_fails_and_says_nothing_more() {
         "advancement grant p1 only minecraft:story/mine_stone",
     );
     assert!(said.contains("fail") || said.contains("ouldn"), "{said}");
-    let sent = sent(&mut game, id);
-    assert!(told(&sent).is_empty() && chat(&sent).is_empty(), "{sent:?}");
+    let packets = sent(&mut game, id);
+    assert!(told(&packets).is_empty() && chat(&packets).is_empty(), "{packets:?}");
 }
 
 #[test]
@@ -135,9 +135,9 @@ fn a_revoke_takes_it_out_of_view_and_out_of_the_file() {
     run(&mut game, "advancement grant p1 only minecraft:story/root");
     sent(&mut game, id);
     run(&mut game, "advancement revoke p1 only minecraft:story/root");
-    let sent = sent(&mut game, id);
-    let [(reset, added, removed, _)] = &told(&sent)[..] else {
-        panic!("one packet: {sent:?}");
+    let packets = sent(&mut game, id);
+    let [(reset, added, removed, _)] = &told(&packets)[..] else {
+        panic!("one packet: {packets:?}");
     };
     assert!(!reset && added.is_empty());
     assert_eq!(removed.len(), 3);
@@ -211,13 +211,13 @@ fn the_gamerule_keeps_the_chat_quiet() {
         &mut game,
         "advancement grant p1 only minecraft:story/mine_stone",
     );
-    let sent = sent(&mut game, id);
+    let packets = sent(&mut game, id);
     assert!(
-        chat(&sent)
+        chat(&packets)
             .iter()
             .all(|one| !one.contains("chat.type.advancement."))
     );
-    assert_eq!(told(&sent).len(), 1);
+    assert_eq!(told(&packets).len(), 1);
 }
 
 /// What several commands change between two ticks goes in one packet.
