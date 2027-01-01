@@ -125,7 +125,7 @@
 | ENT-0121 | `silverfish` entity | reports/registries.json (entity_type) | #126 | todo | | |
 | ENT-0122 | `skeleton` entity | reports/registries.json (entity_type) | #126 | wip | #1022 | `a_skeleton_shoots_with_the_enchantments_of_its_bow` (missing: no melee without a bow, does not flee the sun or wolves, drops no bow) |
 | ENT-0123 | `skeleton_horse` entity | reports/registries.json (entity_type) | #126 | todo | | |
-| ENT-0124 | `slime` entity | reports/registries.json (entity_type) | #126 | wip | #1173 | `game::mobs::cube_tests` (missing: natural spawning, golems, riding) |
+| ENT-0124 | `slime` entity | reports/registries.json (entity_type) | #126 | wip | #1173, #1215 | `game::mobs::cube_tests`, `game::spawning::slime::tests` (lacks: golems to chase, riding) |
 | ENT-0125 | `small_fireball` entity | reports/registries.json (entity_type) | #126 | todo | | |
 | ENT-0126 | `sniffer` entity | reports/registries.json (entity_type) | #126 | todo | | |
 | ENT-0127 | `snow_golem` entity | reports/registries.json (entity_type) | #126 | todo | | |
@@ -429,7 +429,7 @@
 | ENT-0425 | Large fireball: incendiary explosion according to mob_griefing | world/entity/projectile/hurtingprojectile/LargeFireball.java onHit | #178 | todo | | |
 | ENT-0426 | Wither skull: damage, Wither healing, effect according to difficulty, dangerous variant | world/entity/projectile/hurtingprojectile/WitherSkull.java onHitEntity | #178 | todo | | |
 | ENT-0427 | Dragon fireball: breath cloud | world/entity/projectile/hurtingprojectile/DragonFireball.java onHit | #178 | todo | | |
-| ENT-0428 | Wind charge: wind burst explosion without block damage, propulsion, anti-deflection 5 ticks | world/entity/projectile/hurtingprojectile/windcharge/AbstractWindCharge.java onHit | #178 | wip | #1200 | `game::wind::tests::a_charge_thrown_at_the_feet_lifts_the_thrower_without_harm_and_forgives_the_fall` (missing: the anti-deflection, what the burst opens and shuts) |
+| ENT-0428 | Wind charge: wind burst explosion without block damage, propulsion, anti-deflection 5 ticks | world/entity/projectile/hurtingprojectile/windcharge/AbstractWindCharge.java onHit | #178 | wip | #1200, #1214 | `game::wind::tests::a_charge_thrown_at_the_feet_lifts_the_thrower_without_harm_and_forgives_the_fall`, `game::wind::tests::a_burst_turns_what_a_hand_turns_and_no_iron`, `game::wind::tests::a_burst_puts_a_candle_out_and_rings_a_bell` (lacks: the anti-deflection) |
 | ENT-0429 | Shulker bullet: guided axis-by-axis path, levitation, destructible | world/entity/projectile/ShulkerBullet.java selectNextMoveDirection | #177 | todo | | |
 | ENT-0430 | Llama spit: trajectory and 1 damage | world/entity/projectile/LlamaSpit.java tick | #177 | todo | | |
 | ENT-0431 | Evoker fangs: delay, bite 6 magic damage | world/entity/projectile/EvokerFangs.java tick | #177 | todo | | |
@@ -483,9 +483,9 @@
 | ENT-0479 | Hanging entities: support check every 100 ticks, falls as an item | world/entity/decoration/BlockAttachedEntity.java tick | #138 | done | | `game::frames::tests`, `game::frames::painting_tests` |
 | ENT-0480 | Hanging entities: broken by hit, push or movement, protections (mayInteract, mob_griefing, water) | world/entity/decoration/BlockAttachedEntity.java hurtServer | #138 | wip | | |
 | ENT-0481 | Hanging entities: valid placement, solid support, no overlap, rotation | world/entity/decoration/HangingEntity.java survives | #139 | wip | | |
-| ENT-0482 | Item frame: pose, rotation 0-7, comparator output | world/entity/decoration/ItemFrame.java interact | #139 | wip | | `game::frames::tests` (missing: comparators do not read it) |
+| ENT-0482 | Item frame: pose, rotation 0-7, comparator output | world/entity/decoration/ItemFrame.java interact | #139 | done | | `game::frames::tests`, `game::frames::map_tests` |
 | ENT-0483 | Item frame: item ejected on hit, drop chance, invulnerable fixed frame | world/entity/decoration/ItemFrame.java hurtServer | #139 | wip | | `game::frames::tests` (missing: arrows do not strike it) |
-| ENT-0484 | Item frame: map (enlarged box, marker on the map, tracking limit) | world/entity/decoration/ItemFrame.java removeFramedMap | #139 | todo | | |
+| ENT-0484 | Item frame: map (enlarged box, marker on the map, tracking limit) | world/entity/decoration/ItemFrame.java removeFramedMap | #139 | done | | `game::frames::map_tests` |
 | ENT-0485 | Item frame: NBT (Item, ItemRotation, ItemDropChance, Invisible, Fixed) | world/entity/decoration/ItemFrame.java addAdditionalSaveData | #139 | done | | `game::frames::tests` |
 | ENT-0486 | Painting: variant chosen among the largest that fit | world/entity/decoration/painting/Painting.java create | #139 | done | | `game::frames::painting_tests` |
 | ENT-0487 | Painting: box according to size, item on destruction, NBT | world/entity/decoration/painting/Painting.java calculateBoundingBox | #139 | done | | `game::frames::painting_tests` |
@@ -516,7 +516,7 @@
 | ENT-0512 | Name tag: renaming an entity and preventing its despawn | world/item/NameTagItem.java interactLivingEntity | #141 | todo | | |
 | ENT-0513 | Eye of ender thrown toward the structure | world/item/EnderEyeItem.java use | #140 | todo | | |
 | ENT-0514 | Throwing pearl, egg, snowball, bottle o' enchanting, potions (power and angle per item) | world/item/ExperienceBottleItem.java use | #140 | done | #849, #879 | game::thrown::tests, game::thrown::splash::tests |
-| ENT-0515 | Wind charge: launch by the player or the dispenser | world/item/WindChargeItem.java use | #141 | wip | #1200 | `game::wind::tests::a_charge_thrown_flies_straight_and_cools_the_hand_down` (missing: the dispenser) |
+| ENT-0515 | Wind charge: launch by the player or the dispenser | world/item/WindChargeItem.java use | #141 | done | #1200, #1214 | `game::wind::tests::a_charge_thrown_flies_straight_and_cools_the_hand_down`, `game::wind::tests::a_dispenser_and_an_ominous_spawner_let_charges_go` |
 | ENT-0516 | Bow: power according to duration, critical at full charge | world/item/BowItem.java releaseUsing | #140 | done | | `a_drawn_bow_spends_an_arrow_wears_and_shoots`, `damage_comes_from_the_speed_and_a_critical_draw_adds_to_it` |
 | ENT-0517 | Crossbow: loading, sounds, arrow or rocket shot | world/item/CrossbowItem.java performShooting | #140 | done |  | `a_crossbow_loads_one_arrow_and_shoots_it_at_the_next_use`, `multishot_loads_three_for_one_arrow_and_spreads_them`, `game::crossbow::tests::a_rocket_of_a_hand_is_loaded_and_flies_at_1_6`, `game::crossbow::tests::multishot_shoots_three_rockets_and_each_wears_the_crossbow` |
 | ENT-0518 | Projectile weapons: multishot, spread, ammunition consumption, durability | world/item/ProjectileWeaponItem.java shoot | #141 | done | #1058 | `multishot_loads_three_for_one_arrow_and_spreads_them`, `infinity_keeps_the_arrow_which_goes_in`, `infinity_keeps_the_arrow` |
@@ -628,10 +628,10 @@
 | ENT-0624 | Special prices according to reputation × multiplier and hero of the village | world/entity/npc/villager/Villager.java updateSpecialPrices | #169 | todo | | |
 | ENT-0625 | Opening trading: refused if baby, asleep, no offers; talked_to_villager statistic | world/entity/npc/villager/Villager.java mobInteract | #169 | wip | #1197 | `game::mobs::villager_tests::a_nitwit_and_one_whose_offers_are_empty_say_no`, `game::window::trading_tests::a_click_opens_the_window_and_sends_the_offers` (missing: asleep, the statistic) |
 | ENT-0626 | Restocking: twice a day, 2400 ticks apart, demand update and catch-up | world/entity/npc/villager/Villager.java restock/shouldRestock | #169 | todo | | |
-| ENT-0627 | Villager XP and levels, regeneration on level up, 3-6 orbs (+5) | world/entity/npc/villager/Villager.java rewardTradeXp | #169 | todo | | |
+| ENT-0627 | Villager XP and levels, regeneration on level up, 3-6 orbs (+5) | world/entity/npc/villager/Villager.java rewardTradeXp | #169 | done | #1218 | `game::window::career_tests::ten_experience_bring_the_second_level_and_its_offers`, `game::window::career_tests::the_levels_are_at_10_70_150_and_250` |
 | ENT-0628 | Offers drawn from trade sets per profession and level (with or without duplicates, random sequence) | world/entity/npc/villager/AbstractVillager.java addOffersFromTradeSet | #169 | wip | #1174 | `loot::trade::tests::the_offers_of_a_seed_are_those_of_vanilla`, `game::mobs::villager_tests::the_first_click_on_one_with_a_job_draws_its_offers_once` (missing: explorer maps, the wandering trader) |
 | ENT-0629 | Villager type according to biome, none profession at birth | world/entity/npc/villager/VillagerType.java byBiome | #169 | done | #1092 | `mob::villager::tests::the_biome_says_the_look` |
-| ENT-0630 | Villager persistence: data, offers, gossips, XP, food, restocks | world/entity/npc/villager/Villager.java addAdditionalSaveData | #169 | wip |  | `mob::villager::tests::a_saved_villager_is_written_back_with_nothing_lost` (lacks: XP, food, restocks used) |
+| ENT-0630 | Villager persistence: data, offers, gossips, XP, food, restocks | world/entity/npc/villager/Villager.java addAdditionalSaveData | #169 | wip |  | `mob::villager::tests::a_saved_villager_is_written_back_with_nothing_lost` (lacks: food, restocks used) |
 | ENT-0631 | Villager food (villager_food component), threshold of 12 to breed, pickup and sharing | world/entity/npc/villager/Villager.java eatUntilFull/canBreed | #169 | todo | | |
 | ENT-0632 | Struck villager becomes a persistent witch, POIs released | world/entity/npc/villager/Villager.java thunderHit | #169 | todo | | |
 | ENT-0633 | Dead villager: witnesses notified, trading closed, POIs released | world/entity/npc/villager/Villager.java die | #169 | wip |  | `game::window::trading_tests::the_window_closes_when_the_villager_dies_or_is_left` (lacks: witnesses, POIs released) |

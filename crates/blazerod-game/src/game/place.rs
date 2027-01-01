@@ -489,14 +489,7 @@ impl Game {
             return true;
         };
         self.chunks.write_used([x, y, z], &used);
-        // `TrapDoorBlock.useWithoutItem`.
-        if used.state.block().shape_update() == "TrapDoorBlock"
-            && used.state.get(properties::WATERLOGGED) == Some(true)
-        {
-            let delay = self.chunks.fluid_rules.tick_delay(Fluid::WATER);
-            self.chunks
-                .schedule_fluid_tick([x, y, z], Fluid::WATER, delay);
-        }
+        self.wet_trapdoor([x, y, z], used.state);
         let pitch = used
             .pitch
             .unwrap_or_else(|| self.entities.random.next_float() * 0.1 + 0.9);
@@ -505,6 +498,16 @@ impl Game {
         self.play_sound(except, at, used.sound, BLOCKS_SOURCE, used.volume, pitch);
         self.swing_arm(id, false);
         true
+    }
+
+    /// A trapdoor which turns in water makes it flow (`TrapDoorBlock.toggle`).
+    pub(super) fn wet_trapdoor(&mut self, pos: [i32; 3], state: BlockState) {
+        if state.block().shape_update() == "TrapDoorBlock"
+            && state.get(properties::WATERLOGGED) == Some(true)
+        {
+            let delay = self.chunks.fluid_rules.tick_delay(Fluid::WATER);
+            self.chunks.schedule_fluid_tick(pos, Fluid::WATER, delay);
+        }
     }
 
     /// The click of a comparator turned by `id`, whose client has played it already.

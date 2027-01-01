@@ -636,43 +636,78 @@ mod tests {
         structure::Facing,
     };
 
+    /// A piece at the origin of nine empty chunks, and what `then` does with it.
+    fn in_a_room<R>(room: Room, max: [i32; 3], then: impl FnOnce(&mut Work) -> R) -> R {
+        let mut protos: [ProtoChunk; 9] = std::array::from_fn(|i| {
+            let pos = ChunkPos {
+                x: i as i32 % 3 - 1,
+                z: i as i32 / 3 - 1,
+            };
+            let sections = (0..24).map(|_| Arc::new(Section::new(0, 1)));
+            ProtoChunk::new(Chunk::new(pos, -64, sections.collect()))
+        });
+        let mut region = Region::new(&mut protos);
+        let piece = Piece {
+            kind: super::super::super::PieceKind::Stronghold(room),
+            bounds: BoundingBox {
+                min: [0, 0, 0],
+                max,
+            },
+            facing: Some(Facing::South),
+            gen_depth: 0,
+            height_position: -1,
+        };
+        let mut random = WorldgenRandom::new(Random::Legacy(LegacyRandom::new(0)));
+        then(&mut Work {
+            piece: &piece,
+            chunk_box: region.writable_box(),
+            region: &mut region,
+            random: &mut random,
+        })
+    }
+
+    /// A piece read from a file which says its chest or its spawner is made makes none:
+    /// no seed of a test writes a piece twice over the same block.
+    #[test]
+    fn a_piece_makes_its_chest_and_its_spawner_once() {
+        for made in [false, true] {
+            let room = Room::PortalRoom { spawner: made };
+            let placed = in_a_room(room, [10, 7, 15], |work| {
+                let mut spawner = made;
+                work.portal_room(&mut spawner);
+                assert!(spawner);
+                let inside = (3..=7).flat_map(|x| (3..=9).map(move |z| [x, 3, z]));
+                inside
+                    .filter(|&pos| work.region.block(pos).block() == Block::SPAWNER)
+                    .count()
+            });
+            assert_eq!(placed, usize::from(!made), "spawner {made}");
+
+            let door = Door::Opening;
+            let room = Room::ChestCorridor { door, chest: made };
+            let placed = in_a_room(room, [4, 4, 6], |work| {
+                let mut chest = made;
+                work.chest_corridor(door, &mut chest);
+                assert!(chest);
+                let at = work.piece.world_pos(3, 2, 3);
+                work.region.block(at).block() == Block::CHEST
+            });
+            assert_eq!(placed, !made, "chest {made}");
+        }
+    }
+
     /// No seed of a test draws twelve eyes: the portal they hold is asked for here.
     #[test]
     fn a_portal_room_with_twelve_eyes_holds_the_portal() {
         let portals = |eyes: [bool; 12]| {
-            let mut protos: [ProtoChunk; 9] = std::array::from_fn(|i| {
-                let pos = ChunkPos {
-                    x: i as i32 % 3 - 1,
-                    z: i as i32 / 3 - 1,
-                };
-                let sections = (0..24).map(|_| Arc::new(Section::new(0, 1)));
-                ProtoChunk::new(Chunk::new(pos, -64, sections.collect()))
-            });
-            let mut region = Region::new(&mut protos);
-            let piece = Piece {
-                kind: super::super::super::PieceKind::Stronghold(Room::PortalRoom {
-                    spawner: false,
-                }),
-                bounds: BoundingBox {
-                    min: [0, 0, 0],
-                    max: [10, 7, 15],
-                },
-                facing: Some(Facing::South),
-                gen_depth: 0,
-                height_position: -1,
-            };
-            let mut random = WorldgenRandom::new(Random::Legacy(LegacyRandom::new(0)));
-            let mut work = Work {
-                piece: &piece,
-                chunk_box: region.writable_box(),
-                region: &mut region,
-                random: &mut random,
-            };
-            work.frames(eyes);
-            let inside = (4..=6).flat_map(|x| (9..=11).map(move |z| [x, 3, z]));
-            inside
-                .filter(|&pos| region.block(pos).block() == Block::END_PORTAL)
-                .count()
+            let room = Room::PortalRoom { spawner: false };
+            in_a_room(room, [10, 7, 15], |work| {
+                work.frames(eyes);
+                let inside = (4..=6).flat_map(|x| (9..=11).map(move |z| [x, 3, z]));
+                inside
+                    .filter(|&pos| work.region.block(pos).block() == Block::END_PORTAL)
+                    .count()
+            })
         };
         assert_eq!(portals([true; 12]), 9);
         for missing in 0..12 {

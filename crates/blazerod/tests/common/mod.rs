@@ -181,8 +181,11 @@ impl Server {
         // The last value of a key wins.
         // A flat world is the only one players can enter.
         // Vanilla's default, the whitelist, would keep every test client out.
+        // Slimes appear by themselves in a flat world, as in vanilla, and would be among what
+        // the tests count: no monsters, unless a test asks for them.
         let settings = format!(
-            "server-ip=127.0.0.1\nserver-port=0\nlevel-type=flat\nwhite-list=false\n{settings}"
+            "server-ip=127.0.0.1\nserver-port=0\nlevel-type=flat\nwhite-list=false\n\
+             difficulty=peaceful\n{settings}"
         );
         std::fs::write(dir.join("server.properties"), settings).unwrap();
         dir
