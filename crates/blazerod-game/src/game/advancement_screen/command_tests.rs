@@ -330,3 +330,43 @@ fn everything_granted_at_once_shows_no_toast() {
     run(&mut game, "advancement revoke p1 everything");
     assert_eq!(shows(&sent(&mut game, id)), [true]);
 }
+
+/// Done by any one of its criteria, it is given nothing more, and told once.
+#[test]
+fn a_done_advancement_is_neither_filled_nor_told_again() {
+    let (mut game, id) = player();
+    let node = TREE
+        .iter()
+        .find(|node| {
+            let told = node
+                .display
+                .as_ref()
+                .is_some_and(|display| display.announce);
+            told && node.requirements.len() == 1 && node.requirements[0].len() > 1
+        })
+        .expect("one criterion of several");
+    let [first, second] = [0, 1].map(|at| node.requirements[0][at].clone());
+    let grant = format!("advancement grant p1 only {}", node.id);
+    run(&mut game, &format!("{grant} {first}"));
+    assert_eq!(chat(&sent(&mut game, id)).len(), 1);
+    let said = run(&mut game, &grant);
+    assert!(!said.contains("Granted"), "{said}");
+    let mine = &game.players[&id].player.advancements;
+    assert!(mine.met(&node.id, &second).is_none());
+    // One criterion more is given when it is asked for by name, and is no news.
+    run(&mut game, &format!("{grant} {second}"));
+    assert!(chat(&sent(&mut game, id)).is_empty());
+}
+
+/// Taken away, its entry leaves the file which had it.
+#[test]
+fn a_revoked_advancement_of_the_file_leaves_it() {
+    let (mut game, id) = player();
+    let entry = r#"{"minecraft:story/root":{"criteria":{"crafting_table":
+        "2026-01-02 03:04:05 +0000"},"done":true}}"#;
+    let read = crate::advancements::Advancements::read(entry, 1);
+    game.players.get_mut(&id).unwrap().player.advancements = std::sync::Arc::new(read);
+    run(&mut game, "advancement revoke p1 only minecraft:story/root");
+    let written = file(&game, id).expect("a file");
+    assert!(!written.contains("minecraft:story/root"), "{written}");
+}
