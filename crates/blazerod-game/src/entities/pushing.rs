@@ -18,7 +18,8 @@ fn overlap(one: Bounds, other: Bounds) -> bool {
 /// `isPushable`, for a creature against another.
 fn pushable(mob: &Mob, world: &impl BlockView, around: &Surroundings) -> bool {
     let [x, _, z] = section(mob.position);
-    !mob.dead() && !mob.on_climbable(world) && (around.simulated)([x, z])
+    // A dragon has `noPhysics`: `Entity.push` does nothing for one or against one.
+    !mob.dead() && !mob.is_dragon() && !mob.on_climbable(world) && (around.simulated)([x, z])
 }
 
 /// What `Entity.push` takes from the one pushed, and gives to the other, `from` being where
@@ -42,7 +43,7 @@ impl Store {
         world: &impl BlockView,
         around: &Surroundings,
     ) {
-        let Some(mob) = self.at::<Mob>(at) else {
+        let Some(mob) = self.at::<Mob>(at).filter(|mob| !mob.is_dragon()) else {
             return;
         };
         let (id, position, bounds) = (mob.id, mob.position, mob.body.bounds());

@@ -198,3 +198,24 @@ fn its_phase_is_saved() {
     assert_eq!(number("DragonPhase"), Some(0));
     assert_eq!(only(&game).species.kind, EntityType::ENDER_DRAGON);
 }
+
+#[test]
+fn it_pushes_nobody_and_nobody_pushes_it() {
+    let (mut game, _, id) = summoned("");
+    ticks(&mut game, 5);
+    let [x, y, z] = only(&game).position;
+    run(
+        &mut game,
+        &format!("summon cow {} {} {} {{NoGravity:1b}}", x + 1.0, y + 1.0, z),
+    );
+    let cow = game.mobs().iter().find(|mob| !mob.is_dragon()).unwrap();
+    let (cow, before) = (cow.id, cow.position);
+    // Alone it would keep where it is; the dragon's flight is the same as without it.
+    let (mut alone, _, _) = summoned("");
+    ticks(&mut alone, 5);
+    ticks(&mut alone, 5);
+    ticks(&mut game, 5);
+    assert_eq!(game.mobs().get(id).unwrap().position, only(&alone).position);
+    let after = game.mobs().get(cow).unwrap().position;
+    assert_eq!([after[0], after[2]], [before[0], before[2]]);
+}
