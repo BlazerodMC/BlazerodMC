@@ -614,6 +614,10 @@ impl Game {
         let edges = self.border.edges();
         self.tire_monsters();
         self.entities.store.day_time = self.day_time();
+        let customers = self.players.iter();
+        self.entities.store.customers = customers
+            .filter_map(|(&id, playing)| Some((playing.trading()?, id)))
+            .collect();
         let (min_y, max_y) = (self.min_y(), self.max_y());
         let mut pass = self.entities.store.begin_tick();
         loop {

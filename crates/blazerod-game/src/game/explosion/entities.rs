@@ -309,7 +309,9 @@ fn knockback(source: &Source) -> f64 {
 /// The damage type of the explosion, and what stands behind it.
 fn blame(center: [f64; 3], source: &Source) -> (Option<u16>, Option<Through>, Placed) {
     let meant = source.direct.is_some() && (source.owner.is_some() || source.creature);
-    let kind = if meant {
+    let kind = if let Some(kind) = source.kind {
+        kind
+    } else if meant {
         "minecraft:player_explosion"
     } else {
         "minecraft:explosion"
