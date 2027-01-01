@@ -164,7 +164,7 @@
 | ENT-0160 | `zombie_horse` entity | reports/registries.json (entity_type) | #127 | todo | | |
 | ENT-0161 | `zombie_nautilus` entity | reports/registries.json (entity_type) | #127 | todo | | |
 | ENT-0162 | `zombie_villager` entity | reports/registries.json (entity_type) | #127 | todo | | |
-| ENT-0163 | `zombified_piglin` entity | reports/registries.json (entity_type) | #127 | todo | | |
+| ENT-0163 | `zombified_piglin` entity | reports/registries.json (entity_type) | #127 | wip | #1261 | `game::mobs::anger::tests` (lacks: portals and the Nether do not make it) |
 | ENT-0164 | `air_drag_modifier` attribute | reports/registries.json (attribute) | #128 | todo | | |
 | ENT-0165 | `armor` attribute | reports/registries.json (attribute) | #128 | done | #894 | game::damage::tests::equipment_gives_the_attributes_and_the_damage_of_vanilla, game::combat::tests::armor_reduces_the_hit_and_wears |
 | ENT-0166 | `armor_toughness` attribute | reports/registries.json (attribute) | #128 | done | #894 | game::damage::tests::equipment_gives_the_attributes_and_the_damage_of_vanilla |
