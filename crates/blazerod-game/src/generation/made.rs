@@ -11,11 +11,11 @@ use blazerod_nbt::{Compound, Tag};
 use blazerod_world::ChunkPos;
 use blazerod_worldgen::structure::{Start, nbt};
 
-/// The keys which were set on one part, which its kind and box tell from the others.
+/// The keys which were set on one part, known by its place among those of its start: some
+/// parts move as they are placed, and their box with them.
 struct Part {
     structure: String,
-    id: Option<Tag>,
-    bounds: Option<Tag>,
+    index: usize,
     set: Compound,
 }
 
@@ -60,7 +60,8 @@ impl Made {
             parts(&held, name)
         };
         let mut found = Vec::new();
-        for (before, now) in written(before).iter().zip(written(now)) {
+        let pairs = written(before).into_iter().zip(written(now));
+        for (index, (before, now)) in pairs.enumerate() {
             let mut set = Compound::new();
             for (key, tag) in now.iter() {
                 if before.get_java(key) != Some(tag) {
@@ -70,8 +71,7 @@ impl Made {
             if !set.is_empty() {
                 found.push(Part {
                     structure: name.into(),
-                    id: now.get("id").cloned(),
-                    bounds: now.get("BB").cloned(),
+                    index,
                     set,
                 });
             }
@@ -92,8 +92,12 @@ impl Made {
         self.state().kept.keys().copied().collect()
     }
 
+    pub(super) fn keeps(&self, at: ChunkPos) -> bool {
+        self.state().kept.contains_key(&at)
+    }
+
     /// Sets on the parts in the `structures` of the chunk `at` what is kept for it, and
-    /// says how many of those kept were looked at.
+    /// says how many of those kept it has: none if one has no part there.
     pub(super) fn write(&self, at: ChunkPos, structures: &mut Compound) -> usize {
         let state = self.state();
         let Some(kept) = state.kept.get(&at) else {
@@ -102,6 +106,7 @@ impl Made {
         let Some(Tag::Compound(starts)) = structures.get_mut("starts") else {
             return 0;
         };
+        let mut written = 0;
         for part in kept {
             let Some(Tag::Compound(start)) = starts.get_mut(&part.structure) else {
                 continue;
@@ -110,19 +115,15 @@ impl Made {
                 continue;
             };
             let mut children = children.clone();
-            for child in &mut children {
-                let Tag::Compound(child) = child else {
-                    continue;
-                };
-                if child.get("id") == part.id.as_ref() && child.get("BB") == part.bounds.as_ref() {
-                    for (key, tag) in part.set.iter() {
-                        child.insert(key.clone(), tag.clone());
-                    }
+            if let Some(Tag::Compound(child)) = children.get_mut(part.index) {
+                for (key, tag) in part.set.iter() {
+                    child.insert(key.clone(), tag.clone());
                 }
+                written += 1;
             }
             start.insert("Children", Tag::List(children));
         }
-        kept.len()
+        if written == kept.len() { written } else { 0 }
     }
 
     /// Lets go of the first `written` of what is kept for `at`.

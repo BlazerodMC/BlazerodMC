@@ -524,7 +524,10 @@ impl Writer {
     /// it). It stays kept while the game holds the chunk: what the game saves later has
     /// not got it.
     fn write_made(&mut self, pos: ChunkPos) {
-        if self.held.is_some() || self.source.unsaved().contains_key(&pos) {
+        if self.held.is_some()
+            || !self.source.generator.keeps_made(pos)
+            || self.source.unsaved().contains_key(&pos)
+        {
             return;
         }
         let written = catch_unwind(AssertUnwindSafe(|| self.rewrite(pos)))

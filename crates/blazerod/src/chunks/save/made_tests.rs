@@ -26,6 +26,8 @@ const POS: ChunkPos = ChunkPos { x: 1, z: 2 };
 struct Making {
     flat: Box<dyn Generator>,
     kept: Arc<Mutex<usize>>,
+    /// How many times it was given structures to write in.
+    asked: Arc<Mutex<usize>>,
 }
 
 impl Generator for Making {
@@ -46,7 +48,12 @@ impl Generator for Making {
         if kept > 0 { vec![POS] } else { Vec::new() }
     }
 
+    fn keeps_made(&self, pos: ChunkPos) -> bool {
+        self.made_chunks().contains(&pos)
+    }
+
     fn write_made(&self, pos: ChunkPos, structures: &mut Compound) -> usize {
+        *self.asked.lock().unwrap_or_else(PoisonError::into_inner) += 1;
         let kept = *self.kept.lock().unwrap_or_else(PoisonError::into_inner);
         if pos == POS && kept > 0 {
             structures.insert("Made", Tag::Int(1));
@@ -64,6 +71,7 @@ impl Generator for Making {
 struct World {
     source: Arc<Source>,
     kept: Arc<Mutex<usize>>,
+    asked: Arc<Mutex<usize>>,
     _dir: Scratch,
 }
 
@@ -73,9 +81,11 @@ impl World {
         let plains = WORLDGEN_BIOME.registry.id("minecraft:plains").unwrap();
         let flat = flat_generator(&FlatSettings::default_with(plains));
         let kept = Arc::<Mutex<usize>>::default();
+        let asked = Arc::<Mutex<usize>>::default();
         let making = Making {
             flat: Box::new(flat),
             kept: kept.clone(),
+            asked: asked.clone(),
         };
         let folder = WorldDir::open(&dir).unwrap();
         let source = Arc::new(Source::new(&folder, making).unwrap());
@@ -83,6 +93,7 @@ impl World {
         Self {
             source,
             kept,
+            asked,
             _dir: dir,
         }
     }
@@ -198,4 +209,19 @@ fn a_held_writer_leaves_the_file_and_a_stop_writes_it() {
         assert!(world.written(), "{stop}");
         assert_eq!(world.left(), 0);
     }
+}
+
+/// Once by the encoding of the save: its file is not read back, nor at its release.
+#[test]
+fn a_chunk_with_nothing_kept_is_not_read_back() {
+    let world = World::new("made-nothing");
+    let saver = world.saver();
+    saver.holds(&[(POS, true)]);
+    saver.save(vec![world.held()], 0);
+    saver.settle();
+    saver.holds(&[(POS, false)]);
+    saver.handle().made(vec![POS]);
+    saver.settle();
+    assert_eq!(*world.asked.lock().unwrap(), 1);
+    saver.close();
 }

@@ -92,6 +92,11 @@ pub trait Generator: Send + Sync {
         Vec::new()
     }
 
+    /// Whether something is kept for the chunk `pos`, asked before its file is read.
+    fn keeps_made(&self, _: ChunkPos) -> bool {
+        false
+    }
+
     /// Writes it into the `structures` of the chunk `pos`, and says how much there is.
     fn write_made(&self, _: ChunkPos, _: &mut Compound) -> usize {
         0
@@ -133,6 +138,10 @@ impl<G: Generator> Generator for Arc<G> {
 
     fn made_chunks(&self) -> Vec<ChunkPos> {
         G::made_chunks(self)
+    }
+
+    fn keeps_made(&self, pos: ChunkPos) -> bool {
+        G::keeps_made(self, pos)
     }
 
     fn write_made(&self, pos: ChunkPos, structures: &mut Compound) -> usize {
@@ -666,6 +675,10 @@ impl Generator for NoiseGenerator {
 
     fn made_chunks(&self) -> Vec<ChunkPos> {
         self.made.chunks()
+    }
+
+    fn keeps_made(&self, pos: ChunkPos) -> bool {
+        self.made.keeps(pos)
     }
 
     fn write_made(&self, pos: ChunkPos, structures: &mut Compound) -> usize {
