@@ -137,6 +137,7 @@ mod piston_tests;
 mod pistons;
 mod place;
 mod plates;
+mod portal_exit;
 mod posture;
 pub(crate) mod potions;
 mod pots;

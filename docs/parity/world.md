@@ -235,10 +235,10 @@
 | WLD-0231 | Collision with the border | world/level/border/WorldBorder.java getCollisionShape | #37 | todo | | |
 | WLD-0232 | Distance to the border for damage, safe zone and warnings | world/level/border/WorldBorder.java getDistanceToBorder | #37 | done |  | `game::border::tests::the_border_grows_hurts_and_holds_as_vanillas_does`, `game::breathing::tests::past_the_safe_zone_of_the_border_the_damage_grows` |
 | WLD-0233 | Detection of a Nether portal frame and its valid dimensions | world/level/portal/PortalShape.java findEmptyPortalShape | #38 | done | #1230 | `game::nether_frame_tests::every_size_from_the_smallest_to_the_largest_lights_and_none_past_it`, `game::nether_frame_tests::the_corners_may_lack_and_a_side_may_not` |
-| WLD-0234 | Exit portal by POI (radius 16 Nether side, 128 Overworld side), the closest then the lowest | world/level/portal/PortalForcer.java findClosestPortalPosition | #38 | todo | | |
-| WLD-0235 | Creation of a portal by spiral search with a fallback platform | world/level/portal/PortalForcer.java createPortal | #38 | todo | | |
+| WLD-0234 | Exit portal by POI (radius 16 Nether side, 128 Overworld side), the closest then the lowest | world/level/portal/PortalForcer.java findClosestPortalPosition | #38 | wip | #PRNUM | `game::portal_exit::tests::without_a_portal_one_is_made_on_the_nearest_ground_and_found_again` (lacks: nothing travels through it yet) |
+| WLD-0235 | Creation of a portal by spiral search with a fallback platform | world/level/portal/PortalForcer.java createPortal | #38 | wip | #PRNUM | `game::portal_exit::tests::a_portal_is_made_where_vanilla_makes_it` (lacks: nothing travels through it yet) |
 | WLD-0236 | Coordinate scaling between dimensions and clamping to the border | world/level/block/NetherPortalBlock.java getPortalDestination | #37 | todo | | |
-| WLD-0237 | Portal exit position without collision | world/level/portal/PortalShape.java findCollisionFreePosition | #38 | todo | | |
+| WLD-0237 | Portal exit position without collision | world/level/portal/PortalShape.java findCollisionFreePosition | #38 | wip | #PRNUM | `game::portal_exit::tests::who_would_stand_in_a_block_is_put_clear_of_it` (lacks: nothing travels through it yet) |
 | WLD-0238 | Traversal delay according to the creative and survival gamerules | world/level/block/NetherPortalBlock.java getPortalTransitionTime | #37 | todo | | |
 | WLD-0239 | End portal: obsidian platform on the way there, return to the respawn point | world/level/block/EndPortalBlock.java getPortalDestination | #37 | todo | | |
 | WLD-0240 | End gateway: search or generation of the exit | world/level/block/entity/TheEndGatewayBlockEntity.java getPortalPosition | #37 | todo | | |
