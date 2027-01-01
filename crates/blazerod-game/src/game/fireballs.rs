@@ -4,7 +4,7 @@
 use std::sync::Arc;
 
 use blazerod_data::synced::DAMAGE_TYPE;
-use blazerod_data::{EntityType, Item, SoundEvent};
+use blazerod_data::{EntityType, Item, MobEffect, SoundEvent};
 use blazerod_nbt::Compound;
 use blazerod_protocol::play::entity::EntityValue;
 use blazerod_text::Text;
@@ -18,6 +18,7 @@ use super::explosion::{Interaction, Source};
 use crate::arrow::along_look;
 use crate::block::redstone::OTHER_ON_TARGET;
 use crate::collision::BlockView;
+use crate::effect::Instance;
 use crate::fireball::Fireball;
 use crate::inventory::{Stack, wire_stack};
 use crate::mob::Mob;
@@ -28,6 +29,8 @@ const DATA_SHARED: u8 = 0;
 const ON_FIRE: i8 = 1;
 /// `Fireball.DATA_ITEM_STACK`.
 const DATA_ITEM: u8 = 8;
+/// `WitherSkull.DATA_DANGEROUS`.
+const DATA_DANGEROUS: u8 = 8;
 /// How far over the top of the world one goes before it is gone.
 const CEILING: i32 = 30;
 /// The spread of each part of the way of one which is dispensed.
@@ -37,6 +40,23 @@ const SMALL_DAMAGE: f32 = 5.0;
 const LARGE_DAMAGE: f32 = 6.0;
 /// What a large one sent back does to a ghast.
 const SENT_BACK: f32 = 1000.0;
+/// A skull of a wither, and one of nobody.
+const SKULL_DAMAGE: f32 = 8.0;
+const LONE_SKULL_DAMAGE: f32 = 5.0;
+/// What its owner gets back for a kill.
+const SKULL_HEAL: f32 = 5.0;
+/// The ticks of the wither it leaves, by the id of the difficulty.
+const WITHERED: [i32; 4] = [0, 0, 200, 800];
+const SKULL_BLAST: f32 = 1.0;
+
+/// What the clients are told of `ball`.
+pub(super) fn data_of(ball: &Fireball) -> Vec<(u8, EntityValue<'static>)> {
+    if ball.kind != EntityType::WITHER_SKULL {
+        return data();
+    }
+    let blue = (DATA_DANGEROUS, EntityValue::Boolean(true));
+    ball.dangerous.then_some(blue).into_iter().collect()
+}
 
 /// What the clients are told of a fireball: it burns as long as it flies.
 pub(super) fn data() -> Vec<(u8, EntityValue<'static>)> {
@@ -60,6 +80,7 @@ struct Due {
     velocity: [f64; 3],
     owner: Option<u128>,
     power: i8,
+    dangerous: bool,
 }
 
 impl Game {
@@ -91,6 +112,26 @@ impl Game {
         // Saved as a byte.
         let power = power as i8;
         self.shoot_fireball(Some(owner_id), EntityType::FIREBALL, from, direction, power);
+    }
+
+    /// A skull of the wither `owner_id` from `from` towards `direction`.
+    pub(super) fn shoot_wither_skull(
+        &mut self,
+        owner_id: i32,
+        from: [f64; 3],
+        direction: [f64; 3],
+        dangerous: bool,
+    ) {
+        let Some(owner) = self.mobs().get(owner_id).map(|mob| mob.uuid) else {
+            return;
+        };
+        let uuid = self.random_uuid();
+        self.last_entity_id += 1;
+        let mut skull = Fireball::new(self.last_entity_id, uuid, EntityType::WITHER_SKULL, from);
+        skull.launch(direction);
+        skull.dangerous = dangerous;
+        (skull.owner, skull.owner_id) = (Some(owner), owner_id);
+        self.add_entity(skull);
     }
 
     fn shoot_fireball(
@@ -155,6 +196,7 @@ impl Game {
                     velocity: ball.velocity,
                     owner: ball.owner,
                     power: ball.power,
+                    dangerous: ball.dangerous,
                 });
             }
         }
@@ -185,13 +227,18 @@ impl Game {
             mobs.find(|mob| mob.uuid == owner).map(|mob| mob.id)
         });
         let small = ball.kind == EntityType::SMALL_FIREBALL;
+        let skull = ball.kind == EntityType::WITHER_SKULL;
         match ball.struck {
+            Some(Struck::Entity(target)) if skull => self.hit_by_skull(ball, target, mob),
             Some(Struck::Entity(target)) => {
                 self.hit_by_fireball(ball, target, player, mob);
             }
             Some(Struck::Block(cell, face)) => {
                 // What a burning projectile lights, then what any rings or turns.
-                self.light_by_projectile(cell, ball.owner);
+                // A skull does not burn.
+                if !skull {
+                    self.light_by_projectile(cell, ball.owner);
+                }
                 self.chunks
                     .hit_target(cell, ball.position, face, OTHER_ON_TARGET);
                 self.chunks.projectile_hit_bell(cell, ball.position, face);
@@ -210,7 +257,9 @@ impl Game {
             None => {}
         }
         self.remove_entities(&[ball.id]);
-        if !small {
+        if skull {
+            self.burst_skull(ball, mob);
+        } else if !small {
             let grief = self.game_rules.values.mob_griefing;
             let name = Text::translatable("entity.minecraft.fireball");
             let source = Source {
@@ -254,6 +303,66 @@ impl Game {
             ball.redirect(by);
         }
         true
+    }
+
+    /// `WitherSkull.onHitEntity`: it hurts and withers, and heals its owner for a kill.
+    fn hit_by_skull(&mut self, ball: &Due, target: i32, owner: Option<i32>) {
+        let (kind, damage) = match owner {
+            Some(_) => ("minecraft:wither_skull", SKULL_DAMAGE),
+            None => ("minecraft:magic", LONE_SKULL_DAMAGE),
+        };
+        let Some(kind) = DAMAGE_TYPE.registry.id(kind) else {
+            return;
+        };
+        let cause = owner.and_then(|id| Some((id, mob_name(self.mobs().get(id)?))));
+        let placed = Placed {
+            creature: cause.is_some(),
+            cause,
+            ..Placed::default()
+        };
+        let hurt = if self.players.contains_key(&target) {
+            let through = Through {
+                id: ball.id,
+                position: ball.position,
+                velocity: ball.velocity,
+                name: Text::translatable("entity.minecraft.wither_skull"),
+                knocks: false,
+                pierces: false,
+            };
+            self.damaged_from(target, kind, damage, None, Some(through), placed)
+        } else {
+            let direct = Some((ball.id, ball.velocity));
+            self.hurt_mob_from(target, kind, damage, None, direct, &placed)
+        };
+        if !hurt {
+            return;
+        }
+        let player = self.players.get(&target).map(|one| one.player.health);
+        let health = player.or_else(|| self.mobs().get(target).map(|mob| mob.health));
+        if health.is_some_and(|health| health <= 0.0) {
+            if let Some(owner) = owner.and_then(|id| self.entities.store.get_mut::<Mob>(id)) {
+                owner.heal(SKULL_HEAL);
+            }
+            return;
+        }
+        let ticks = WITHERED[usize::from(self.rules.difficulty as u8).min(3)];
+        if ticks > 0 {
+            self.add_effect(target, MobEffect::WITHER, Instance::new(ticks, 1));
+        }
+    }
+
+    /// `WitherSkull.explode`.
+    fn burst_skull(&mut self, ball: &Due, owner: Option<i32>) {
+        let by = owner.and_then(|id| Some((id, mob_name(self.mobs().get(id)?))));
+        let name = Text::translatable("entity.minecraft.wither_skull");
+        let source = Source {
+            direct: Some((ball.id, name)),
+            creature: by.is_some(),
+            by,
+            softens: ball.dangerous,
+            ..Source::default()
+        };
+        self.explode_from(ball.position, SKULL_BLAST, Interaction::Mob, &source);
     }
 
     /// `onHitEntity`: the small one sets alight and hurts, and takes the fire back if it does

@@ -31,7 +31,7 @@ use super::riding;
 use super::visibility::{removal, within_reach};
 use super::{
     Game, Out, Playing, arrows, chunk_of, cloud, encoded, entity_files, fireballs, items, mobs,
-    orbs, rockets, thrown,
+    orbs, portal_entities, rockets, thrown,
 };
 use super::{falling, tnt};
 use crate::block_data::without;
@@ -48,6 +48,8 @@ use crate::mirror::{Mirror, State, Update};
 pub(super) struct Entities {
     pub(super) store: Store,
     pub(super) files: entity_files::Files,
+    /// Those who wait for the other side of a portal.
+    pub(super) ways: portal_entities::Ways,
     pub(super) random: LegacyRandom,
     /// How many entities the plates have weighed.
     #[cfg(test)]
@@ -60,6 +62,7 @@ impl Default for Entities {
         Self {
             store: Store::default(),
             files: entity_files::Files::default(),
+            ways: portal_entities::Ways::default(),
             random: LegacyRandom::new(seed as i64),
             #[cfg(test)]
             weighed: 0,
@@ -191,7 +194,7 @@ impl Tracked {
             ),
             Entity::Fireball(ball) => (
                 Mirror::thrown(id, interval, &now, ball.owner_id),
-                fireballs::data(),
+                fireballs::data_of(ball),
             ),
             Entity::Cloud(cloud) => (Mirror::new(id, interval, &now), cloud::data(cloud)),
             Entity::Falling(block) => (
@@ -579,6 +582,9 @@ impl Game {
         if let Entity::Item(item) = &mut entity {
             item.dirty = true;
         }
+        // What it flies over in its first tick counts for a portal.
+        let from = entity.body().position;
+        entity.body_mut().portal_from = Some(from);
         let reach = self.entity_reach();
         let (chunks, tickets) = (&self.chunks, &self.tickets);
         let store = &mut self.entities.store;
@@ -702,6 +708,8 @@ impl Game {
         let (chunks, tickets) = (&self.chunks, &self.tickets);
         let store = &mut self.entities.store;
         if let Some(at) = store.index(id) {
+            // Put there, not moved: nothing lies on its way.
+            store.entry_mut(at).entity.body_mut().portal_from = None;
             store.reindex(at, &|chunk| listed(chunks, tickets, chunk));
         }
     }
@@ -838,6 +846,7 @@ impl Game {
                 targets: &targets,
                 darken,
                 sea_level,
+                fast_lava: self.dimension == 1,
                 griefing: self.game_rules.values.mob_griefing,
                 cramming: self.game_rules.values.max_entity_cramming,
                 peaceful,
@@ -887,6 +896,7 @@ impl Game {
         self.burn_monsters();
         self.temper_mobs();
         self.piglins_seek_gold();
+        self.tend_endermen();
         self.mob_attacks();
         self.show_growth();
         self.bear_young();

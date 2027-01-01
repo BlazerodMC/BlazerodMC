@@ -69,7 +69,7 @@ impl Walker {
         self.way.last().copied()
     }
 
-    pub(super) fn done(&self) -> bool {
+    pub(crate) fn done(&self) -> bool {
         self.next >= self.way.len()
     }
 
@@ -272,6 +272,7 @@ impl Mob {
             amphibious: self.amphibious(),
             doors: self.villager(),
             lava: self.is_strider(),
+            dry: self.is_enderman(),
         }
     }
 

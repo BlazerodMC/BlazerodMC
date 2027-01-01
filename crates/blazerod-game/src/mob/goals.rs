@@ -29,10 +29,14 @@ const CALM: u8 = 50;
 pub enum Goal {
     /// `FloatGoal`.
     Float,
+    /// `RangedAttackGoal` of the centre head of a wither.
+    WitherShoot,
     /// `PanicGoal`, with its speed.
     Panic(f64),
     /// `ZombieAttackGoal`, a `MeleeAttackGoal`, with its speed.
     Attack(f64),
+    /// `EndermanFreezeWhenLookedAt`.
+    Freeze,
     /// `SwellGoal`.
     Swell,
     /// `RangedBowAttackGoal`, with its speed.
@@ -85,6 +89,7 @@ impl Goal {
     fn controls(self) -> u8 {
         match self {
             Self::Float => JUMP,
+            Self::Freeze => JUMP | MOVE,
             Self::Swell | Self::Hide(_) | Self::ToWater(_) => MOVE,
             Self::ToBeach(_) | Self::ToLava(_) => MOVE | JUMP,
             // `DrownedSwimUpGoal` holds no control.
@@ -99,6 +104,7 @@ impl Goal {
             | Self::Throw(_)
             | Self::Breed(_)
             | Self::Blaze
+            | Self::WitherShoot
             | Self::Tempt(_)
             | Self::LookAround => MOVE | LOOK,
             Self::EatGrass => MOVE | LOOK | JUMP,
@@ -117,6 +123,7 @@ impl Goal {
         !matches!(
             self,
             Self::LookAtPlayer(_)
+                | Self::Freeze
                 | Self::Panic(_)
                 | Self::Leap(_)
                 | Self::Breed(_)
@@ -278,6 +285,7 @@ impl Mob {
         match goal {
             Goal::Float => self.swims(seen.fluids),
             Goal::Swell => self.swells(seen),
+            Goal::Freeze => self.enderman.watched && self.target_of(seen).is_some(),
             // Not asked again for a second.
             Goal::Attack(_) | Goal::Bite(_) => {
                 let ticks = self.ticks;
@@ -336,7 +344,7 @@ impl Mob {
             Goal::Blaze => self.target_of(seen).is_some(),
             Goal::Drift => self.wants_to_drift(),
             Goal::FaceWay => true,
-            Goal::Fireball => self.target_of(seen).is_some(),
+            Goal::Fireball | Goal::WitherShoot => self.target_of(seen).is_some(),
             Goal::ToLava(_) => self.looks_for_lava(seen),
             Goal::Hide(_) => self.may_hide(seen),
             Goal::CubeFloat => seen.fluids.0 > 0.0 || seen.fluids.1 > 0.0,
@@ -386,6 +394,7 @@ impl Mob {
         match goal {
             Goal::Float => self.swims(seen.fluids),
             Goal::Swell => self.swells(seen),
+            Goal::Freeze => self.enderman.watched && self.target_of(seen).is_some(),
             // Asked anew, the nearest one with food at each asking.
             Goal::Tempt(_) => self.tempted(seen),
             Goal::Breed(_) => self.goes_on_courting(seen),
@@ -430,7 +439,7 @@ impl Mob {
             Goal::CubeFloat | Goal::CubeTurn | Goal::CubeHop => self.may_start(goal, seen),
             Goal::Drift => false,
             Goal::FaceWay => true,
-            Goal::Fireball => self.target_of(seen).is_some(),
+            Goal::Fireball | Goal::WitherShoot => self.target_of(seen).is_some(),
         }
     }
 
@@ -473,7 +482,7 @@ impl Mob {
             self.hunt.aggressive = true;
             return;
         }
-        if goal == Goal::Swell {
+        if goal == Goal::Swell || goal == Goal::Freeze {
             self.walk.stop();
             return;
         }
@@ -504,6 +513,7 @@ impl Mob {
             Goal::CubeFloat | Goal::CubeAttack | Goal::CubeTurn | Goal::CubeHop => {}
             Goal::Float
             | Goal::Swell
+            | Goal::Freeze
             | Goal::Panic(_)
             | Goal::Attack(_)
             | Goal::Bite(_)
@@ -522,6 +532,7 @@ impl Mob {
             | Goal::Drift
             | Goal::FaceWay
             | Goal::Fireball
+            | Goal::WitherShoot
             | Goal::Hide(_)
             | Goal::EatGrass => {}
             Goal::FollowParent(_) => self.ai.way_in = 0,
@@ -561,6 +572,9 @@ impl Mob {
         }
         if goal == Goal::Blaze {
             self.ends_volley();
+        }
+        if goal == Goal::WitherShoot {
+            self.centre_head_rests();
         }
         if goal == Goal::Fireball {
             self.ends_charge();
@@ -622,6 +636,7 @@ impl Mob {
             Goal::Drift => {}
             Goal::FaceWay => self.face_way(seen),
             Goal::Fireball => self.charge(seen),
+            Goal::WitherShoot => self.centre_head(seen),
             Goal::EatGrass => self.go_on_grazing(),
             Goal::CubeFloat => {
                 if self.ai.random.next_float() < 0.8 {
@@ -637,6 +652,12 @@ impl Mob {
             Goal::Bow(modifier) => self.shoot_at_target(seen, collider, modifier),
             Goal::Throw(modifier) => self.throw_at_target(seen, collider, modifier),
             Goal::Swell => self.swell(seen),
+            Goal::Freeze => {
+                if let Some(player) = self.target_of(seen) {
+                    let [x, y, z] = player.position;
+                    self.control.look_at([x, y + player.eye_height, z]);
+                }
+            }
             Goal::Breed(modifier) => self.court(seen, collider, modifier),
             Goal::FollowParent(modifier) => self.follow_parent(seen, collider, modifier),
             Goal::Tempt(modifier) => {

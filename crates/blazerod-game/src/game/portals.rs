@@ -17,21 +17,22 @@ use super::portal_exit::{NEAR_IN_NETHER, NEAR_IN_OVERWORLD, PortalEntry, Wanted,
 use super::travel::Travel;
 use super::{Game, LEVELS, Playing};
 use crate::block::portal::portal;
-use crate::collision::BlockView;
+use crate::collision::{BlockView, Bounds};
+use crate::loaded_chunks::LoadedChunks;
 use crate::loaded_chunks::poi::Found;
 
-const NETHER: usize = 1;
-const OVERWORLD: usize = 0;
+pub(super) const NETHER: usize = 1;
+pub(super) const OVERWORLD: usize = 0;
 /// `Player.getDimensionChangingDelay`.
 const COOLDOWN: i32 = 10;
 /// How much of the time spent in a portal a tick outside takes back.
 const DECAY: i32 = 4;
 /// The radius of the ticket at the portal gone to (`PortalForcer.TICKET_RADIUS`).
-const EXIT_RADIUS: u8 = 3;
+pub(super) const EXIT_RADIUS: u8 = 3;
 /// The level event of the sound of a journey, heard by who made it.
 const TRAVEL_SOUND: i32 = 1032;
-/// `ROTATION` and `DELTA`: the yaw is turned by, and the motion is the player's own.
-const KEPT: u16 = 0b1111_1000;
+/// `ROTATION` and `DELTA`: the yaw is turned by, and the motion, the player's own, with it.
+const KEPT: u16 = 0b1_1111_1000;
 
 /// How far a player is on their way through a portal.
 #[derive(Debug, Default)]
@@ -53,7 +54,7 @@ struct Crossing {
 }
 
 /// The chunk of a block.
-fn chunk([x, _, z]: [i32; 3]) -> ChunkPos {
+pub(super) fn chunk([x, _, z]: [i32; 3]) -> ChunkPos {
     ChunkPos {
         x: x >> 4,
         z: z >> 4,
@@ -74,9 +75,9 @@ impl Game {
             return;
         };
         let alive = playing.player.health > 0.0;
-        // Who rides goes with what they ride, which does not travel yet.
+        // Who rides goes with what they ride.
         let found = (alive && playing.riding().is_none())
-            .then(|| self.portal_around(playing))
+            .then(|| portal_within(&self.chunks, playing.bounds()))
             .flatten();
         let Some(playing) = self.players.get_mut(&id) else {
             return;
@@ -114,23 +115,8 @@ impl Game {
         }
     }
 
-    /// The first cell of portal which the body of `playing` is in.
-    fn portal_around(&self, playing: &Playing) -> Option<[i32; 3]> {
-        let bounds = playing.bounds();
-        // `checkInsideBlocks`: the box a little smaller.
-        let low = bounds.min.map(|c| (c + 1.0e-5).floor() as i32);
-        let high = bounds.max.map(|c| (c - 1.0e-5).floor() as i32);
-        (low[0]..=high[0])
-            .flat_map(|x| (low[1]..=high[1]).map(move |y| (x, y)))
-            .flat_map(|(x, y)| (low[2]..=high[2]).map(move |z| [x, y, z]))
-            .find(|&[x, y, z]| {
-                let state = self.chunks.block_state(x, y, z);
-                state.is_some_and(|state| state.block() == Block::NETHER_PORTAL)
-            })
-    }
-
     /// Puts off the next crossing until the player leaves this portal.
-    fn stay(&mut self, id: i32) {
+    pub(super) fn stay(&mut self, id: i32) {
         if let Some(playing) = self.players.get_mut(&id) {
             playing.player.portal_cooldown = COOLDOWN;
             playing.portal = InPortal::default();
@@ -155,56 +141,17 @@ impl Game {
         let bounds = playing.bounds();
         let size = [bounds.max[0] - bounds.min[0], bounds.max[1] - bounds.min[1]];
         let may_make = playing.player.game_mode != GameType::Spectator;
-        let [x, y, z] = at;
-        let Some(state) = self.chunks.block_state(x, y, z) else {
+        let Some(mut entry) = self.portal_entry(at, position, size, true) else {
             return;
         };
-        let along_x = state == portal(true);
-        let like = |[x, y, z]: [i32; 3]| self.chunks.block_state(x, y, z) == Some(state);
-        let around = rectangle(like, at, along_x);
-        // `getRelativePosition`, forward being nothing for the living.
-        let along = if along_x { 0 } else { 2 };
-        let share = |axis: usize, least: f64, room: f64, middle: f64| {
-            if room > 0.0 {
-                ((position[axis] - least) / room).clamp(0.0, 1.0)
-            } else {
-                middle
-            }
-        };
-        let right = share(
-            along,
-            f64::from(around.corner[along]) + size[0] / 2.0,
-            f64::from(around.width) - size[0],
-            0.5,
-        );
-        let up = share(
-            1,
-            f64::from(around.corner[1]),
-            f64::from(around.height) - size[1],
-            0.0,
-        );
-        let entry = PortalEntry {
-            axis_x: along_x,
-            offset: [right, up, 0.0],
-            size,
-            may_make,
-        };
+        entry.may_make = may_make;
         let near = if to == NETHER {
             NEAR_IN_NETHER
         } else {
             NEAR_IN_OVERWORLD
         };
-        // The target, within the border of where one goes.
         let asked = self.in_level(to, |there| {
-            let [west, north, east, south] = there.border.edges();
-            let within = |at: f64, low: f64, high: f64| {
-                at.clamp(low, high - f64::from(1.0e-5_f32)).floor() as i32
-            };
-            let target = [
-                within(position[0] * scale, west, east),
-                position[1].floor() as i32,
-                within(position[2] * scale, north, south),
-            ];
+            let target = there.portal_target(position, scale);
             // It keeps the dimension open while the records are read.
             there
                 .tickets
@@ -281,6 +228,81 @@ impl Game {
                 });
             }
         }
+    }
+}
+
+/// The first cell of portal which a body of `bounds` is in.
+pub(super) fn portal_within(chunks: &LoadedChunks, bounds: Bounds) -> Option<[i32; 3]> {
+    // `checkInsideBlocks`: the box a little smaller.
+    let low = bounds.min.map(|c| (c + 1.0e-5).floor() as i32);
+    let high = bounds.max.map(|c| (c - 1.0e-5).floor() as i32);
+    (low[0]..=high[0])
+        .flat_map(|x| (low[1]..=high[1]).map(move |y| (x, y)))
+        .flat_map(|(x, y)| (low[2]..=high[2]).map(move |z| [x, y, z]))
+        .find(|&[x, y, z]| {
+            let state = chunks.block_state(x, y, z);
+            state.is_some_and(|state| state.block() == Block::NETHER_PORTAL)
+        })
+}
+
+impl Game {
+    /// Where in the portal of the cell `at` a body of `size` at `position` is
+    /// (`PortalShape.getRelativePosition`). The living do not keep how far forward they are.
+    pub(super) fn portal_entry(
+        &self,
+        at: [i32; 3],
+        position: [f64; 3],
+        size: [f64; 2],
+        living: bool,
+    ) -> Option<PortalEntry> {
+        let [x, y, z] = at;
+        let state = self.chunks.block_state(x, y, z)?;
+        let along_x = state == portal(true);
+        let like = |[x, y, z]: [i32; 3]| self.chunks.block_state(x, y, z) == Some(state);
+        let around = rectangle(like, at, along_x);
+        let (along, across) = if along_x { (0, 2) } else { (2, 0) };
+        let share = |axis: usize, least: f64, room: f64, middle: f64| {
+            if room > 0.0 {
+                ((position[axis] - least) / room).clamp(0.0, 1.0)
+            } else {
+                middle
+            }
+        };
+        let right = share(
+            along,
+            f64::from(around.corner[along]) + size[0] / 2.0,
+            f64::from(around.width) - size[0],
+            0.5,
+        );
+        let up = share(
+            1,
+            f64::from(around.corner[1]),
+            f64::from(around.height) - size[1],
+            0.0,
+        );
+        let forward = match living {
+            true => 0.0,
+            false => position[across] - (f64::from(around.corner[across]) + 0.5),
+        };
+        Some(PortalEntry {
+            axis_x: along_x,
+            offset: [right, up, forward],
+            size,
+            may_make: true,
+        })
+    }
+
+    /// Where in this dimension `position`, scaled, asks to come out: within the border.
+    pub(super) fn portal_target(&self, position: [f64; 3], scale: f64) -> [i32; 3] {
+        let [west, north, east, south] = self.border.edges();
+        let within = |at: f64, low: f64, high: f64| {
+            at.clamp(low, high - f64::from(1.0e-5_f32)).floor() as i32
+        };
+        [
+            within(position[0] * scale, west, east),
+            position[1].floor() as i32,
+            within(position[2] * scale, north, south),
+        ]
     }
 }
 

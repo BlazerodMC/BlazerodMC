@@ -71,7 +71,7 @@
 | ADM-0067 | `context_float_provider` command argument | reports/registries.json (command_argument_type) | #230 | todo | | |
 | ADM-0068 | `context_int_provider` command argument | reports/registries.json (command_argument_type) | #230 | todo | | |
 | ADM-0069 | `dialog` command argument | reports/registries.json (command_argument_type) | #230 | todo | | |
-| ADM-0070 | `dimension` command argument | reports/registries.json (command_argument_type) | #230 | wip |  | `game::commands::execute::steps_tests::in_takes_no_dimension_which_is_not_open`, `game::commands::elsewhere_tests::after_execute_in_a_command_acts_in_that_dimension` (lacks: the End; clone takes the overworld only) |
+| ADM-0070 | `dimension` command argument | reports/registries.json (command_argument_type) | #230 | wip |  | `game::commands::execute::steps_tests::in_takes_no_dimension_which_is_not_open`, `game::commands::elsewhere_tests::after_execute_in_a_command_acts_in_that_dimension` (lacks: the End) |
 | ADM-0071 | `double` command argument | reports/registries.json (command_argument_type) | #230 | done |  | `command::parsing_suggestions_and_packets_match_vanilla` |
 | ADM-0072 | `entity` command argument | reports/registries.json (command_argument_type) | #230 | done | #500 | `command::entity_arguments_are_read_as_vanilla_reads_them`, `command::entity_arguments_are_completed_as_vanilla_completes_them` |
 | ADM-0073 | `entity_anchor` command argument | reports/registries.json (command_argument_type) | #230 | wip |  | `game::commands::execute::steps_tests::anchored_counts_from_the_eyes_of_who_it_runs_as`, `game::commands::execute::steps_tests::facing_counts_from_the_anchor`, `game::commands::tests::rotate_refuses_what_it_cannot_read_or_find` (lacks: no test of the completion of an anchor) |
@@ -230,7 +230,7 @@
 | ADM-0226 | `/banlist` command | reports/commands.json | #253 | done | #633 | `players::tests::admin::kick_and_bans_put_players_out_and_keep_them_out`, `game::commands::tests::the_packets_are_those_of_vanilla` |
 | ADM-0227 | `/bossbar` command | reports/commands.json | #253 | todo | | |
 | ADM-0228 | `/clear` command | reports/commands.json | #253 | wip | | `game::commands::clear::tests::everything_goes_without_a_filter`, `command::item::tests::filters_of_items_are_read_and_completed_as_vanilla_does` (lacks: the components of a filter, between brackets, are refused) |
-| ADM-0229 | `/clone` command | reports/commands.json | #253 | wip | | `game::commands::clone::tests::a_box_is_copied_whatever_the_order_of_its_corners` (lacks: the other dimensions, the data of a block in a filter; a copied block entity is only sent to clients with its chunk) |
+| ADM-0229 | `/clone` command | reports/commands.json | #253 | wip | | `game::commands::clone::tests::a_box_is_cloned_from_a_dimension_to_another`, `game::commands::clone::tests::a_box_is_copied_whatever_the_order_of_its_corners` (lacks: the data of a block in a filter; a copied block entity is only sent to clients with its chunk) |
 | ADM-0230 | `/compute` command | reports/commands.json | #253 | todo | | |
 | ADM-0231 | `/damage` command | reports/commands.json | #253 | wip | #880 | `game::commands::damage::tests::a_player_is_hurt_by_the_amount_of_the_type`, `game::commands::damage::tests::what_cannot_be_hurt_is_said_to_be_invulnerable`, `game::commands::damage::tests::the_entities_of_the_source_are_the_cause_and_the_direct_one` (lacks: items on the ground are not hurt; creatures have no armor) |
 | ADM-0232 | `/data` command | reports/commands.json | #253 | wip | | `game::commands::data::tests` (lacks: `modify compute`) |
@@ -247,7 +247,7 @@
 | ADM-0243 | `/fetchprofile` command | reports/commands.json | #253 | todo | | |
 | ADM-0244 | `/fill` command | reports/commands.json | #253 | wip | | `game::commands::fill::tests::a_box_is_filled_whatever_the_order_of_its_corners`, `command::block::tests::filters_are_read_and_completed_as_vanilla_does` (lacks: the data of some block entities is refused; a chunk which is not loaded between the two corners is left as it is) |
 | ADM-0245 | `/fillbiome` command | reports/commands.json | #254 | todo | | |
-| ADM-0246 | `/forceload` command | reports/commands.json | #254 | todo | | |
+| ADM-0246 | `/forceload` command | reports/commands.json | #254 | done | | `game::commands::forceload_tests::chunks_are_forced_listed_and_released_in_their_dimension`, `players::tests::forced_chunks_are_saved_and_forced_again` |
 | ADM-0247 | `/function` command | reports/commands.json | #254 | todo | | |
 | ADM-0248 | `/gamemode` command | reports/commands.json | #254 | wip | #638 | `game::commands::tests::gamemode_changes_the_mode_and_says_so`, `game::commands::tests::the_packets_are_those_of_vanilla` (lacks: the target is told whatever `send_command_feedback` says, ADM-0438) |
 | ADM-0249 | `/gamerule` command | reports/commands.json | #254 | done | #698 | game::commands::gamerule::tests::a_rule_is_queried_and_set_under_both_names |
@@ -435,7 +435,7 @@
 | ADM-0431 | Fetchprofile: asynchronous resolution off the server thread, response with clickable actions | server/commands/FetchProfileCommand.java resolveName | #249 | todo | | |
 | ADM-0432 | Fillbiome: limited volume, loaded chunks required, biomes resent to clients | server/commands/FillBiomeCommand.java fill | #249 | todo | | |
 | ADM-0433 | Fill: volume limited by max_block_modifications, replace, keep, outline, hollow, destroy, strict modes | server/commands/FillCommand.java fillBlocks | #249 | done | | `game::commands::fill::tests::outline_and_hollow_leave_and_empty_the_inside`, `game::commands::fill::tests::keep_and_replace_choose_the_blocks`, `game::commands::fill::tests::destroy_drops_what_was_there_and_counts_what_it_broke`, `game::commands::fill::tests::the_neighbours_are_updated_once_all_is_written_unless_strict`, `game::commands::fill::tests::the_volume_is_bounded_by_the_game_rule` |
-| ADM-0434 | Forceload: 256 chunks max per command, limits ±30 million | server/commands/ForceLoadCommand.java changeForceLoad | #249 | todo | | |
+| ADM-0434 | Forceload: 256 chunks max per command, limits ±30 million | server/commands/ForceLoadCommand.java changeForceLoad | #249 | done | | `game::commands::forceload_tests::a_command_forces_256_chunks_of_the_world_at_most` |
 | ADM-0435 | Function: executed at gamemaster level at most, output suppressed | server/commands/FunctionCommand.java modifySenderForExecution | #249 | todo | | |
 | ADM-0436 | Function on a tag: sum of the returns; with return, the first return ends the caller | server/commands/FunctionCommand.java queueFunctions | #249 | todo | | |
 | ADM-0437 | Function: macro arguments from a compound or from data, instantiation failure reported | server/commands/FunctionCommand.java instantiateAndQueueFunctions | #249 | todo | | |
