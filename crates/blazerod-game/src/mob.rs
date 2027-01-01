@@ -111,6 +111,8 @@ pub struct Mob {
     pub(crate) brain: brain::Brain,
     /// The time of the day, as last ticked.
     pub(crate) day_time: i64,
+    /// The player who is trading with it (`getTradingPlayer`).
+    pub(crate) customer: Option<i32>,
     /// The head of the bed it sleeps in (`sleeping_pos`).
     pub(crate) asleep: Option<[i32; 3]>,
     pub(crate) love_cause: Option<u128>,
@@ -312,6 +314,7 @@ impl Mob {
             others: Vec::new(),
             brain: brain::Brain::default(),
             day_time: 0,
+            customer: None,
             asleep: None,
             love_cause: None,
             forced_age: 0,

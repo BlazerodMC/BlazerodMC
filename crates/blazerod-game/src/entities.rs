@@ -346,6 +346,8 @@ fn unsigned(low: i32, high: i32) -> impl Iterator<Item = i32> {
 pub(crate) struct Store {
     /// The ticks of the overworld clock, for the creatures which live by the hour.
     pub(crate) day_time: i64,
+    /// Each villager somebody is trading with, and who.
+    pub(crate) customers: Vec<(i32, i32)>,
     /// Sorted by ID. Those gone keep their places until they are half of the list, so that
     /// taking some out does not walk all.
     entries: Vec<Entry>,
@@ -734,11 +736,15 @@ impl Store {
                     self.gather_kin(at);
                     self.gather_others(at);
                     let day_time = self.day_time;
+                    let id = self.at_mut::<Mob>(at).map(|mob| mob.id);
+                    let customer = self.customers.iter().find(|one| Some(one.0) == id);
+                    let customer = customer.map(|one| one.1);
                     if let Some(mob) = self.at_mut::<Mob>(at) {
                         mob.darken = around.darken;
                         mob.peaceful = around.peaceful;
                         mob.difficulty = around.difficulty;
                         mob.day_time = day_time;
+                        mob.customer = customer;
                         mob.tick(world, collider, around.followers, around.min_y);
                     }
                 }
