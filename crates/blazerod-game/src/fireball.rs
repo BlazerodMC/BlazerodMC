@@ -5,6 +5,7 @@ use std::ops::{Deref, DerefMut};
 
 use blazerod_data::EntityType;
 use blazerod_nbt::Compound;
+use blazerod_worldgen::random::{LegacyRandom, RandomSource};
 
 use crate::arrow::{FASTEST, Target, clear_of_owner, facing, lerp_rotation, margin_of, wet};
 use crate::body::Body;
@@ -99,6 +100,15 @@ impl Fireball {
         let velocity = way.map(|v| v * self.acceleration);
         [self.yaw, self.pitch] = facing(velocity);
         self.velocity = velocity;
+        self.needs_sync = true;
+    }
+
+    /// `ProjectileDeflection.REVERSE`: back at half its speed, and it gathers half as fast.
+    pub(crate) fn turn_back(&mut self, random: &mut LegacyRandom) {
+        self.yaw += 170.0 + random.next_float() * 20.0;
+        self.velocity = self.velocity.map(|v| v * -0.5);
+        self.acceleration *= 0.5;
+        self.struck = None;
         self.needs_sync = true;
     }
 
