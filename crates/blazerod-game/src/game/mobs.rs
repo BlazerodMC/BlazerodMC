@@ -469,6 +469,8 @@ mod skeleton_kinds_tests;
 #[cfg(test)]
 mod spider_tests;
 #[cfg(test)]
+mod strider_tests;
+#[cfg(test)]
 pub(super) mod tests;
 #[cfg(test)]
 mod villager_tests;
