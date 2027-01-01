@@ -4,7 +4,8 @@
 use super::rotate::{Stance, toward};
 use super::{Action, ConsoleOutput, Source};
 use crate::command::{ArgumentType, NodeId, Stage, Tree, Value};
-use crate::game::{Game, OVERWORLD};
+use crate::game::Game;
+use crate::game::level::coordinate_scale;
 use blazerod_protocol::commands::EntityFlags;
 use blazerod_text::Text;
 pub(super) use condition::Condition;
@@ -190,6 +191,8 @@ impl Game {
                     made.name = turned.name;
                 }
                 Step::At => {
+                    // The level of the entity, which is one of this one's.
+                    made.dimension = None;
                     made.at = Some(turned.position);
                     made.looking = turned.rotation;
                 }
@@ -246,10 +249,17 @@ impl Game {
             }
             (Step::Anchored, Some(&Value::Anchor(eyes))) => source.anchored = eyes,
             (Step::In, Some(Value::Dimension(id))) => {
-                // The overworld is the only level served.
-                if id != OVERWORLD {
+                // `withLevel`: the position follows the scales of the two dimensions.
+                let from = source.dimension.unwrap_or_else(|| self.rank());
+                let Some(to) = self.open_rank(id) else {
                     return Err(Text::translatable("argument.dimension.invalid").arg(id.clone()));
+                };
+                let scale = coordinate_scale(from) / coordinate_scale(to);
+                if scale != 1.0 {
+                    let [x, y, z] = stance.position;
+                    source.at = Some([x * scale, y, z * scale]);
                 }
+                source.dimension = Some(to);
             }
             _ => {}
         }

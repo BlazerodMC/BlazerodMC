@@ -30,6 +30,7 @@ use super::damage::Landing;
 use super::effects::jump_boost;
 use super::gliding::{crash, glide};
 use super::posture::{Size, Touched, size};
+use super::travel;
 use super::{Game, Input, InvalidMovement, Playing, wrap_degrees};
 use crate::block::Direction;
 use crate::collision::Parts;
@@ -228,6 +229,10 @@ impl Game {
     /// [`Game::next_turn`] serves.
     #[must_use]
     pub fn must_wait(&mut self, id: i32, input: &Input) -> bool {
+        if let Some(there) = self.elsewhere(id) {
+            let waits = self.in_level(there, |game| game.must_wait(id, input));
+            return waits.unwrap_or_default();
+        }
         let ridden = match input {
             Input::MoveVehicle { .. } => self.steered(id).map(|boat| boat.position),
             _ => None,
@@ -272,11 +277,11 @@ impl Game {
     /// Gives the next tick's turn to the oldest of those who have waited during this one, the
     /// only one that the others' load will not hold back.
     pub(super) fn next_turn(&mut self) {
-        let players = &mut self.players;
+        let (players, others) = (&mut self.players, &mut self.others);
         self.queue.retain(|id| {
-            players
-                .get_mut(id)
-                .is_some_and(|p| std::mem::take(&mut p.travel.waits))
+            let mut all = travel::everyone_mut(players, others);
+            all.find(|(other, _)| other == id)
+                .is_some_and(|(_, p)| std::mem::take(&mut p.travel.waits))
         });
         self.turn = self.queue.front().copied();
     }

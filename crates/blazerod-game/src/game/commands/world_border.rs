@@ -121,7 +121,7 @@ impl Game {
         match self.change_border(source, change, arguments) {
             Ok((message, packet)) => {
                 if let Some(Ok(packet)) = packet.map(|packet| encoded(&packet)) {
-                    self.broadcast(&packet);
+                    self.broadcast_level(&packet);
                 }
                 let told = !matches!(change, Change::Get);
                 // How far the size moves, the value set, or the size read.
