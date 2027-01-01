@@ -454,3 +454,19 @@ fn a_creature_of_another_dimension_strikes_with_the_difficulty() {
     let health = game.player(here).unwrap().player.health;
     assert!((health - 14.0).abs() < 1e-3, "{health}");
 }
+
+#[test]
+fn if_dimension_asks_for_the_dimension_of_the_source() {
+    let (mut game, _, _) = apart();
+    for (line, holds) in [
+        ("execute if dimension overworld", true),
+        ("execute if dimension the_nether", false),
+        ("execute in the_nether if dimension the_nether", true),
+        ("execute in the_nether if dimension overworld", false),
+        ("execute at p8 if dimension the_nether", true),
+        ("execute in the_nether unless dimension the_nether", false),
+    ] {
+        let (told, result) = run(&mut game, &format!("{line} run seed"));
+        assert_eq!(result.is_some(), holds, "{line}: {told}");
+    }
+}

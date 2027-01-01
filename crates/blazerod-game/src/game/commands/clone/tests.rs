@@ -482,3 +482,71 @@ fn a_state_which_the_later_writes_changed_is_written_again() {
         .any(|property| property == ("type", "left"));
     assert!(half);
 }
+
+const NETHER: &str = "minecraft:the_nether";
+
+/// The flat world, and its nether with the chunk at the origin loaded.
+fn two() -> Game {
+    let mut game = flat();
+    assert!(game.open_dimension(NETHER));
+    game.in_dimension(NETHER, crate::game::level::tests::load);
+    game
+}
+
+fn there(game: &mut Game, at: [i32; 3]) -> &'static str {
+    game.in_dimension(NETHER, |nether| name(nether, at))
+        .unwrap()
+}
+
+#[test]
+fn a_box_is_cloned_from_a_dimension_to_another() {
+    let mut game = two();
+    filled_chest(&mut game, [2, Y, 2]);
+    lines(&mut game, &["setblock 3 -60 2 minecraft:gold_block"]);
+    game.chunks
+        .schedule_tick([3, Y, 2], Block::GOLD_BLOCK, 5, 0);
+    // The chest and its diamonds leave the overworld, with the tick of the gold.
+    let line = "clone 2 -60 2 3 -60 2 to the_nether 2 10 2 replace move";
+    assert_eq!(run(&mut game, line), cloned(2));
+    assert_eq!(name(&game, [2, Y, 2]), "minecraft:air");
+    assert_eq!(name(&game, [3, Y, 2]), "minecraft:air");
+    assert_eq!(there(&mut game, [2, 10, 2]), "minecraft:chest");
+    assert_eq!(there(&mut game, [3, 10, 2]), "minecraft:gold_block");
+    game.in_dimension(NETHER, |nether| {
+        assert_eq!(chest(nether, [2, 10, 2]), [(4, 2)]);
+        let ticks = nether.chunks.block_ticks_in([3, 10, 2], [3, 10, 2]);
+        assert_eq!(ticks.len(), 1);
+    });
+    // Without `to`, where the command runs; without `from` too. The same place of two
+    // dimensions does not overlap.
+    let back = "clone from the_nether 2 10 2 3 10 2 2 -60 2";
+    assert_eq!(run(&mut game, back), cloned(2));
+    assert_eq!(name(&game, [3, Y, 2]), "minecraft:gold_block");
+    let line = "execute in the_nether run clone 3 10 2 3 10 2 5 10 5";
+    assert_eq!(run(&mut game, line), cloned(1));
+    assert_eq!(there(&mut game, [5, 10, 5]), "minecraft:gold_block");
+    let line =
+        "execute in the_nether run clone from overworld 3 -60 2 3 -60 2 to overworld 7 -60 7";
+    assert_eq!(run(&mut game, line), cloned(1));
+    assert_eq!(name(&game, [7, Y, 7]), "minecraft:gold_block");
+    let across = "clone from overworld 3 -60 2 3 -60 2 to the_nether 3 10 2";
+    assert_eq!(run(&mut game, across), cloned(1));
+}
+
+#[test]
+fn each_position_is_checked_in_its_own_dimension() {
+    let mut game = two();
+    lines(&mut game, &["setblock 2 -60 2 stone"]);
+    let unloaded = said("argument.pos.unloaded", &[]);
+    // Nothing of the nether is loaded that far.
+    for line in [
+        "clone 2 -60 2 2 -60 2 to the_nether 500 10 5",
+        "clone from the_nether 500 10 5 500 10 5 5 -60 5",
+    ] {
+        assert_eq!(run(&mut game, line), unloaded, "{line}");
+    }
+    assert_eq!(name(&game, [5, Y, 5]), "minecraft:air");
+    let end = "clone 2 -60 2 2 -60 2 to the_end 5 10 5";
+    let refused = said("argument.dimension.invalid", &["minecraft:the_end"]);
+    assert_eq!(run(&mut game, end), refused);
+}

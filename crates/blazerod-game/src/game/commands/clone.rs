@@ -1,5 +1,4 @@
-//! `CloneCommands`. Between two dimensions nothing is copied yet: both are the one of the
-//! command.
+//! `CloneCommands`.
 
 use std::collections::VecDeque;
 
@@ -137,28 +136,35 @@ impl Game {
             let found = arguments.iter().find(|(name, _)| *name == wanted);
             found.map(|(_, value)| value)
         };
-        // Each position after its dimension, in the order of the line.
-        let position = |dimension, pos| {
-            if let Some(Value::Dimension(id)) = value(dimension)
-                && id != super::super::LEVELS[self.rank()]
-            {
-                return Err(Text::translatable("argument.dimension.invalid").arg(id.clone()));
-            }
-            let Some(&Value::BlockPos(pos)) = value(pos) else {
-                return Err(Text::translatable("argument.pos.unloaded"));
+        // Each position in its dimension, in the order of the line: without one, that of
+        // the command.
+        let mut position = |dimension, pos| {
+            let level = match value(dimension) {
+                Some(Value::Dimension(id)) => self.reach_rank(id).ok_or_else(|| {
+                    Text::translatable("argument.dimension.invalid").arg(id.clone())
+                })?,
+                _ => self.rank(),
             };
-            self.loaded_block_pos(source, pos)
+            let unloaded = || Text::translatable("argument.pos.unloaded");
+            let Some(&Value::BlockPos(pos)) = value(pos) else {
+                return Err(unloaded());
+            };
+            let found = self.in_level(level, |game| game.loaded_block_pos(source, pos));
+            let found = found.unwrap_or_else(|| Err(unloaded()));
+            found.map(|pos| (level, pos))
         };
-        let asked = position("sourceDimension", "begin").and_then(|begin| {
-            let end = position("sourceDimension", "end")?;
-            let to = position("targetDimension", "destination")?;
-            Ok((Area::between(begin, end), to))
+        let asked = position("sourceDimension", "begin").and_then(|(from, begin)| {
+            let (_, end) = position("sourceDimension", "end")?;
+            let (to, destination) = position("targetDimension", "destination")?;
+            Ok(([from, to], Area::between(begin, end), destination))
         });
         let filter = match value("filter") {
             Some(Value::Filter(filter)) => Some(filter.as_ref()),
             _ => None,
         };
-        match asked.and_then(|(from, to)| self.clone_blocks(from, to, how, filter)) {
+        let cloned =
+            asked.and_then(|(levels, from, to)| self.clone_blocks(levels, from, to, how, filter));
+        match cloned {
             Ok(count) => {
                 let message = Text::translatable("commands.clone.success").arg(count);
                 self.succeed(source, message, true, count, output);
@@ -167,10 +173,11 @@ impl Game {
         }
     }
 
-    /// Copies `from` to the box of the same size which starts at `to`: how many blocks were
-    /// written there.
+    /// Copies `from`, of the dimension of rank `source`, to the box of the same size which
+    /// starts at `to` in the dimension of rank `target`: how many blocks were written there.
     fn clone_blocks(
         &mut self,
+        [source, target]: [usize; 2],
         from: Area,
         to: [i32; 3],
         how: Copying,
@@ -183,7 +190,7 @@ impl Game {
             low: to,
             high: moved(from.high),
         };
-        if how.mode == Mode::Normal && from.overlaps(destination) {
+        if how.mode == Mode::Normal && source == target && from.overlaps(destination) {
             return Err(Text::translatable("commands.clone.overlap"));
         }
         let volume = from.volume();
@@ -192,35 +199,68 @@ impl Game {
             let message = Text::translatable("commands.clone.toobig");
             return Err(message.arg(limit).arg(volume.to_string()));
         }
-        if !self.all_loaded(from) || !self.all_loaded(destination) {
-            return Err(Text::translatable("argument.pos.unloaded"));
+        for (level, area) in [(source, from), (target, destination)] {
+            if self.in_level(level, |game| game.all_loaded(area)) != Some(true) {
+                return Err(Text::translatable("argument.pos.unloaded"));
+            }
         }
-        let (copied, taken) = self.read_copy(from, how, filter, moved);
+        let read = self.in_level(source, |game| game.read_copy(from, how, filter, moved));
+        let Some((mut copied, taken)) = read else {
+            return Err(Text::translatable("argument.pos.unloaded"));
+        };
+        // What stands where they go, before anything is written.
+        self.in_level(target, |game| {
+            let air = Block::AIR.default_state();
+            for block in &mut copied {
+                let [x, y, z] = block.pos;
+                block.before = game.chunks.block_state(x, y, z).unwrap_or(air);
+            }
+        });
         let quiet = write_flags(true);
         let flags = if how.strict { quiet } else { UPDATE_CLIENTS };
         if how.mode == Mode::Move {
-            // Barriers first, so that nothing falls or drops while the box empties.
-            for &pos in &taken {
-                let barrier = Block::BARRIER.default_state();
-                self.chunks.change_block(pos, barrier, quiet);
-            }
-            let flags = if how.strict { quiet } else { UPDATE_ALL };
-            for &pos in &taken {
-                self.chunks
-                    .change_block(pos, Block::AIR.default_state(), flags);
-            }
+            self.in_level(source, |game| {
+                // Barriers first, so that nothing falls or drops while the box empties.
+                for &pos in &taken {
+                    let barrier = Block::BARRIER.default_state();
+                    game.chunks.change_block(pos, barrier, quiet);
+                }
+                let flags = if how.strict { quiet } else { UPDATE_ALL };
+                for &pos in &taken {
+                    game.chunks
+                        .change_block(pos, Block::AIR.default_state(), flags);
+                }
+            });
         }
+        let count = self.in_level(target, |game| game.write_copy(&copied, how, flags));
+        // Vanilla takes the ticks last, whatever the writes have asked for since.
+        let ticks = self.in_level(source, |game| {
+            game.chunks.block_ticks_in(from.low, from.high)
+        });
+        self.in_level(target, |game| {
+            let ticks = ticks.unwrap_or_default();
+            game.chunks.paste_block_ticks(ticks, offset);
+        });
+        match count.unwrap_or(0) {
+            0 => Err(Text::translatable("commands.clone.failed")),
+            count => Ok(count),
+        }
+    }
+
+    /// Writes what was read, in the dimension in the fields: how many blocks changed.
+    fn write_copy(&mut self, copied: &[Copied], how: Copying, flags: u16) -> i32 {
+        let quiet = write_flags(true);
         for block in copied.iter().rev() {
             let barrier = Block::BARRIER.default_state();
             self.chunks.change_block(block.pos, barrier, quiet);
         }
         let mut count = 0;
-        for block in &copied {
+        for block in copied {
             if self.chunks.change_block(block.pos, block.state, flags) {
                 count += 1;
             }
         }
-        for block in &copied {
+        for block in copied {
             let [x, y, z] = block.pos;
             let there = self.chunks.block_state(x, y, z);
             if let Some(entity) = &block.entity
@@ -242,11 +282,7 @@ impl Game {
                 self.chunks.update_neighbors_on_set(block.pos, block.before);
             }
         }
-        self.chunks.copy_block_ticks(from.low, from.high, offset);
-        match count {
-            0 => Err(Text::translatable("commands.clone.failed")),
-            count => Ok(count),
-        }
+        count
     }
 
     /// `hasChunksAt`, of a box with a corner in the world. It stops at the first chunk which

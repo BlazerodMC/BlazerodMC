@@ -119,7 +119,27 @@ impl Game {
             && (friend
                 || tagged(kind, "minecraft:wither_immune_to")
                 || mob.wither.birth > 0 && !tagged(kind, "minecraft:bypasses_invulnerability"));
-        if spared || kin || wither || (resisted && tagged(kind, "minecraft:is_fire")) {
+        if spared || kin || wither {
+            return false;
+        }
+        // What no living thing did sends an enderman off, nine times in ten, whether or not
+        // it hurts (`Enderman.hurtServer`).
+        let flees = mob.is_enderman()
+            && attacker.is_none()
+            && placed.cause.is_none()
+            && mob.ai.random.next_int_bounded(10) != 0;
+        if resisted && tagged(kind, "minecraft:is_fire") {
+            if flees {
+                self.teleport_away(id);
+            }
+            return false;
+        }
+        let Some(mob) = self.entities.store.get_mut::<Mob>(id) else {
+            return false;
+        };
+        // `Enderman.hurtServer`: no projectile reaches it.
+        if mob.is_enderman() && mob.vehicle.is_none() && tagged(kind, "minecraft:is_projectile") {
+            self.dodge(id);
             return false;
         }
         // The silverfish listens before the cooldown is judged.
@@ -133,6 +153,9 @@ impl Game {
         let pierces = tagged(kind, "minecraft:bypasses_armor");
         let share = mob.magic_share(tagged(kind, "minecraft:witch_resistant_to"));
         let Some(full) = mob.hurt(damage, forced, pierces, weapon, share) else {
+            if flees {
+                self.teleport_away(id);
+            }
             return false;
         };
         mob.hurt_felt();
@@ -223,6 +246,9 @@ impl Game {
             self.die_mob(id, by.map(|by| by.0), how);
         }
         self.infested_mob(id);
+        if flees {
+            self.teleport_away(id);
+        }
         true
     }
 
