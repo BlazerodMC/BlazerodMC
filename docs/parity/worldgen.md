@@ -60,8 +60,8 @@
 | GEN-0056 | `delta_feature` feature | reports/registries.json (worldgen/feature_type) | #196 | done | | `the_features_of_the_nether_write_what_vanillas_do`, `hostile_features_of_the_nether_are_refused` |
 | GEN-0057 | `disk` feature | reports/registries.json (worldgen/feature_type) | #196 | done | | `disks_match_vanilla` |
 | GEN-0058 | `end_gateway` feature | reports/registries.json (worldgen/feature_type) | #196 | todo | | |
-| GEN-0059 | `end_island` feature | reports/registries.json (worldgen/feature_type) | #196 | todo | | |
-| GEN-0060 | `end_platform` feature | reports/registries.json (worldgen/feature_type) | #196 | todo | | |
+| GEN-0059 | `end_island` feature | reports/registries.json (worldgen/feature_type) | #196 | done | | `the_features_of_the_end_write_what_vanillas_do` |
+| GEN-0060 | `end_platform` feature | reports/registries.json (worldgen/feature_type) | #196 | done | | `the_features_of_the_end_write_what_vanillas_do` |
 | GEN-0061 | `end_podium` feature | reports/registries.json (worldgen/feature_type) | #196 | todo | | |
 | GEN-0062 | `end_spike` feature | reports/registries.json (worldgen/feature_type) | #196 | todo | | |
 | GEN-0063 | `fallen_tree` feature | reports/registries.json (worldgen/feature_type) | #196 | done | | `trees_match_vanilla` |
