@@ -1,11 +1,14 @@
 //! Whom it looks at, how it flies at them, and its skulls.
 
-use blazerod_data::{Block, EntityType, MobEffect};
+use blazerod_data::synced::DAMAGE_TYPE;
+use blazerod_data::{Block, EntityType, Item, MobEffect};
 
+use crate::arrow::Arrow;
 use crate::collision::BlockView;
 use crate::fireball::Fireball;
 use crate::game::mobs::tests::{ready, run};
 use crate::game::{Game, Input};
+use crate::inventory::Stack;
 use crate::mob::Mob;
 use crate::world_change::UPDATE_ALL;
 
@@ -140,4 +143,87 @@ fn a_blue_skull_is_saved_as_one() {
     let saved = skulls(&game)[0].save();
     let read = Fireball::load(99, &saved, 1).unwrap();
     assert!(read.dangerous && read.kind == EntityType::WITHER_SKULL);
+}
+
+#[test]
+fn a_hit_makes_it_break_what_stands_around_it_but_not_bedrock() {
+    for griefing in [true, false] {
+        let (mut game, player) = ready();
+        run(&mut game, &format!("gamerule mob_griefing {griefing}"));
+        run(&mut game, "summon wither 4.5 -60 4.5 {NoAI:0b}");
+        let stone = Block::STONE.default_state();
+        let [beside, high, immune] = [[5, -60, 4], [3, -57, 5], [4, -60, 3]];
+        assert!(game.chunks.change_block(beside, stone, UPDATE_ALL));
+        assert!(game.chunks.change_block(high, stone, UPDATE_ALL));
+        let bedrock = Block::BEDROCK.default_state();
+        assert!(game.chunks.change_block(immune, bedrock, UPDATE_ALL));
+        let there =
+            |game: &Game, [x, y, z]: [i32; 3]| game.chunks.block_state(x, y, z).unwrap().block();
+        let id = mob_of(&game, EntityType::WITHER).unwrap();
+        assert!(!until(&mut game, 30, |game| there(game, beside) == Block::AIR));
+        game.hurt_mob(
+            id,
+            DAMAGE_TYPE.registry.id("minecraft:generic").unwrap(),
+            1.0,
+            Some(player),
+        );
+        let gone = griefing;
+        assert_eq!(
+            until(&mut game, 25, |game| there(game, beside) == Block::AIR),
+            gone
+        );
+        assert_eq!(there(&game, high) == Block::AIR, gone);
+        assert_eq!(there(&game, immune), Block::BEDROCK);
+    }
+}
+
+#[test]
+fn arrows_glance_off_it_under_half_of_its_health() {
+    let (mut game, _) = ready();
+    run(&mut game, "summon wither 4 -50 4 {NoAI:1b}");
+    let id = mob_of(&game, EntityType::WITHER).unwrap();
+    let arrow = Stack::plain(Item::ARROW, 1);
+    let arrow = Arrow::new(900, 900, [4.0, -40.0, 4.0], arrow);
+    game.add_entity(arrow);
+    let kind = DAMAGE_TYPE.registry.id("minecraft:arrow").unwrap();
+    for (health, hurt) in [(151.0, true), (150.0, false)] {
+        let mob = game.entities.store.get_mut::<Mob>(id).unwrap();
+        mob.health = health;
+        let direct = Some((900, [0.0, -1.0, 0.0]));
+        assert_eq!(game.hurt_mob_by(id, kind, 5.0, None, direct), hurt);
+        // Past the cooldown of the hit.
+        until(&mut game, 25, |_| false);
+    }
+}
+
+#[test]
+fn its_death_leaves_a_nether_star_which_stays_long() {
+    let (mut game, _) = ready();
+    run(&mut game, "summon wither 4 -60 4 {NoAI:1b}");
+    run(&mut game, "kill @e[type=wither]");
+    let mut items = game.items().iter();
+    let star = items.find(|item| item.stack.kind.item == Item::NETHER_STAR);
+    assert!(star.unwrap().age < -5900);
+}
+
+#[test]
+fn what_it_kills_leaves_a_wither_rose() {
+    for griefing in [true, false] {
+        let (mut game, _) = ready();
+        run(&mut game, &format!("gamerule mob_griefing {griefing}"));
+        run(&mut game, "setblock 8 -61 4 minecraft:grass_block");
+        run(&mut game, "summon wither 4 -50 4 {NoAI:1b}");
+        run(&mut game, "summon chicken 8.5 -60 4.5 {NoAI:1b,Health:1f}");
+        let id = mob_of(&game, EntityType::WITHER).unwrap();
+        // A blow of the wither, which no blast follows.
+        let chicken = mob_of(&game, EntityType::CHICKEN).unwrap();
+        let generic = DAMAGE_TYPE.registry.id("minecraft:generic").unwrap();
+        let direct = Some((id, [0.0; 3]));
+        assert!(game.hurt_mob_by(chicken, generic, 10.0, None, direct));
+        let planted = game.chunks.block_state(8, -60, 4).unwrap().block() == Block::WITHER_ROSE;
+        assert_eq!(planted, griefing);
+        let dropped = game.items().iter();
+        let roses = dropped.filter(|item| item.stack.kind.item == Item::WITHER_ROSE);
+        assert_eq!(roses.count(), usize::from(!griefing));
+    }
 }

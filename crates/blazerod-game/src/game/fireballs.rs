@@ -338,6 +338,13 @@ impl Game {
             return;
         }
         let player = self.players.get(&target).map(|one| one.player.health);
+        if let Some(one) = self.players.get(&target)
+            && one.player.health <= 0.0
+            && owner.is_some()
+        {
+            let at = one.player.position;
+            self.leave_rose(at);
+        }
         let health = player.or_else(|| self.mobs().get(target).map(|mob| mob.health));
         if health.is_some_and(|health| health <= 0.0) {
             if let Some(owner) = owner.and_then(|id| self.entities.store.get_mut::<Mob>(id)) {
