@@ -24,11 +24,6 @@ impl Mob {
         self.species.kind == EntityType::ENDERMAN
     }
 
-    /// How far it notices who rouses it.
-    pub(crate) fn notices(&self) -> f64 {
-        self.follow_range()
-    }
-
     /// Set down elsewhere, the way it was on given up.
     pub(crate) fn set_down_at(&mut self, at: [f64; 3]) {
         (self.position, self.body.position) = (at, at);

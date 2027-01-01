@@ -9,10 +9,11 @@ use blazerod_worldgen::random::RandomSource;
 use super::super::Game;
 use crate::collision::Collider;
 use crate::experience_orb::Follower;
+use crate::game::LEVELS;
 use crate::game::movement::View;
 use crate::inventory::{Slot, item_tagged};
 use crate::mob::{Mob, tagged};
-use crate::raycast::clip_colliders;
+use crate::raycast::{clip_colliders, clip_visual};
 
 /// How straight one must look at it, shared out over the distance.
 const CONE: f64 = 0.025;
@@ -79,8 +80,7 @@ impl Game {
             yaw.cos() * pitch.cos(),
         ];
         let straight: f64 = (0..3).map(|i| look[i] * toward[i] / far).sum();
-        straight > 1.0 - CONE / far
-            && clip_colliders(&View::new(&self.chunks), eyes, theirs).is_none()
+        straight > 1.0 - CONE / far && clip_visual(&View::new(&self.chunks), eyes, theirs).is_none()
     }
 
     /// Whether the player looks at it, or is whom it is angry at: enough to turn on them.
@@ -94,7 +94,7 @@ impl Game {
         let [x, y, z] = mob.position;
         let eyes = [x, y + mob.eye_height(), z];
         let view = View::new(&self.chunks);
-        let range = mob.notices();
+        let range = mob.follow_range();
         let squared =
             |at: [f64; 3]| -> f64 { (0..3).map(|i| (at[i] - mob.position[i]).powi(2)).sum() };
         players
@@ -125,7 +125,9 @@ impl Game {
             if target.is_none() {
                 state.stared_at = false;
             }
-            (state.target, state.since) = (target, mob.ticks);
+            // `setTarget(null)` sets the time of the change back to nothing.
+            let since = if target.is_some() { mob.ticks } else { 0 };
+            (state.target, state.since) = (target, since);
         }
         state.watched = false;
         if let Some(player) = target.and_then(of) {
@@ -193,7 +195,9 @@ impl Game {
         let Some(mob) = self.mobs().get(id) else {
             return;
         };
-        if mob.ticks < mob.enderman.since + CALM || !self.is_day() {
+        // `isBrightOutside`: never where the time stands still, as in the End.
+        let bright = LEVELS[self.dimension] == "minecraft:overworld" && !self.is_dark();
+        if mob.ticks < mob.enderman.since + CALM || !bright {
             return;
         }
         let (glow, open) = self.sunlight_on(mob);
@@ -258,6 +262,15 @@ impl Game {
     /// `randomTeleport`: down from the place to the first block which stops a body, and there
     /// if the ground is allowed, nothing is in the way, and no water is under its feet.
     pub(super) fn teleport_enderman(&mut self, id: i32, [x, y, z]: [f64; 3]) -> bool {
+        // Neither a passenger nor the dead go anywhere.
+        let may = |mob: &Mob| mob.vehicle.is_none() && !mob.dead();
+        if !self.mobs().get(id).is_some_and(may) {
+            return false;
+        }
+        // `clampVec3ToBound`: never past the world border.
+        let [west, north, east, south] = self.border.edges();
+        let short = f64::from(1.0e-5_f32);
+        let (x, z) = (x.clamp(west, east - short), z.clamp(north, south - short));
         let cell = |c: f64| c.floor() as i32;
         let (bx, mut by, bz) = (cell(x), cell(y), cell(z));
         if self

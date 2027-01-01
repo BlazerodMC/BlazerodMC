@@ -117,7 +117,7 @@ impl Mob {
     }
 
     /// `FOLLOW_RANGE` of its attributes.
-    pub(super) fn follow_range(&self) -> f64 {
+    pub(crate) fn follow_range(&self) -> f64 {
         self.value(
             "minecraft:follow_range",
             self.species.follow_range,

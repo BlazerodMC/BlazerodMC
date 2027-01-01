@@ -106,11 +106,26 @@ impl Game {
         // Its own kind of fireball, sent back, gets through to a ghast.
         let reflected = sent_back && mob.is_ghast();
         let resisted = resisted || mob.species.fire_immune() && !reflected;
-        if spared || kin || (resisted && tagged(kind, "minecraft:is_fire")) {
+        if spared || kin {
             return false;
         }
+        // What no living thing did sends an enderman off, nine times in ten, whether or not
+        // it hurts (`Enderman.hurtServer`).
+        let flees = mob.is_enderman()
+            && attacker.is_none()
+            && placed.cause.is_none()
+            && mob.ai.random.next_int_bounded(10) != 0;
+        if resisted && tagged(kind, "minecraft:is_fire") {
+            if flees {
+                self.teleport_away(id);
+            }
+            return false;
+        }
+        let Some(mob) = self.entities.store.get_mut::<Mob>(id) else {
+            return false;
+        };
         // `Enderman.hurtServer`: no projectile reaches it.
-        if mob.is_enderman() && tagged(kind, "minecraft:is_projectile") {
+        if mob.is_enderman() && mob.vehicle.is_none() && tagged(kind, "minecraft:is_projectile") {
             self.dodge(id);
             return false;
         }
@@ -125,14 +140,12 @@ impl Game {
         let pierces = tagged(kind, "minecraft:bypasses_armor");
         let share = mob.magic_share(tagged(kind, "minecraft:witch_resistant_to"));
         let Some(full) = mob.hurt(damage, forced, pierces, weapon, share) else {
+            if flees {
+                self.teleport_away(id);
+            }
             return false;
         };
         mob.hurt_felt();
-        // What no living thing did sends an enderman off, nine times in ten.
-        let flees = mob.is_enderman()
-            && attacker.is_none()
-            && placed.cause.is_none()
-            && mob.ai.random.next_int_bounded(10) != 0;
         mob.witch.scorched = tagged(kind, "minecraft:is_fire").then_some(mob.ticks);
         // The hurt sound stands in for the next of its own.
         if full {

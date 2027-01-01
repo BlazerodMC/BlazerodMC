@@ -1,8 +1,10 @@
 //! The enderman: who rouses it, where it teleports to, and what it will not stand.
 
-use blazerod_data::Item;
 use blazerod_data::synced::DAMAGE_TYPE;
+use blazerod_data::{Item, SoundEvent};
+use blazerod_nbt::Tag;
 use blazerod_protocol::play::Clientbound as Packet;
+use blazerod_protocol::play::entity::EntityValue;
 use blazerod_worldgen::random::LegacyRandom;
 
 use super::*;
@@ -179,14 +181,17 @@ fn watched_it_stands_and_leaves_one_too_close_but_comes_to_one_far_off() {
     let far = [at[0], at[1], at[2] + 40.0];
     let held = game.entities.store.get_mut::<Mob>(one).unwrap();
     held.set_down_at(far);
+    // It walks too: a leap of five blocks between two ticks is a teleport.
     let mut nearer = None;
+    let mut last = far[2];
     for tick in 0..200 {
         look(&mut game, player, one, [180.0, 0.0]);
         game.tick();
         let [x, _, z] = mob(&game, one).position;
-        let from = (x - at[0]).hypot(z - at[2]);
-        assert_eq!(mob(&game, one).hunt.target, Some(player));
-        if from < 30.0 {
+        let leapt = last - z > 5.0;
+        last = z;
+        assert_eq!(mob(&game, one).hunt.target, Some(player), "{x}");
+        if leapt {
             nearer = Some(tick);
             break;
         }
@@ -303,6 +308,16 @@ fn it_teleports_only_where_it_may_stand_and_never_into_water() {
         &format!("setblock {} {} {bz} water", bx - 5, by + 1),
     );
     assert!(!game.teleport_enderman(one, [x - 5.0, y, z]));
+    // Nor onto a block with water in it.
+    run(
+        &mut game,
+        &format!(
+            "setblock {} {} {bz} oak_leaves[waterlogged=true]",
+            bx - 7,
+            by - 1
+        ),
+    );
+    assert!(!game.teleport_enderman(one, [x - 7.0, y + 2.0, z]));
     // Nowhere which is not loaded, and nowhere without ground.
     assert!(!game.teleport_enderman(one, [x + 100_000.0, y, z]));
     assert!(!game.teleport_enderman(one, [x, -1000.0, z]));
@@ -311,7 +326,14 @@ fn it_teleports_only_where_it_may_stand_and_never_into_water() {
 
 #[test]
 fn by_day_under_the_sky_it_gives_up_and_leaves() {
-    for (time, kept) in [("noon", false), ("midnight", true)] {
+    // The End has a sky, and a time which stands still. A target it just turned on it keeps
+    // for half a minute.
+    for (time, dimension, older, kept) in [
+        ("noon", 0, 1000, false),
+        ("midnight", 0, 1000, true),
+        ("noon", 2, 1000, true),
+        ("noon", 0, 0, true),
+    ] {
         let (mut game, player, at) = ready();
         let one = summon(&mut game, at, 8.0);
         stare(&mut game, player, one, [0.0, 0.0]).unwrap();
@@ -319,7 +341,8 @@ fn by_day_under_the_sky_it_gives_up_and_leaves() {
         let held = game.entities.store.get_mut::<Mob>(one).unwrap();
         held.anger.end = 0;
         held.anger.angry = false;
-        held.ticks += 1000;
+        held.ticks += older;
+        game.dimension = dimension;
         let mut lost = false;
         for _ in 0..200 {
             look(&mut game, player, one, [180.0, 0.0]);
@@ -327,6 +350,174 @@ fn by_day_under_the_sky_it_gives_up_and_leaves() {
             game.tick();
             lost |= mob(&game, one).hunt.target.is_none();
         }
-        assert_eq!(!lost, kept, "{time}");
+        assert_eq!(!lost, kept, "{time} {dimension} {older}");
+    }
+}
+
+#[test]
+fn in_a_boat_arrows_hurt_it_and_it_stays() {
+    let (mut game, player, [x, y, z]) = ready();
+    run(
+        &mut game,
+        &format!(
+            r#"summon oak_boat {x} {y} {} {{Passengers:[{{id:"minecraft:enderman"}}]}}"#,
+            z + 5.0
+        ),
+    );
+    let one = game.mobs().iter().next().unwrap().id;
+    assert!(mob(&game, one).vehicle.is_some());
+    assert!(game.hurt_mob(one, kind("minecraft:arrow"), 5.0, Some(player)));
+    assert!(mob(&game, one).health < 40.0);
+    assert!(!game.teleport_enderman(one, [x + 3.0, y, z]));
+}
+
+#[test]
+fn the_dead_do_not_teleport() {
+    let (mut game, _, at) = ready();
+    for _ in 0..10 {
+        let one = summon(&mut game, at, 8.0);
+        let before = mob(&game, one).position;
+        assert!(game.hurt_mob(one, kind("minecraft:generic"), 100.0, None));
+        assert!(mob(&game, one).dead());
+        assert_eq!(mob(&game, one).position, before);
+        assert!(!game.teleport_enderman(one, [before[0] + 3.0, before[1], before[2]]));
+    }
+}
+
+#[test]
+fn it_never_passes_the_world_border() {
+    let (mut game, _, at) = ready();
+    let one = summon(&mut game, at, 2.0);
+    let [x, y, z] = at;
+    run(&mut game, &format!("worldborder center {x} {z}"));
+    run(&mut game, "worldborder set 10");
+    for [dx, dz] in [[50.0, 0.0], [-50.0, 0.0], [0.0, 50.0], [0.0, -50.0]] {
+        assert!(
+            game.teleport_enderman(one, [x + dx, y, z + dz]),
+            "{dx} {dz}"
+        );
+        let [to_x, _, to_z] = mob(&game, one).position;
+        assert!(
+            (to_x - x).abs() <= 5.0 && (to_z - z).abs() <= 5.0,
+            "{to_x} {to_z}"
+        );
+    }
+}
+
+#[test]
+fn glass_hides_no_look_and_stone_does() {
+    for (wall, watched) in [("glass", true), ("iron_bars", true), ("stone", false)] {
+        let (mut game, player, at) = ready();
+        let one = summon(&mut game, at, 8.0);
+        stare(&mut game, player, one, [0.0, 0.0]).unwrap();
+        let [x, y, z] = at.map(|c| c.floor() as i32);
+        let (from, to, south) = (x - 3, x + 3, z + 4);
+        run(
+            &mut game,
+            &format!("fill {from} {y} {south} {to} {} {south} {wall}", y + 4),
+        );
+        let place = mob(&game, one).position;
+        for _ in 0..4 {
+            game.entities.store.get_mut::<Mob>(one).unwrap().position = place;
+            look(&mut game, player, one, [0.0, 0.0]);
+            game.tick();
+        }
+        assert_eq!(mob(&game, one).enderman.watched, watched, "{wall}");
+    }
+}
+
+#[test]
+fn one_which_is_hit_turns_on_the_player_and_saves_its_anger() {
+    let (mut game, player, at) = ready();
+    let one = summon(&mut game, at, 8.0);
+    assert!(game.hurt_mob(one, kind("minecraft:player_attack"), 1.0, Some(player)));
+    let [x, y, z] = at.map(|c| c.floor() as i32);
+    run(
+        &mut game,
+        &format!(
+            "fill {} {y} {} {} {} {} stone",
+            x - 3,
+            z + 4,
+            x + 3,
+            y + 4,
+            z + 4
+        ),
+    );
+    // Longer than one which is not seen is remembered by others.
+    for _ in 0..600 {
+        game.players.get_mut(&player).unwrap().player.health = 20.0;
+        game.tick();
+        assert_eq!(mob(&game, one).hunt.target, Some(player));
+    }
+    let saved = mob(&game, one).save();
+    assert!(saved.get("angry_at").is_some());
+    let end = saved.get("anger_end_time").and_then(Tag::as_int);
+    assert!(end.is_some_and(|end| end > 0), "{end:?}");
+    let loaded = Mob::load(one, &saved, 1).unwrap();
+    assert!(loaded.anger.at.is_some());
+}
+
+#[test]
+fn turned_on_somebody_it_is_shown_open_mouthed_and_screams() {
+    let (mut game, player, at) = ready();
+    let one = summon(&mut game, at, 8.0);
+    packets(&mut game, player);
+    stare(&mut game, player, one, [0.0, 0.0]).unwrap();
+    let data = super::data(mob(&game, one));
+    for index in [17, 18] {
+        assert!(
+            data.contains(&(index, EntityValue::Boolean(true))),
+            "{data:?}"
+        );
+    }
+    let scream = format!("{}", SoundEvent::ENTITY_ENDERMAN_SCREAM.id());
+    let mut heard = false;
+    for _ in 0..1000 {
+        game.players.get_mut(&player).unwrap().player.health = 20.0;
+        look(&mut game, player, one, [0.0, 0.0]);
+        game.tick();
+        let sent = packets(&mut game, player);
+        heard |= sent
+            .iter()
+            .any(|p| p.starts_with("Sound") && p.contains(&scream));
+    }
+    assert!(heard);
+}
+
+#[test]
+fn its_ways_lead_around_water() {
+    let (mut game, player, at) = ready();
+    let [x, y, z] = at.map(|c| c.floor() as i32);
+    // A moat about its patch of ground, the player outside.
+    let (x, z) = (x, z + 8);
+    let under = y - 1;
+    run(
+        &mut game,
+        &format!(
+            "fill {} {under} {} {} {under} {} water",
+            x - 3,
+            z - 3,
+            x + 3,
+            z + 3
+        ),
+    );
+    run(
+        &mut game,
+        &format!(
+            "fill {} {under} {} {} {under} {} grass_block",
+            x - 1,
+            z - 1,
+            x + 1,
+            z + 1
+        ),
+    );
+    let one = summon(&mut game, at, 8.0);
+    assert!(game.hurt_mob(one, kind("minecraft:player_attack"), 1.0, Some(player)));
+    let health = mob(&game, one).health;
+    for _ in 0..200 {
+        look(&mut game, player, one, [180.0, 0.0]);
+        game.players.get_mut(&player).unwrap().player.health = 20.0;
+        game.tick();
+        assert_eq!(mob(&game, one).health, health);
     }
 }
