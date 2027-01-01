@@ -869,6 +869,26 @@ mod tests {
         assert_eq!(start.unwrap().pieces.len(), 1);
     }
 
+    /// A chest of the ancient city of seed 899 which five worlds of a 26.4.1 server save
+    /// with the same table and seed.
+    #[test]
+    fn a_chest_of_an_ancient_city_is_written_with_vanillas_seed() {
+        let generator = seeded_with(899, |_| {});
+        let [x, y, z] = [492, -49, -1856];
+        let mut nine: [Held; 9] = std::array::from_fn(|i| {
+            generator.held(ChunkPos {
+                x: (x >> 4) + i as i32 % 3 - 1,
+                z: (z >> 4) + i as i32 / 3 - 1,
+            })
+        });
+        generator.decorate(&mut nine).unwrap();
+        let chest = nine[4].saved.block_entity(x, y, z).expect("the chest");
+        let table = Tag::String("minecraft:chests/ancient_city".into());
+        assert_eq!(chest.get("LootTable"), Some(&table));
+        let seed = Tag::Long(7_478_318_012_831_227_167);
+        assert_eq!(chest.get("LootTableSeed"), Some(&seed));
+    }
+
     #[test]
     fn a_located_structure_is_started_by_the_chunk_it_is_in() {
         let generator = overworld();

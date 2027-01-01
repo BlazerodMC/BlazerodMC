@@ -1,0 +1,16 @@
+start 899 36 -117 minecraft:ancient_city 85 2394699752766320625
+start 899 120 -14 minecraft:ancient_city 95 -80721112481732023
+start 899 9 10 -
+start 899 13 -11 -
+start 899 -17 4 -
+start 899 -14 -19 -
+start 899 27 5 -
+start 899 -13 27 -
+start 26 28 52 minecraft:ancient_city 100 8001819517188272945
+start 26 269 -39 minecraft:ancient_city 92 -4066823815594811078
+start 26 9 12 -
+start 26 8 -15 -
+start 26 -14 11 -
+start 26 -13 -23 -
+start 26 -11 26 -
+start 26 0 36 -

@@ -781,6 +781,7 @@ fn of_the_jigsaw_structures_those_compared_with_vanilla_are_switched_on() {
         .collect();
     let villages = ["desert", "plains", "savanna", "snowy", "taiga"];
     let others = [
+        "ancient_city",
         "bastion_remnant",
         "pillager_outpost",
         "trail_ruins",
@@ -789,6 +790,46 @@ fn of_the_jigsaw_structures_those_compared_with_vanilla_are_switched_on() {
     let mut expected = others.map(|name| format!("minecraft:{name}")).to_vec();
     expected.extend(villages.map(|kind| format!("minecraft:village_{kind}")));
     assert_eq!(on, expected);
+}
+
+/// What vanilla 26.4.1 saved in the chunks of two seeds which the set of the ancient cities
+/// picks: four cities, by their number of pieces and the hash of all that is written of
+/// them, and chunks without one.
+#[test]
+fn ancient_cities_start_and_are_saved_as_vanillas_are() {
+    let registries = registries();
+    let mut current: Option<(i64, World)> = None;
+    let (mut checked, mut found) = (0, 0);
+    for line in include_str!("data/ancient_city_starts.txt").lines() {
+        let words: Vec<&str> = line.split(' ').collect();
+        let number = |i: usize| words[i].parse::<i64>().unwrap();
+        let seed = number(1);
+        if current.as_ref().is_none_or(|current| current.0 != seed) {
+            let world = world_of(&registries, seed, "minecraft:ancient_cities", |_| {});
+            current = Some((seed, world));
+        }
+        let Some((_, world)) = &current else {
+            unreachable!()
+        };
+        let chunk = [number(2) as i32, number(3) as i32];
+        let starts = world
+            .terrain
+            .structure_starts(&world.state, &world.source, chunk);
+        checked += 1;
+        if words[4] == "-" {
+            assert!(starts.is_empty(), "{line}");
+            continue;
+        }
+        let [start] = starts.as_slice() else {
+            panic!("{line}: {} starts", starts.len());
+        };
+        let name = &world.state.structures().structures[start.structure].name;
+        let (_, text) = written(name, start);
+        let ours = (name.as_str(), start.pieces.len() as i64, hash(&text));
+        assert_eq!(ours, (words[4], number(5), number(6)), "{line}\n{text}");
+        found += 1;
+    }
+    assert_eq!((checked, found), (16, 4));
 }
 
 /// Where vanilla 26.4.1 puts four trail ruins of two seeds: how many pieces, and the
