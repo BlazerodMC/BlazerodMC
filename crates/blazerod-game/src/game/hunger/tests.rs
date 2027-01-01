@@ -102,7 +102,7 @@ fn the_exhaustion_of_a_movement_is_vanillas() {
         playing.player.on_ground = flag(16);
         playing.body.data.set_flag(SPRINT, flag(32));
         playing.player.exhaustion = 0.0;
-        playing.exhaust_by_distance(chunks, moved);
+        playing.travelled(chunks, moved);
         assert_eq!(playing.player.exhaustion, wanted, "{line}");
         checked += 1;
     }
