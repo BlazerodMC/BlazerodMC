@@ -105,6 +105,9 @@ impl Mob {
                 ambient = Some(SoundEvent::ENTITY_BREEZE_IDLE_AIR);
             }
         }
+        if self.neutral() && self.anger.angry {
+            ambient = Some(SoundEvent::ENTITY_ZOMBIFIED_PIGLIN_ANGRY);
+        }
         if let Some(sound) = ambient {
             self.noise(sound, self.volume(), pitch);
         }
