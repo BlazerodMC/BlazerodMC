@@ -27,8 +27,8 @@ fn reaches(kind: StructureType, [dx, dz]: [i32; 2]) -> bool {
         // A stronghold goes 112 blocks from its stairs: what is further than eight chunks
         // from them is never written.
         StructureType::Mineshaft | StructureType::Jigsaw | StructureType::Stronghold => away <= FAR,
-        // The basement of an igloo can reach north.
-        StructureType::Igloo => away <= 1,
+        // The basement of an igloo can reach north, and so can a fossil turned back.
+        StructureType::Igloo | StructureType::NetherFossil => away <= 1,
         // The small ruins of a cluster lie up to two chunks around the large one.
         StructureType::OceanRuin => away <= 3,
         // A mirrored portal reaches the chunk next to its own.
@@ -602,6 +602,8 @@ mod tests {
         };
         assert_eq!(count(StructureType::Shipwreck), 6);
         assert_eq!(count(StructureType::OceanRuin), 49);
+        // Turned, a fossil begins north or west of the corner drawn in its chunk.
+        assert_eq!(count(StructureType::NetherFossil), 9);
         assert_eq!(count(StructureType::Mineshaft), 289);
         // A start north of the chunk, at `dz` -1, reaches south into it.
         assert!(reaches(StructureType::Shipwreck, [0, -1]));
