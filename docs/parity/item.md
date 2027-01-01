@@ -483,7 +483,7 @@
 | ITM-0479 | Click on a banner: adding or removing a marker on the map | world/item/MapItem.java useOn | #95 | wip | #873 | (missing: no banner marker) |
 | ITM-0480 | Explorer map: preview of biome outlines | world/item/MapItem.java renderBiomePreviewMap | #95 | done | #932 | `a_wet_pixel_is_drawn_by_how_much_water_is_around_it`, `an_exploration_map_looks_within_its_radius_and_draws_its_surroundings` |
 | ITM-0481 | End crystal on obsidian or bedrock, triggers the dragon's respawn | world/item/EndCrystalItem.java useOn | #93 | todo | | |
-| ITM-0482 | Eye of ender: filling the frame and opening the portal when the ring is complete | world/item/EnderEyeItem.java useOn | #93 | todo | | |
+| ITM-0482 | Eye of ender: filling the frame and opening the portal when the ring is complete | world/item/EnderEyeItem.java useOn | #93 | done | #PRNUM | `game::end_frame::tests::the_twelfth_eye_opens_the_portal_for_all_to_hear` |
 | ITM-0483 | Eye of ender thrown toward the nearest stronghold (radius 100) | world/item/EnderEyeItem.java use | #94 | todo | | |
 | ITM-0484 | Ender pearl throw (speed 1.5) | world/item/EnderpearlItem.java use | #94 | done | | `game::thrown::tests::a_pearl_brings_its_thrower_where_it_fell_and_hurts_them` |
 | ITM-0485 | Snowball throw | world/item/SnowballItem.java use | #96 | done | | `game::thrown::tests::a_snowball_is_thrown_from_below_the_eyes_with_its_sound_and_one_is_spent` |
