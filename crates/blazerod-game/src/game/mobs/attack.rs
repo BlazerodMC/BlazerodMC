@@ -271,7 +271,7 @@ impl Game {
             return;
         }
         if by == EntityType::ZOGLIN && !young {
-            self.throw_target(id, target);
+            self.throw_target(id, target, [0.0; 3]);
         }
         if let Some(them) = self.entities.store.get_mut::<Mob>(target) {
             them.hurt_by(id);
@@ -329,8 +329,10 @@ impl Game {
         damage / 2.0 + self.entities.random.next_int_bounded(damage as i32) as f32
     }
 
-    /// `HoglinBase.throwTarget`: `target` is flung up and away, whoever it is.
-    fn throw_target(&mut self, id: i32, target: i32) {
+    /// `HoglinBase.throwTarget`: `target` is flung up and away, whoever it is. `before` is the
+    /// velocity a player had before the blow: the one motion sent carries knockback and toss,
+    /// and the server then keeps what they had (`causeExtraKnockback`).
+    pub(super) fn throw_target(&mut self, id: i32, target: i32, before: [f64; 3]) {
         let Some(mob) = self.mobs().get(id) else {
             return;
         };
@@ -362,8 +364,9 @@ impl Game {
         let push = [x * cos + z * sin, up, z * cos - x * sin];
         let add = |v: &mut [f64; 3]| (0..3).for_each(|a| v[a] += push[a]);
         if let Some(playing) = self.players.get_mut(&target) {
-            let before = playing.body.velocity;
             add(&mut playing.body.velocity);
+            // Told here, so not again at the end of the tick.
+            playing.body.hurt_marked = false;
             let motion = SetEntityMotion {
                 entity_id: VarInt(target),
                 movement: lp(playing.body.velocity),
@@ -391,7 +394,9 @@ impl Game {
         let Some(mob) = self.mobs().get(id) else {
             return;
         };
-        let (at, damage, burning) = (mob.position, mob.attack_damage(), mob.fire > 0);
+        let (at, burning) = (mob.position, mob.fire > 0);
+        // `MagmaCube.getAttackDamage`: two more than its size.
+        let damage = mob.attack_damage() + if mob.magma() { 2.0 } else { 0.0 };
         let venomous = mob.species.kind == EntityType::CAVE_SPIDER;
         let weapon = mainhand(mob);
         let empty_handed = weapon.is_none();
@@ -438,7 +443,7 @@ impl Game {
         // instead.
         if by == EntityType::ZOGLIN {
             if !young {
-                self.throw_target(id, player);
+                self.throw_target(id, player, before);
             }
         } else if knockback > 0.0 {
             let toward = [f64::from(sin(yaw)), f64::from(-cos(yaw))];

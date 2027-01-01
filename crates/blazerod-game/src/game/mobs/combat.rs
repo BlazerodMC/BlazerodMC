@@ -220,7 +220,8 @@ impl Game {
         let (at, baby, table) = (mob.position, mob.baby(), mob.species.loot);
         let (category, size) = (mob.species.category, mob.cube_size());
         // A piglin's child is worth no more.
-        let young = mob.species.young_flag && baby && !mob.piglin();
+        let zoglin = mob.species.kind == EntityType::ZOGLIN;
+        let young = mob.species.young_flag && baby && !mob.piglin() && !zoglin;
         let on_fire = mob.fire > 0;
         let coat = mob.species.wool && !mob.shorn();
         let wool = coat.then(|| crate::sign::COLORS[usize::from(mob.color())]);

@@ -104,7 +104,7 @@
 | ITM-0100 | `cushion/color` component | reports/registries.json (data_component_type) | #77 | todo | | |
 | ITM-0101 | `custom_data` component | reports/registries.json (data_component_type) | #77 | done |  | `game::commands::give::a_stack_with_components_is_given_as_vanilla_gives_it` |
 | ITM-0102 | `custom_model_data` component | reports/registries.json (data_component_type) | #77 | todo | | |
-| ITM-0103 | `custom_name` component | reports/registries.json (data_component_type) | #77 | wip | #829 | `game::window::anvil_tests::a_name_is_bounded_filtered_and_costs_a_level`, `game::window::container_tests::a_chest_takes_the_custom_name_of_either_half` (lacks: it is not sent to the client, so nobody sees the name) |
+| ITM-0103 | `custom_name` component | reports/registries.json (data_component_type) | #77 | done | #829 | `inventory::texts::tests::a_named_stack_is_sent_as_vanilla_sends_it`, `game::names_tests::a_name_reaches_its_owner_the_others_and_the_ground` |
 | ITM-0104 | `damage` component | reports/registries.json (data_component_type) | #77 | done | #894 | game::combat::tests::a_weapon_hits_by_its_attributes_and_wears, game::copper::tests::the_axe_breaks_on_its_last_use_and_an_unbreakable_one_stays |
 | ITM-0105 | `damage_resistant` component | reports/registries.json (data_component_type) | #77 | done | #1103 | `game::item_harm::tests::netherite_does_not_burn_and_a_nether_star_does` |
 | ITM-0106 | `damage_type` component | reports/registries.json (data_component_type) | #77 | wip | #749 | `game::combat::tests::a_hit_hurts_knocks_back_and_is_heard` (lacks: no test of a stack which names its damage type) |
@@ -129,13 +129,13 @@
 | ITM-0125 | `intangible_projectile` component | reports/registries.json (data_component_type) | #78 | done | #1058, #824 | `game::crossbow::tests::multishot_loads_three_for_one_arrow_and_spreads_them`, `game::crossbow::tests::infinity_keeps_the_arrow_which_goes_in` |
 | ITM-0126 | `interact_animation` component | reports/registries.json (data_component_type) | #78 | todo | | |
 | ITM-0127 | `item_model` component | reports/registries.json (data_component_type) | #78 | todo | | |
-| ITM-0128 | `item_name` component | reports/registries.json (data_component_type) | #78 | done | #829 | `inventory::menu::anvil::a_stack_is_named_as_the_client_names_it`, `game::commands::tests::an_item_without_its_name_component_has_no_name`, `blazerod-protocol::tests::components::every_vector_reads_writes_and_rewrites_like_vanilla` |
+| ITM-0128 | `item_name` component | reports/registries.json (data_component_type) | #78 | done | #1277 | `inventory::texts::tests::a_named_stack_is_sent_as_vanilla_sends_it` |
 | ITM-0129 | `jukebox_playable` component | reports/registries.json (data_component_type) | #78 | done | #1157 | game::jukebox::tests::what_plays_is_what_the_component_says |
 | ITM-0130 | `kinetic_weapon` component | reports/registries.json (data_component_type) | #79 | done | | `game::combat::tests::charge::a_stored_charge_which_the_codec_refuses_leaves_that_of_the_item` |
 | ITM-0131 | `llama/variant` component | reports/registries.json (data_component_type) | #79 | todo | | |
 | ITM-0132 | `lock` component | reports/registries.json (data_component_type) | #79 | wip | #894 | (missing: the predicate of a lock is not evaluated, so a locked container opens for no item) |
 | ITM-0133 | `lodestone_tracker` component | reports/registries.json (data_component_type) | #79 | todo | | |
-| ITM-0134 | `lore` component | reports/registries.json (data_component_type) | #79 | todo | | |
+| ITM-0134 | `lore` component | reports/registries.json (data_component_type) | #79 | done | #1277 | `inventory::texts::tests::a_named_stack_is_sent_as_vanilla_sends_it` |
 | ITM-0135 | `map_decorations` component | reports/registries.json (data_component_type) | #79 | wip | #932 | `the_marks_of_a_stack_are_shown_on_its_map`: shown on maps, the red cross only |
 | ITM-0136 | `map_id` component | reports/registries.json (data_component_type) | #79 | done | #873 | game::maps::tests::a_map_in_hand_is_drawn_and_sent |
 | ITM-0137 | `map_post_processing` component | reports/registries.json (data_component_type) | #79 | done | #905 | game::window::cartography_tests |

@@ -13,6 +13,9 @@ use crate::{ByteArray, Decode, Encode, Error, Identifier, List, Reader, VarInt};
 pub use strict::{MAX_VALUE_DEPTH, Refusal};
 pub use value::Value;
 
+/// `ItemLore.MAX_LINES`.
+pub const MAX_LORE: usize = 256;
+
 /// `NbtAccounter.DEFAULT_NBT_QUOTA`: what the client accepts to read of an NBT value.
 pub const COMPONENT_NBT_QUOTA: u64 = 2 * 1024 * 1024;
 
@@ -53,8 +56,11 @@ impl Budget {
 pub enum Component {
     /// A network NBT compound.
     CustomData(Vec<u8>),
-    /// `item_name`: a text component, in network NBT.
+    /// `custom_name` and `item_name`: a text component each, in network NBT.
+    CustomName(Vec<u8>),
     ItemName(Vec<u8>),
+    /// The lines under the name, each a text component in network NBT.
+    Lore(Vec<Vec<u8>>),
     MaxStackSize(VarInt),
     MaxDamage(VarInt),
     Damage(VarInt),
@@ -79,7 +85,9 @@ impl Component {
     pub fn kind(&self) -> DataComponentType {
         match self {
             Self::CustomData(_) => DataComponentType::CUSTOM_DATA,
+            Self::CustomName(_) => DataComponentType::CUSTOM_NAME,
             Self::ItemName(_) => DataComponentType::ITEM_NAME,
+            Self::Lore(_) => DataComponentType::LORE,
             Self::MaxStackSize(_) => DataComponentType::MAX_STACK_SIZE,
             Self::MaxDamage(_) => DataComponentType::MAX_DAMAGE,
             Self::Damage(_) => DataComponentType::DAMAGE,
@@ -100,8 +108,19 @@ impl Encode for Component {
     fn encode(&self, out: &mut Vec<u8>) -> Result<(), Error> {
         encode_kind(self.kind(), out)?;
         match self {
-            Self::CustomData(nbt) | Self::ItemName(nbt) => {
+            Self::CustomData(nbt) | Self::CustomName(nbt) | Self::ItemName(nbt) => {
                 RawNbt::<COMPONENT_NBT_QUOTA>(nbt).encode(out)
+            }
+            Self::Lore(lines) => {
+                if lines.len() > MAX_LORE {
+                    return Err(Error::TooLong {
+                        len: lines.len(),
+                        max: MAX_LORE,
+                    });
+                }
+                VarInt(lines.len() as i32).encode(out)?;
+                let mut lines = lines.iter();
+                lines.try_for_each(|line| RawNbt::<COMPONENT_NBT_QUOTA>(line).encode(out))
             }
             Self::MaxStackSize(value)
             | Self::MaxDamage(value)
@@ -135,13 +154,15 @@ impl Component {
         Self::decode_value(kind, reader, budget)
     }
 
-    /// Whether the value of this type can be read.
-    fn readable(kind: DataComponentType) -> bool {
+    /// Whether the value of this type can be read, and so sent.
+    pub fn readable(kind: DataComponentType) -> bool {
         use DataComponentType as Kind;
         matches!(
             kind,
             Kind::CUSTOM_DATA
+                | Kind::CUSTOM_NAME
                 | Kind::ITEM_NAME
+                | Kind::LORE
                 | Kind::MAX_STACK_SIZE
                 | Kind::MAX_DAMAGE
                 | Kind::DAMAGE
@@ -168,6 +189,19 @@ impl Component {
             DataComponentType::CUSTOM_DATA => {
                 let nbt = RawNbt::<COMPONENT_NBT_QUOTA>::decode(reader)?;
                 Self::CustomData(nbt.0.to_vec())
+            }
+            DataComponentType::CUSTOM_NAME => {
+                let nbt = RawNbt::<COMPONENT_NBT_QUOTA>::decode(reader)?;
+                Self::CustomName(nbt.0.to_vec())
+            }
+            DataComponentType::LORE => {
+                let count = reader.length(MAX_LORE)?;
+                let mut lines = Vec::new();
+                for _ in 0..count {
+                    let nbt = RawNbt::<COMPONENT_NBT_QUOTA>::decode(reader)?;
+                    lines.push(nbt.0.to_vec());
+                }
+                Self::Lore(lines)
             }
             DataComponentType::ITEM_NAME => {
                 let nbt = RawNbt::<COMPONENT_NBT_QUOTA>::decode(reader)?;

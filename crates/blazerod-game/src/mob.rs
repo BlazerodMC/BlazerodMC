@@ -58,8 +58,8 @@ pub(crate) use path::opened_by_mobs;
 pub(crate) use species::VILLAGER;
 pub(crate) use species::Voice;
 pub use species::{
-    BOGGED, BREEZE, CAVE_SPIDER, CHICKEN, COW, Category, DROWNED, HUSK, PIG, PIGLIN, SHEEP,
-    SILVERFISH, SKELETON, SLIME, SPIDER, STRAY, Species, Variants, WITCH, ZOGLIN, ZOMBIE,
+    BOGGED, BREEZE, CAVE_SPIDER, CHICKEN, COW, Category, DROWNED, HUSK, MAGMA_CUBE, PIG, PIGLIN,
+    SHEEP, SILVERFISH, SKELETON, SLIME, SPIDER, STRAY, Species, Variants, WITCH, ZOGLIN, ZOMBIE,
     ZOMBIFIED_PIGLIN,
 };
 pub(crate) use species::{Pack, SPECIES, SpawnRule, handle_attributes};
@@ -157,6 +157,10 @@ pub struct Mob {
     /// What it was heard to do in the last tick, for the game to send.
     pub(crate) noises: Vec<noise::Noise>,
     stride: noise::Stride,
+    /// The entity it sits in, who sits there with it, and whether that has changed.
+    pub(crate) vehicle: Option<i32>,
+    pub(crate) mates: Vec<i32>,
+    pub(crate) reseated: bool,
     /// The ticks until a bird lays.
     pub(crate) egg_time: i32,
     /// The colour and the shearing of a sheep, as the byte players are told.
@@ -364,6 +368,9 @@ impl Mob {
             harms: Vec::new(),
             noises: Vec::new(),
             stride: noise::Stride::default(),
+            vehicle: None,
+            mates: Vec::new(),
+            reseated: false,
             wool: 0,
             egg_time: 0,
             graze: None,
@@ -571,7 +578,9 @@ impl Mob {
 
     /// What a young monster gains, which is not saved (`Zombie.SPEED_MODIFIER_BABY`).
     pub(crate) fn young_boost(&self) -> Option<(Identifier, usize, f64)> {
-        let young = self.species.young_flag && self.species.is_zombie() && self.baby();
+        // Every young monster with the flag but the zoglin is a `Zombie` or a piglin.
+        let zoglin = self.species.kind == EntityType::ZOGLIN;
+        let young = self.species.young_flag && !zoglin && self.baby();
         young
             .then(|| Identifier::parse("baby").ok())?
             .map(|id| (id, 1, if self.piglin() { 0.2 } else { 0.5 }))
@@ -817,13 +826,16 @@ impl Mob {
             }
             self.watch_target(&seen);
             self.navigate(&seen);
-            if self.cube_size().is_some() {
-                self.hop();
-            } else {
-                self.steer(world, water > 0.0 || lava > 0.0);
+            // One who sits looks about and fights, and goes nowhere by itself.
+            if self.vehicle.is_none() {
+                if self.cube_size().is_some() {
+                    self.hop();
+                } else {
+                    self.steer(world, water > 0.0 || lava > 0.0);
+                }
+                self.jump(fluids);
             }
             self.turn_head();
-            self.jump(fluids);
             // Kept, so that the next gathering finds its room.
             self.kin = kin;
             self.others = others;
@@ -831,7 +843,10 @@ impl Mob {
         if self.dead() {
             self.walk.forward = 0.0;
         }
-        if !self.no_ai {
+        if self.vehicle.is_some() {
+            self.body.velocity = [0.0; 3];
+            self.body.fall_distance = 0.0;
+        } else if !self.no_ai {
             let held = |effect| self.effects.get(effect).is_some();
             // `aiStep`: neither lets a fall add up.
             if held(MobEffect::SLOW_FALLING) || held(MobEffect::LEVITATION) {

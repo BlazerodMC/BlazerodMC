@@ -37,6 +37,9 @@ pub struct Minecart {
     /// Who sits in it, one at most, and whether that has changed. Not saved.
     pub(crate) riders: Vec<i32>,
     pub(crate) riders_changed: bool,
+    /// Riders of its file which are of a kind we cannot hold: written back with it, and set
+    /// down when it goes.
+    pub(crate) stowed: Vec<blazerod_nbt::Compound>,
     /// The way its rider holds the keys towards (`getLastClientMoveIntent`), as `[x, z]`.
     pub(crate) intent: [f64; 2],
     /// Whether it was in water after its last movement (`isInWater`).
@@ -76,6 +79,7 @@ impl Minecart {
             removed: false,
             riders: Vec::new(),
             riders_changed: false,
+            stowed: Vec::new(),
             intent: [0.0; 2],
             wet: false,
             saved: None,

@@ -7,7 +7,8 @@ use super::{Category, Pack, SpawnRule, Species, Voice};
 use crate::mob::Mob;
 use crate::mob::goals::Goal;
 
-pub static SLIME: Species = Species {
+/// What a magma cube has too.
+pub(super) const BASE: Species = Species {
     kind: EntityType::SLIME,
     name: "entity.minecraft.slime",
     category: Category::Monster,
@@ -57,6 +58,8 @@ pub static SLIME: Species = Species {
         (5, Goal::CubeHop),
     ],
 };
+
+pub static SLIME: Species = BASE;
 
 /// `setSpawnSize`: one, two or four, a size larger more often where it is harder.
 fn spawn(mob: &mut Mob, random: &mut LegacyRandom, special: f32, _pack: &mut Pack) {
