@@ -106,9 +106,17 @@ impl Mob {
         self.hunt.target = foe.filter(|_| activity == Activity::Fight);
         self.hunt.aggressive = activity == Activity::Fight;
         self.behave(kind, seen, collider);
-        // `MeleeAttack` and the way to the target.
-        if activity == Activity::Fight {
-            self.attack(seen, collider, 1.0, true);
+        // The way to the target, then `MeleeAttack` or `CrossbowAttack`.
+        // A brute strikes with whatever it holds.
+        let armed = activity == Activity::Fight && self.piglin() && self.holds_crossbow();
+        match self.crossbow_held_when(armed) {
+            Some(crossbow) => self.fight_with_crossbow(seen, &crossbow),
+            None => {
+                self.lower_crossbow();
+                if activity == Activity::Fight {
+                    self.attack(seen, collider, 1.0, true);
+                }
+            }
         }
     }
 

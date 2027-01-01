@@ -702,8 +702,8 @@ impl Game {
         self.tell_all(&[id], message);
     }
 
-    /// What says that a command does not work in the dimension in the fields yet:
-    /// respawning and joining know the overworld alone.
+    /// What says that a command does not work in the dimension in the fields yet: nobody
+    /// comes back in the End.
     fn not_there(&self, command: Option<&Action>) -> Option<Text> {
         let name = match command {
             Some(Action::SpawnPoint) => "spawnpoint",
@@ -711,7 +711,7 @@ impl Game {
             _ => return None,
         };
         let there = super::LEVELS[self.rank()];
-        (there != super::OVERWORLD).then(|| {
+        (there == "minecraft:the_end").then(|| {
             Text::literal(format!(
                 "/{name} does not work in {there} on this server yet"
             ))
