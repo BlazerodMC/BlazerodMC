@@ -1185,3 +1185,41 @@ fn light_saved_and_read_back_is_that_of_every_layer_read_back() {
         }
     }
 }
+
+/// A dimension without a sky has block light alone: a light lights its neighbors, and no
+/// section gets sky light, as the chunk arrives or as a block changes.
+#[test]
+fn a_store_without_a_sky_computes_block_light_alone() {
+    for sky in [false, true] {
+        let mut store = if sky {
+            LightStore::default()
+        } else {
+            LightStore::without_sky()
+        };
+        let mut chunks = empty_chunks(1, 2);
+        let middle = chunks.get_mut(&(0, 0)).unwrap();
+        middle.set_block(8, 8, 8, Block::GLOWSTONE.default_state());
+        store.want(at((0, 0)), true);
+        for (pos, _) in store.take_requests() {
+            let chunk = chunks[&(pos.x, pos.z)].clone();
+            store.arrive(pos, Arrival::New(chunk));
+        }
+        while store.step() {}
+        let layers = |store: &LightStore| {
+            let light = store.light(at((0, 0))).unwrap();
+            let some = |layer: &[SectionLight]| {
+                let stored = layer.iter();
+                stored
+                    .filter(|s| !matches!(s, SectionLight::Absent))
+                    .count()
+            };
+            (some(&light.sky) > 0, some(&light.block) > 0)
+        };
+        assert_eq!(layers(&store), (sky, true));
+        let changed = store.change(&[([1, 20, 1], Block::STONE.default_state())]);
+        let touched = changed.values().any(|c| c.sky.iter().any(|&s| s != 0));
+        assert_eq!(touched, sky);
+        assert_eq!(layers(&store), (sky, true));
+        store.want(at((0, 0)), false);
+    }
+}

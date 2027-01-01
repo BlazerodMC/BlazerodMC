@@ -88,7 +88,7 @@ pub(super) fn wild(game: &mut Game) {
     (rules.spawn_mobs, rules.spawn_monsters) = (true, true);
 }
 
-fn client(model_customisation: u8) -> ClientInformation<'static> {
+pub(super) fn client(model_customisation: u8) -> ClientInformation<'static> {
     ClientInformation {
         language: McString("en_us".into()),
         view_distance: 2,
@@ -203,9 +203,10 @@ fn the_entry_is_in_vanilla_order() {
     // vanilla has it after the content of the inventory; then their own tracking
     // (`sendChanges`, to themselves too), then their first `doTick`.
     assert_eq!(
-        first[..6],
+        first[..7],
         [
             "RecipeBookAdd",
+            "UpdateAdvancements",
             "SetEntityData",
             "UpdateAttributes",
             "SetHealth",
