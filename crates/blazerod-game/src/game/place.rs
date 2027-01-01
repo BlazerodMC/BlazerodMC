@@ -187,6 +187,11 @@ fn upper_of(lower: BlockState, above: BlockState) -> BlockState {
     }
 }
 
+/// A frame of an End portal with no eye yet.
+fn takes_eye(state: BlockState) -> bool {
+    state.block() == Block::END_PORTAL_FRAME && state.with_property("eye", "false") == Some(state)
+}
+
 /// The `block_entity_data` which `stack` brings to `block`, `None` if it brings none: that of
 /// another type, or one for operators alone when `game_master` is not. An error if it would be
 /// lost.
@@ -605,6 +610,9 @@ impl Game {
             return false;
         };
         let item = stack.kind.item;
+        if item == blazerod_data::Item::ENDER_EYE && takes_eye(clicked) {
+            return self.put_eye(id, click, slot);
+        }
         if item == blazerod_data::Item::BRUSH {
             return self.raise_brush(id, click.offhand);
         }
