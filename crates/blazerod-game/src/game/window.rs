@@ -932,6 +932,8 @@ pub(in crate::game) use enchanting::bookshelves;
 #[cfg(test)]
 mod anvil_tests;
 #[cfg(test)]
+mod career_tests;
+#[cfg(test)]
 mod cartography_tests;
 #[cfg(test)]
 mod container_tests;

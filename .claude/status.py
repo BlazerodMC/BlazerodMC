@@ -46,6 +46,8 @@ def rows_of(domains):
 
 def tally(lines):
     """All, done, in progress."""
+    odd = [x.split("|")[1].strip() for x in lines if not re.search(r"\| (todo|wip|done) \|", x)]
+    assert not odd, f"neither todo, wip nor done: {odd}"
     return [len(lines), sum("| done |" in x for x in lines), sum("| wip |" in x for x in lines)]
 
 

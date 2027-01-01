@@ -209,8 +209,12 @@ impl LoadedChunks {
         if input < MAX_SIGNAL && target.redstone_conductor() {
             from = facing.from(from);
             let beyond = state_at(self, from);
-            if let Some(analog) = beyond.and_then(|beyond| self.analog(from, beyond, facing)) {
-                return analog;
+            let block = beyond.and_then(|beyond| self.analog(from, beyond, facing));
+            // The greater of the frame there and what the block shows, when there is either.
+            match (self.frame_signal(from, facing), block) {
+                (frame, Some(analog)) => return analog.map(|a| a.max(frame.unwrap_or(0))),
+                (Some(frame), None) => return Some(frame),
+                (None, None) => {}
             }
         }
         Some(input)

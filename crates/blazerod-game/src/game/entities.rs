@@ -464,6 +464,8 @@ impl Game {
             reach,
             (&entry.entity, &mut entry.tracked),
         );
+        let id = entry.entity.id();
+        self.frame_shows(id, false);
     }
 
     /// Sends `packet` to those who see the entity `id`.
@@ -496,11 +498,23 @@ impl Game {
             self.spill_cargo(id);
         }
         self.forget_scores(ids);
+        // A frame destroyed takes the mark of its map with it, one unloaded does not.
+        for &id in ids {
+            if let Some(frame) = self.entities.store.get::<Frame>(id)
+                && let Some(map) = frame.map()
+            {
+                let cell = frame.block;
+                self.unframe_map(map, cell);
+            }
+        }
         self.unload_entities(ids);
     }
 
     /// Takes `ids` out of the world, telling in that order those who saw them.
     pub(super) fn unload_entities(&mut self, ids: &[i32]) {
+        for &id in ids {
+            self.frame_shows(id, true);
+        }
         let players = &mut self.players;
         let store = &mut self.entities.store;
         store.remove(ids, |tracked| tracked.leave(players));
@@ -585,6 +599,7 @@ impl Game {
                 game_time,
                 targets: &targets,
                 darken,
+                griefing: self.game_rules.values.mob_griefing,
                 peaceful,
                 difficulty: self.rules.difficulty as u8,
                 simulated: &|chunk| ticks(chunks, tickets, chunk),

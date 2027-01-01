@@ -8,6 +8,7 @@ use blazerod_world::save::GameType;
 use super::Game;
 use super::equipping::dispensed_slot;
 use super::place::BLOCKS_SOURCE;
+use super::thrown::NEUTRAL_SOURCE;
 use crate::arrow::{Arrow, Pickup, spread};
 use crate::block::Direction;
 use crate::collision::Bounds;
@@ -88,6 +89,10 @@ impl Game {
                 self.shoot_rocket(pos, facing, one);
                 return true;
             }
+            Some("minecraft:wind_charge") => {
+                self.shoot_wind_charge(pos, facing);
+                return true;
+            }
             Some("minecraft:equipment") => {
                 if self.dress(facing.from(pos), &one) {
                     self.clicked(pos, facing);
@@ -131,11 +136,25 @@ impl Game {
         true
     }
 
+    /// A wind charge, a block on from the middle of the dispenser.
+    fn shoot_wind_charge(&mut self, pos: [i32; 3], facing: Direction) {
+        let step = facing.from([0; 3]).map(f64::from);
+        let at = [0, 1, 2].map(|a| f64::from(pos[a]) + 0.5 + step[a]);
+        self.blow_off(at, step);
+        let heard = [0, 1, 2].map(|a| f64::from(pos[a]) + 0.5 + 0.5 * step[a]);
+        self.blown_off_sound(heard, BLOCKS_SOURCE);
+        self.smoke(pos, facing);
+    }
+
     /// What flies of `stack`, shot from `at` as its item is dispensed, with no dispenser.
     pub(super) fn loose(&mut self, at: [f64; 3], step: [f64; 3], stack: Stack) {
         let shot = match stack.kind.item.defaults().dispense {
             Some("minecraft:thrown_potion") => POTION_SHOT,
             Some("minecraft:firework_rocket") => return self.rocket(at, step, stack),
+            Some("minecraft:wind_charge") => {
+                self.blown_off_sound(at, NEUTRAL_SOURCE);
+                return self.blow_off(at, step);
+            }
             _ => PLAIN_SHOT,
         };
         self.projectile(at, step, shot, stack);

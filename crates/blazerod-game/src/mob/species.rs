@@ -17,6 +17,7 @@ mod creeper;
 mod husk;
 mod pig;
 mod sheep;
+mod silverfish;
 mod skeleton;
 mod slime;
 mod spider;
@@ -32,6 +33,7 @@ pub use creeper::CREEPER;
 pub use husk::HUSK;
 pub use pig::PIG;
 pub use sheep::SHEEP;
+pub use silverfish::SILVERFISH;
 pub use skeleton::SKELETON;
 pub use slime::SLIME;
 pub use spider::{CAVE_SPIDER, SPIDER};
@@ -184,6 +186,8 @@ pub(crate) enum SpawnRule {
     /// `Monster.checkColdVariantSpawnRules`: a monster's, under the open sky or the powder
     /// snow below it, or anywhere in the biomes which have them underground.
     ColdMonster,
+    /// `Slime.checkSlimeSpawnRules`, on the ground.
+    Slime,
 }
 
 /// What those of a pack have alike, drawn by the first of them (`SpawnGroupData`).
@@ -252,7 +256,7 @@ pub struct Species {
 }
 
 /// The species the server has.
-pub(crate) const SPECIES: [&Species; 15] = [
+pub(crate) const SPECIES: [&Species; 16] = [
     &BOGGED,
     &CHICKEN,
     &COW,
@@ -260,6 +264,7 @@ pub(crate) const SPECIES: [&Species; 15] = [
     &HUSK,
     &PIG,
     &SHEEP,
+    &SILVERFISH,
     &SKELETON,
     &SLIME,
     &SPIDER,

@@ -3,9 +3,13 @@ use blazerod_text::{Color, Content, english_message};
 use blazerod_world::save::GameType;
 
 use super::pretty::pretty;
-use crate::game::Game;
-use crate::game::movement::tests::world;
+use blazerod_data::properties;
+use blazerod_protocol::play::Clientbound;
+
+use crate::collision::BlockView;
+use crate::game::movement::tests::{packets, world};
 use crate::game::tests::join;
+use crate::game::{CommandRules, Game};
 
 fn flat() -> Game {
     world(GameType::Creative, &[]).0
@@ -210,6 +214,12 @@ fn data_get_says_why_it_cannot_answer() {
             &["{x:9}"],
         ),
         ("block 2 -60 3 id 2", "commands.data.get.invalid", &["id"]),
+        // Every `[]` of a path is named by the place of the last.
+        (
+            "block 2 -60 3 id[].x[]",
+            "arguments.nbtpath.nothing_found",
+            &["id[].x[]"],
+        ),
     ] {
         let (told, result) = run(&mut game, &format!("data get {line}"));
         assert_eq!((told, result), (said(key, args), None), "{line}");
@@ -263,4 +273,520 @@ fn data_get_answers_with_a_creature_and_a_player() {
         &["Health", &name, "10.00", "200"],
     );
     assert_eq!((told, result), (wanted, Some(200)));
+}
+
+/// What `data get block 2 -60 3 <path>` shows.
+fn read(game: &mut Game, path: &str) -> String {
+    let (told, _) = run(game, &format!("data get block 2 -60 3 {path}"));
+    let start = "System chat: 2, -60, 3 has the following block data: ";
+    told.strip_prefix(start).unwrap_or(&told).to_owned()
+}
+
+/// `command` of the block at 2 -60 3 succeeds with `result`.
+fn modified(game: &mut Game, command: &str, result: i32) {
+    let (told, got) = run(game, command);
+    let wanted = said("commands.data.block.modified", &["2", "-60", "3"]);
+    assert_eq!((told, got), (wanted, Some(result)), "{command}");
+}
+
+fn failed(game: &mut Game, command: &str, key: &str, args: &[&str]) {
+    let (told, got) = run(game, command);
+    assert_eq!((told, got), (said(key, args), None), "{command}");
+}
+
+/// A spawner keeps its `SpawnData` as it is written: any shape goes under it.
+fn spawner() -> Game {
+    let mut game = flat();
+    let placed = "setblock 2 -60 3 minecraft:spawner{SpawnData:{entity:{id:\"minecraft:pig\",\
+                  l:[1,2,3],s:\"abcdef\",a:[B;1b,2b],m:[{k:1,v:1},{k:2,v:2}]}}}";
+    assert_eq!(run(&mut game, placed).1, Some(1));
+    game
+}
+
+const E: &str = "SpawnData.entity";
+
+fn modify(rest: &str) -> String {
+    format!("data modify block 2 -60 3 {E}.{rest}")
+}
+
+#[test]
+fn data_merge_puts_compounds_together() {
+    let mut game = flat();
+    run(&mut game, "setblock 2 -60 3 minecraft:chest");
+    let merge = "data merge block 2 -60 3 {Items:[{Slot:1b,id:\"minecraft:stone\",count:2}]}";
+    modified(&mut game, merge, 1);
+    assert_eq!(read(&mut game, "Items[0].count"), "2");
+    failed(&mut game, merge, "commands.data.merge.failed", &[]);
+    // A list takes the place of the list.
+    let other = "data merge block 2 -60 3 {Items:[{Slot:2b,id:\"minecraft:dirt\"}]}";
+    modified(&mut game, other, 1);
+    assert_eq!(
+        read(&mut game, "Items[].Slot"),
+        read(&mut game, "Items[0].Slot")
+    );
+    assert_eq!(read(&mut game, "Items[0].Slot"), "2b");
+    // Its place is not a part of what is changed.
+    modified(
+        &mut game,
+        "data merge block 2 -60 3 {x:100,id:\"minecraft:furnace\"}",
+        1,
+    );
+    assert_eq!(read(&mut game, "x"), "2");
+    assert_eq!(read(&mut game, "id"), "\"minecraft:chest\"");
+    // A stack which this server cannot keep leaves the block as it is.
+    let unknown = "data merge block 2 -60 3 {Items:[{Slot:0b,id:\"minecraft:stone\",\
+                   components:{\"minecraft:no_such\":1}}]}";
+    failed(&mut game, unknown, "commands.setblock.failed", &[]);
+    assert_eq!(read(&mut game, "Items[0].Slot"), "2b");
+}
+
+#[test]
+fn data_remove_takes_out_what_the_path_names() {
+    let mut game = spawner();
+    let remove = |path: &str| format!("data remove block 2 -60 3 {E}.{path}");
+    modified(&mut game, &remove("l[-1]"), 1);
+    assert_eq!(read(&mut game, &format!("{E}.l")), "[1, 2]");
+    modified(&mut game, &remove("m[{k:2}]"), 1);
+    assert_eq!(read(&mut game, &format!("{E}.m")), "[{k: 1, v: 1}]");
+    modified(&mut game, &remove("l[]"), 2);
+    assert_eq!(read(&mut game, &format!("{E}.l")), "[]");
+    modified(&mut game, &remove("a[0]"), 1);
+    assert_eq!(read(&mut game, &format!("{E}.a")), "[B; 2b]");
+    modified(&mut game, &remove("s"), 1);
+    // A pattern which does not fit takes nothing out.
+    for gone in ["s", "l[0]", "no.where", "m{k:9}", "made{a:1}"] {
+        failed(&mut game, &remove(gone), "commands.data.merge.failed", &[]);
+    }
+}
+
+#[test]
+fn data_modify_sets_and_merges_and_makes_what_is_missing() {
+    let mut game = spawner();
+    let shown = |game: &mut Game, path: &str| read(game, &format!("{E}.{path}"));
+    modified(&mut game, &modify("new.deep set value 5"), 1);
+    assert_eq!(shown(&mut game, "new"), "{deep: 5}");
+    failed(
+        &mut game,
+        &modify("new.deep set value 5"),
+        "commands.data.merge.failed",
+        &[],
+    );
+    // Each element which differs counts.
+    modified(&mut game, &modify("l[] set value 2"), 2);
+    assert_eq!(shown(&mut game, "l"), "[2, 2, 2]");
+    modified(&mut game, &modify("l[-1] set value 9"), 1);
+    assert_eq!(shown(&mut game, "l[2]"), "9");
+    modified(&mut game, &modify("m[].v set value 7"), 2);
+    modified(&mut game, &modify("m[{k:2}].v set value 8"), 1);
+    assert_eq!(shown(&mut game, "m[1].v"), "8");
+    modified(&mut game, &modify("m[{k:3}].v set value 8"), 1);
+    assert_eq!(shown(&mut game, "m[2]"), "{k: 3, v: 8}");
+    // An array takes a number as its own kind, and nothing else.
+    modified(&mut game, &modify("a[0] set value 300"), 1);
+    assert_eq!(shown(&mut game, "a"), "[B; 44b, 2b]");
+    failed(
+        &mut game,
+        &modify("a[0] set value \"x\""),
+        "commands.data.merge.failed",
+        &[],
+    );
+    failed(
+        &mut game,
+        &modify("a[] set value \"x\""),
+        "commands.data.merge.failed",
+        &[],
+    );
+    modified(&mut game, &modify("new merge value {other:1}"), 1);
+    assert_eq!(shown(&mut game, "new"), "{deep: 5, other: 1}");
+    let merge = modify("m[] merge value {w:1}");
+    modified(&mut game, &merge, 3);
+    let wrong = &["2b"];
+    failed(
+        &mut game,
+        &modify("new merge value 2b"),
+        "commands.data.modify.expected_object",
+        wrong,
+    );
+    failed(
+        &mut game,
+        &modify("s merge value {}"),
+        "commands.data.modify.expected_object",
+        &["\"abcdef\""],
+    );
+}
+
+#[test]
+fn data_modify_inserts_at_an_index() {
+    let mut game = spawner();
+    let list = |game: &mut Game| read(game, &format!("{E}.l"));
+    modified(&mut game, &modify("l append value 4"), 1);
+    modified(&mut game, &modify("l prepend value 0"), 1);
+    assert_eq!(list(&mut game), "[0, 1, 2, 3, 4]");
+    modified(&mut game, &modify("l insert 1 value 9"), 1);
+    modified(&mut game, &modify("l insert -2 value 8"), 1);
+    assert_eq!(list(&mut game), "[0, 9, 1, 2, 3, 8, 4]");
+    modified(&mut game, &modify("l insert 7 value 5"), 1);
+    modified(&mut game, &modify("l insert -9 value 6"), 1);
+    assert_eq!(list(&mut game), "[6, 0, 9, 1, 2, 3, 8, 4, 5]");
+    for (index, shown) in [("10", "10"), ("-11", "-1")] {
+        let line = modify(&format!("l insert {index} value 1"));
+        failed(
+            &mut game,
+            &line,
+            "commands.data.modify.invalid_index",
+            &[shown],
+        );
+    }
+    failed(
+        &mut game,
+        &modify("s append value 1"),
+        "commands.data.modify.expected_list",
+        &["\"abcdef\""],
+    );
+    modified(&mut game, &modify("made append value 1"), 1);
+    assert_eq!(read(&mut game, &format!("{E}.made")), "[1]");
+    failed(
+        &mut game,
+        &modify("a append value \"x\""),
+        "commands.data.merge.failed",
+        &[],
+    );
+}
+
+#[test]
+fn data_modify_takes_from_blocks_and_entities() {
+    let mut game = spawner();
+    let shown = |game: &mut Game, path: &str| read(game, &format!("{E}.{path}"));
+    run(
+        &mut game,
+        "summon minecraft:pig 2 -60 3 {CustomName:\"Bob\"}",
+    );
+    let pig = "@e[type=minecraft:pig,limit=1]";
+    modified(
+        &mut game,
+        &modify(&format!("name set from entity {pig} CustomName")),
+        1,
+    );
+    assert_eq!(shown(&mut game, "name"), "\"Bob\"");
+    let from = format!("copy set from block 2 -60 3 {E}.l");
+    modified(&mut game, &modify(&from), 1);
+    assert_eq!(shown(&mut game, "copy"), "[1, 2, 3]");
+    // All that the path leads to, each in its turn; `set` keeps the last.
+    let all = format!("copy append from block 2 -60 3 {E}.l[]");
+    modified(&mut game, &modify(&all), 1);
+    assert_eq!(shown(&mut game, "copy"), "[1, 2, 3, 1, 2, 3]");
+    let last = format!("one set from block 2 -60 3 {E}.l[]");
+    modified(&mut game, &modify(&last), 1);
+    assert_eq!(shown(&mut game, "one"), "3");
+    modified(&mut game, &modify("whole set from block 2 -60 3"), 1);
+    assert_eq!(shown(&mut game, "whole.id"), "\"minecraft:mob_spawner\"");
+    let nothing = &["no"];
+    failed(
+        &mut game,
+        &modify("x set from block 2 -60 3 no"),
+        "arguments.nbtpath.nothing_found",
+        nothing,
+    );
+    failed(
+        &mut game,
+        &modify("x set from block 2 -60 4"),
+        "commands.data.block.invalid",
+        &[],
+    );
+}
+
+#[test]
+fn data_modify_takes_text_and_cuts_it() {
+    let mut game = spawner();
+    let source = format!("from string block 2 -60 3 {E}");
+    for (cut, wanted) in [
+        ("s", "\"abcdef\""),
+        ("s 2", "\"cdef\""),
+        ("s -2", "\"ef\""),
+        ("s 1 3", "\"bc\""),
+        ("s -3 -1", "\"de\""),
+        ("s 6", "\"\""),
+        ("s 0 6", "\"abcdef\""),
+        ("l[0]", "\"1\""),
+        ("a[1]", "\"2b\""),
+    ] {
+        run(&mut game, &format!("data remove block 2 -60 3 {E}.t"));
+        let line = modify(&format!("t set string block 2 -60 3 {E}.{cut}"));
+        modified(&mut game, &line, 1);
+        assert_eq!(read(&mut game, &format!("{E}.t")), wanted, "{cut} {source}");
+    }
+    for (cut, start, end) in [
+        ("7", "7", "6"),
+        ("-7", "-1", "6"),
+        ("3 2", "3", "2"),
+        ("0 7", "0", "7"),
+    ] {
+        let line = modify(&format!("t set string block 2 -60 3 {E}.s {cut}"));
+        failed(
+            &mut game,
+            &line,
+            "commands.data.modify.invalid_substring",
+            &[start, end],
+        );
+    }
+    let line = modify(&format!("t set string block 2 -60 3 {E}.l"));
+    failed(
+        &mut game,
+        &line,
+        "commands.data.modify.expected_value",
+        &["[1,2,3]"],
+    );
+}
+
+#[test]
+fn data_modify_keeps_what_the_file_can_read() {
+    let mut game = spawner();
+    let deep = "q.".repeat(300) + "b";
+    let line = modify(&format!("{deep} set value 1"));
+    failed(&mut game, &line, "arguments.nbtpath.too_deep", &[]);
+    // `SpawnData`, `entity` and 254 compounds with a number under them.
+    let deep = |names: usize| modify(&("q.".repeat(names - 1) + "b set value 1"));
+    failed(&mut game, &deep(255), "arguments.nbtpath.too_deep", &[]);
+    modified(&mut game, &deep(254), 1);
+    // A block whose data this server cannot keep is left as it is.
+    run(&mut game, "setblock 2 -60 3 minecraft:chest");
+    let item = "data merge block 2 -60 3 {Items:[{Slot:0b,id:\"minecraft:stone\",components:{\"minecraft:no_such\":1}}]}";
+    failed(&mut game, item, "commands.setblock.failed", &[]);
+}
+
+/// What a block entity without an entry in its chunk answers with.
+#[test]
+fn a_block_entity_without_an_entry_is_its_kind_and_place() {
+    let wanted = compound("{id:\"minecraft:beehive\",x:2,y:-60,z:3}");
+    let nest = blazerod_data::Block::BEE_NEST;
+    assert_eq!(super::bare(nest, [2, -60, 3]), wanted);
+}
+
+fn compound(text: &str) -> Compound {
+    match tag(text) {
+        Tag::Compound(compound) => compound,
+        other => panic!("{other:?}"),
+    }
+}
+
+/// Right of the block at 2 -60 3, and left of it.
+const READER: [i32; 3] = [3, -60, 3];
+const LAMP: [i32; 3] = [1, -60, 3];
+
+fn ticks(game: &mut Game, count: u32) {
+    for _ in 0..count {
+        game.tick();
+    }
+}
+
+/// What the comparator which reads the block at 2 -60 3 puts out.
+fn compared(game: &mut Game) -> i32 {
+    ticks(game, 5);
+    let entry = game.chunks.synced_block_entity(READER).unwrap();
+    match entry.get("OutputSignal") {
+        Some(&Tag::Int(signal)) => signal,
+        _ => 0,
+    }
+}
+
+fn lit(game: &Game) -> bool {
+    let [x, y, z] = LAMP;
+    let state = game.chunks.block_state(x, y, z).expect("loaded");
+    state.get(properties::LIT) == Some(true)
+}
+
+/// Whether `id` is told of the block entity at 2 -60 3, and the music events it gets.
+fn told(game: &mut Game, id: i32) -> (bool, Vec<i32>) {
+    ticks(game, 1);
+    let mut entity = false;
+    let mut music = Vec::new();
+    for packet in packets(game, id) {
+        match packet {
+            Clientbound::BlockEntityData(data) => {
+                entity |= [data.position.x, data.position.y, data.position.z] == [2, -60, 3];
+            }
+            Clientbound::LevelEvent(event) if event.event == 1010 || event.event == 1011 => {
+                music.push(event.event);
+            }
+            _ => {}
+        }
+    }
+    (entity, music)
+}
+
+/// Each block entity which shows, sounds or gives a signal beside its data: what `data` changes
+/// is seen by comparators and by clients.
+#[test]
+fn what_data_changes_is_told_to_comparators_and_clients() {
+    let stone = "{Items:[{Slot:0b,id:\"minecraft:stone\",count:64}]}";
+    // The block, the change, what the comparator puts out before and after, and whether
+    // clients are sent its data.
+    for (block, change, before, after, shown) in [
+        ("chest", stone, 0, 1, false),
+        ("furnace", stone, 0, 5, false),
+        ("hopper", stone, 0, 3, false),
+        ("dropper", stone, 0, 2, false),
+        (
+            "decorated_pot",
+            "{item:{id:\"minecraft:stone\",count:64}}",
+            0,
+            15,
+            true,
+        ),
+        (
+            "chiseled_bookshelf",
+            "{last_interacted_slot:2}",
+            0,
+            3,
+            false,
+        ),
+        (
+            "campfire",
+            "{Items:[{Slot:0b,id:\"minecraft:beef\"}]}",
+            0,
+            0,
+            true,
+        ),
+        (
+            "oak_sign",
+            "{front_text:{messages:[\"a\",\"\",\"\",\"\"]}}",
+            0,
+            0,
+            true,
+        ),
+        ("beacon", "{primary_effect:\"minecraft:haste\"}", 0, 0, true),
+        (
+            "spawner",
+            "{SpawnData:{entity:{id:\"minecraft:pig\"}}}",
+            0,
+            0,
+            true,
+        ),
+    ] {
+        let (mut game, id) = world(GameType::Creative, &[]);
+        run(&mut game, &format!("setblock 2 -60 3 minecraft:{block}"));
+        run(
+            &mut game,
+            "setblock 3 -60 3 minecraft:comparator[facing=west]",
+        );
+        assert_eq!(compared(&mut game), before, "{block}");
+        packets(&mut game, id);
+        modified(&mut game, &format!("data merge block 2 -60 3 {change}"), 1);
+        assert_eq!(told(&mut game, id).0, shown, "{block}");
+        assert_eq!(compared(&mut game), after, "{block}");
+    }
+}
+
+#[test]
+fn a_song_stops_when_data_takes_its_disc() {
+    let disc = "RecordItem:{id:\"minecraft:music_disc_13\",count:1}";
+    let playing = || {
+        let (mut game, id) = world(GameType::Creative, &[]);
+        let placed =
+            format!("setblock 2 -60 3 minecraft:jukebox{{{disc},ticks_since_song_started:0L}}");
+        // The comparator first: what data brings is told to it.
+        run(
+            &mut game,
+            "setblock 3 -60 3 minecraft:comparator[facing=west]",
+        );
+        run(&mut game, &placed);
+        run(&mut game, "setblock 1 -60 3 minecraft:redstone_lamp");
+        // A song set by data is told to no neighbour: a block beside the lamp has it look.
+        run(&mut game, "setblock 1 -60 2 minecraft:stone");
+        ticks(&mut game, 8);
+        assert!(lit(&game));
+        assert_eq!(compared(&mut game), 1);
+        packets(&mut game, id);
+        (game, id)
+    };
+    for (change, after) in [
+        ("remove block 2 -60 3 RecordItem", 0),
+        (
+            "merge block 2 -60 3 {RecordItem:{id:\"minecraft:music_disc_cat\",count:1},\
+             ticks_since_song_started:999999L}",
+            2,
+        ),
+    ] {
+        let (mut game, id) = playing();
+        modified(&mut game, &format!("data {change}"), 1);
+        assert_eq!(told(&mut game, id).1, [1011], "{change}");
+        ticks(&mut game, 8);
+        assert!(!lit(&game), "{change}");
+        assert_eq!(compared(&mut game), after, "{change}");
+    }
+    // The song of the disc which stays goes on, whether its progress is said or not.
+    let (mut game, id) = playing();
+    modified(
+        &mut game,
+        "data remove block 2 -60 3 ticks_since_song_started",
+        1,
+    );
+    assert_eq!(told(&mut game, id).1, Vec::<i32>::new());
+    assert!(read(&mut game, "ticks_since_song_started") != "0L");
+    ticks(&mut game, 8);
+    assert!(lit(&game));
+    modified(
+        &mut game,
+        "data merge block 2 -60 3 {ticks_since_song_started:100L}",
+        1,
+    );
+    assert_eq!(told(&mut game, id).1, Vec::<i32>::new());
+    assert!(read(&mut game, "ticks_since_song_started").starts_with("10"));
+}
+
+#[test]
+fn a_beacon_keeps_its_levels_through_a_change() {
+    let mut game = flat();
+    for x in 1..=3 {
+        for z in 2..=4 {
+            run(
+                &mut game,
+                &format!("setblock {x} -61 {z} minecraft:iron_block"),
+            );
+        }
+    }
+    run(&mut game, "setblock 2 -60 3 minecraft:beacon");
+    ticks(&mut game, 100);
+    assert_eq!(read(&mut game, "Levels"), "1");
+    modified(
+        &mut game,
+        "data merge block 2 -60 3 {CustomName:\"Lamp\"}",
+        1,
+    );
+    assert_eq!(read(&mut game, "Levels"), "1");
+    // Nor are they taken from the data.
+    modified(&mut game, "data merge block 2 -60 3 {Levels:4}", 1);
+    assert_eq!(read(&mut game, "Levels"), "1");
+}
+
+#[test]
+fn a_merge_goes_into_the_compounds() {
+    let mut game = spawner();
+    let merge = "data merge block 2 -60 3 {SpawnData:{entity:{s:\"z\"}}}";
+    modified(&mut game, merge, 1);
+    assert_eq!(read(&mut game, &format!("{E}.s")), "\"z\"");
+    assert_eq!(read(&mut game, &format!("{E}.l")), "[1, 2, 3]");
+}
+
+#[test]
+fn operators_are_told_of_a_change() {
+    let (mut game, id) = world(GameType::Creative, &[]);
+    game.set_command_rules(CommandRules {
+        operators: [(1, 2)].into_iter().collect(),
+        ..CommandRules::default()
+    });
+    run(&mut game, "setblock 2 -60 3 minecraft:chest");
+    packets(&mut game, id);
+    run(&mut game, "data merge block 2 -60 3 {CustomName:\"A\"}");
+    game.tick();
+    let told = packets(&mut game, id)
+        .into_iter()
+        .any(|packet| match packet {
+            Clientbound::SystemChat(chat) => {
+                let bytes = chat.content.0;
+                bytes.windows(15).any(|at| at == b"chat.type.admin")
+            }
+            _ => false,
+        });
+    assert!(told);
 }
