@@ -14,6 +14,7 @@ use blazerod_world::saved_chunk::SavedChunk;
 use super::Game;
 use super::entities::Entities;
 use crate::entities::Entity;
+use crate::item_entity::nbt::is_ghost;
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum EntityJob {
@@ -88,7 +89,9 @@ impl Game {
         }
         let stored = !entities.is_empty();
         let mut others = Vec::new();
-        others.extend(entities.into_iter().filter_map(|data| self.enter(data)));
+        // Of a file only: what a command makes with no health lies until it is harmed.
+        let entities = entities.into_iter().filter(|data| !is_ghost(data));
+        others.extend(entities.filter_map(|data| self.enter(data)));
         let read = Chunk::Read { others, stored };
         self.entities.files.chunks.insert(pos, read);
     }

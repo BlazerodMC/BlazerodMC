@@ -63,6 +63,16 @@ pub(crate) fn words(id: u128) -> Tag {
     Tag::IntArray([96, 64, 32, 0].map(|shift| (id >> shift) as i32).to_vec())
 }
 
+/// An item with no health left, which only a file written before such a one was taken out
+/// holds.
+pub(crate) fn is_ghost(entry: &Compound) -> bool {
+    matches!(entry.get("id"), Some(Tag::String(kind)) if kind == ID)
+        && entry
+            .get("Health")
+            .and_then(Tag::as_int)
+            .is_some_and(|left| left <= 0)
+}
+
 impl ItemEntity {
     /// Puts the list of `Tags` in what will be saved.
     pub(crate) fn set_tags(&mut self, tags: Tag) {
@@ -128,11 +138,6 @@ impl ItemEntity {
             i32::from(number.map_or(or, |number| number as i16))
         };
         [item.yaw, item.pitch] = rotation(data.get("Rotation"));
-        // One with no health left is a ghost of a file written before it was taken out.
-        item.removed = data
-            .get("Health")
-            .and_then(Tag::as_int)
-            .is_some_and(|left| left <= 0);
         item.age = short("Age", 0);
         item.fire = short("Fire", 0);
         item.pickup_delay = short("PickupDelay", 0);

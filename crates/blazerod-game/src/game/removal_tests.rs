@@ -5,6 +5,7 @@ use std::collections::HashSet;
 
 use blazerod_data::{Block, EntityType, Item};
 use blazerod_nbt::{Compound, Tag};
+use blazerod_world::ChunkPos;
 
 use crate::arrow::Arrow;
 use crate::boat::Boat;
@@ -269,13 +270,29 @@ fn a_mark_on_any_kind_takes_it_out_and_keeps_it_out_of_the_file() {
 }
 
 #[test]
-fn a_ghost_read_from_a_file_is_taken_out() {
+fn a_ghost_read_from_a_file_is_dropped_but_not_one_a_command_makes() {
     let (mut game, _) = ready();
     let mut ghost = game.new_item(AT, boxed()).save();
     ghost.insert("Health", Tag::Short(0));
-    let loaded = ItemEntity::load(100, &ghost, 100).unwrap();
-    game.add_entity(loaded);
+    let sound = game.new_item(AT, Stack::plain(Item::DIAMOND, 1)).save();
+    // The chunk leaves, and its file is read again.
+    let here = ChunkPos { x: 0, z: 0 };
+    game.follow_entities(&[(here, false)]);
+    game.take_entity_jobs();
+    game.follow_entities(&[(here, true)]);
+    let jobs = game.take_entity_jobs();
+    let [EntityJob::Read { request, .. }] = jobs[..] else {
+        panic!("{jobs:?}");
+    };
+    game.entities_read(here, request, vec![ghost, sound]);
+    assert_eq!(live(&game), (0, 1));
+    assert_eq!(filed(&written(&mut game)), (0, 1));
+
+    let (mut game, _) = ready();
+    run(
+        &mut game,
+        "summon item 5.5 -60 5.5 {Item:{id:\"minecraft:diamond\",count:1},Health:0s}",
+    );
     game.tick();
-    assert!(game.items().is_empty());
-    assert!(written(&mut game).is_empty());
+    assert_eq!(live(&game), (0, 1));
 }
