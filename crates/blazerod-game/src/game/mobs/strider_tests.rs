@@ -131,6 +131,7 @@ fn drawn(game: &mut Game, count: u32) -> Vec<Mob> {
 #[test]
 fn some_new_striders_carry_a_piglin_with_the_stick_and_some_a_young_one() {
     let (mut game, _) = ready();
+    game.game_rules.values.spawn_monsters = true;
     let made = drawn(&mut game, 900);
     assert!(made.iter().all(|mob| !mob.baby()));
     let riders = |name: &str| {
