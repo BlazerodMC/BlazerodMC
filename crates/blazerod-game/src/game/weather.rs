@@ -327,7 +327,7 @@ impl Game {
 
     fn game_event(&mut self, event: GameEventKind, param: f32) {
         if let Ok(packet) = encoded(&packet(event, param)) {
-            self.broadcast(&packet);
+            self.broadcast_level(&packet);
         }
     }
 

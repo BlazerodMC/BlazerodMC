@@ -41,7 +41,7 @@ fn the_slime_chunks_are_vanillas() {
 }
 
 /// A flat world of `biome` whose ground is at y 51, around one player.
-fn world(biome: &str) -> Game {
+pub(in crate::game) fn world(biome: &str) -> Game {
     let biomes = synced::WORLDGEN_BIOME.registry.entries;
     let id = biomes.iter().position(|&name| name == biome).unwrap() as u16;
     let generator = FlatSettings {

@@ -566,7 +566,7 @@ fn an_interaction_carries_its_target_and_its_hand() {
         });
         assert!(matches!(
             input(used),
-            Some(Input::Interact { target: 41, offhand }) if offhand == off
+            Some(Input::Interact { target: 41, offhand, .. }) if offhand == off
         ));
     }
 }

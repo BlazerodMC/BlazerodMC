@@ -8,7 +8,7 @@ use std::net::IpAddr;
 use std::sync::Arc;
 use std::time::Instant;
 
-use blazerod_data::synced::{DIMENSION_TYPE, WORLD_CLOCK};
+use blazerod_data::synced::WORLD_CLOCK;
 use blazerod_protocol::common::clientbound::PostEffects;
 use blazerod_protocol::common::serverbound::ClientInformation;
 use blazerod_protocol::play::clientbound::{self as packets, ClockState, GameEventKind};
@@ -41,8 +41,10 @@ use crate::tracker::Tracker;
 
 pub mod access;
 mod advancement_screen;
+mod command_storage;
 mod scoreboard;
 pub(crate) use scoreboard::{CRITERIA, SLOTS};
+mod armor_stands;
 mod arrows;
 pub(crate) mod beacons;
 mod beds;
@@ -80,6 +82,7 @@ mod droppers;
 mod drops;
 mod eating;
 pub(crate) mod effects;
+mod end_frame;
 mod entities;
 #[cfg(test)]
 mod entity_bench;
@@ -115,6 +118,7 @@ mod storms;
 mod tilting;
 mod tnt;
 mod transform;
+mod travel;
 mod treasure;
 pub(crate) use treasure::is_map;
 #[cfg(test)]
@@ -122,6 +126,8 @@ mod broken_tests;
 mod buttons;
 pub(crate) mod mobs;
 mod movement;
+#[cfg(test)]
+mod nether_frame_tests;
 mod night;
 mod orbs;
 #[cfg(test)]
@@ -148,6 +154,7 @@ mod sound_blocks;
 mod spawn_eggs;
 mod spawners;
 mod spawning;
+mod statistics;
 mod thrown;
 mod traversal;
 mod trials;
@@ -275,6 +282,8 @@ pub enum Input {
     Interact {
         target: i32,
         offhand: bool,
+        /// Where on it, from its feet.
+        location: [f64; 3],
     },
     /// The selected hotbar slot, as the client writes it.
     HeldSlot(i16),
@@ -509,6 +518,8 @@ pub struct Game {
     /// the others which are open (see [`level`]).
     dimension: usize,
     others: Vec<level::Level>,
+    /// The changes of dimension asked for and not made yet.
+    travels: Vec<travel::Travel>,
     /// Those of the dimension.
     players: BTreeMap<i32, Playing>,
     /// Whether storms strike of their own: a test which does not ask for it has no bolt it
@@ -535,6 +546,7 @@ pub struct Game {
     clocks: clock::Clocks,
     border: border::WorldBorder,
     scoreboard: scoreboard::Scoreboard,
+    command_storage: command_storage::CommandStorage,
     night: night::Night,
     weather: weather::Weather,
     game_rules: rules::Rules,
@@ -806,6 +818,10 @@ impl Playing {
             Input::ClientCommand(action) => {
                 self.acted();
                 self.death.requested |= action == 0 && self.player.health <= 0.0;
+                // `REQUEST_STATS`.
+                if action == 1 {
+                    self.send_statistics();
+                }
             }
             Input::TickEnd => {
                 if !std::mem::take(&mut self.moved_this_tick) {
@@ -910,6 +926,7 @@ impl Game {
             tickets,
             dimension: 0,
             others: Vec::new(),
+            travels: Vec::new(),
             players: BTreeMap::new(),
             natural_strikes: true,
             spawning: spawning::Spawning::default(),
@@ -929,6 +946,7 @@ impl Game {
             clocks: clock::Clocks::new(time),
             border: border::WorldBorder::new(max_world_size),
             scoreboard: scoreboard::Scoreboard::default(),
+            command_storage: command_storage::CommandStorage::default(),
             night: night::Night::default(),
             weather: weather::Weather::default(),
             game_rules: rules::Rules::default(),
@@ -987,20 +1005,30 @@ impl Game {
     /// A copy of each player in the world (`PlayerList.saveAll`), with their UUID and name, to
     /// write it outside the tick ([`Player::save`]).
     pub fn save_players(&mut self) -> impl Iterator<Item = (u128, String, Box<Player>)> {
+        let mut copies = Vec::new();
+        self.each_level(|game| copies.extend(game.players_here()));
+        copies.into_iter()
+    }
+
+    /// [`Self::save_players`] for those of the dimension in the fields.
+    fn players_here(&mut self) -> Vec<(u128, String, Box<Player>)> {
         let ashore: BTreeMap<i32, [f64; 3]> = self
             .players
             .keys()
             .filter_map(|&id| Some((id, self.ashore(id)?)))
             .collect();
-        self.players.iter_mut().map(move |(id, playing)| {
-            // Saved `Motion`: the velocity the server keeps.
-            playing.player.motion = playing.body.velocity;
-            let mut player = playing.player.clone();
-            if let Some(&at) = ashore.get(id) {
-                player.position = at;
-            }
-            (playing.uuid, playing.name.clone(), player)
-        })
+        self.players
+            .iter_mut()
+            .map(move |(id, playing)| {
+                // Saved `Motion`: the velocity the server keeps.
+                playing.player.motion = playing.body.velocity;
+                let mut player = playing.player.clone();
+                if let Some(&at) = ashore.get(id) {
+                    player.position = at;
+                }
+                (playing.uuid, playing.name.clone(), player)
+            })
+            .collect()
     }
 
     /// Places a block in a loaded chunk, for tests: nothing in game does it yet.
@@ -1116,12 +1144,13 @@ impl Game {
     /// The number of players in the world.
     #[must_use]
     pub fn len(&self) -> usize {
-        self.players.len()
+        let others = self.others.iter().map(|level| level.players.len());
+        self.players.len() + others.sum::<usize>()
     }
 
     #[must_use]
     pub fn is_empty(&self) -> bool {
-        self.players.is_empty()
+        self.len() == 0
     }
 
     /// The players where vanilla reads its list of them.
@@ -1133,24 +1162,23 @@ impl Game {
     /// The player IDs, in join order.
     #[must_use]
     pub fn ids(&self) -> Vec<i32> {
-        self.players.keys().copied().collect()
+        self.everyone().map(|(id, _)| id).collect()
     }
 
     /// The UUID and name of each player, and whether they accept being listed, in the order of
     /// `PlayerList.players`.
     pub fn players(&self) -> impl Iterator<Item = (u128, &str, bool)> {
-        self.listed()
+        self.everyone()
             .map(|(_, p)| (p.uuid, p.name.as_str(), p.client.allows_listing))
     }
 
     /// The entity ID of the player `uuid`, if in the world.
     #[must_use]
     pub fn entity_id(&self, uuid: u128) -> Option<i32> {
-        let found = self
-            .players
-            .iter()
-            .find(|(_, playing)| playing.uuid == uuid);
-        found.map(|(&id, _)| id)
+        let mut found = self.everyone();
+        found
+            .find(|(_, playing)| playing.uuid == uuid)
+            .map(|(id, _)| id)
     }
 
     /// `PlayerList.placeNewPlayer`, as a single block; returns the entity ID.
@@ -1268,7 +1296,8 @@ impl Game {
 
     /// To players other than `id`: the newcomer does not read their own arrival.
     fn tell_others(&mut self, id: i32, out: &Out) {
-        for (_, playing) in self.players.iter_mut().filter(|(other, _)| **other != id) {
+        let all = travel::everyone_mut(&mut self.players, &mut self.others);
+        for (_, playing) in all.filter(|&(other, _)| other != id) {
             playing.out.push(out.clone());
         }
     }
@@ -1276,8 +1305,7 @@ impl Game {
     fn login(&self, id: i32, playing: &Playing) -> Result<Clientbound<'static>, Error> {
         let rules = &self.rules;
         let levels = LEVELS.into_iter().map(Identifier::parse);
-        // The registry is generated: the Overworld is always in it.
-        let dimension_type = DIMENSION_TYPE.registry.id(OVERWORLD).unwrap_or_default();
+        let dimension_type = self.dimension_type();
         Ok(Clientbound::Login(packets::Login {
             entity_id: id,
             hardcore: rules.hardcore,
@@ -1290,7 +1318,7 @@ impl Game {
             limited_crafting: false,
             spawn: playing
                 .player
-                .spawn_info(dimension_type.into(), self.noise_sea_level),
+                .spawn_info(dimension_type, self.noise_sea_level),
             online_mode: rules.online_mode,
             enforces_secure_chat: self.enforces_secure_profile(),
         }))
@@ -1358,8 +1386,8 @@ impl Game {
     /// `sendPlayerPermissionLevel` of the player `uuid`, if it is in the world.
     fn resend_permissions(&mut self, uuid: u128) {
         let level = self.commands.level(uuid);
-        let found = self.players.iter_mut().find(|(_, p)| p.uuid == uuid);
-        if let Some((&id, playing)) = found {
+        let mut all = travel::everyone_mut(&mut self.players, &mut self.others);
+        if let Some((id, playing)) = all.find(|(_, p)| p.uuid == uuid) {
             playing.send(&Clientbound::EntityEvent(packets::EntityEvent {
                 entity_id: id,
                 event: PERMISSION_EVENT + level as i8,
@@ -1417,6 +1445,8 @@ impl Game {
             stonecutter_recipes: recipes_sent(),
         }));
         self.send_permissions(id, playing);
+        // `markAllDirty`: whatever was sent in an earlier session.
+        Arc::make_mut(&mut playing.player.statistics).mark_all_changed();
         let (settings, entries) = playing.player.book.initial();
         playing.send(&Clientbound::RecipeBookSettings(settings));
         playing.send(&Clientbound::RecipeBookAdd(packets::RecipeBookAdd {
@@ -1429,7 +1459,7 @@ impl Game {
         if let Some(data) = self.rules.server_data.as_ref().filter(|_| !transferred) {
             playing.out.push(Out::Packet(data.clone()));
         }
-        let present = self.listed().map(|(_, p)| p.info()).collect();
+        let present = self.everyone().map(|(_, p)| p.info()).collect();
         playing.send(&Clientbound::PlayerInfoUpdate(PlayerInfoUpdate {
             actions: u8::MAX,
             players: present,
@@ -1465,6 +1495,13 @@ impl Game {
     }
 
     fn broadcast(&mut self, out: &Out) {
+        for (_, playing) in travel::everyone_mut(&mut self.players, &mut self.others) {
+            playing.out.push(out.clone());
+        }
+    }
+
+    /// To those of the dimension in the fields (`broadcastAll` with a dimension).
+    fn broadcast_level(&mut self, out: &Out) {
         for playing in self.players.values_mut() {
             playing.out.push(out.clone());
         }
@@ -1476,6 +1513,17 @@ impl Game {
     ///
     /// The player must be kicked and then removed.
     pub fn input(&mut self, id: i32, input: Input) -> Result<(), InvalidMovement> {
+        if let Some(there) = self.elsewhere(id) {
+            let done = self.in_level(there, |game| game.input(id, input));
+            return done.unwrap_or(Ok(()));
+        }
+        let result = self.input_here(id, input);
+        self.apply_travels();
+        result
+    }
+
+    /// [`Self::input`] of a player of the dimension in the fields.
+    fn input_here(&mut self, id: i32, input: Input) -> Result<(), InvalidMovement> {
         // A command acts on the whole game.
         match &input {
             Input::ChatCommand(command) => self.player_command(id, command, false, None),
@@ -1501,7 +1549,11 @@ impl Game {
             Input::Command(PlayerCommandAction::StopSleeping) => self.wake(id, false),
             Input::Command(PlayerCommandAction::OpenInventory) => self.open_ridden_cargo(id),
             Input::Attack(target) => self.attack_packet(id, *target),
-            Input::Interact { target, offhand } => self.interact_packet(id, *target, *offhand),
+            Input::Interact {
+                target,
+                offhand,
+                location,
+            } => self.interact_packet(id, *target, *offhand, location[1]),
             Input::Paddle(paddles) => self.paddle(id, *paddles),
             &Input::MoveVehicle {
                 position,
@@ -1635,6 +1687,10 @@ impl Game {
     /// Follows the player `id` if they changed chunk or distance. Once per tick is enough: vanilla
     /// does it on every packet, which only differs for a lagging client.
     pub fn update_view(&mut self, id: i32) {
+        if let Some(there) = self.elsewhere(id) {
+            self.in_level(there, |game| game.update_view(id));
+            return;
+        }
         // Vanilla re-examines who sees whom before making the view follow the movement.
         if self
             .players
@@ -1662,22 +1718,27 @@ impl Game {
         }
         // The dimensions one after the other, in vanilla's order: the overworld is in the fields
         // between ticks.
-        self.tick_level();
-        for dimension in self.other_levels() {
-            self.in_level(dimension, Game::tick_level);
-        }
+        self.each_level(Game::tick_level);
+        self.apply_travels();
+        // The queue of large movements is the server's.
+        self.next_turn();
         self.load = 0;
         self.latency_ticks += 1;
         if self.latency_ticks > LATENCY_INTERVAL {
             self.latency_ticks = 0;
             let update = encoded(&Clientbound::PlayerInfoUpdate(PlayerInfoUpdate {
                 actions: player_info::UPDATE_LATENCY,
-                players: self.listed().map(|(_, p)| p.info()).collect(),
+                players: self.everyone().map(|(_, p)| p.info()).collect(),
             }));
             if let Ok(update) = update {
                 self.broadcast(&update);
             }
         }
+        self.each_level(Game::settle_players);
+    }
+
+    /// Who is put out, and the chunks each player of the dimension is sent.
+    fn settle_players(&mut self) {
         self.judge_players();
         for playing in self.players.values_mut() {
             let batch = playing.chunks.next_batch(playing.chunk_pos(), &self.chunks);
@@ -1776,6 +1837,7 @@ impl Game {
             playing.ticks += 1;
             playing.take_xp_delay = playing.take_xp_delay.saturating_sub(1);
             playing.damage.tick();
+            playing.count_time();
             playing.show_stuck_arrows();
             playing.charge_tick();
         }
@@ -1788,15 +1850,17 @@ impl Game {
         self.send_vitals();
         self.count_vitals();
         self.tick_maps();
-        // The queue of large movements is the server's.
-        if self.dimension == 0 {
-            self.next_turn();
-        }
+        // After all that may destroy one.
+        self.remove_marked();
         self.tick_deaths();
     }
 
     /// What the player `id` must receive since the last call.
     pub fn take_out(&mut self, id: i32) -> Vec<Out> {
+        if let Some(there) = self.elsewhere(id) {
+            let taken = self.in_level(there, |game| game.take_out(id));
+            return taken.unwrap_or_default();
+        }
         let playing = self.players.get_mut(&id);
         playing.map_or_else(Vec::new, |p| std::mem::take(&mut p.out))
     }
@@ -1804,6 +1868,9 @@ impl Game {
     /// The player `id` leaves the world (`PlayerList.remove`): their chunks are released, the
     /// others forget them, and their state is returned to be saved.
     pub fn leave(&mut self, id: i32) -> Option<(u128, Box<Player>)> {
+        if let Some(there) = self.elsewhere(id) {
+            return self.in_level(there, |game| game.leave(id)).flatten();
+        }
         // `ServerPlayer.disconnect`.
         self.wake(id, true);
         let ashore = self.ashore(id);
@@ -1824,6 +1891,7 @@ impl Game {
         self.forget_viewer(id);
         self.drop_carried(&mut playing);
         self.leave_containers(&mut playing);
+        playing.count(blazerod_data::CustomStat::LEAVE_GAME, 1);
         // Saved `Motion`: the velocity the server keeps.
         playing.player.motion = playing.body.velocity;
         let removed = encoded(&Clientbound::PlayerInfoRemove(PlayerInfoRemove {
@@ -1851,5 +1919,7 @@ mod container_tests;
 mod crafting_tests;
 #[cfg(test)]
 mod despawn_tests;
+#[cfg(test)]
+mod removal_tests;
 #[cfg(test)]
 mod tests;

@@ -86,7 +86,7 @@
 | BLK-0082 | Block `EnchantingTableBlock`: enchanting_table | world/level/block/EnchantingTableBlock.java | #58 | done | #894 | game::window::enchanting_tests::a_right_click_opens_the_table_and_tells_its_ten_values, every_block_item_is_placed_as_vanilla_places_it |
 | BLK-0083 | Block `EndGatewayBlock`: end_gateway | world/level/block/EndGatewayBlock.java | #58 | todo | | |
 | BLK-0084 | Block `EndPortalBlock`: end_portal | world/level/block/EndPortalBlock.java | #58 | todo | | |
-| BLK-0085 | Block `EndPortalFrameBlock`: end_portal_frame | world/level/block/EndPortalFrameBlock.java | #58 | wip |  | `game::place::every_block::every_block_item_is_placed_as_vanilla_places_it` (lacks: an eye cannot be put in; no portal opens) |
+| BLK-0085 | Block `EndPortalFrameBlock`: end_portal_frame | world/level/block/EndPortalFrameBlock.java | #58 | done | #1237 | `game::end_frame::tests::a_frame_which_has_its_eye_takes_none_and_the_comparator_reads_it` |
 | BLK-0086 | Block `EndRodBlock`: end_rod | world/level/block/EndRodBlock.java | #58 | done | #900, #894 | every_block_item_is_placed_as_vanilla_places_it, game::place::small_tests |
 | BLK-0087 | Block `EnderChestBlock`: ender_chest | world/level/block/EnderChestBlock.java | #58 | wip | #968 | game::window::ender_tests (missing: piglins are not angered) |
 | BLK-0088 | Block `EyeblossomBlock`: open_eyeblossom, closed_eyeblossom | world/level/block/EyeblossomBlock.java | #58 | wip | #527 | plants_hold_and_break_as_vanilla_says (missing: does not open or close with the hour) |
@@ -146,7 +146,7 @@
 | BLK-0142 | Block `MushroomBlock`: brown_mushroom, red_mushroom | world/level/block/MushroomBlock.java | #61 | wip | #527 | plants_hold_and_break_as_vanilla_says, plants_are_placed_as_vanilla_places_them (missing: bone meal grows no huge mushroom) |
 | BLK-0143 | Block `MyceliumBlock`: mycelium | world/level/block/MyceliumBlock.java | #61 | done | #556 | growing_blocks_tick_at_random_as_vanilla_does, grass_stops_spreading_when_the_light_of_the_evening_falls_under_9, every_block_item_is_placed_as_vanilla_places_it |
 | BLK-0144 | Block `NetherFungusBlock`: warped_fungus, crimson_fungus | world/level/block/NetherFungusBlock.java | #61 | wip | #527 | plants_hold_and_break_as_vanilla_says (missing: bone meal grows no huge fungus) |
-| BLK-0145 | Block `NetherPortalBlock`: nether_portal | world/level/block/NetherPortalBlock.java | #61 | todo | | |
+| BLK-0145 | Block `NetherPortalBlock`: nether_portal | world/level/block/NetherPortalBlock.java | #61 | wip | #1230 | `game::nether_frame_tests::it_goes_with_any_part_of_its_frame_or_of_itself_and_not_with_water` (lacks: nothing travels through it and no zombified piglin comes out) |
 | BLK-0146 | Block `NetherRootsBlock`: warped_roots, crimson_roots | world/level/block/NetherRootsBlock.java | #61 | done | #527 | plants_hold_and_break_as_vanilla_says |
 | BLK-0147 | Block `NetherSproutsBlock`: nether_sprouts | world/level/block/NetherSproutsBlock.java | #61 | done | #527 | plants_hold_and_break_as_vanilla_says |
 | BLK-0148 | Block `NetherWartBlock`: nether_wart | world/level/block/NetherWartBlock.java | #61 | done | #527, #548 | plants_hold_and_break_as_vanilla_says, warts_grow_at_the_speed_of_the_game_rule |
@@ -343,7 +343,7 @@
 | BLK-0339 | Table of ignition and burn probabilities | world/level/block/FireBlock.java bootStrap | #114 | done | #677 | fire_ages_burns_and_spreads_as_vanilla_does |
 | BLK-0340 | Gamerule of the fire spread radius around players | server/level/ServerLevel.java canSpreadFireAround | #111 | done | #677 | the_game_rule_and_the_distance_of_players_stop_fire |
 | BLK-0341 | Choice of fire: soul fire depending on the support, fire on faces | world/level/block/BaseFireBlock.java getState | #112 | done | #677 | a_fire_without_its_floor_goes_without_particles |
-| BLK-0342 | Lighting a Nether portal with fire | world/level/block/BaseFireBlock.java onPlace | #113 | todo | | |
+| BLK-0342 | Lighting a Nether portal with fire | world/level/block/BaseFireBlock.java onPlace | #113 | done | #1230 | `game::nether_frame_tests::fire_which_holds_on_nothing_is_lit_in_a_frame`, `game::nether_frame_tests::the_end_has_no_portal_of_the_nether` |
 | BLK-0343 | Entities in fire: ignition and damage | world/level/block/BaseFireBlock.java entityInside | #113 | done |  | `game::hazards::tests::fire_catches_after_a_second_burns_after_and_water_puts_it_out`, `game::item_harm::tests::lava_fire_and_cactus_wear_an_item_out`, `game::mobs::harm::tests::a_fire_block_takes_one_point_and_soul_fire_two` |
 | BLK-0344 | Campfire: lighting by a flaming projectile | world/level/block/CampfireBlock.java onProjectileHit | #113 | done |  | `game::arrows::tests::a_flaming_arrow_lights_tnt_a_campfire_and_a_candle` |
 | BLK-0345 | Campfire: extinguishing by water and ejection | world/level/block/CampfireBlock.java douse | #113 | done |  | `game::thrown::splash::tests::water_puts_out_fires_candles_and_campfires` |
@@ -353,9 +353,9 @@
 | BLK-0349 | Respawn anchor: charging | world/level/block/RespawnAnchorBlock.java useItemOn | #115 | wip |  | `game::dispensers::tool_tests::glowstone_charges_an_anchor_up_to_four` (lacks: a player cannot charge it) |
 | BLK-0350 | Respawn anchor: explosion outside the allowed dimension | world/level/block/RespawnAnchorBlock.java explode | #115 | todo | | |
 | BLK-0351 | Search for a respawn position near the anchor | world/level/block/RespawnAnchorBlock.java findStandUpPosition | #115 | todo | | |
-| BLK-0352 | Portal destroyed if the frame is broken | world/level/block/NetherPortalBlock.java updateShape | #115 | todo | | |
-| BLK-0353 | Pattern of the 12 frames with eyes of the End portal | world/level/block/EndPortalFrameBlock.java getOrCreatePortalShape | #114 | todo | | |
-| BLK-0354 | Placing the eyes and activating the End portal | world/item/EnderEyeItem.java useOn | #111 | todo | | |
+| BLK-0352 | Portal destroyed if the frame is broken | world/level/block/NetherPortalBlock.java updateShape | #115 | done | #1230 | `game::nether_frame_tests::it_goes_with_any_part_of_its_frame_or_of_itself_and_not_with_water` |
+| BLK-0353 | Pattern of the 12 frames with eyes of the End portal | world/level/block/EndPortalFrameBlock.java getOrCreatePortalShape | #114 | done | #1237 | `game::end_frame::tests::a_ring_with_a_frame_turned_or_without_its_eye_stays_shut` |
+| BLK-0354 | Placing the eyes and activating the End portal | world/item/EnderEyeItem.java useOn | #111 | done | #1237 | `game::end_frame::tests::the_twelfth_eye_opens_the_portal_for_all_to_hear`, `game::end_frame::tests::without_the_game_rule_only_those_near_hear_the_portal` |
 | BLK-0355 | Maps: decorations of players and item frames | world/level/saveddata/maps/MapItemSavedData.java tickCarriedBy | #116 | wip | #873 | `game::maps::tests::markers_stand_where_vanilla_puts_them` (missing: no item frames) |
 | BLK-0356 | Maps: incremental sending of pixels and decorations | world/level/saveddata/maps/MapItemSavedData.java getUpdatePacket | #116 | done | #873 | `game::maps::tests::a_map_in_hand_is_drawn_and_sent` |
 | BLK-0357 | Maps: banner markers | world/level/saveddata/maps/MapItemSavedData.java toggleBanner | #116 | todo | | |

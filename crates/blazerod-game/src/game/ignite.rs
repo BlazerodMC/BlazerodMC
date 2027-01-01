@@ -1,6 +1,8 @@
 //! Lighting with flint and steel and with a fire charge (`FlintAndSteelItem.useOn`,
 //! `FireChargeItem.useOn`): a campfire or a candle, else a fire against the clicked face.
 
+use std::ops::RangeInclusive;
+
 use blazerod_data::{Block, BlockState, Item, properties};
 use blazerod_protocol::BlockPos;
 use blazerod_protocol::play::serverbound::Direction as Face;
@@ -10,6 +12,7 @@ use super::place::{BLOCKS_SOURCE, Click};
 use super::{Game, SHIFT};
 use crate::block::{self, Direction};
 use crate::collision::BlockView;
+use crate::loaded_chunks::LoadedChunks;
 use crate::world_change::UPDATE_ALL;
 
 /// `SoundSource.PLAYERS`.
@@ -34,6 +37,9 @@ fn can_light(state: BlockState) -> bool {
         && state.get(properties::WATERLOGGED) != Some(true)
 }
 
+/// The fire which may be lit at a position, if any.
+type FireFor = fn(&LoadedChunks, RangeInclusive<i32>, [i32; 3]) -> Option<BlockState>;
+
 impl Game {
     /// Lights the campfire or candle `state` at `pos`, if it is one which is out.
     pub(super) fn light_up(&mut self, pos: [i32; 3], state: BlockState) -> bool {
@@ -45,12 +51,23 @@ impl Game {
         true
     }
 
-    /// Puts a fire at `at`, if one may burn there.
+    /// Puts a fire at `at`, if one may be lit there (`canBePlacedAt`): also one which holds on
+    /// nothing and makes a portal.
     pub(super) fn set_fire(&mut self, at: [i32; 3]) -> bool {
+        let portals = !self.chunks.no_portals;
+        self.lay_fire(at) || portals && self.light_by(at, block::portal_fire_at)
+    }
+
+    /// Puts a fire at `at`, if one holds there (`canSurvive`): that of lightning.
+    pub(super) fn lay_fire(&mut self, at: [i32; 3]) -> bool {
+        self.light_by(at, block::fire_at)
+    }
+
+    fn light_by(&mut self, at: [i32; 3], fire: FireFor) -> bool {
         let Some(heights) = self.chunks.heights(at) else {
             return false;
         };
-        let Some(fire) = block::fire_at(&self.chunks, heights.clone(), at) else {
+        let Some(fire) = fire(&self.chunks, heights.clone(), at) else {
             return false;
         };
         let random = &mut self.loot.level;

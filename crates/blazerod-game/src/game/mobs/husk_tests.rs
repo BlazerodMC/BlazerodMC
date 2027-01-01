@@ -1,6 +1,7 @@
 //! Husks: what they do besides being zombies.
 
-use blazerod_data::{Block, MobEffect};
+use blazerod_data::synced::TAGS;
+use blazerod_data::{Block, EntityType, MobEffect};
 use blazerod_nbt::Tag;
 use blazerod_protocol::play::Clientbound as Packet;
 use blazerod_worldgen::random::{LegacyRandom, RandomSource};
@@ -9,7 +10,7 @@ use super::*;
 use crate::game::Input;
 use crate::game::tests::{advance, game, join};
 use crate::mob::convert::Tracker;
-use crate::mob::{HUSK, VILLAGER, ZOMBIE};
+use crate::mob::{HUSK, SPECIES, VILLAGER, ZOMBIE};
 use crate::world_change::UPDATE_ALL;
 
 pub(super) fn run(game: &mut Game, line: &str) {
@@ -323,7 +324,8 @@ fn it_hunts_villagers_which_flee_it() {
     assert_eq!(last(&game).species.kind, VILLAGER.kind);
     let start = game.mobs().get(villager).unwrap().position;
     let mut hunted = false;
-    for _ in 0..60 {
+    // One chance in a few at each look: long enough that no seed misses them all.
+    for _ in 0..300 {
         game.tick();
         let husk = game.mobs().get(husk).unwrap();
         hunted |= husk.hunt.target == Some(villager);
@@ -353,4 +355,61 @@ fn a_new_leader_has_all_its_health_and_a_converted_one_what_it_had() {
     );
     assert!(mob.max_health() > 20.0);
     assert_eq!(mob.health, mob.max_health());
+}
+
+/// Every kind the server has, its head under water: the air of those of vanilla's tag stays,
+/// that of the others goes.
+#[test]
+fn only_those_of_the_tag_breathe_under_water() {
+    let tagged = |kind: EntityType| {
+        TAGS.iter()
+            .filter(|registry| registry.registry == EntityType::REGISTRY.name)
+            .flat_map(|registry| registry.tags)
+            .any(|(name, ids)| {
+                *name == "minecraft:can_breathe_under_water" && ids.contains(&kind.id())
+            })
+    };
+    let mut spared = 0;
+    for species in SPECIES {
+        let kind = species.kind.name();
+        let (mut game, _, id) = pit_of(kind, Block::WATER, "{NoAI:1b,PersistenceRequired:1b}");
+        // Before a witch has drunk her potion of water breathing.
+        for _ in 0..20 {
+            game.tick();
+        }
+        let air = game.mobs().get(id).unwrap().air;
+        assert_eq!(air == 300, tagged(species.kind), "{kind}: {air}");
+        spared += usize::from(tagged(species.kind));
+    }
+    assert!(spared > 0 && spared < SPECIES.len());
+}
+
+/// From its first tick under water to the zombie it becomes, and unharmed.
+#[test]
+fn a_husk_lives_under_water_until_it_is_a_zombie() {
+    for (fill, ticks) in [(Block::WATER, 600 + 300), (Block::POWDER_SNOW, 140 + 300)] {
+        let (mut game, _, _) = pit(fill, "{PersistenceRequired:1b}");
+        let health = last(&game).health;
+        for _ in 0..ticks + 5 {
+            game.tick();
+        }
+        let now = last(&game);
+        assert_eq!(now.species.kind, EntityType::ZOMBIE, "{fill:?}");
+        assert!(
+            now.health > 0.0 && !now.dead(),
+            "{fill:?}: {} of {health}",
+            now.health
+        );
+    }
+}
+
+#[test]
+fn a_skeleton_lives_in_powder_snow_until_it_is_a_stray() {
+    let (mut game, _, _) = pit_of("skeleton", Block::POWDER_SNOW, "{PersistenceRequired:1b}");
+    for _ in 0..140 + 300 + 5 {
+        game.tick();
+    }
+    let now = last(&game);
+    assert_eq!(now.species.kind, EntityType::STRAY);
+    assert!(!now.dead(), "{}", now.health);
 }

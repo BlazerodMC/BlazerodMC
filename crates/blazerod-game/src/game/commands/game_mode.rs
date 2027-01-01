@@ -90,6 +90,11 @@ impl Game {
 
     /// `ServerPlayer.setGameMode`: false when the player already has this mode.
     pub(super) fn set_game_mode(&mut self, id: i32, mode: GameType) -> bool {
+        // `defaultgamemode` with a forced mode reaches every dimension.
+        if let Some(there) = self.elsewhere(id) {
+            let set = self.in_level(there, |game| game.set_game_mode(id, mode));
+            return set.unwrap_or_default();
+        }
         let Some(playing) = self.players.get_mut(&id) else {
             return false;
         };

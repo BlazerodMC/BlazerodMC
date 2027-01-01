@@ -262,7 +262,8 @@ impl Mob {
                     return false;
                 }
                 self.hunt.asked = Some(ticks);
-                self.target_of(seen).is_some()
+                let target = self.target_of(seen);
+                target.is_some_and(|target| self.dares(&target, seen))
             }
             Goal::Bow(_) => self.holds_bow() && self.target_of(seen).is_some(),
             Goal::Throw(_) => self.target_of(seen).is_some(),
@@ -283,6 +284,10 @@ impl Mob {
             Goal::FollowParent(_) => self.finds_parent(seen),
             // A chance in 60 each time it is asked (`reducedTickDelay(120)`).
             Goal::Stroll(_) => {
+                // A breeze strolls only while it wants nobody.
+                if self.is_breeze() && self.hunt.target.is_some() {
+                    return false;
+                }
                 if self.idle >= 100 || self.ai.random.next_int_bounded(60) != 0 {
                     return false;
                 }
@@ -358,7 +363,10 @@ impl Mob {
             }),
             Goal::Panic(_) | Goal::Stroll(_) => !self.walk.done(),
             // Until its way is walked: it does not follow what it no longer sees.
-            Goal::Attack(_) => self.target_of(seen).is_some() && !self.walk.done(),
+            Goal::Attack(_) => {
+                let target = self.target_of(seen);
+                !self.walk.done() && target.is_some_and(|target| self.dares(&target, seen))
+            }
             Goal::Bow(_) => {
                 self.holds_bow() && (self.target_of(seen).is_some() || !self.walk.done())
             }

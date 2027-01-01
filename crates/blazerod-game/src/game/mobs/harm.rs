@@ -118,12 +118,17 @@ impl Game {
 
     /// `causeFallDamage`, by the attributes of the creature: what Jump Boost adds is in them.
     fn fall_of_mob(&mut self, id: i32, distance: f64, on: blazerod_data::BlockState) {
-        // `fall_damage_immune`: the birds.
-        if self
-            .mobs()
-            .get(id)
-            .is_some_and(|mob| mob.species.lays.is_some())
+        // `fall_damage_immune`: the birds, and the breeze, which is heard to land.
+        let landing = self.mobs().get(id).filter(|mob| mob.is_breeze());
+        if let Some((mob, at)) = landing.map(|mob| (mob, mob.position))
+            && distance > 3.0
         {
+            let source = mob.species.category.sound_source();
+            let sound = i32::from(SoundEvent::ENTITY_BREEZE_LAND.id());
+            self.creature_sound(id, at, sound, source, (1.0, 1.0));
+        }
+        let immune = |mob: &Mob| mob.species.lays.is_some() || mob.is_breeze();
+        if self.mobs().get(id).is_some_and(immune) {
             return;
         }
         let Some((kind, distance, modifier)) = fall_on(on, distance) else {

@@ -1,6 +1,8 @@
 //! The creatures of the world: how one is made, and what players are told of it. What all
 //! entities share is in `game::entities`, what one does in [`crate::mob`].
 
+use crate::entity_data::SLEEPING_POS;
+use blazerod_protocol::BlockPos;
 use std::sync::Arc;
 
 use blazerod_data::synced::{TAGS, WORLDGEN_BIOME};
@@ -32,6 +34,7 @@ use crate::player::{ATTRIBUTES, MOST_SENT, every_entry};
 pub(in crate::game) mod attack;
 mod beds;
 mod breed;
+mod breeze;
 mod career;
 mod combat;
 mod cube;
@@ -116,8 +119,10 @@ fn fields(mob: &Mob) -> impl Iterator<Item = Field> {
         + i8::from(mob.hunt.aggressive) * AGGRESSIVE;
     let pose = if mob.dead() {
         Pose::Dying
+    } else if mob.asleep.is_some() {
+        Pose::Sleeping
     } else {
-        Pose::Standing
+        mob.pose()
     };
     let has = |effect| mob.effects.get(effect).is_some();
     let shared = i8::from(mob.burning)
@@ -207,6 +212,11 @@ fn fields(mob: &Mob) -> impl Iterator<Item = Field> {
                 },
             ),
             (VILLAGER_SETTLED, Boolean(settled), Boolean(false)),
+            (
+                SLEEPING_POS,
+                EntityValue::OptionalBlockPos(mob.asleep.map(|[x, y, z]| BlockPos { x, y, z })),
+                EntityValue::OptionalBlockPos(None),
+            ),
         ]
     });
     let fuse = mob.creeper().then(|| {
@@ -400,6 +410,8 @@ pub(crate) fn biome_tagged(id: u16, tag: &str) -> bool {
 mod animal_tests;
 #[cfg(test)]
 mod cube_tests;
+#[cfg(test)]
+mod drowned_tests;
 #[cfg(test)]
 mod goals_tests;
 #[cfg(test)]

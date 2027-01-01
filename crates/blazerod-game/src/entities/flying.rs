@@ -183,7 +183,7 @@ impl Flying for WindCharge {
     fields!();
 
     fn flown_type(&self) -> EntityType {
-        EntityType::WIND_CHARGE
+        self.kind()
     }
 
     fn aim(&self) -> Option<[f64; 3]> {

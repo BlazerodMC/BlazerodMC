@@ -25,7 +25,7 @@ use super::redstone;
 use super::shelf;
 use super::speleothem;
 use super::vine;
-use super::{Direction, Refusal, attach, connect};
+use super::{Direction, Refusal, attach, connect, portal};
 use crate::collision::BlockView;
 
 /// The state of the block `state` at `pos` once its neighbour towards `towards` has become
@@ -224,6 +224,14 @@ fn shape<V: BlockView>(
             with(state, arm, chorus::joins(towards, next))
         }
         "FireBlock" | "SoulFireBlock" => fire::shape(world, pos, state),
+        "NetherPortalBlock" => Ok(portal::shape(
+            world.view,
+            &world.heights,
+            pos,
+            state,
+            towards,
+            next,
+        )),
         "CakeBlock" | "CandleCakeBlock" => unless_held(Direction::Down),
         "BigDripleafBlock" => dripleaf::shape(world, pos, state, towards, next),
         "MossyCarpetBlock" => moss::shape(world, pos, state),

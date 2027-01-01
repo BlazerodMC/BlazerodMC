@@ -416,6 +416,8 @@ pub struct LoadedChunks {
     framed: HashMap<[i32; 3], Vec<(i32, Direction, u8)>>,
     /// The game rule `tnt_explodes` is off: nothing lights TNT.
     pub(crate) tnt_inert: bool,
+    /// This dimension lights no Nether portal (`BaseFireBlock.inPortalDimension`).
+    pub(crate) no_portals: bool,
     /// The block entities of the blocks which gave way to others, with the states those had:
     /// what they hold is still to be let out ([`crate::game::Game::spill_removed`]).
     pub(crate) removed_entities: Vec<([i32; 3], BlockState, Compound)>,
@@ -1271,6 +1273,11 @@ impl LoadedChunks {
     #[must_use]
     pub fn is_empty(&self) -> bool {
         self.chunks.is_empty()
+    }
+
+    /// Whether no chunk is loaded, asked for or still to be handed over.
+    pub(crate) fn is_idle(&self) -> bool {
+        self.chunks.is_empty() && self.requests.is_empty() && self.unloaded.is_empty()
     }
 }
 

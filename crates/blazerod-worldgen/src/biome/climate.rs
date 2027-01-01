@@ -35,7 +35,7 @@ fn distance(bounds: &Bounds, target: &Target) -> i64 {
 
 const CHILDREN: usize = 19;
 
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 struct Node {
     bounds: Bounds,
     /// Indices in [`Tree::nodes`]; empty for a leaf.
@@ -46,7 +46,7 @@ struct Node {
 
 /// `Climate.RTree`. Its answer to a tie depends on the order of its nodes, which is that
 /// of vanilla, and on the leaf it answered last, which the caller keeps.
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub(super) struct Tree {
     nodes: Vec<Node>,
     root: u32,

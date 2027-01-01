@@ -64,6 +64,10 @@ impl Game {
         let dark = self.is_dark();
         // `SUCCESS_SERVER`: the client does not swing by itself.
         self.swing_arm_of_all(id, false);
+        // A villager in the bed is turned out of it, and no more is done or said.
+        if state.get(properties::OCCUPIED) == Some(true) && self.kick_sleeper(pos) {
+            return true;
+        }
         let Some(playing) = self.players.get_mut(&id) else {
             return true;
         };

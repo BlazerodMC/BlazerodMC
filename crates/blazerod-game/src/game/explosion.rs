@@ -45,6 +45,8 @@ pub(super) struct Source {
     pub(super) creature: bool,
     /// The burst of a wind charge: it throws and does no harm.
     pub(super) wind: bool,
+    /// That wind charge is a breeze's: its push is no stronger than that of any blast.
+    pub(super) breeze: bool,
 }
 
 /// The rays go from the middle to the points on the sides of a cube of this many a side.

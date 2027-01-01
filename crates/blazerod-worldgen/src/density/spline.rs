@@ -3,7 +3,7 @@
 
 use super::interval::{Interval, java_max, java_min};
 
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub(super) enum Spline {
     Constant(f32),
     Points {
@@ -14,7 +14,7 @@ pub(super) enum Spline {
     },
 }
 
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub(super) struct Point {
     pub location: f32,
     pub value: Spline,

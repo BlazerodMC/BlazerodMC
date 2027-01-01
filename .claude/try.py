@@ -5,7 +5,7 @@
 The branch is one already pushed: its head of this moment is tried, even if it is merged meanwhile. `faults.json` is a list of `{"name", "file", "old", "new"}`: each
 is put in alone, `old` being there exactly once. They are cut into groups which run side by side: two, as the
 tests of the pull requests wait for the same machines of GitHub. For the same reason nothing starts while
-two other tries run or a check of a pull request or of `main` waits for a machine, for 40 minutes at most.
+four other tries run or a check of a pull request or of `main` waits for a machine, for 40 minutes at most.
 Every fault must make a test fail. Ends with 0 if all is as it should be.
 """
 
@@ -31,7 +31,7 @@ def wait_for_room():
         runs = json.loads(gh("run", "list", "--repo", REPO, "--limit", "60", "--json", "status,workflowName"))
         tries = sum(r["workflowName"] == "Try" and r["status"] != "completed" for r in runs)
         waiting = sum(r["workflowName"] != "Try" and r["status"] == "queued" for r in runs)
-        if tries < 2 and not waiting:
+        if tries < 4 and not waiting:
             return
         if minute == 0:
             print(f"waits: {tries} tries under way, {waiting} runs of checks without a machine", flush=True)
