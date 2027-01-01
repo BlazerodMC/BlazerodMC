@@ -98,6 +98,7 @@ mod fishing;
 mod gliding;
 mod lectern;
 mod level;
+mod sitters;
 pub use explosion::Interaction;
 mod experience;
 mod falling;
@@ -131,6 +132,7 @@ pub(crate) mod mobs;
 mod movement;
 #[cfg(test)]
 mod nether_frame_tests;
+mod nether_growth;
 #[cfg(test)]
 mod nether_rules_tests;
 mod night;
@@ -1819,6 +1821,7 @@ impl Game {
         self.tend_bobbers();
         // Before the entities are announced, with who sits in them.
         self.seat_riders();
+        self.seat_creatures();
         self.tick_entities();
         self.press_plates();
         self.press_buttons();
@@ -1938,6 +1941,8 @@ mod container_tests;
 mod crafting_tests;
 #[cfg(test)]
 mod despawn_tests;
+#[cfg(test)]
+mod names_tests;
 #[cfg(test)]
 mod removal_tests;
 #[cfg(test)]

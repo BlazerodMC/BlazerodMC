@@ -59,8 +59,8 @@ pub(crate) use path::opened_by_mobs;
 pub(crate) use species::VILLAGER;
 pub(crate) use species::Voice;
 pub use species::{
-    BOGGED, BREEZE, CAVE_SPIDER, CHICKEN, COW, Category, DROWNED, HUSK, MAGMA_CUBE, PIG, PIGLIN,
-    SHEEP, SILVERFISH, SKELETON, SLIME, SPIDER, STRAY, Species, Variants, WITCH, ZOMBIE,
+    BOGGED, BREEZE, CAVE_SPIDER, CHICKEN, COW, Category, DROWNED, HOGLIN, HUSK, MAGMA_CUBE, PIG,
+    PIGLIN, SHEEP, SILVERFISH, SKELETON, SLIME, SPIDER, STRAY, Species, Variants, WITCH, ZOMBIE,
     ZOMBIFIED_PIGLIN,
 };
 pub(crate) use species::{Pack, SPECIES, SpawnRule, handle_attributes};
@@ -158,6 +158,10 @@ pub struct Mob {
     /// What it was heard to do in the last tick, for the game to send.
     pub(crate) noises: Vec<noise::Noise>,
     stride: noise::Stride,
+    /// The entity it sits in, who sits there with it, and whether that has changed.
+    pub(crate) vehicle: Option<i32>,
+    pub(crate) mates: Vec<i32>,
+    pub(crate) reseated: bool,
     /// The ticks until a bird lays.
     pub(crate) egg_time: i32,
     /// The colour and the shearing of a sheep, as the byte players are told.
@@ -365,6 +369,9 @@ impl Mob {
             harms: Vec::new(),
             noises: Vec::new(),
             stride: noise::Stride::default(),
+            vehicle: None,
+            mates: Vec::new(),
+            reseated: false,
             wool: 0,
             egg_time: 0,
             graze: None,
@@ -417,6 +424,11 @@ impl Mob {
         let was = self.baby();
         self.age = age;
         if was != self.baby() {
+            // `Hoglin.ageBoundaryReached`: the base, which its file keeps, follows the age.
+            if self.species.kind == EntityType::HOGLIN {
+                let base = if self.baby() { 0.5 } else { 6.0 };
+                self.set_base("minecraft:attack_damage", base);
+            }
             self.refit();
         }
     }
@@ -516,9 +528,22 @@ impl Mob {
         value_of(self.attributes(), name, (base, least, most))
     }
 
+    /// `KNOCKBACK_RESISTANCE` of its attributes.
+    pub(crate) fn knockback_resistance(&self) -> f64 {
+        let base = match self.species.kind {
+            EntityType::HOGLIN => f64::from(0.6_f32),
+            _ => 0.0,
+        };
+        self.value("minecraft:knockback_resistance", base, [0.0, 1.0])
+    }
+
     /// `ATTACK_DAMAGE` of its attributes.
     pub(crate) fn attack_damage(&self) -> f32 {
-        let base = self.species.attack_damage;
+        let mut base = self.species.attack_damage;
+        // `Hoglin.ageBoundaryReached`.
+        if self.species.kind == EntityType::HOGLIN && self.baby() {
+            base = 0.5;
+        }
         self.value("minecraft:attack_damage", base, [0.0, 2048.0]) as f32
     }
 
@@ -584,7 +609,7 @@ impl Mob {
             "minecraft:follow_range" => Some((self.species.follow_range, 0.0, 2048.0)),
             "minecraft:armor" => Some((self.species.armor, 0.0, 30.0)),
             // Animals alone (`Animal.createAnimalAttributes`).
-            "minecraft:tempt_range" if self.species.category.ages() => Some((10.0, 0.0, 2048.0)),
+            "minecraft:tempt_range" if self.species.ages() => Some((10.0, 0.0, 2048.0)),
             "minecraft:tempt_range" => None,
             "minecraft:movement_speed" => Some((self.species.speed, 0.0, 1024.0)),
             "minecraft:max_health" => Some((self.species.max_health, 1.0, 1024.0)),
@@ -700,7 +725,7 @@ impl Mob {
         [mut x, mut z]: [f64; 2],
         random: &mut LegacyRandom,
     ) {
-        let resistance = self.value("minecraft:knockback_resistance", 0.0, [0.0, 1.0]);
+        let resistance = self.knockback_resistance();
         let power = power * (1.0 - resistance);
         if power <= 0.0 {
             return;
@@ -805,13 +830,16 @@ impl Mob {
             }
             self.watch_target(&seen);
             self.navigate(&seen);
-            if self.cube_size().is_some() {
-                self.hop();
-            } else {
-                self.steer(world, water > 0.0 || lava > 0.0);
+            // One who sits looks about and fights, and goes nowhere by itself.
+            if self.vehicle.is_none() {
+                if self.cube_size().is_some() {
+                    self.hop();
+                } else {
+                    self.steer(world, water > 0.0 || lava > 0.0);
+                }
+                self.jump(fluids);
             }
             self.turn_head();
-            self.jump(fluids);
             // Kept, so that the next gathering finds its room.
             self.kin = kin;
             self.others = others;
@@ -819,7 +847,10 @@ impl Mob {
         if self.dead() {
             self.walk.forward = 0.0;
         }
-        if !self.no_ai {
+        if self.vehicle.is_some() {
+            self.body.velocity = [0.0; 3];
+            self.body.fall_distance = 0.0;
+        } else if !self.no_ai {
             let held = |effect| self.effects.get(effect).is_some();
             // `aiStep`: neither lets a fall add up.
             if held(MobEffect::SLOW_FALLING) || held(MobEffect::LEVITATION) {
@@ -850,7 +881,7 @@ impl Mob {
         }
         let moved = [0, 2].map(|a| (self.position[a] - from[a]).powi(2));
         self.turn_body(moved[0] + moved[1] > f64::from(2.500_000_3e-7_f32));
-        if self.species.category.ages() {
+        if self.species.ages() {
             if self.age < 0 && !self.age_locked {
                 self.set_age(self.age + 1);
             } else if self.age > 0 {

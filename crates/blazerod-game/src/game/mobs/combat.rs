@@ -236,6 +236,8 @@ impl Game {
         };
         let (at, baby, table) = (mob.position, mob.baby(), mob.species.loot);
         let (category, size) = (mob.species.category, mob.cube_size());
+        let ages = mob.species.ages();
+        let hoglin = mob.species.kind == EntityType::HOGLIN;
         // A piglin's child is worth no more.
         let young = mob.species.young_flag && baby && !mob.piglin();
         let on_fire = mob.fire > 0;
@@ -250,7 +252,7 @@ impl Game {
             }
         }
         // A baby animal drops nothing and gives no experience.
-        if !(baby && category.ages()) {
+        if !(baby && ages) {
             let playing = killer.and_then(|by| self.players.get(&by));
             let held = playing.and_then(|playing| playing.held_stack());
             let enchantments = tool::enchantments(held.as_ref());
@@ -298,6 +300,9 @@ impl Game {
                 }
                 self.award_experience(at, [0.0; 3], points);
             }
+        } else if hoglin && players_doing {
+            // `Hoglin.shouldDropExperience`: a young one too, which gives 3.
+            self.award_experience(at, [0.0; 3], 3);
         }
         let event = EntityEvent {
             entity_id: id,
