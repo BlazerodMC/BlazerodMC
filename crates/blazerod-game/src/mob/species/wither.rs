@@ -37,7 +37,11 @@ pub static WITHER: Species = Species {
     spawn: None,
     food: None,
     lure: None,
-    goals: &[(6, Goal::LookAtPlayer(8.0)), (7, Goal::LookAround)],
+    goals: &[
+        (2, Goal::WitherShoot),
+        (6, Goal::LookAtPlayer(8.0)),
+        (7, Goal::LookAround),
+    ],
     wool: false,
     lays: None,
 };

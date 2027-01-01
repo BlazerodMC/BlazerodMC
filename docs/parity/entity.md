@@ -47,7 +47,7 @@
 | ENT-0043 | `end_crystal` entity | reports/registries.json (entity_type) | #122 | todo | | |
 | ENT-0044 | `ender_dragon` entity | reports/registries.json (entity_type) | #122 | todo | | |
 | ENT-0045 | `ender_pearl` entity | reports/registries.json (entity_type) | #122 | wip | | `game::thrown::tests::a_pearl_brings_its_thrower_where_it_fell_and_hurts_them` (missing: no endermite) |
-| ENT-0046 | `enderman` entity | reports/registries.json (entity_type) | #122 | todo | | |
+| ENT-0046 | `enderman` entity | reports/registries.json (entity_type) | #122 | wip | #1326 | `game::mobs::enderman_tests::one_who_looks_at_its_eyes_is_turned_on_after_a_moment` (lacks: the blocks it carries) |
 | ENT-0047 | `endermite` entity | reports/registries.json (entity_type) | #123 | todo | | |
 | ENT-0048 | `evoker` entity | reports/registries.json (entity_type) | #123 | todo | | |
 | ENT-0049 | `evoker_fangs` entity | reports/registries.json (entity_type) | #123 | todo | | |
@@ -138,7 +138,7 @@
 | ENT-0134 | `spruce_chest_boat` entity | reports/registries.json (entity_type) | #126 | wip | | `game::riding::cargo::who_sneaks_opens_the_chest_and_what_is_put_there_stays` (lacks: paddle sounds, pushing and picking up entities, bubble columns) |
 | ENT-0135 | `squid` entity | reports/registries.json (entity_type) | #126 | todo | | |
 | ENT-0136 | `stray` entity | reports/registries.json (entity_type) | #1192 | done | | `the_arrows_of_a_stray_slow_and_those_of_a_bogged_poison` |
-| ENT-0137 | `strider` entity | reports/registries.json (entity_type) | #126 | wip | (lacks: steering with the stick) | `mob::strider::tests::a_strider_shivers_and_slows_out_of_all_that_is_warm` |
+| ENT-0137 | `strider` entity | reports/registries.json (entity_type) | #126 | wip | (lacks: block effects and step sounds while steered) | `mob::strider::tests::a_strider_shivers_and_slows_out_of_all_that_is_warm` |
 | ENT-0138 | `sulfur_cube` entity | reports/registries.json (entity_type) | #126 | todo | | |
 | ENT-0139 | `tadpole` entity | reports/registries.json (entity_type) | #126 | todo | | |
 | ENT-0140 | `text_display` entity | reports/registries.json (entity_type) | #126 | todo | | |
@@ -427,7 +427,7 @@
 | ENT-0423 | Accelerating projectiles (fireballs): inertia, removal at height or in a missing chunk | world/entity/projectile/hurtingprojectile/AbstractHurtingProjectile.java tick | #178 | wip | #1283 | `game::fireballs::tests::a_fireball_gathers_speed_the_way_it_goes_and_loses_a_part_of_it` (lacks: the removal in a missing chunk and over the world has no test, nor that of one whose shooter is gone) |
 | ENT-0424 | Small fireball: 5 damage, setting on fire, fire placement | world/entity/projectile/hurtingprojectile/SmallFireball.java onHitBlock | #178 | done | #1283 | `game::fireballs::tests::a_small_fireball_hurts_and_sets_alight_who_it_flies_into`, `game::fireballs::tests::a_small_fireball_lights_what_it_lands_on_unless_creatures_may_not` |
 | ENT-0425 | Large fireball: incendiary explosion according to mob_griefing | world/entity/projectile/hurtingprojectile/LargeFireball.java onHit | #178 | done | #1283 | `game::fireballs::tests::a_large_fireball_explodes_where_it_stops`, `game::fireballs::tests::a_large_fireball_does_six_to_who_it_flies_into` |
-| ENT-0426 | Wither skull: damage, Wither healing, effect according to difficulty, dangerous variant | world/entity/projectile/hurtingprojectile/WitherSkull.java onHitEntity | #178 | todo | | |
+| ENT-0426 | Wither skull: damage, Wither healing, effect according to difficulty, dangerous variant | world/entity/projectile/hurtingprojectile/WitherSkull.java onHitEntity | #178 | done | #1349 | `wither::fight_tests::it_looks_at_a_player_flies_over_them_and_its_skulls_wither`, `wither::fight_tests::a_kill_by_its_skull_gives_it_health_back`, `wither::fight_tests::only_a_blue_skull_breaks_obsidian_and_neither_hurts_its_owner` |
 | ENT-0427 | Dragon fireball: breath cloud | world/entity/projectile/hurtingprojectile/DragonFireball.java onHit | #178 | todo | | |
 | ENT-0428 | Wind charge: wind burst explosion without block damage, propulsion, anti-deflection 5 ticks | world/entity/projectile/hurtingprojectile/windcharge/AbstractWindCharge.java onHit | #178 | wip | #1200, #1214 | `game::wind::tests::a_charge_thrown_at_the_feet_lifts_the_thrower_without_harm_and_forgives_the_fall`, `game::wind::tests::a_burst_turns_what_a_hand_turns_and_no_iron`, `game::wind::tests::a_burst_puts_a_candle_out_and_rings_a_bell`, `game::wind::tests::a_burst_throws_a_boat` (lacks: the anti-deflection) |
 | ENT-0429 | Shulker bullet: guided axis-by-axis path, levitation, destructible | world/entity/projectile/ShulkerBullet.java selectNextMoveDirection | #177 | todo | | |
@@ -461,7 +461,7 @@
 | ENT-0457 | Container vehicles: deferred loot table, contents dropped on destruction, menu | world/entity/vehicle/ContainerEntity.java unpackChestVehicleLootTable | #179 | todo | | |
 | ENT-0458 | Opening a container vehicle: angered piglins | world/entity/vehicle/boat/AbstractChestBoat.java interact | #179 | todo | | |
 | ENT-0459 | Item on the ground: spawn with random velocity, gravity 0.04, friction, bounce, getting out of blocks | world/entity/item/ItemEntity.java tick | #139 | done |  | `item_entity::tests::items_move_and_merge_as_in_vanilla`, `item_entity::tests::an_item_without_gravity_bounces_as_in_vanilla`, `game::drop::tests::a_popped_stack_starts_inside_the_block` |
-| ENT-0460 | Item on the ground: floating in water and lava | world/entity/item/ItemEntity.java setFluidMovement | #139 | todo | | |
+| ENT-0460 | Item on the ground: floating in water and lava | world/entity/item/ItemEntity.java setFluidMovement | #139 | done | | `game::item_float_tests` |
 | ENT-0461 | Item on the ground: merging of nearby stacks (same components and target, minimum age) | world/entity/item/ItemEntity.java tryToMerge | #139 | done | #464 | `items_move_and_merge_as_in_vanilla`, `only_stacks_with_the_same_components_merge`, `only_stacks_reserved_for_the_same_player_merge` |
 | ENT-0462 | Item on the ground: despawn at 6000 ticks, special ages (unlimited, extended, fake) | world/entity/item/ItemEntity.java tick | #139 | done | #440 | `item_entity::tests::items_move_and_merge_as_in_vanilla` |
 | ENT-0463 | Item on the ground: pickup delay, reserved target, statistic and pickup packet | world/entity/item/ItemEntity.java playerTouch | #139 | wip |  | `game::drop::tests::the_take_packet_is_vanillas`, `game::drop::tests::a_thrown_stack_is_picked_up_after_forty_ticks` (lacks: statistic) |

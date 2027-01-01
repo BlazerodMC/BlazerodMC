@@ -85,6 +85,22 @@ impl Game {
         (glow(self.brightness_now(eyes)), eyes)
     }
 
+    /// Whether the sun is up (`isBrightOutside`).
+    pub(super) fn is_day(&self) -> bool {
+        !(DUSK..DAWN).contains(&self.day_time().rem_euclid(24_000))
+    }
+
+    /// How bright it is at the eyes of the creature, and whether the sky is over them.
+    pub(super) fn sunlight_on(&self, mob: &Mob) -> (f32, bool) {
+        let (glow, eyes) = self.light_of(mob);
+        let chunk = self.chunks.get(ChunkPos {
+            x: eyes[0] >> 4,
+            z: eyes[2] >> 4,
+        });
+        let open = chunk.is_some_and(|chunk| sees_sky(&self.chunks, chunk, eyes));
+        (glow, open)
+    }
+
     /// `Blaze.aiStep`: rain on its feet or its head hurts it as water does.
     pub(in crate::game) fn rain_on_blazes(&mut self) {
         if !self.is_raining() {
@@ -125,8 +141,7 @@ impl Game {
     /// After the creatures tick, as `aiStep` follows `baseTick`: who burns in the sun.
     pub(in crate::game) fn burn_monsters(&mut self) {
         let found = self.monsters();
-        let time = self.day_time().rem_euclid(24_000);
-        let sun = !(DUSK..DAWN).contains(&time);
+        let sun = self.is_day();
         for id in found {
             let Some(mob) = self.mobs().get(id) else {
                 continue;

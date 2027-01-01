@@ -9,7 +9,7 @@ use blazerod_worldgen::random::LegacyRandom;
 use crate::game::movement::tests::{FLOOR, packets, world};
 use crate::game::place::tests::give;
 use crate::game::{Game, Input};
-use crate::mob::{Mob, SPECIES};
+use crate::mob::Mob;
 use crate::spawner::Spawner;
 use crate::world_change::UPDATE_ALL;
 
@@ -144,12 +144,9 @@ fn the_players_are_told_of_what_it_makes() {
 
 #[test]
 fn a_species_which_is_not_there_yet_waits_for_it() {
-    assert!(
-        SPECIES
-            .iter()
-            .all(|s| s.kind.name() != "minecraft:enderman")
-    );
-    let (mut game, _) = dungeon(r#"SpawnData:{entity:{id:"minecraft:enderman"}},Delay:0s"#);
+    let lacked = crate::game::tests::lacked_creature();
+    let data = format!(r#"SpawnData:{{entity:{{id:"{lacked}"}}}},Delay:0s"#);
+    let (mut game, _) = dungeon(&data);
     for _ in 0..40 {
         game.tick();
     }

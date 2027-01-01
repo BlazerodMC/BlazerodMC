@@ -320,3 +320,18 @@ fn an_id_without_its_namespace_is_the_same_item() {
     let one = mob(&game, piglin);
     assert!(!one.holds("offhand", Item::CROSSBOW) && !one.holds("mainhand", Item::BOW));
 }
+
+#[test]
+fn the_draw_stops_when_the_target_is_lost() {
+    let (mut game, player) = ready();
+    let id = piglin(&mut game, player, [0.0, 6.0], PLAIN);
+    until(&mut game, |game| mob(game, id).crossbow.drawing.is_some());
+    let name = game.players[&player].name.clone();
+    run(&mut game, &format!("gamemode creative {name}"));
+    for _ in 0..3 {
+        game.tick();
+    }
+    assert!(mob(&game, id).crossbow.drawing.is_none() && loaded(&game, id) == 0);
+    let data = format!("{:?}", crate::game::mobs::data(mob(&game, id)));
+    assert!(!data.contains("(8, Byte(1))"), "{data}");
+}

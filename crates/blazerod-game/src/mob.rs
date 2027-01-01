@@ -14,6 +14,7 @@ mod bow;
 mod brain;
 mod breeze;
 pub(crate) mod crossbow;
+mod enderman;
 mod ghast;
 mod hoglin;
 pub(crate) use brain::Ask;
@@ -196,6 +197,7 @@ pub struct Mob {
     pub(crate) cube: cube::Cube,
     pub(crate) blaze: blaze::Blaze,
     pub(crate) ghast: ghast::Ghast,
+    pub(crate) enderman: enderman::Enderman,
     pub(crate) anger: anger::Anger,
     pub(crate) breeze: breeze::Breeze,
     pub(crate) crossbow: crossbow::Crossbow,
@@ -255,7 +257,7 @@ impl DerefMut for Mob {
 }
 
 /// How high water and lava stand above the feet, 0 without any.
-fn fluid_heights(world: &impl BlockView, body: &Body) -> [f64; 2] {
+pub(crate) fn fluid_heights(world: &impl BlockView, body: &Body) -> [f64; 2] {
     let bounds = body.bounds();
     let min = bounds.min.map(|c| c + 0.001);
     let max = bounds.max.map(|c| c - 0.001);
@@ -346,7 +348,11 @@ impl Mob {
     #[must_use]
     pub fn new(species: &'static Species, id: i32, uuid: u128, position: [f64; 3]) -> Self {
         let [width, height, _] = species.size[0];
-        let body = Body::alive(width.into(), height.into(), position, [0.0; 3]);
+        let mut body = Body::alive(width.into(), height.into(), position, [0.0; 3]);
+        // `STEP_HEIGHT`: an enderman climbs a whole block.
+        if species.kind == EntityType::ENDERMAN {
+            body.step = 1.0;
+        }
         let rank = |registry: &SyncedRegistry, name| registry.registry.id(name).unwrap_or(0);
         let looks = species.variants.as_ref();
         let mut mob = Self {
@@ -412,6 +418,7 @@ impl Mob {
             cube: cube::Cube::default(),
             blaze: blaze::Blaze::default(),
             ghast: ghast::Ghast::default(),
+            enderman: enderman::Enderman::default(),
             anger: anger::Anger::default(),
             breeze: breeze::Breeze::default(),
             crossbow: crossbow::Crossbow::default(),
@@ -872,6 +879,7 @@ impl Mob {
         }
         if self.is_strider() && !self.dead() {
             self.warble();
+            self.tick_steering();
             if !self.no_ai {
                 self.feel_cold(world, lava);
             }
@@ -927,7 +935,7 @@ impl Mob {
             self.watch_target(&seen);
             self.navigate(&seen);
             if self.is_wither() {
-                self.wither_step();
+                self.wither_step(&seen);
             }
             // A strider walks on lava as on the ground (`canStandOnFluid`).
             let legs = (water, if self.is_strider() { 0.0 } else { lava });
@@ -948,7 +956,8 @@ impl Mob {
         if self.dead() {
             self.walk.forward = 0.0;
         }
-        if self.vehicle.is_some() {
+        // Who sits goes nowhere by itself, and one a player steers is moved by their client.
+        if self.vehicle.is_some() || self.strider.steered {
             self.body.velocity = [0.0; 3];
             self.body.fall_distance = 0.0;
         } else if !self.no_ai {
