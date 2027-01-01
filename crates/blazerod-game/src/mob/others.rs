@@ -124,7 +124,9 @@ impl Store {
                     .tag("Invulnerable")
                     .and_then(blazerod_nbt::Tag::as_int)
                     == Some(1);
-            kind && !spared && !other.dead()
+            // `Mob.canAttack`: no creature takes a ghast for its enemy.
+            let ghast = (hunter || wither) && other.is_ghast();
+            kind && !ghast && !spared && !other.dead()
         };
         let range = if hunter { mob.follow_range() } else { NOTICED };
         let bounds = mob.body.bounds();
