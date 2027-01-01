@@ -23,6 +23,13 @@ pub(super) struct Files {
     entity_files: EntityFiles,
 }
 
+impl Files {
+    #[cfg(test)]
+    pub(super) fn saver(&self) -> &Saver {
+        &self.saver
+    }
+}
+
 impl Players {
     /// Opens the dimension `name`, made of `generator` where nothing is saved: its threads,
     /// its files where vanilla has them and its border. Nothing happens if it is open. It is
