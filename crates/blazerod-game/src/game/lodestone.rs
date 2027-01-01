@@ -27,7 +27,7 @@ fn tracker(target: Option<(&str, [i32; 3])>) -> Tag {
         there.insert("pos", Tag::IntArray(at.to_vec()));
         tracker.insert("target", Tag::Compound(there));
     }
-    tracker.insert("tracked", Tag::Byte(1));
+    // `tracked` is true unless said otherwise, and then left out.
     Tag::Compound(tracker)
 }
 
@@ -92,20 +92,27 @@ impl Game {
     pub(super) fn tick_compasses(&mut self) {
         let dimension = LEVELS[self.dimension];
         let chunks = &self.chunks;
-        for playing in self.players.values_mut() {
-            let slots = playing.player.inventory_mut().slots.iter_mut().take(SLOTS);
-            for slot in slots {
-                let Slot::Stack(stack) = slot else {
-                    continue;
-                };
-                if stack.kind.item != Item::COMPASS {
-                    continue;
-                }
-                let Some([x, y, z]) = followed(stack, dimension) else {
-                    continue;
-                };
+        let gone = |stack: &Stack| {
+            let followed = (stack.kind.item == Item::COMPASS).then(|| followed(stack, dimension));
+            followed.flatten().is_some_and(|[x, y, z]| {
                 let there = chunks.block_state(x, y, z);
-                if there.is_some_and(|state| state.block() != Block::LODESTONE) {
+                there.is_some_and(|state| state.block() != Block::LODESTONE)
+            })
+        };
+        for playing in self.players.values_mut() {
+            // Looked at first: only what is to be changed is taken for writing.
+            let inventory = playing.player.look_at_inventory();
+            let lost: Vec<usize> = inventory
+                .slots
+                .iter()
+                .take(SLOTS)
+                .enumerate()
+                .filter(|(_, slot)| matches!(slot, Slot::Stack(stack) if gone(stack)))
+                .map(|(at, _)| at)
+                .collect();
+            drop(inventory);
+            for at in lost {
+                if let Slot::Stack(stack) = &mut playing.player.inventory_mut().slots[at] {
                     *stack = stack.with_component(TRACKER, Some(tracker(None)));
                 }
             }

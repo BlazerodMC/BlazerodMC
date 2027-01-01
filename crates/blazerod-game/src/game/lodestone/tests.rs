@@ -2,7 +2,6 @@
 
 use blazerod_data::{Block, Item};
 use blazerod_nbt::Tag;
-use blazerod_protocol::BlockPos;
 use blazerod_protocol::play::Clientbound;
 use blazerod_world::save::GameType;
 
@@ -68,11 +67,12 @@ fn it_forgets_a_lodestone_which_is_gone() {
         Slot::Stack(stack) => stack.component(TRACKER).cloned(),
         _ => None,
     });
-    let tracked = match held {
-        Some(Tag::Compound(tracker)) => tracker.get("tracked").and_then(Tag::as_int),
-        _ => None,
-    };
-    assert_eq!(tracked, Some(1), "{x} {y} {z}");
+    // The tracker stays, empty: `tracked` is not written when true.
+    assert_eq!(
+        held,
+        Some(Tag::Compound(blazerod_nbt::Compound::new())),
+        "{x} {y} {z}"
+    );
 }
 
 #[test]

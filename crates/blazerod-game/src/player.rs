@@ -14,6 +14,7 @@
 //! ```
 
 use crate::respawn::RespawnPoint;
+use std::borrow::Cow;
 use std::sync::Arc;
 
 use blazerod_nbt::{Compound, Tag};
@@ -542,6 +543,14 @@ impl Player {
             .moved
             .get_or_insert_with(|| Arc::new(Inventory::read(file)));
         Arc::make_mut(inventory)
+    }
+
+    /// The inventory as it is, to read: nothing is marked as changed.
+    pub(crate) fn look_at_inventory(&self) -> Cow<'_, Inventory> {
+        match &self.moved {
+            Some(moved) => Cow::Borrowed(moved),
+            None => Cow::Owned(Inventory::read(&self.file)),
+        }
     }
 
     /// The inventory if it may have changed since the file was read.
