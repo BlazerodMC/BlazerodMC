@@ -121,11 +121,11 @@ impl Game {
         if (around > 0 && !hard) || !self.fire_spreads_around(at) {
             return;
         }
-        self.set_fire(at);
+        self.lay_fire(at);
         for _ in 0..around {
             let random = &mut self.entities.random;
             let near = at.map(|c| c + random.next_int_bounded(3) - 1);
-            self.set_fire(near);
+            self.lay_fire(near);
         }
     }
 

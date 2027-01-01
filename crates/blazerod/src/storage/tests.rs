@@ -374,6 +374,26 @@ fn maps_are_written_and_read_back() {
     std::fs::remove_dir_all(path).unwrap();
 }
 
+/// Read from `players/stats` at a join, kept by a save which waits, written with the player.
+#[test]
+fn the_statistics_of_a_player_are_read_and_written_with_them() {
+    let (path, world, storage) = start("storage-statistics", NEVER);
+    let file = r#"{"stats":{"minecraft:custom":{"minecraft:jump":3}},"DataVersion":4000}"#;
+    world.dir.save_statistics(1, file).unwrap();
+    let player = moved(&storage);
+    let read = Statistics::read(file, 1);
+    assert_eq!(*player.statistics, read);
+    fault(&storage, "save");
+    storage.save(1, "p".to_owned(), player);
+    assert_eq!(*load(&storage, 1).unwrap().statistics, read);
+    storage.close();
+    let written = world.dir.load_statistics(1).unwrap().unwrap();
+    assert_eq!(Statistics::read(&written, 1), read);
+    assert_ne!(written, file);
+    assert_eq!(world.dir.load_statistics(2).unwrap(), None);
+    std::fs::remove_dir_all(path).unwrap();
+}
+
 /// Read from `players/advancements` at a join, kept by a save which waits, written with the
 /// player.
 #[test]

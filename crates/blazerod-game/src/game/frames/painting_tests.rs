@@ -200,6 +200,7 @@ fn a_blow_takes_it_down_and_a_click_does_nothing() {
         let input = Input::Interact {
             target,
             offhand: false,
+            location: [0.0; 3],
         };
         game.input(id, input).unwrap();
         assert_eq!(paintings(&game).len(), 1);

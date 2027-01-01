@@ -191,3 +191,61 @@ fn an_explosion_takes_the_portal_and_leaves_the_obsidian() {
     assert_eq!(filled(&game, true, 3, 3), 0);
     assert_eq!(at(&game, cell(true, -1, 1)), Block::OBSIDIAN);
 }
+
+/// `LightningBolt.spawnFire` asks whether the fire holds, and nothing of portals.
+#[test]
+fn lightning_lights_a_frame_from_its_floor_alone() {
+    for (up, cells) in [(1, 0), (0, 6)] {
+        let (mut game, _) = world(GameType::Creative, &[]);
+        frame(&mut game, true, 2, 3);
+        let [x, y, z] = cell(true, 0, up);
+        run(&mut game, &format!("summon lightning_bolt {x}.5 {y} {z}.5"));
+        for _ in 0..20 {
+            game.tick();
+        }
+        assert_eq!(filled(&game, true, 2, 3), cells, "{up}");
+    }
+}
+
+#[test]
+fn the_largest_portal_goes_whole_with_one_block_of_its_frame() {
+    for along_x in [true, false] {
+        let (mut game, count) = lit(along_x, 21, 21);
+        assert_eq!(count, 441);
+        let [x, y, z] = cell(along_x, 10, 21);
+        run(&mut game, &format!("setblock {x} {y} {z} air"));
+        game.tick();
+        assert_eq!(filled(&game, along_x, 21, 21), 0);
+    }
+}
+
+#[test]
+fn a_player_lights_it_with_flint_and_steel_or_a_fire_charge() {
+    for item in ["minecraft:flint_and_steel", "minecraft:fire_charge"] {
+        let (mut game, id) = world(GameType::Survival, &[]);
+        frame(&mut game, true, 2, 3);
+        game.players.get_mut(&id).unwrap().player.position = [0.5, f64::from(Y), 2.5];
+        crate::game::place::tests::give(&mut game, id, 0, item, 1, Vec::new());
+        // The top of the floor of the frame.
+        let [x, y, z] = cell(true, 0, -1);
+        crate::game::window::tests::use_block(&mut game, id, [x, y, z], false);
+        assert_eq!(filled(&game, true, 2, 3), 6, "{item}");
+    }
+}
+
+/// A portal set by hand without a frame is looked at by a change along its axis alone.
+#[test]
+fn a_change_at_the_side_of_the_other_axis_is_passed_over() {
+    let (mut game, _) = world(GameType::Creative, &[]);
+    let [x, y, z] = [2, Y, 2];
+    run(
+        &mut game,
+        &format!("setblock {x} {y} {z} nether_portal[axis=x]"),
+    );
+    run(&mut game, &format!("setblock {x} {y} 3 stone"));
+    game.tick();
+    assert_eq!(at(&game, [x, y, z]), Block::NETHER_PORTAL);
+    run(&mut game, &format!("setblock 3 {y} {z} stone"));
+    game.tick();
+    assert_eq!(at(&game, [x, y, z]), Block::AIR);
+}

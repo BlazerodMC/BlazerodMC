@@ -2,7 +2,7 @@
 //! (`PlayerList.respawn`).
 
 use blazerod_data::synced::DIMENSION_TYPE;
-use blazerod_data::{Block, BlockState};
+use blazerod_data::{Block, BlockState, CustomStat};
 use blazerod_protocol::common::clientbound::PostEffects;
 use blazerod_protocol::play::clientbound::{self as packets, GameEventKind};
 use blazerod_protocol::play::entity::{PlayerInfoUpdate, player_info};
@@ -229,6 +229,9 @@ impl Game {
         playing.clear_fire();
         playing.set_frozen(0);
         playing.death.waiting = true;
+        playing.count(CustomStat::DEATHS, 1);
+        playing.count_anew(CustomStat::TIME_SINCE_DEATH);
+        playing.count_anew(CustomStat::TIME_SINCE_REST);
         let [x, y, z] = playing.player.position.map(|c| c.floor() as i32);
         playing.player.last_death = Some(GlobalPos {
             dimension: playing.player.dimension.clone(),

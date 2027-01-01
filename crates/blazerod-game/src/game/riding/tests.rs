@@ -40,6 +40,7 @@ pub(super) fn use_it(game: &mut Game, player: i32, target: i32) {
     let input = Input::Interact {
         target,
         offhand: false,
+        location: [0.0; 3],
     };
     game.input(player, input).unwrap();
 }

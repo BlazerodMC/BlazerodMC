@@ -17,6 +17,7 @@ use blazerod_game::game::{LEVELS, OVERWORLD};
 use blazerod_game::map::{COUNTER, file_id};
 use blazerod_game::player::{JoinRules, Player};
 use blazerod_game::spawn::find_spawn;
+use blazerod_game::stats::Statistics;
 use blazerod_protocol::Identifier;
 use blazerod_text::Text;
 use blazerod_world::save::{GameType, LevelData, Spawn, WorldDir};
@@ -159,8 +160,11 @@ impl Save {
                 dir.save_player(*uuid, player.save(*uuid))?;
                 let date = |when| chrono::DateTime::<chrono::Local>::from(when);
                 let date = |when| date(when).format(crate::lists::DATE_FORMAT).to_string();
-                match player.advancements.write(date) {
-                    Some(text) => dir.save_advancements(*uuid, &text),
+                if let Some(text) = player.advancements.write(date) {
+                    dir.save_advancements(*uuid, &text)?;
+                }
+                match player.statistics.write() {
+                    Some(text) => dir.save_statistics(*uuid, &text),
                     None => Ok(()),
                 }
             }
@@ -613,6 +617,7 @@ impl Files {
             Some(Save::Player { player, .. }) => {
                 let (mut joined, search) = self.arrivals.join(Some(player.save(uuid)))?;
                 joined.advancements = player.advancements.clone();
+                joined.statistics = player.statistics.clone();
                 Ok((joined, search))
             }
             _ => self.arrivals.load(uuid),
@@ -765,6 +770,7 @@ impl Arrivals {
             Ok(loaded) => {
                 let (mut player, search) = self.join(loaded.value)?;
                 player.advancements = Arc::new(self.advancements(uuid));
+                player.statistics = Arc::new(self.statistics(uuid));
                 Ok((player, search))
             }
             Err(error) => {
@@ -783,6 +789,17 @@ impl Arrivals {
             Err(error) => {
                 log::error!("Failed to read the advancements of player {uuid:032x}: {error}");
                 Advancements::unreadable()
+            }
+        }
+    }
+
+    /// The statistics its own file holds, none without one.
+    fn statistics(&self, uuid: u128) -> Statistics {
+        match self.dir.load_statistics(uuid) {
+            Ok(text) => text.map_or_else(Statistics::default, |text| Statistics::read(&text, uuid)),
+            Err(error) => {
+                log::error!("Failed to read the statistics of player {uuid:032x}: {error}");
+                Statistics::unreadable()
             }
         }
     }

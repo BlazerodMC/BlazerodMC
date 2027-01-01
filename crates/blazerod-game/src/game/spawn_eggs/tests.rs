@@ -373,6 +373,7 @@ fn used_on(kind: &str, data: &str, item: &str, with: &str) -> (Game, i32, i32) {
         Input::Interact {
             target: parent,
             offhand: false,
+            location: [0.0; 3],
         },
     )
     .unwrap();
@@ -434,6 +435,7 @@ fn a_young_zombie_from_an_egg_may_pick_things_up_by_the_difficulty() {
     let interact = Input::Interact {
         target: parent,
         offhand: false,
+        location: [0.0; 3],
     };
     game.input(id, interact).unwrap();
     let young = mobs(&game).into_iter().find(|mob| mob.id != parent);
