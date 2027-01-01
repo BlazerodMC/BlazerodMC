@@ -38,6 +38,7 @@ use crate::collision::{BlockView, Bounds, Collider, Mover, bounded};
 use crate::entity_data::{SHIFT, SPRINT, SWIMMING};
 use crate::inventory::BUILD_BUDGET;
 use crate::inventory::Creative;
+use crate::loaded_chunks::poi::{Around, Occupancy};
 use crate::loaded_chunks::{LoadedChunk, LoadedChunks};
 use crate::mob::tagged as block_tagged;
 use crate::player::FEET_SLOT;
@@ -377,6 +378,28 @@ impl BlockView for View<'_> {
         };
         self.chunk(chunk)
             .is_none_or(|loaded| super::weather::sees_sky(loaded, pos))
+    }
+
+    fn beds(&self, center: [i32; 3], radius: i32, free: bool) -> Vec<[i32; 3]> {
+        let occupancy = if free {
+            Occupancy::HasSpace
+        } else {
+            Occupancy::Any
+        };
+        let around = Around {
+            center,
+            radius,
+            occupancy,
+        };
+        let found = self
+            .chunks
+            .points_closest_first(around, |kind| kind.name == "minecraft:home");
+        found.into_iter().map(|(at, _)| at).collect()
+    }
+
+    fn bed_at(&self, at: [i32; 3]) -> bool {
+        let record = self.chunks.point_at(at);
+        record.is_some_and(|record| record.kind.name == "minecraft:home")
     }
 
     fn border(&self) -> Option<[f64; 4]> {

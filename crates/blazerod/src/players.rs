@@ -41,8 +41,8 @@ use crate::light::{Light, Lit};
 use crate::lists::Lists;
 use crate::locate::{Broken, Locator};
 use crate::storage::{
-    Arrivals, GAME_RULES, RANDOM_SEQUENCES, SCOREBOARD, Storage, WEATHER, WORLD_BORDER,
-    WORLD_CLOCKS, Written, random,
+    Arrivals, COMMAND_STORAGE, GAME_RULES, RANDOM_SEQUENCES, SCOREBOARD, Storage, WEATHER,
+    WORLD_BORDER, WORLD_CLOCKS, Written, random,
 };
 use crate::world::{self, World};
 use blazerod_game::game::Wanted;
@@ -402,6 +402,13 @@ pub fn open(config: &Config, world: &World, lists: Lists) -> io::Result<(Gate, O
         "Objectives and scores",
         |data| game.load_scoreboard(data),
     )?;
+    let namespaces = world.dir.saved_data_namespaces(COMMAND_STORAGE);
+    for namespace in namespaces.map_err(io::Error::other)? {
+        let id = format!("{namespace}:{COMMAND_STORAGE}");
+        load_world_state(&world.dir, None, &id, "The command storage", |data| {
+            game.load_command_storage(&namespace, data)
+        })?;
+    }
     let rules = command_rules(config, lists.operators());
     players.game.set_command_rules(rules);
     players.game.set_access(Box::new(lists));
@@ -1047,6 +1054,10 @@ impl Players {
         }
         if let Some(data) = self.game.take_scoreboard() {
             self.storage.save_scoreboard(data);
+        }
+        let namespaces = self.game.take_command_storage();
+        if !namespaces.is_empty() {
+            self.storage.save_command_storage(namespaces);
         }
     }
 

@@ -145,7 +145,7 @@ pub(super) enum Metric {
     Chebyshev,
 }
 
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub(super) enum Node {
     Constant(f32),
     /// `blend_alpha` or `blend_offset` with nothing to blend: the value is fixed, but
@@ -248,7 +248,7 @@ pub(super) enum Node {
     },
 }
 
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub(super) struct Entry {
     pub node: Node,
     pub range: Interval,
@@ -269,7 +269,7 @@ impl Entry {
     }
 }
 
-#[derive(Debug, Default)]
+#[derive(Clone, Debug, Default)]
 pub(super) struct Graph {
     pub entries: Vec<Entry>,
     pub noises: Vec<NoiseStack<PerlinNoise>>,

@@ -1,4 +1,5 @@
-//! `DataCommands`: `data get` of an entity or of a block entity, and what changes the latter.
+//! `DataCommands`: `data get` of an entity, a block entity or the storage, and what changes the
+//! two last.
 
 mod pretty;
 #[cfg(test)]
@@ -38,6 +39,14 @@ pub(super) fn register(tree: &mut Tree<super::Action>, root: usize) {
         let scale = tree.argument(path, "scale", scale);
         tree.executes(scale, super::Action::DataGet);
     }
+    let kind = tree.literal(get, "storage");
+    let target = tree.argument(kind, "target", ArgumentType::Storage);
+    tree.executes(target, super::Action::DataGet);
+    let path = tree.argument(target, "path", ArgumentType::NbtPath);
+    tree.executes(path, super::Action::DataGet);
+    let scale = ArgumentType::Double(Default::default());
+    let scale = tree.argument(path, "scale", scale);
+    tree.executes(scale, super::Action::DataGet);
     write::register_rest(tree, data);
 }
 
@@ -45,6 +54,7 @@ pub(super) fn register(tree: &mut Tree<super::Action>, root: usize) {
 enum Holder {
     Entity(Text),
     Block([i32; 3]),
+    Storage(String),
 }
 
 impl Holder {
@@ -59,6 +69,25 @@ impl Holder {
                 .arg(*y)
                 .arg(*z)
                 .arg(shown),
+            Self::Storage(id) => Text::translatable("commands.data.storage.query")
+                .arg(id.clone())
+                .arg(shown),
+        }
+    }
+
+    /// The message of a change.
+    fn modified(&self) -> Text {
+        match self {
+            Self::Entity(name) => {
+                Text::translatable("commands.data.entity.modified").arg(name.clone())
+            }
+            Self::Block([x, y, z]) => Text::translatable("commands.data.block.modified")
+                .arg(*x)
+                .arg(*y)
+                .arg(*z),
+            Self::Storage(id) => {
+                Text::translatable("commands.data.storage.modified").arg(id.clone())
+            }
         }
     }
 
@@ -73,6 +102,9 @@ impl Holder {
                 .arg(*x)
                 .arg(*y)
                 .arg(*z),
+            Self::Storage(id) => Text::translatable("commands.data.storage.get")
+                .arg(path)
+                .arg(id.clone()),
         };
         text.arg(fixed(scale, 2)).arg(value)
     }
@@ -87,10 +119,12 @@ impl Game {
         output: &mut ConsoleOutput,
     ) {
         let (mut entity, mut block, mut path, mut scale) = (None, None, None, None);
+        let mut storage = None;
         for (_, value) in arguments {
             match value {
                 Value::Selector(found) => entity = Some(found.as_ref()),
                 Value::BlockPos(found) => block = Some(*found),
+                Value::String(found) => storage = Some(found),
                 Value::NbtPath(found) => path = Some(found.as_ref()),
                 Value::Double(found) => scale = Some(*found),
                 _ => {}
@@ -99,13 +133,21 @@ impl Game {
         let found = match (entity, block) {
             (Some(target), _) => self.entity_data(source, target),
             (None, Some(pos)) => self.block_entity_data(source, pos),
-            (None, None) => return,
+            (None, None) => match storage {
+                Some(id) => Ok(self.storage_data(id)),
+                None => return,
+            },
         };
         let answer = found.and_then(|(holder, data)| answer(&holder, data, path, scale));
         match answer {
             Ok((message, result)) => self.succeed(source, message, false, result, output),
             Err(error) => self.fail(source, error, output),
         }
+    }
+
+    /// `StorageDataAccessor`: every id has data, empty if nothing was put there.
+    fn storage_data(&self, id: &str) -> (Holder, Compound) {
+        (Holder::Storage(id.to_owned()), self.command_storage.get(id))
     }
 
     /// `EntityDataAccessor`: what this server saves of the entity, and of a player also the
