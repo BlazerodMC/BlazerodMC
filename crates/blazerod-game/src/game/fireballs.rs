@@ -15,6 +15,7 @@ use super::commands::kill::mob_name;
 use super::damage::{Placed, Through};
 use super::equipment::for_others;
 use super::explosion::{Interaction, Source};
+use crate::block::redstone::OTHER_ON_TARGET;
 use crate::collision::BlockView;
 use crate::fireball::Fireball;
 use crate::inventory::{Stack, wire_stack};
@@ -190,13 +191,13 @@ impl Game {
             }
             Some(Struck::Block(cell, face)) => {
                 // What a burning projectile lights, then what any rings or turns.
-                self.light_tnt_at(cell, ball.owner);
-                let [x, y, z] = cell;
-                if let Some(state) = self.chunks.block_state(x, y, z) {
-                    self.light_up(cell, state);
-                }
+                self.light_by_projectile(cell, ball.owner);
+                self.chunks
+                    .hit_target(cell, ball.position, face, OTHER_ON_TARGET);
                 self.chunks.projectile_hit_bell(cell, ball.position, face);
                 self.chunks.projectile_hit_leaf(cell);
+                // Both fireballs are among the `impact_projectiles`.
+                self.shatter_pot(cell, ball.owner);
                 // A creature sets nothing alight where creatures may change no block.
                 if small && (mob.is_none() || self.game_rules.values.mob_griefing) {
                     let at = face.from(cell);
