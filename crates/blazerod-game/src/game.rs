@@ -101,6 +101,7 @@ mod gliding;
 mod lectern;
 mod level;
 pub use border::border_is_read;
+pub use commands::forceload::chunk_tickets_are_read;
 pub use level::{Opened, Opener};
 mod sitters;
 pub use explosion::Interaction;
@@ -182,6 +183,7 @@ pub(crate) mod wear;
 mod weather;
 mod wind;
 mod window;
+mod wither;
 
 pub use chat::{ChatKey, SignedChat};
 pub use commands::{

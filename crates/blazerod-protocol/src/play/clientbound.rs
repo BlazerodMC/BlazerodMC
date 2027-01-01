@@ -1377,3 +1377,98 @@ packet! {
         pub objective: Option<McString<'a>>,
     }
 }
+
+/// `ClientboundBossEventPacket`: the bar of a boss, by the id of the bar.
+#[derive(Debug, Clone, PartialEq)]
+pub struct BossEvent<'a> {
+    pub id: Uuid,
+    pub action: BossAction<'a>,
+}
+
+/// What [`BossEvent`] does, in the order of vanilla's `OperationType`.
+#[derive(Debug, Clone, PartialEq)]
+pub enum BossAction<'a> {
+    Add {
+        name: TextComponentNbt<'a>,
+        progress: f32,
+        /// `BossBarColor`.
+        color: VarInt,
+        /// `BossBarOverlay`.
+        overlay: VarInt,
+        /// 1 darkens the screen, 2 plays the music of a boss, 4 makes fog.
+        flags: u8,
+    },
+    Remove,
+    Progress(f32),
+    Name(TextComponentNbt<'a>),
+    Style {
+        color: VarInt,
+        overlay: VarInt,
+    },
+    Flags(u8),
+}
+
+impl Encode for BossEvent<'_> {
+    fn encode(&self, out: &mut Vec<u8>) -> Result<(), Error> {
+        self.id.encode(out)?;
+        match &self.action {
+            BossAction::Add {
+                name,
+                progress,
+                color,
+                overlay,
+                flags,
+            } => {
+                VarInt(0).encode(out)?;
+                name.encode(out)?;
+                progress.encode(out)?;
+                color.encode(out)?;
+                overlay.encode(out)?;
+                flags.encode(out)
+            }
+            BossAction::Remove => VarInt(1).encode(out),
+            BossAction::Progress(progress) => {
+                VarInt(2).encode(out)?;
+                progress.encode(out)
+            }
+            BossAction::Name(name) => {
+                VarInt(3).encode(out)?;
+                name.encode(out)
+            }
+            BossAction::Style { color, overlay } => {
+                VarInt(4).encode(out)?;
+                color.encode(out)?;
+                overlay.encode(out)
+            }
+            BossAction::Flags(flags) => {
+                VarInt(5).encode(out)?;
+                flags.encode(out)
+            }
+        }
+    }
+}
+
+impl<'a> Decode<'a> for BossEvent<'a> {
+    fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
+        let id = Uuid::decode(reader)?;
+        let action = match reader.var_int()? {
+            0 => BossAction::Add {
+                name: Decode::decode(reader)?,
+                progress: Decode::decode(reader)?,
+                color: Decode::decode(reader)?,
+                overlay: Decode::decode(reader)?,
+                flags: Decode::decode(reader)?,
+            },
+            1 => BossAction::Remove,
+            2 => BossAction::Progress(Decode::decode(reader)?),
+            3 => BossAction::Name(Decode::decode(reader)?),
+            4 => BossAction::Style {
+                color: Decode::decode(reader)?,
+                overlay: Decode::decode(reader)?,
+            },
+            5 => BossAction::Flags(Decode::decode(reader)?),
+            other => return Err(Error::UnknownVariant(other)),
+        };
+        Ok(Self { id, action })
+    }
+}
