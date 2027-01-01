@@ -467,10 +467,20 @@ fn a_dispenser_and_an_ominous_spawner_let_charges_go() {
         &format!("setblock {a} {b} {c} dispenser[facing=east]{items}"),
         false,
     );
+    packets(&mut game, id);
     game.run_console(&format!("setblock {} {b} {c} redstone_block", a - 1), false);
     for _ in 0..6 {
         advance(&mut game, &[]);
     }
+    let heard = i32::from(SoundEvent::ENTITY_WIND_CHARGE_THROW.id()).to_string();
+    let sounds = packets(&mut game, id);
+    let thrown = sounds.iter().find_map(|packet| match packet {
+        Clientbound::Sound(sound) if format!("{:?}", sound.sound).contains(&heard) => Some(sound),
+        _ => None,
+    });
+    let thrown = thrown.expect("heard");
+    assert_eq!(thrown.volume, 0.5);
+    assert!((0.33..0.5).contains(&thrown.pitch), "{}", thrown.pitch);
     let shot = flying(&game);
     assert_eq!(shot.len(), 1);
     let [dx, dy, dz] = shot[0].velocity;
@@ -479,6 +489,8 @@ fn a_dispenser_and_an_ominous_spawner_let_charges_go() {
         "{dx} {dy} {dz}"
     );
     assert_eq!(shot[0].owner, None);
+    // It does not leave quite straight.
+    assert!(dy != 0.0 && dz != 0.0 && dx != 1.0, "{dx} {dy} {dz}");
     let below = [f64::from(a) + 0.5, f64::from(b) + 4.0, f64::from(c) + 0.5];
     game.let_go(below, Stack::new(Item::WIND_CHARGE, 1, Compound::new()));
     let down = flying(&game)[1].velocity;
