@@ -1,8 +1,7 @@
 //! `ZombifiedPiglin`: a zombie of the Nether with a golden sword, which leaves players alone
 //! until one hurts it or those around (`NeutralMob`).
 
-use blazerod_data::{EntityType, SoundEvent};
-use blazerod_nbt::{Compound, Tag};
+use blazerod_data::{EntityType, Item, SoundEvent};
 use blazerod_worldgen::random::{LegacyRandom, RandomSource};
 
 use super::{Pack, Species, Voice, zombie};
@@ -42,14 +41,9 @@ pub static ZOMBIFIED_PIGLIN: Species = Species {
 fn spawn(mob: &mut Mob, random: &mut LegacyRandom, special: f32, pack: &mut Pack) {
     zombie::spawn_armed(mob, random, special, pack, |mob, random| {
         let item = match random.next_int_bounded(20) {
-            0 => "minecraft:golden_spear",
-            _ => "minecraft:golden_sword",
+            0 => Item::GOLDEN_SPEAR,
+            _ => Item::GOLDEN_SWORD,
         };
-        let mut held = Compound::new();
-        held.insert("id", Tag::String(item.into()));
-        held.insert("count", Tag::Int(1));
-        let mut equipment = Compound::new();
-        equipment.insert("mainhand", Tag::Compound(held));
-        mob.set_tag("equipment", Tag::Compound(equipment));
+        mob.equip("mainhand", item);
     });
 }

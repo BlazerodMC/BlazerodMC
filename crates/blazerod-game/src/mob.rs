@@ -19,6 +19,7 @@ mod creeper;
 mod cube;
 mod despawn;
 mod effects;
+pub(crate) mod equipment;
 pub(crate) mod family;
 mod fowl;
 pub(crate) mod goals;

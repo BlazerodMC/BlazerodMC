@@ -1,5 +1,7 @@
 //! Zombies, and what a kind of creature does besides its goals.
 
+use crate::enchantment;
+use crate::mob::equipment::SPAWN_ENCHANTMENTS;
 use std::sync::Arc;
 
 use blazerod_data::{Block, EntityType, Item, SoundEvent};
@@ -263,6 +265,7 @@ fn a_new_zombie_takes_its_draws_in_vanillas_order() {
     let special = game.special_difficulty(at);
     assert!((special - 0.875).abs() < 1.0e-4, "{special}");
     let (mut babies, mut leaders, mut far, mut held_back) = (0, 0, 0, 0);
+    let (mut armed, mut enchanted) = (0, 0);
     for seed in 0..600_i64 {
         // Spread over the seeds: close ones draw close values.
         let seed = seed.wrapping_mul(0x5851_f42d_4c95_7f2d);
@@ -291,6 +294,43 @@ fn a_new_zombie_takes_its_draws_in_vanillas_order() {
         let doors = draw < special * 0.1;
         // What only the multiplier holds back from the doors.
         held_back += i32::from(!doors && draw < 0.1);
+        // Its armour, its weapon, then their enchantments.
+        let mut worn = std::collections::BTreeMap::new();
+        if random.next_float() < 0.15 * special {
+            random.next_int_bounded(3);
+            for _ in 0..3 {
+                random.next_float();
+            }
+            for (place, slot) in ["head", "chest", "legs", "feet"].into_iter().enumerate() {
+                if place > 0 && random.next_float() < 0.1 {
+                    break;
+                }
+                worn.insert(slot, zombie.equipped(slot).expect(slot).kind.item);
+            }
+        }
+        if random.next_float() < 0.05 {
+            random.next_int_bounded(6);
+            worn.insert("mainhand", zombie.equipped("mainhand").unwrap().kind.item);
+            armed += 1;
+        }
+        for (slot, chance) in [
+            ("mainhand", 0.25),
+            ("feet", 0.5),
+            ("legs", 0.5),
+            ("chest", 0.5),
+            ("head", 0.5),
+        ] {
+            let Some(&item) = worn.get(slot) else {
+                assert!(zombie.equipped(slot).is_none(), "{seed} {slot}");
+                continue;
+            };
+            if random.next_float() < chance * special {
+                let cost = 5 + random.next_int_bounded((special * 17.0) as i32 + 1);
+                let value = item.defaults().enchantability.unwrap();
+                enchantment::select(&mut random, item, value, cost, &SPAWN_ENCHANTMENTS);
+                enchanted += 1;
+            }
+        }
         let help = random.next_double() * f64::from(0.1_f32);
         let resistance = random.next_double() * f64::from(0.05_f32);
         let follow = random.next_double() * 1.5 * f64::from(special);
@@ -321,6 +361,7 @@ fn a_new_zombie_takes_its_draws_in_vanillas_order() {
         }
     }
     assert!(babies > 0 && leaders > 0 && far > 0 && held_back > 0);
+    assert!(armed > 0 && enchanted > 0);
 }
 
 /// A young one is small, fast, shown as such, and stays young across a save.
