@@ -1628,6 +1628,11 @@ impl Game {
                 action: PlayerActionKind::Stab,
                 ..
             } => self.stab_packet(id),
+            &Input::UseItem { offhand, .. } => {
+                let heard = self.player_input(id, input);
+                self.urge_on(id, offhand);
+                return heard;
+            }
             _ => return self.player_input(id, input),
         }
         Ok(())

@@ -312,7 +312,7 @@
 | IA-0308 | Zombie horse: mount of zombies on spawn, dedicated speed and jump | world/entity/animal/equine/ZombieHorse.java finalizeSpawn | #163 | todo | | |
 | IA-0309 | Trader llama: defends the trader, despawn tied to the trader if not tamed | world/entity/animal/equine/TraderLlama.java maybeDespawn | #163 | todo | | |
 | IA-0310 | Camel husk: hostile mount with riders | world/entity/animal/camel/CamelHusk.java removeWhenFarAway | #162 | todo | | |
-| IA-0311 | Pig and strider steered with an item on a stick, boost | world/entity/animal/pig/Pig.java boost | #164 | todo | | |
+| IA-0311 | Pig and strider steered with an item on a stick, boost | world/entity/animal/pig/Pig.java boost | #164 | wip | (lacks: pig) | `game::mobs::stick_tests::a_boost_wears_the_stick_and_ends_by_itself` |
 | IA-0312 | Rabbit: own hopping, carrot raiding, fleeing, hostile killer variant | world/entity/animal/rabbit/Rabbit.java RaidGardenGoal | #164 | todo | | |
 | IA-0313 | Fox: stalking and pouncing on prey, sleeping by day, shelter, trust toward the breeder | world/entity/animal/fox/Fox.java StalkPreyGoal | #163 | todo | | |
 | IA-0314 | Panda: dominant/recessive genes and personalities (lazy, playful, aggressive, weak, worried) | world/entity/animal/panda/Panda.java finalizeSpawn | #163 | todo | | |
@@ -350,8 +350,8 @@
 | IA-0346 | Reputation: villager curing, trading, injury and killing events (witnesses) | world/entity/npc/villager/Villager.java onReputationEventFrom | #167 | todo | | |
 | IA-0347 | Iron golem summoned by gossip/panic: 5 villagers (or 3 when panicking) having slept recently, LEGACY_IRON_GOLEM position | world/entity/npc/villager/Villager.java spawnGolemIfNeeded | #167 | todo | | |
 | IA-0348 | Wandering trader: drinks an invisibility potion at night and milk by day, flees zombies and illagers | world/entity/npc/wanderingtrader/WanderingTrader.java registerGoals | #167 | todo | | |
-| IA-0349 | Wither: three heads with independent targets within 30 blocks, random shots at nothing on normal/hard | world/entity/boss/wither/WitherBoss.java customServerAiStep | #164 | todo | | |
-| IA-0350 | Wither: flight above the target, rare blue skull (0.1%) from the central head | world/entity/boss/wither/WitherBoss.java aiStep/performRangedAttack | #164 | todo | | |
+| IA-0349 | Wither: three heads with independent targets within 30 blocks, random shots at nothing on normal/hard | world/entity/boss/wither/WitherBoss.java customServerAiStep | #164 | done | #1349 | `wither::fight_tests::its_side_heads_take_the_living_but_not_the_undead`, `wither::fight_tests::on_hard_a_head_with_nothing_to_shoot_at_shoots_anywhere`, `wither::fight_tests::no_head_takes_a_ghast` |
+| IA-0350 | Wither: flight above the target, rare blue skull (0.1%) from the central head | world/entity/boss/wither/WitherBoss.java aiStep/performRangedAttack | #164 | done | #1349 | `wither::fight_tests::it_looks_at_a_player_flies_over_them_and_its_skulls_wither` |
 | IA-0351 | Dragon: graph of 24 nodes on three rings and its own pathfinding | world/entity/boss/enderdragon/EnderDragon.java findClosestNode/findPath | #164 | todo | | |
 | IA-0352 | Dragon holding pattern phase: orbit, choice of landing or strafing depending on remaining crystals | world/entity/boss/enderdragon/phases/DragonHoldingPatternPhase.java findNewTarget | #164 | todo | | |
 | IA-0353 | Dragon strafe phase: fireball after 5 ticks of alignment | world/entity/boss/enderdragon/phases/DragonStrafePlayerPhase.java doServerTick | #164 | todo | | |

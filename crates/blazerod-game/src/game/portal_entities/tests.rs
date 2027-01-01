@@ -23,8 +23,13 @@ const Y: i32 = FLOOR as i32;
 const NETHER: &str = "minecraft:the_nether";
 
 /// A lit portal in the overworld at x 2 and 3, the Nether open, and a player away from it.
-fn portal() -> Game {
-    let (mut game, _) = world(GameType::Creative, &[]);
+pub(super) fn portal() -> Game {
+    standing_by().0
+}
+
+/// The same, with the id of the player.
+pub(super) fn standing_by() -> (Game, i32) {
+    let (mut game, id) = world(GameType::Creative, &[]);
     assert!(game.open_dimension(NETHER));
     for command in [
         format!("fill 1 {} 0 4 {} 0 obsidian", Y - 1, Y + 3),
@@ -33,11 +38,11 @@ fn portal() -> Game {
     ] {
         game.run_console(&command, true);
     }
-    game
+    (game, id)
 }
 
 /// A tick, with what the server does for the chunks, the records and the files asked.
-fn serve(game: &mut Game) {
+pub(super) fn serve(game: &mut Game) {
     game.tick();
     for search in game.take_portal_searches(8) {
         game.portals_read(search.request, Vec::new());
@@ -66,14 +71,14 @@ fn serve(game: &mut Game) {
     }
 }
 
-fn serve_for(game: &mut Game, ticks: u32) {
+pub(super) fn serve_for(game: &mut Game, ticks: u32) {
     for _ in 0..ticks {
         serve(game);
     }
 }
 
 /// How many entities of each dimension there are that `count` takes.
-fn held(game: &mut Game, count: impl Fn(&Entity) -> bool) -> [usize; 2] {
+pub(super) fn held(game: &mut Game, count: impl Fn(&Entity) -> bool) -> [usize; 2] {
     [LEVELS[0], LEVELS[1]].map(|name| {
         let found = game.in_dimension(name, |level| {
             let store = &mut level.entities.store;
@@ -90,7 +95,7 @@ fn items(game: &mut Game) -> [usize; 2] {
     held(game, |entity| matches!(entity, Entity::Item(_)))
 }
 
-fn drop_items(game: &mut Game, count: usize) {
+pub(super) fn drop_items(game: &mut Game, count: usize) {
     for at in 0..count {
         // Apart enough in kind not to merge.
         game.run_console(
@@ -207,6 +212,40 @@ fn a_cooldown_is_saved_and_read_back() {
     assert_eq!(read.body().portal_cooldown, 7);
     assert!(ItemEntity::load(901, &data, 2).is_some());
     assert!(Mob::load(902, &data, 3).is_none());
+}
+
+#[test]
+fn a_player_in_a_cart_goes_through_with_it_and_sits_in_it_again() {
+    let (mut game, id) = standing_by();
+    game.run_console(&format!("summon minecart 2.5 {FLOOR} 0.5"), true);
+    let cart = {
+        let store = &mut game.entities.store;
+        store.live_mut().next().unwrap().entity.id()
+    };
+    game.players.get_mut(&id).unwrap().player.position = [2.5, FLOOR, 1.5];
+    game.board_cart(id, cart);
+    assert_eq!(game.players[&id].riding(), Some(cart));
+    serve_for(&mut game, 20);
+    let there = game.in_dimension(NETHER, |level| {
+        let riding = level.players.get(&id)?.riding()?;
+        let store = &mut level.entities.store;
+        let entry = store.live_mut().find(|entry| entry.entity.id() == riding)?;
+        match &entry.entity {
+            Entity::Minecart(cart) => Some(cart.riders == [id]),
+            _ => None,
+        }
+    });
+    assert_eq!(there, Some(Some(true)));
+    assert_eq!(
+        held(&mut game, |e| matches!(e, Entity::Minecart(_))),
+        [0, 1]
+    );
+    // Neither comes back while it stays.
+    serve_for(&mut game, 100);
+    assert_eq!(
+        held(&mut game, |e| matches!(e, Entity::Minecart(_))),
+        [0, 1]
+    );
 }
 
 #[test]
@@ -462,6 +501,44 @@ fn between_portals_which_lie_differently_the_motion_turns_with_them() {
 }
 
 #[test]
+fn a_player_keeps_the_one_seat_of_a_chest_boat_though_a_creature_waits_at_the_other_end() {
+    let (mut game, id) = standing_by();
+    // The portal of the other side, and a creature beside it.
+    drop_items(&mut game, 1);
+    serve_for(&mut game, 20);
+    let at = game.in_dimension(NETHER, |level| {
+        let store = &mut level.entities.store;
+        store.live_mut().next().unwrap().entity.body().position
+    });
+    let [x, y, z] = at.unwrap();
+    game.in_dimension(NETHER, |level| {
+        level.run_console(&format!("summon cow {x} {y} {} {{NoAI:1b}}", z + 0.8), true);
+    });
+    game.run_console(&format!("summon oak_chest_boat 2.5 {FLOOR} 2.0"), true);
+    let boat = {
+        let store = &mut game.entities.store;
+        store.live_mut().next().unwrap().entity.id()
+    };
+    game.players.get_mut(&id).unwrap().player.position = [2.5, FLOOR, 2.5];
+    game.board(id, boat);
+    assert_eq!(game.players[&id].riding(), Some(boat));
+    let store = &mut game.entities.store;
+    let moving = store.live_mut().find(|entry| entry.entity.id() == boat);
+    moving.unwrap().entity.body_mut().position = [2.5, FLOOR, 0.5];
+    serve_for(&mut game, 20);
+    let there = game.in_dimension(NETHER, |level| {
+        let riding = level.players.get(&id)?.riding()?;
+        let store = &mut level.entities.store;
+        let entry = store.live_mut().find(|entry| entry.entity.id() == riding)?;
+        match &entry.entity {
+            Entity::Boat(boat) => Some(boat.riders == [id]),
+            _ => None,
+        }
+    });
+    assert_eq!(there, Some(Some(true)));
+}
+
+#[test]
 fn what_flies_past_in_its_first_tick_is_held_where_it_was_then_and_crosses() {
     let mut game = portal();
     let summon = format!("summon arrow 2.5 {Y} -1.5 {{NoGravity:1b,Motion:[0.0d,0.0d,3.0d]}}");
@@ -499,4 +576,33 @@ fn a_stack_of_three_crosses_whole_and_once() {
     // Each still on the one under it.
     let seated = |e: &Entity| matches!(e, Entity::Mob(mob) if mob.vehicle.is_some());
     assert_eq!(held(&mut game, seated), [0, 2]);
+}
+
+#[test]
+fn a_player_in_a_boat_with_a_creature_which_carries_one_crosses_with_the_whole_stack() {
+    let (mut game, id) = standing_by();
+    game.run_console(
+        &format!(
+            "summon oak_boat 2.5 {FLOOR} 2.0 {{Passengers:[{{id:\"minecraft:cow\",\
+             Passengers:[{{id:\"minecraft:chicken\"}}]}}]}}"
+        ),
+        true,
+    );
+    let boat = {
+        let store = &mut game.entities.store;
+        let mut live = store.live_mut();
+        let found = live.find(|entry| matches!(entry.entity, Entity::Boat(_)));
+        found.unwrap().entity.id()
+    };
+    game.players.get_mut(&id).unwrap().player.position = [2.5, FLOOR, 2.5];
+    game.board(id, boat);
+    assert_eq!(game.players[&id].riding(), Some(boat));
+    let store = &mut game.entities.store;
+    let moving = store.live_mut().find(|entry| entry.entity.id() == boat);
+    moving.unwrap().entity.body_mut().position = [2.5, FLOOR, 0.5];
+    serve_for(&mut game, 20);
+    let mobs = |e: &Entity| matches!(e, Entity::Mob(_));
+    assert_eq!(held(&mut game, mobs), [0, 2]);
+    let there = game.in_dimension(NETHER, |level| level.players.get(&id)?.riding());
+    assert!(there.flatten().is_some());
 }

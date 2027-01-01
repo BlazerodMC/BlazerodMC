@@ -1,5 +1,5 @@
-//! `Hoglin`: the beast of the crimson forest, which ages as an animal does. It does not fight,
-//! breed or turn into a zoglin yet; what of that its file holds is kept.
+//! `Hoglin`: the beast of the crimson forest, which ages as an animal does. It goes after players
+//! and tosses them as a zoglin does, and breeds when it is fed.
 
 use blazerod_data::{EntityType, SoundEvent};
 
@@ -37,10 +37,14 @@ pub static HOGLIN: Species = Species {
     young_flag: false,
     burns_in_day: false,
     spawn: None,
-    food: None,
+    // It is fed with it, but does not follow it: no `Goal::Tempt`.
+    food: Some("minecraft:hoglin_food"),
     lure: None,
     goals: &[
+        // `AnimalMakeLove` stands in its fight too, before its blows.
+        (2, Goal::Breed(0.6_f32 as f64)),
         (3, Goal::Attack(1.0)),
+        (5, Goal::FollowParent(0.6_f32 as f64)),
         (7, Goal::Stroll(0.4_f32 as f64)),
         (8, Goal::LookAtPlayer(8.0)),
         (8, Goal::LookAround),
