@@ -14,6 +14,7 @@ use blazerod_protocol::play::entity::{EntityValue, EquipmentSlot, SetEquipment};
 use blazerod_protocol::play::item::{HashedStack, ItemStack};
 use blazerod_protocol::{Encode, Error, VarInt};
 
+use super::lodestone;
 use super::{Out, Playing, encoded};
 use crate::entity_data::HEALTH;
 use crate::inventory::{Inventory, MAX_CONTENT, OFFHAND, Slot, Stack, fit, set_content, wire};
@@ -53,6 +54,9 @@ pub(super) struct Equipment {
     changed: bool,
     /// The held slot whose modifiers apply, `None` if what is worn or held may have changed since.
     equipped: Option<u8>,
+    /// A compass which follows a lodestone lies in the inventory: worked out when the inventory
+    /// is read and when it changes, so that the others are never looked through.
+    compass: bool,
     menu: Box<Menu>,
 }
 
@@ -217,6 +221,7 @@ impl Equipment {
             shown_slot: selected,
             changed: false,
             equipped: None,
+            compass: lodestone::bound(inventory),
             menu: Box::new(Menu {
                 remote,
                 inventory: (Vec::new(), 1),
@@ -248,6 +253,11 @@ impl Equipment {
         ]
     }
 
+    /// Whether a compass which follows a lodestone is carried.
+    pub(super) fn follows_a_lodestone(&self) -> bool {
+        self.compass
+    }
+
     /// The inventory may have changed: [`Self::update`] will reread it, at most once per tick,
     /// and what differs from what the client has is sent (`broadcastChanges`).
     pub(super) fn touch(&mut self) {
@@ -261,6 +271,7 @@ impl Equipment {
         if !std::mem::take(&mut self.touched) {
             return;
         }
+        self.compass = lodestone::bound(inventory);
         for (index, source) in self.source.iter_mut().enumerate() {
             let slot = &inventory.slots[source_slot(index)];
             if slot == source {

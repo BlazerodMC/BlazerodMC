@@ -29,6 +29,7 @@ use crate::command::{ArgumentType, Offer, Selector, Stage, SyntaxError, Tree, Va
 use admin::{Bans, Whitelist};
 
 mod admin;
+mod advancement;
 mod attribute;
 mod clear;
 mod clone;
@@ -62,6 +63,9 @@ mod spawn;
 mod summon;
 mod tag;
 mod teleport;
+mod tick;
+#[cfg(test)]
+mod tick_tests;
 mod time;
 mod title;
 mod trigger;
@@ -190,8 +194,13 @@ enum Action {
     Me,
     Locate,
     Forceload(forceload::Forceload),
+    Tick(tick::Tick),
     Msg,
     Random(random::Random),
+    Advancement {
+        grant: bool,
+        mode: advancement::Mode,
+    },
     Recipe {
         give: bool,
     },
@@ -227,6 +236,7 @@ enum Action {
 static TREE: LazyLock<Tree<Action>> = LazyLock::new(|| {
     let mut tree = Tree::default();
     let root = Tree::<Action>::ROOT;
+    advancement::register(&mut tree, root);
     attribute::register(&mut tree, root);
     execute::register(&mut tree, root);
     clear::register(&mut tree, root);
@@ -335,6 +345,7 @@ static TREE: LazyLock<Tree<Action>> = LazyLock::new(|| {
     tag::register(&mut tree, root);
     teleport::register(&mut tree, root);
     title::register_tellraw(&mut tree, root);
+    tick::register(&mut tree, root);
     time::register(&mut tree, root);
     title::register(&mut tree, root);
     trigger::register(&mut tree, root);
@@ -501,7 +512,16 @@ impl Game {
     /// Runs a line typed in the console; `inform_ops` is `broadcast-console-to-ops`.
     pub fn run_console(&mut self, line: &str, inform_ops: bool) -> ConsoleOutput {
         let command = line.strip_prefix('/').unwrap_or(line);
-        let source = Source {
+        let source = self.console_source(inform_ops);
+        let mut output = ConsoleOutput::default();
+        self.run(&source, command, &mut output);
+        self.apply_travels();
+        output
+    }
+
+    /// The console, as the source of a command.
+    fn console_source(&self, inform_ops: bool) -> Source {
+        Source {
             level: CONSOLE_LEVEL,
             player: None,
             name: Text::literal("Server"),
@@ -516,11 +536,7 @@ impl Game {
             forked: false,
             stores: Vec::new(),
             dimension: self.rank(),
-        };
-        let mut output = ConsoleOutput::default();
-        self.run(&source, command, &mut output);
-        self.apply_travels();
-        output
+        }
     }
 
     /// Runs a command received by RCON; `inform_ops` is `broadcast-rcon-to-ops`.
@@ -692,8 +708,8 @@ impl Game {
         self.tell_all(&[id], message);
     }
 
-    /// What says that a command does not work in the dimension in the fields yet:
-    /// respawning and joining know the overworld alone.
+    /// What says that a command does not work in the dimension in the fields yet: nobody
+    /// comes back in the End.
     fn not_there(&self, command: Option<&Action>) -> Option<Text> {
         let name = match command {
             Some(Action::SpawnPoint) => "spawnpoint",
@@ -701,7 +717,7 @@ impl Game {
             _ => return None,
         };
         let there = super::LEVELS[self.rank()];
-        (there != super::OVERWORLD).then(|| {
+        (there == "minecraft:the_end").then(|| {
             Text::literal(format!(
                 "/{name} does not work in {there} on this server yet"
             ))
@@ -846,6 +862,9 @@ impl Game {
                 self.attribute_command(source, *asked, &stage.arguments, output);
             }
             Some(Action::Clear) => self.clear_command(source, &stage.arguments, output),
+            Some(Action::Advancement { grant, mode }) => {
+                self.advancement_command(source, *grant, *mode, &stage.arguments, output);
+            }
             Some(Action::Recipe { give }) => {
                 self.recipe_command(source, *give, &stage.arguments, output);
             }
@@ -936,6 +955,9 @@ impl Game {
                 self.set_block_command(source, *mode, &stage.arguments, output);
             }
             Some(Action::Locate) => self.locate_command(source, &stage.arguments, output),
+            Some(Action::Tick(asked)) => {
+                self.tick_command(source, *asked, &stage.arguments, output);
+            }
             Some(Action::Forceload(asked)) => {
                 self.forceload_command(source, *asked, &stage.arguments, output);
             }

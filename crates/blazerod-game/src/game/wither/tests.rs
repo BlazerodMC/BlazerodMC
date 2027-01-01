@@ -290,3 +290,16 @@ fn it_sinks_slowly_when_nothing_holds_it_up() {
     // A fall which is not slowed passes a block a tick in that time.
     assert!(fastest > 0.05 && fastest < 0.25, "{fastest}");
 }
+
+#[test]
+fn a_nether_portal_does_not_take_it() {
+    let (mut game, _) = ready();
+    for up in 0..4 {
+        let portal = [4, -60 + up, 4];
+        set(&mut game, portal, Block::NETHER_PORTAL);
+    }
+    assert!(game.open_dimension("minecraft:the_nether"));
+    run(&mut game, "summon wither 4.5 -60 4.5 {NoAI:1b}");
+    ticks(&mut game, 200);
+    assert_eq!(only(&game).position[0], 4.5);
+}

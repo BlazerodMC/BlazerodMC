@@ -509,6 +509,6 @@ fn a_block_of_a_jigsaw_piece_keeps_water_and_data_and_marks_nothing() {
     }
     let fence = region.block([3, 70, 3]);
     assert_eq!(fence.fluid_amount(), 8, "{fence:?}");
-    assert_eq!(protos[4].block_data.get(&[5, 70, 5]), Some(&data));
+    assert_eq!(protos[4].block_data.get(&[5, 70, 5]), Some(&data.into()));
     assert!(protos[4].post_processing.is_empty());
 }
