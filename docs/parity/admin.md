@@ -46,7 +46,7 @@
 | ADM-0042 | Game rule `reduced_debug_info` | reports/registries.json (game_rule) | #219 | todo | | |
 | ADM-0043 | Game rule `respawn_radius` | reports/registries.json (game_rule) | #219 | wip |  | (lacks: the stored value is not read, fixed at 10; no /gamerule) |
 | ADM-0044 | Game rule `send_command_feedback` | reports/registries.json (game_rule) | #219 | todo | | |
-| ADM-0045 | Game rule `show_advancement_messages` | reports/registries.json (game_rule) | #219 | todo | | |
+| ADM-0045 | Game rule `show_advancement_messages` | reports/registries.json (game_rule) | #219 | done | #1343 | `game::advancement_screen::command_tests::the_gamerule_keeps_the_chat_quiet` |
 | ADM-0046 | Game rule `show_death_messages` | reports/registries.json (game_rule) | #219 | todo | | |
 | ADM-0047 | Game rule `spawn_mobs` | reports/registries.json (game_rule) | #219 | done |  | `game::spawning::place::tests::nothing_appears_on_stone_and_nothing_with_the_rule_off`, `game::spawning::first::tests::a_full_chunk_and_a_game_without_spawning_get_none` |
 | ADM-0048 | Game rule `spawn_monsters` | reports/registries.json (game_rule) | #219 | done |  | `game::spawning::tests::creatures_are_tried_every_400_ticks_and_under_both_rules_monsters` |
@@ -223,7 +223,7 @@
 | ADM-0219 | Command suggestion `literal` | reports/registries.json (command_suggestion_type) | #232 | todo | | |
 | ADM-0220 | Command suggestion `post_effects` | reports/registries.json (command_suggestion_type) | #232 | todo | | |
 | ADM-0221 | Command suggestion `summonable_entities` | reports/registries.json (command_suggestion_type) | #232 | done | | `the_packets_are_those_of_vanilla` |
-| ADM-0222 | `/advancement` command | reports/commands.json | #253 | todo | | |
+| ADM-0222 | `/advancement` command | reports/commands.json | #253 | wip | #1343 | `game::advancement_screen::command_tests::a_grant_shows_the_tree_tells_the_chat_and_goes_to_the_file`, `game::advancement_screen::command_tests::a_revoke_takes_it_out_of_view_and_out_of_the_file`, `game::advancement_screen::command_tests::a_player_in_the_nether_is_given_it_too` (lacks: recipe advancements and those of data packs by name) |
 | ADM-0223 | `/attribute` command | reports/commands.json | #253 | wip | #893 | `game::commands::attribute::tests::the_base_of_a_player_is_read_written_and_reset`, `game::commands::attribute::tests::modifiers_are_added_once_read_and_removed`, `game::commands::attribute::tests::a_creature_is_changed_and_those_who_see_it_are_told` (lacks: identifiers of modifiers are not suggested; the reach of buckets does not follow block_interaction_range; of a creature only max_health and movement_speed act) |
 | ADM-0224 | `/ban` command | reports/commands.json | #253 | done | #633 | `players::tests::admin::kick_and_bans_put_players_out_and_keep_them_out`, `game::commands::tests::the_packets_are_those_of_vanilla` |
 | ADM-0225 | `/ban-ip` command | reports/commands.json | #253 | done | #633 | `players::tests::admin::kick_and_bans_put_players_out_and_keep_them_out`, `game::commands::tests::the_packets_are_those_of_vanilla` |
@@ -302,7 +302,7 @@
 | ADM-0298 | `/tell` command | reports/commands.json | #256 | wip |  | `game::commands::tests::me_and_msg_send_what_vanilla_sends` (lacks: selectors in the message are not replaced by names) |
 | ADM-0299 | `/tellraw` command | reports/commands.json | #256 | done | #858 | `game::commands::title::tests::tellraw_says_nothing_to_who_runs_it`, `game::commands::title::tests::a_score_is_empty_wherever_it_stands` |
 | ADM-0300 | `/test` command | reports/commands.json | #256 | todo | | |
-| ADM-0301 | `/tick` command | reports/commands.json | #256 | todo | | |
+| ADM-0301 | `/tick` command | reports/commands.json | #256 | wip | | `game::commands::tick_tests::a_sprint_runs_its_ticks_without_waiting_and_reports`, `game::commands::tick_tests::query_says_how_the_ticks_go` (lacks: freeze, unfreeze and step) |
 | ADM-0302 | `/time` command | reports/commands.json | #256 | done | #662 | `game::commands::time::tests::each_form_changes_the_clock_and_answers_as_vanilla`, `game::commands::time::tests::queries_read_the_clock_and_its_timelines` |
 | ADM-0303 | `/title` command | reports/commands.json | #256 | done | #858 | `game::commands::title::tests::each_part_of_a_title_reaches_its_targets_only`, `game::commands::title::tests::level_2_is_needed_and_the_other_operators_are_told` |
 | ADM-0304 | `/tm` command | reports/commands.json | #256 | todo | | |
@@ -372,7 +372,7 @@
 | ADM-0368 | Boss bar: sending of the name, progress, style, properties, visibility deltas | server/level/ServerBossEvent.java broadcast | #251 | todo | | |
 | ADM-0369 | Custom bossbar value/max and player list | server/bossevents/CustomBossEvent.java setPlayers | #248 | todo | | |
 | ADM-0370 | Time freeze and stepping broadcast to clients, state sent to new players | server/ServerTickRateManager.java setFrozen | #248 | wip |  | (lacks: no freeze nor step; only the state of a new player) |
-| ADM-0371 | Tick sprint: no waiting, restores the frozen state, TPS and ms/tick report | server/ServerTickRateManager.java requestGameToSprint | #248 | todo | | |
+| ADM-0371 | Tick sprint: no waiting, restores the frozen state, TPS and ms/tick report | server/ServerTickRateManager.java requestGameToSprint | #248 | wip | | `game::commands::tick_tests::a_sprint_runs_its_ticks_without_waiting_and_reports` (lacks: nothing freezes, so no frozen state to restore) |
 | ADM-0372 | Sampling of bytes received per tick for the debug graph | network/BandwidthDebugMonitor.java tick | #247 | todo | | |
 | ADM-0373 | Identified atomic permission or command level, decodable from a simple identifier | server/permissions/Permission.java create | #252 | todo | | |
 | ADM-0374 | Distinct chat permissions: send messages, send commands, receive player messages, receive system messages | server/permissions/Permissions.java CHAT_PERMISSIONS | #252 | todo | | |
@@ -406,7 +406,7 @@
 | ADM-0402 | Management: silent forced save with optional flush | server/jsonrpc/methods/ServerStateService.java save | #266 | todo | | |
 | ADM-0403 | Management: typed game rules (boolean or integer), announced type checked | server/jsonrpc/methods/GameRulesService.java getUntypedRule | #266 | todo | | |
 | ADM-0404 | Result of a multi-target command: total of successes, singular or plural message, error if the total is zero | server/commands/CommandResponseTracker.java sendFeedback | #248 | done |  | `game::commands::result_tests::what_is_done_to_players_counts_them_or_what_they_gained`, `game::commands::title::tests::each_part_of_a_title_reaches_its_targets_only` |
-| ADM-0405 | Advancement: only, from, until, through, everything modes on the tree; nonexistent criterion refused | server/commands/AdvancementCommands.java getAdvancements | #248 | todo | | |
+| ADM-0405 | Advancement: only, from, until, through, everything modes on the tree; nonexistent criterion refused | server/commands/AdvancementCommands.java getAdvancements | #248 | done | #1343 | `game::advancement_screen::command_tests::the_modes_name_the_branch`, `game::advancement_screen::command_tests::a_criterion_is_granted_alone_and_an_unknown_one_refused`, `game::advancement_screen::command_tests::everything_granted_at_once_shows_no_toast` |
 | ADM-0406 | Attribute: reading returns value × scale, duplicate or missing modifier refused | server/commands/AttributeCommand.java addModifier | #248 | done |  | `game::commands::attribute::tests::the_base_of_a_player_is_read_written_and_reset`, `game::commands::attribute::tests::modifiers_are_added_once_read_and_removed`, `game::commands::result_tests::what_is_done_to_entities_and_blocks_counts_them` |
 | ADM-0407 | IP ban: address or connected player name, duplicate refused, kick of all players from the IP | server/commands/BanIpCommands.java banIpOrName | #248 | done | #633 | `players::tests::admin::kick_and_bans_put_players_out_and_keep_them_out` |
 | ADM-0408 | Bossbar: any modification that changes nothing returns an error | server/commands/BossBarCommands.java setValue | #248 | todo | | |
@@ -464,7 +464,7 @@
 | ADM-0460 | Summon: invalid position, hostile in peaceful and duplicate UUID refused | server/commands/SummonCommand.java createEntity | #251 | done |  | `game::mobs::tests::summon_takes_data_and_refuses_what_it_cannot_make`, `game::mobs::habits::tests::no_zombie_is_summoned_in_a_peaceful_world` |
 | ADM-0461 | Team: a modification that changes nothing returns an error | server/commands/TeamCommand.java setFriendlyFire | #251 | todo | | |
 | ADM-0462 | Teleport: relative coordinates kept, vertical velocity cancelled, mob navigation stopped | server/commands/TeleportCommand.java performTeleport | #251 | wip | #772 | `game::commands::tests::teleport_moves_a_player_and_tells_them_what_is_relative`, `game::commands::tests::teleport_takes_players_and_items_to_one_another` (missing: nothing stops the path of a creature which is teleported) |
-| ADM-0463 | Tick query: mean and P50, P95, P99 percentiles of tick durations | server/commands/TickCommand.java tickQuery | #251 | todo | | |
+| ADM-0463 | Tick query: mean and P50, P95, P99 percentiles of tick durations | server/commands/TickCommand.java tickQuery | #251 | done | | `game::commands::tick_tests::query_says_how_the_ticks_go`, `tick::pace_tests::the_mean_is_of_the_ticks_which_ran` |
 | ADM-0464 | Tick: freeze interrupts sprint and step; step only if frozen | server/commands/TickCommand.java setFreeze | #251 | todo | | |
 | ADM-0465 | Time: named world clocks, markers, pause, speed up to 1000, dimension without a clock refused | server/commands/TimeCommand.java setTimeToTimeMarker | #251 | wip | #662 | `game::commands::time::tests::everyone_is_told_of_a_change_and_the_clocks_run_at_their_rate`, `game::commands::time::tests::what_changes_nothing_or_names_nothing_is_an_error` (missing: no test of a dimension without a clock) |
 | ADM-0466 | Transfer: one or more players to a host and port, without cookies | server/commands/TransferCommand.java transfer | #251 | todo | | |

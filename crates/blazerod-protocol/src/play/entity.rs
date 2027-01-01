@@ -284,6 +284,8 @@ pub enum EntityValue<'a> {
     CowSoundVariant(i32),
     /// The ID of a block state.
     BlockState(i32),
+    /// A block state, or 0 for none.
+    OptionalBlockState(i32),
     /// A way, by its number (`Direction.get3DDataValue`).
     Direction(i32),
     /// `Rotations`: three angles in degrees.
@@ -326,6 +328,7 @@ impl Encode for EntityValue<'_> {
             Self::CowVariant(_) => 23,
             Self::CowSoundVariant(_) => 24,
             Self::BlockState(_) => 14,
+            Self::OptionalBlockState(_) => 15,
             Self::Direction(_) => 12,
             Self::PaintingVariant(_) => 34,
             Self::VillagerData { .. } => 18,
@@ -357,6 +360,7 @@ impl Encode for EntityValue<'_> {
             | Self::ChickenVariant(id)
             | Self::ChickenSoundVariant(id)
             | Self::BlockState(id)
+            | Self::OptionalBlockState(id)
             | Self::Direction(id) => VarInt(*id).encode(out),
             // A holder: zero announces an entry written in place.
             Self::PaintingVariant(id) => VarInt(id + 1).encode(out),
@@ -404,6 +408,7 @@ impl<'a> Decode<'a> for EntityValue<'a> {
             12 => Self::Direction(reader.var_int()?),
             34 => Self::PaintingVariant(reader.var_int()?.wrapping_sub(1)),
             14 => Self::BlockState(reader.var_int()?),
+            15 => Self::OptionalBlockState(reader.var_int()?),
             18 => Self::VillagerData {
                 kind: reader.var_int()?,
                 profession: reader.var_int()?,
@@ -1005,7 +1010,7 @@ mod value_tests {
     /// Vanilla's numbers and names (`xtask/java/EntitySerializers.java`).
     const SERIALIZERS: &str = include_str!("entity/serializers.txt");
     /// How many of them this enum holds.
-    const HELD: usize = 24;
+    const HELD: usize = 25;
 
     /// Vanilla's name of the serializer of `value`. A new variant gets its line here.
     fn name(value: &EntityValue) -> &'static str {
@@ -1027,6 +1032,7 @@ mod value_tests {
             EntityValue::CowVariant(_) => "COW_VARIANT",
             EntityValue::CowSoundVariant(_) => "COW_SOUND_VARIANT",
             EntityValue::BlockState(_) => "BLOCK_STATE",
+            EntityValue::OptionalBlockState(_) => "OPTIONAL_BLOCK_STATE",
             EntityValue::Direction(_) => "DIRECTION",
             EntityValue::PaintingVariant(_) => "PAINTING_VARIANT",
             EntityValue::VillagerData { .. } => "VILLAGER_DATA",

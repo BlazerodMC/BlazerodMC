@@ -45,7 +45,9 @@ import net.minecraft.world.level.levelgen.XoroshiroRandomSource;
  * this program, with the generator of the Nether. Run by hand with the server jar and its
  * libraries on the class path:
  *
- * <pre>java -cp ... FeatureVectors.java &lt; cases</pre>
+ * <pre>java -cp ... FeatureVectors.java [end] &lt; cases</pre>
+ *
+ * With `end`, the ground and the generator are those of the End.
  *
  * A case is `feature seed x y z`. For each, a line: the case, whether something was
  * placed, the random number drawn next, how many blocks differ from the ground, and the
@@ -53,6 +55,8 @@ import net.minecraft.world.level.levelgen.XoroshiroRandomSource;
  */
 public class FeatureVectors {
     static final Map<BlockPos, BlockState> written = new HashMap<>();
+
+    static boolean END;
 
     static Block[] SOILS;
     static Block[] ODD;
@@ -69,6 +73,12 @@ public class FeatureVectors {
     static BlockState initial(int x, int y, int z) {
         long h = (x * 73428767L) ^ (y * 9122713L) ^ (z * 42317861L);
         int v = (int) Math.floorMod(h ^ (h >>> 13), 97L);
+        if (END) {
+            // End stone up to 60, with holes and some obsidian, and air above.
+            if (y > 60) return v < 2 ? Blocks.OBSIDIAN.defaultBlockState() : Blocks.AIR.defaultBlockState();
+            if (v < 5) return Blocks.AIR.defaultBlockState();
+            return v < 8 ? Blocks.OBSIDIAN.defaultBlockState() : Blocks.END_STONE.defaultBlockState();
+        }
         if (y < 64) {
             if (y == 63) {
                 if (v < 6) return ODD[v].defaultBlockState();
@@ -141,6 +151,8 @@ public class FeatureVectors {
                     if (args.length != 4) break;
                     written.put(((BlockPos) args[0]).immutable(), get((BlockPos) args[0]).getFluidState().createLegacyBlock());
                     return true;
+                // The exit of a gateway is held by the tests of the feature alone.
+                case "getBlockEntity": return null;
                 case "getLevel": return server;
                 case "getMinY": return 0;
                 case "getHeight":
@@ -158,6 +170,7 @@ public class FeatureVectors {
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
         blocks();
+        END = args.length > 0 && args[0].equals("end");
         var repository = ServerPacksSource.createVanillaTrustedRepository();
         var packs = new WorldLoader.PackConfig(repository, WorldDataConfiguration.DEFAULT, false, true);
         var config = new WorldLoader.InitConfig(packs, Commands.CommandSelection.DEDICATED, PermissionSet.NO_PERMISSIONS);
@@ -173,7 +186,7 @@ public class FeatureVectors {
                 Util.backgroundExecutor(),
                 executor)).get();
         RegistryAccess access = layers.compositeAccess();
-        var settings = access.lookupOrThrow(Registries.NOISE_SETTINGS).getOrThrow(NoiseGeneratorSettings.NETHER);
+        var settings = access.lookupOrThrow(Registries.NOISE_SETTINGS).getOrThrow(END ? NoiseGeneratorSettings.END : NoiseGeneratorSettings.NETHER);
         var generator = new NoiseBasedChunkGenerator(null, settings);
         var features = access.lookupOrThrow(Registries.FEATURE);
         server = serverOf(generator);

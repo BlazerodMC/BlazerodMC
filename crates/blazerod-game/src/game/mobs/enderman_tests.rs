@@ -13,12 +13,12 @@ use crate::game::tests::{advance, game, join};
 use crate::game::weather::tests::land;
 use crate::inventory::{Slot, Stack};
 
-fn run(game: &mut Game, line: &str) {
+pub(super) fn run(game: &mut Game, line: &str) {
     game.run_console(line, true);
 }
 
 /// A survival player at night on the flat world.
-fn ready() -> (Game, i32, [f64; 3]) {
+pub(super) fn ready() -> (Game, i32, [f64; 3]) {
     let mut game = game();
     // Every draw of a test comes from one seed.
     game.entities.random = LegacyRandom::new(7);
@@ -35,12 +35,12 @@ fn ready() -> (Game, i32, [f64; 3]) {
     (game, player, at)
 }
 
-fn summon(game: &mut Game, [x, y, z]: [f64; 3], south: f64) -> i32 {
+pub(super) fn summon(game: &mut Game, [x, y, z]: [f64; 3], south: f64) -> i32 {
     run(game, &format!("summon enderman {x} {y} {}", z + south));
     game.mobs().iter().last().unwrap().id
 }
 
-fn mob(game: &Game, id: i32) -> &Mob {
+pub(super) fn mob(game: &Game, id: i32) -> &Mob {
     game.mobs().get(id).unwrap()
 }
 
@@ -75,7 +75,7 @@ fn kind(name: &str) -> u16 {
     DAMAGE_TYPE.registry.id(name).unwrap()
 }
 
-fn packets(game: &mut Game, player: i32) -> Vec<String> {
+pub(super) fn packets(game: &mut Game, player: i32) -> Vec<String> {
     let out = game.take_out(player).into_iter();
     out.filter_map(|out| match out {
         crate::game::Out::Packet(body) => Some(format!("{:?}", Packet::decode(&body).unwrap())),

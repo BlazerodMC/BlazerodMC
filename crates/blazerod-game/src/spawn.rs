@@ -35,7 +35,7 @@ pub fn initial_spawn(settings: &FlatSettings, chunk: &Chunk) -> Spawn {
     let columns = (0..16).flat_map(|x| (0..16).map(move |z| (x, z)));
     let pos = columns
         .into_iter()
-        .find_map(|(x, z)| respawn_pos(&mut |_| chunk, x, z))
+        .find_map(|(x, z)| respawn_pos(&mut |_| chunk, x, z, None))
         // Without ground: in the middle of the chunk, on top of the layers.
         .unwrap_or_else(|| [8, settings.spawn_height(chunk.min_y(), height), 8]);
     Spawn {
@@ -56,7 +56,7 @@ pub fn noise_spawn<C: Borrow<Chunk>>(
     let found = square_spiral().take(SPAWN_CHUNKS).find_map(|[x, z]| {
         let [first_x, first_z] = [origin.x + x, origin.z + z].map(|c| c * 16);
         let mut columns = (0..16).flat_map(|x| (0..16).map(move |z| (first_x + x, first_z + z)));
-        columns.find_map(|(x, z)| respawn_pos(&mut chunk, x, z))
+        columns.find_map(|(x, z)| respawn_pos(&mut chunk, x, z, None))
     });
     Spawn {
         pos: found.unwrap_or([origin.x * 16 + 8, SPAWN_HEIGHT, origin.z * 16 + 8]),
@@ -82,10 +82,22 @@ fn square_spiral() -> impl Iterator<Item = [i32; 2]> {
 /// `game_type` is the world mode and `radius` the `respawn_radius` rule. `random` returns an
 /// integer below the bound it receives: vanilla draws the first attempt there, without a seed.
 pub fn find_spawn<C: Borrow<Chunk>>(
-    mut chunk: impl FnMut(ChunkPos) -> C,
+    chunk: impl FnMut(ChunkPos) -> C,
     around: [i32; 3],
     game_type: GameType,
     radius: i32,
+    random: impl FnOnce(u32) -> u32,
+) -> [f64; 3] {
+    find_spawn_under(chunk, around, (game_type, radius), None, random)
+}
+
+/// [`find_spawn`] in a dimension which may have a ceiling: then the ground is looked for from
+/// `ceiling` down (the generator's spawn height) and not from the top of each column.
+pub fn find_spawn_under<C: Borrow<Chunk>>(
+    mut chunk: impl FnMut(ChunkPos) -> C,
+    around: [i32; 3],
+    (game_type, radius): (GameType, i32),
+    ceiling: Option<i32>,
     random: impl FnOnce(u32) -> u32,
 ) -> [f64; 3] {
     let [x, y, z] = around;
@@ -107,7 +119,7 @@ pub fn find_spawn<C: Borrow<Chunk>>(
                 let value = i64::from((offset + coprime * index) % count);
                 let target = |from: i32, delta: i64| (i64::from(from) + delta - radius) as i32;
                 let (tx, tz) = (target(x, value % side), target(z, value / side));
-                if let Some(pos) = respawn_pos(&mut chunk, tx, tz)
+                if let Some(pos) = respawn_pos(&mut chunk, tx, tz, ceiling)
                     && is_free(&mut chunk, pos)
                 {
                     return bottom_center(pos);
@@ -129,11 +141,12 @@ fn chunk_of<C: Borrow<Chunk>>(chunk: &mut impl FnMut(ChunkPos) -> C, x: i32, z: 
     })
 }
 
-/// `getLevelRespawnPos`, for a dimension without a ceiling.
+/// `getLevelRespawnPos`.
 fn respawn_pos<C: Borrow<Chunk>>(
     chunk: &mut impl FnMut(ChunkPos) -> C,
     x: i32,
     z: i32,
+    ceiling: Option<i32>,
 ) -> Option<[i32; 3]> {
     let column = chunk_of(chunk, x, z);
     let column: &Chunk = column.borrow();
@@ -144,7 +157,7 @@ fn respawn_pos<C: Borrow<Chunk>>(
             .get((x & 15) as usize, (z & 15) as usize);
         min_y + first_free as i32 - 1
     };
-    let ground = top(HeightmapType::MotionBlocking);
+    let ground = ceiling.unwrap_or_else(|| top(HeightmapType::MotionBlocking));
     if ground < min_y {
         return None;
     }

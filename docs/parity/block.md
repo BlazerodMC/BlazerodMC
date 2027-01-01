@@ -174,7 +174,7 @@
 | BLK-0170 | Block `RedstoneWallTorchBlock`: redstone_wall_torch | world/level/block/RedstoneWallTorchBlock.java | #62 | done | #894 | block::redstone::tests::circuits_as_in_vanilla, every_block_item_is_placed_as_vanilla_places_it |
 | BLK-0171 | Block `RedstoneWireBlock`: redstone_wire | world/level/block/RedstoneWireBlock.java | #62 | done | #894 | block::redstone::tests::circuits_as_in_vanilla, every_block_item_is_placed_as_vanilla_places_it |
 | BLK-0172 | Block `RepeaterBlock`: repeater | world/level/block/RepeaterBlock.java | #62 | done | #835 | block::redstone::tests::circuits_as_in_vanilla |
-| BLK-0173 | Block `RespawnAnchorBlock`: respawn_anchor | world/level/block/RespawnAnchorBlock.java | #62 | wip | #1245 | `game::anchors::tests::glowstone_of_either_hand_charges_it_up_to_four` (lacks: nobody respawns at it yet) |
+| BLK-0173 | Block `RespawnAnchorBlock`: respawn_anchor | world/level/block/RespawnAnchorBlock.java | #62 | done | #1245, #1338 | `game::anchors::tests::a_charged_anchor_brings_back_to_the_nether_and_loses_a_charge` |
 | BLK-0174 | Block `RootedDirtBlock`: rooted_dirt | world/level/block/RootedDirtBlock.java | #62 | done | #894 | bone_meal_grows_as_vanilla_does, bone_meal_drops_a_tall_flower_and_turns_netherrack |
 | BLK-0175 | Block `RotatedPillarBlock`: pale_oak_wood, oak_log, spruce_log, birch_log, jungle_log, acacia_log (+55) | world/level/block/RotatedPillarBlock.java | #62 | done | #894 | every_block_item_is_placed_as_vanilla_places_it |
 | BLK-0176 | Block `SandBlock`: sand, red_sand | world/level/block/SandBlock.java | #62 | done | #947 | game::falling::tests, every_block_item_is_placed_as_vanilla_places_it |
@@ -352,7 +352,7 @@
 | BLK-0348 | Bed: sleep, spawn, explosion where the rule requires it | world/level/block/AbstractBedBlock.java useWithoutItem | #112 | wip | #1250 | `game::nether_rules_tests::a_bed_blows_up_in_the_nether_and_in_the_end`, `game::sleeping::tests::a_player_lies_down_at_night_and_the_others_see_it` (lacks: monsters nearby do not prevent sleep) |
 | BLK-0349 | Respawn anchor: charging | world/level/block/RespawnAnchorBlock.java useItemOn | #115 | done | #1245 | `game::anchors::tests::glowstone_of_either_hand_charges_it_up_to_four`, `game::anchors::tests::who_sneaks_or_watches_and_an_empty_anchor_change_nothing` |
 | BLK-0350 | Respawn anchor: explosion outside the allowed dimension | world/level/block/RespawnAnchorBlock.java explode | #115 | done | #1245 | `game::anchors::tests::a_charged_one_blows_up_out_of_the_nether_and_leaves_fire`, `game::anchors::tests::water_at_its_side_keeps_the_blocks` |
-| BLK-0351 | Search for a respawn position near the anchor | world/level/block/RespawnAnchorBlock.java findStandUpPosition | #115 | todo | | |
+| BLK-0351 | Search for a respawn position near the anchor | world/level/block/RespawnAnchorBlock.java findStandUpPosition | #115 | done | #1338 | `game::anchors::tests::one_boxed_in_on_a_side_is_left_from_the_next` |
 | BLK-0352 | Portal destroyed if the frame is broken | world/level/block/NetherPortalBlock.java updateShape | #115 | done | #1230 | `game::nether_frame_tests::it_goes_with_any_part_of_its_frame_or_of_itself_and_not_with_water` |
 | BLK-0353 | Pattern of the 12 frames with eyes of the End portal | world/level/block/EndPortalFrameBlock.java getOrCreatePortalShape | #114 | done | #1237 | `game::end_frame::tests::a_ring_with_a_frame_turned_or_without_its_eye_stays_shut` |
 | BLK-0354 | Placing the eyes and activating the End portal | world/item/EnderEyeItem.java useOn | #111 | done | #1237 | `game::end_frame::tests::the_twelfth_eye_opens_the_portal_for_all_to_hear`, `game::end_frame::tests::without_the_game_rule_only_those_near_hear_the_portal` |
@@ -415,7 +415,7 @@
 | BLK-0411 | Dispenser: buckets (emptying) | core/dispenser/EmptyBucketDispenseBehavior.java execute | #191 | wip | #908 | game::dispensers::tool_tests::a_full_bucket_is_poured (missing: no creature buckets) |
 | BLK-0412 | Dispenser: equipping entities | core/dispenser/EquipDispenseBehavior.java execute | #191 | wip | #908 | game::dispensers::tests::a_player_in_front_is_dressed_from_every_side (missing: only players are dressed) |
 | BLK-0413 | Dispenser: boats and minecarts | core/dispenser/PlaceBoatDispenseBehavior.java execute | #191 | wip | | `game::riding::cargo::a_dispenser_launches_a_boat_on_water_and_drops_it_elsewhere` (lacks: minecarts) |
-| BLK-0414 | Dispenser: building the wither and golems | core/dispenser/SpawnWitherFromWitherSkeletonSkullDispenseBehavior.java execute | #191 | todo | | |
+| BLK-0414 | Dispenser: building the wither and golems | core/dispenser/SpawnWitherFromWitherSkeletonSkullDispenseBehavior.java execute | #191 | wip | #1337 | `wither::tests::a_dispenser_places_the_skull_over_the_body_and_keeps_it_without_one` (lacks: golems) |
 | BLK-0415 | Dispenser: shearing, brush, bone meal and other tools | core/dispenser/ShearDispenseBehavior.java execute | #191 | wip | #908 | game::dispensers::tool_tests::bone_meal_grows_what_takes_it game::dispensers::tool_tests::shears_harvest_a_full_hive_and_wear (missing: no brushing) |
 | BLK-0416 | Anvil: fall and damage to entities | world/level/block/AnvilBlock.java falling | #112 | done | | an_anvil_hurts_what_it_lands_on |
 | BLK-0417 | Anvil: deterioration | world/level/block/AnvilBlock.java damage | #112 | done | #829 | `game::window::anvil_tests::a_taking_may_wear_the_block_until_it_breaks` |
@@ -467,7 +467,7 @@
 | BLK-0463 | XP of ores on breaking | world/level/block/DropExperienceBlock.java spawnAfterBreak | #114 | done |  | `game::drops::tests::an_ore_that_gives_experience_leaves_orbs` |
 | BLK-0464 | Infested block releasing a silverfish | world/level/block/InfestedBlock.java spawnAfterBreak | #60 | done | #1210 | `game::mobs::silverfish::tests::a_broken_infested_block_lets_one_out`, `game::mobs::silverfish::tests::a_blast_lets_one_out` |
 | BLK-0465 | Building golems | world/level/block/CarvedPumpkinBlock.java trySpawnGolem | #113 | todo | | |
-| BLK-0466 | Building the wither | world/level/block/WitherSkullBlock.java checkSpawn | #116 | todo | | |
+| BLK-0466 | Building the wither | world/level/block/WitherSkullBlock.java checkSpawn | #116 | done | #1337 | `wither::tests::the_third_skull_a_player_places_makes_a_wither`, `wither::tests::it_is_built_any_way_round`, `wither::tests::a_wrong_shape_or_peaceful_makes_nothing` |
 | BLK-0467 | Slime: bouncing and no fall damage | world/level/block/SlimeBlock.java fallOn | #115 | done |  | `game::damage::tests::blocks_pass_a_fall_on_as_vanilla_does`, `game::effects::tests::a_gentle_fall_bounces_where_gravity_would_not` |
 | BLK-0468 | Honey: sliding down the sides | world/level/block/HoneyBlock.java entityInside | #114 | wip |  | `game::damage::tests::a_slide_against_honey_ends_the_fall` (lacks: no sound or particles; creatures do not slide) |
 | BLK-0469 | Hay: reduced fall damage | world/level/block/HayBlock.java fallOn | #114 | done |  | `game::damage::tests::blocks_pass_a_fall_on_as_vanilla_does` |
@@ -526,4 +526,4 @@
 | BLK-0522 | Placing on a fluid (lily pad, frogspawn) | world/item/PlaceOnFluidBlockItem.java use | #111 | done | #988 | `game::place::water_plant_tests`, `game::place::water_plant_tests::a_use_aimed_at_a_source_lays_it_on_the_water` |
 | BLK-0523 | Shovel, axe, hoe: data-driven block transformations (conditions, face, loot, sound, wear) | world/item/component/BlockTransformers.java bootstrap | #112 | done | #1019 | `every_transformer_of_the_datapack_is_read_whole`, `an_axe_strips_logs_along_each_axis_and_from_either_hand`, `a_shovel_digs_a_path_under_air_from_any_face_but_below` |
 | BLK-0524 | Axe on copper: deoxidation and wax removal, doors and double chests | world/item/component/BlockTransformers.java copper | #112 | done | #1019 | `game::transform::tests`, `game::transform::tests::an_axe_takes_wax_off_and_scrapes_one_stage_at_a_time`, `game::transform::tests::both_halves_of_a_copper_door_follow_either` |
-| BLK-0525 | Compass on a lodestone: binding and target tracking | world/item/CompassItem.java useOn | #111 | todo | | |
+| BLK-0525 | Compass on a lodestone: binding and target tracking | world/item/CompassItem.java useOn | #111 | done | | `game::lodestone::tests` |
