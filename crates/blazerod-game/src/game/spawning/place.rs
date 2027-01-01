@@ -344,17 +344,11 @@ impl Game {
     /// in (`monster_spawn_block_light_limit`) and draws the most light allowed among 0 to 7
     /// (`monster_spawn_light_level`); the Nether's lets block light be 7.
     pub(in crate::game) fn dark_enough(&mut self, [x, y, z]: [i32; 3]) -> bool {
-        // The Nether has no light of the sky, whatever a chunk without such a layer reads.
-        // To go once the loaded chunks read none themselves.
-        let nether = LEVELS[self.dimension] == "minecraft:the_nether";
-        let sky = match nether {
-            true => 0,
-            false => i32::from(self.chunks.sky_light(x, y, z)),
-        };
+        let sky = i32::from(self.chunks.sky_light(x, y, z));
         if sky > self.entities.random.next_int_bounded(32) {
             return false;
         }
-        if nether {
+        if LEVELS[self.dimension] == "minecraft:the_nether" {
             return self.chunks.block_light(x, y, z) <= 7;
         }
         if self.chunks.block_light(x, y, z) > 0 {
