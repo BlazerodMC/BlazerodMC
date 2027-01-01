@@ -23,6 +23,13 @@ const SLOTS: usize = 5;
 /// A slot of the container at a position.
 type Place = ([i32; 3], usize);
 
+/// What holds the items: a block entity, or the chest of the vehicle of an entity ID.
+#[derive(Debug, Clone, Copy)]
+enum Holder {
+    Block([i32; 3]),
+    Cargo(i32),
+}
+
 /// The numbers of the slots of the largest container, to take slices of.
 const EVERY: [usize; 27] = {
     let mut every = [0; 27];
@@ -35,11 +42,11 @@ const EVERY: [usize; 27] = {
 };
 
 /// The slots which one face of a container shows, in their order: those of one block, or of the
-/// two halves of a double chest.
+/// two halves of a double chest, or the chest of a vehicle.
 #[derive(Debug, Clone, Copy)]
 pub(super) struct Reach {
     pub(super) block: Block,
-    halves: [Option<[i32; 3]>; 2],
+    halves: [Option<Holder>; 2],
     slots: &'static [usize],
 }
 
@@ -173,7 +180,12 @@ impl Game {
         };
         let block = state.block();
         if container::kind(block).is_none() {
-            return Ok(None);
+            // `getContainerAt`: without a container block, one of the entities of the cell.
+            return Ok(self.cargo_at(pos).map(|vehicle| Reach {
+                block: Block::CHEST,
+                halves: [Some(Holder::Cargo(vehicle)), None],
+                slots: &EVERY,
+            }));
         }
         if !self.draw_loot(pos) {
             return Err(Awaited);
@@ -220,7 +232,7 @@ impl Game {
         }
         Ok(Some(Reach {
             block,
-            halves,
+            halves: halves.map(|half| half.map(Holder::Block)),
             slots,
         }))
     }
@@ -265,22 +277,37 @@ impl Game {
 
     /// Whether no slot which `reach` shows takes anything more (`isFullContainer`).
     fn no_room(&mut self, reach: Reach) -> bool {
-        reach.halves.into_iter().flatten().all(|pos| {
-            let held = self.chunks.container(pos);
+        reach.halves.into_iter().flatten().all(|holder| {
+            let held = self.held(holder);
             held.is_none_or(|held| reach.slots.iter().all(|&slot| filled(&held[slot])))
         })
     }
 
-    /// The first slot of the container at `pos`, from the `from`th which `reach` shows on, for
+    fn held(&mut self, holder: Holder) -> Option<&[Slot]> {
+        match holder {
+            Holder::Block(pos) => self.chunks.container(pos),
+            Holder::Cargo(vehicle) => self.cargo(vehicle),
+        }
+    }
+
+    /// Puts `stack` in a slot, which those who look into the container see.
+    fn put(&mut self, holder: Holder, slot: usize, stack: Slot) {
+        match holder {
+            Holder::Block(pos) => self.set_slot((pos, slot), stack),
+            Holder::Cargo(vehicle) => self.set_cargo_slot(vehicle, slot, stack),
+        }
+    }
+
+    /// The first slot of `holder`, from the `from`th which `reach` shows on, for
     /// which `of` answers, with its answer.
     fn first<T>(
         &mut self,
-        pos: [i32; 3],
+        holder: Holder,
         reach: Reach,
         from: usize,
         of: impl Fn(&[Slot], usize) -> Option<T>,
     ) -> Option<(usize, T)> {
-        let held = self.chunks.container(pos)?;
+        let held = self.held(holder)?;
         let shown = reach.slots.iter().enumerate().skip(from);
         shown
             .filter_map(|(at, &slot)| of(held, slot).map(|found| (at, found)))
@@ -290,10 +317,10 @@ impl Game {
     /// `addItem` of `count` of `stack`: how many of them the slots of `reach` took.
     pub(super) fn insert(&mut self, reach: Reach, stack: &Stack, count: i32) -> i32 {
         let mut left = count;
-        for pos in reach.halves.into_iter().flatten() {
+        for holder in reach.halves.into_iter().flatten() {
             let mut from = 0;
-            let disabled = match reach.block {
-                Block::CRAFTER => self.chunks.disabled_slots(pos),
+            let disabled = match (reach.block, holder) {
+                (Block::CRAFTER, Holder::Block(pos)) => self.chunks.disabled_slots(pos),
                 _ => 0,
             };
             while left > 0 {
@@ -305,7 +332,7 @@ impl Game {
                     };
                     takes(reach.block, held, disabled, slot, stack).then_some((slot, there))
                 };
-                let Some((at, (slot, there))) = self.first(pos, reach, from, room) else {
+                let Some((at, (slot, there))) = self.first(holder, reach, from, room) else {
                     break;
                 };
                 let more = match reach.block {
@@ -313,7 +340,7 @@ impl Game {
                     Block::CHISELED_BOOKSHELF => 1,
                     _ => left.min((stack.kind.max - there).max(1)),
                 };
-                self.set_slot((pos, slot), Slot::Stack(stack.with_count(there + more)));
+                self.put(holder, slot, Slot::Stack(stack.with_count(there + more)));
                 left -= more;
                 from = at + 1;
             }
@@ -331,19 +358,19 @@ impl Game {
     /// Moves one item of the first slot of `from` which `may` give it into `to`, and says
     /// whether one went.
     fn move_one(&mut self, from: Reach, to: Reach, may: impl Fn(usize, &Stack) -> bool) -> bool {
-        for pos in from.halves.into_iter().flatten() {
+        for holder in from.halves.into_iter().flatten() {
             let mut next = 0;
             let held = |held: &[Slot], slot: usize| match &held[slot] {
                 Slot::Stack(stack) if may(slot, stack) => Some((slot, stack.clone())),
                 _ => None,
             };
-            while let Some((at, (slot, stack))) = self.first(pos, from, next, held) {
+            while let Some((at, (slot, stack))) = self.first(holder, from, next, held) {
                 if self.insert(to, &stack, 1) == 1 {
                     let left = match stack.count {
                         1 => Slot::Empty,
                         count => Slot::Stack(stack.with_count(count - 1)),
                     };
-                    self.set_slot((pos, slot), left);
+                    self.put(holder, slot, left);
                     return true;
                 }
                 next = at + 1;
@@ -556,7 +583,7 @@ impl Game {
 fn own(pos: [i32; 3]) -> Reach {
     Reach {
         block: Block::HOPPER,
-        halves: [Some(pos), None],
+        halves: [Some(Holder::Block(pos)), None],
         slots: &EVERY[..SLOTS],
     }
 }

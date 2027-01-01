@@ -2,6 +2,7 @@
 //! for players, and the state of `MeleeAttackGoal`. A tick only notes a blow and a call for
 //! help, [`crate::game`] does them.
 
+use blazerod_data::EntityType;
 use blazerod_worldgen::random::RandomSource;
 
 use super::Mob;
@@ -169,8 +170,8 @@ impl Mob {
             self.hunt.called = false;
             self.hunt.answered = Some(at);
             self.hunt.unseen = 0;
-            // Only a zombie calls the others (`setAlertOthers`).
-            if self.species.is_zombie() {
+            // Zombies and silverfish call the others (`setAlertOthers`).
+            if self.species.is_zombie() || self.species.kind == EntityType::SILVERFISH {
                 self.hunt.alarm = Some(id);
             }
         }

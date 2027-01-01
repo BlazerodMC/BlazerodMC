@@ -3,30 +3,30 @@
 | ID | Description | Source | Issue | Status | PR | Test |
 |---|---|---|---|---|---|---|
 | ENT-0001 | `acacia_boat` entity | reports/registries.json (entity_type) | #121 | wip | | `game::riding::afloat::a_boat_in_the_air_falls_and_rests_on_the_floor` (missing: paddle sounds, pushing and picking up entities, bubble columns) |
-| ENT-0002 | `acacia_chest_boat` entity | reports/registries.json (entity_type) | #121 | todo | | |
+| ENT-0002 | `acacia_chest_boat` entity | reports/registries.json (entity_type) | #121 | wip | | `game::riding::cargo::who_sneaks_opens_the_chest_and_what_is_put_there_stays` (lacks: paddle sounds, pushing and picking up entities, bubble columns) |
 | ENT-0003 | `allay` entity | reports/registries.json (entity_type) | #121 | todo | | |
 | ENT-0004 | `area_effect_cloud` entity | reports/registries.json (entity_type) | #121 | wip | | `cloud::tests::it_waits_then_looks_every_fifth_tick_and_ends` (missing: the whole entity has not been compared) |
 | ENT-0005 | `armadillo` entity | reports/registries.json (entity_type) | #121 | todo | | |
 | ENT-0006 | `armor_stand` entity | reports/registries.json (entity_type) | #121 | todo | | |
 | ENT-0007 | `arrow` entity | reports/registries.json (entity_type) | #121 | wip | | `a_drawn_bow_spends_an_arrow_wears_and_shoots`, `power_makes_an_arrow_hurt_more_and_punch_throw_further`, `a_piercing_arrow_goes_through_and_stops_in_one_more` (missing: presses no button) |
 | ENT-0008 | `axolotl` entity | reports/registries.json (entity_type) | #121 | todo | | |
-| ENT-0009 | `bamboo_chest_raft` entity | reports/registries.json (entity_type) | #121 | todo | | |
+| ENT-0009 | `bamboo_chest_raft` entity | reports/registries.json (entity_type) | #121 | wip | | `game::riding::cargo::who_sneaks_opens_the_chest_and_what_is_put_there_stays` (lacks: paddle sounds, pushing and picking up entities, bubble columns) |
 | ENT-0010 | `bamboo_raft` entity | reports/registries.json (entity_type) | #121 | wip | | `game::riding::afloat::a_boat_in_the_air_falls_and_rests_on_the_floor` (missing: paddle sounds, pushing and picking up entities, bubble columns) |
 | ENT-0011 | `bat` entity | reports/registries.json (entity_type) | #121 | todo | | |
 | ENT-0012 | `bee` entity | reports/registries.json (entity_type) | #121 | todo | | |
 | ENT-0013 | `birch_boat` entity | reports/registries.json (entity_type) | #121 | wip | | `game::riding::afloat::a_boat_in_the_air_falls_and_rests_on_the_floor` (missing: paddle sounds, pushing and picking up entities, bubble columns) |
-| ENT-0014 | `birch_chest_boat` entity | reports/registries.json (entity_type) | #121 | todo | | |
+| ENT-0014 | `birch_chest_boat` entity | reports/registries.json (entity_type) | #121 | wip | | `game::riding::cargo::who_sneaks_opens_the_chest_and_what_is_put_there_stays` (lacks: paddle sounds, pushing and picking up entities, bubble columns) |
 | ENT-0015 | `blaze` entity | reports/registries.json (entity_type) | #121 | todo | | |
 | ENT-0016 | `block_display` entity | reports/registries.json (entity_type) | #121 | todo | | |
 | ENT-0017 | `bogged` entity | reports/registries.json (entity_type) | #1192 | done | | `the_arrows_of_a_stray_slow_and_those_of_a_bogged_poison`, `a_bogged_is_slower_with_its_bow` |
-| ENT-0018 | `breeze` entity | reports/registries.json (entity_type) | #121 | todo | | |
-| ENT-0019 | `breeze_wind_charge` entity | reports/registries.json (entity_type) | #121 | todo | | |
+| ENT-0018 | `breeze` entity | reports/registries.json (entity_type) | #121 | wip | #PR | `game::mobs::breeze::tests` (lacks: it does not leap, and snowballs and other thrown things are not turned back) |
+| ENT-0019 | `breeze_wind_charge` entity | reports/registries.json (entity_type) | #121 | wip | #PR | `game::mobs::breeze::tests::its_charge_bursts_wide`, `game::mobs::breeze::tests::its_charge_hurts_what_it_flies_into` (lacks: comparison with vanilla of its flight) |
 | ENT-0020 | `camel` entity | reports/registries.json (entity_type) | #121 | todo | | |
 | ENT-0021 | `camel_husk` entity | reports/registries.json (entity_type) | #121 | todo | | |
 | ENT-0022 | `cat` entity | reports/registries.json (entity_type) | #121 | todo | | |
 | ENT-0023 | `cave_spider` entity | reports/registries.json (entity_type) | #121 | done | #1039 | `game::mobs::spider_tests::spiders_are_what_vanillas_are` |
 | ENT-0024 | `cherry_boat` entity | reports/registries.json (entity_type) | #122 | wip | | `game::riding::afloat::a_boat_in_the_air_falls_and_rests_on_the_floor` (missing: paddle sounds, pushing and picking up entities, bubble columns) |
-| ENT-0025 | `cherry_chest_boat` entity | reports/registries.json (entity_type) | #122 | todo | | |
+| ENT-0025 | `cherry_chest_boat` entity | reports/registries.json (entity_type) | #122 | wip | | `game::riding::cargo::who_sneaks_opens_the_chest_and_what_is_put_there_stays` (lacks: paddle sounds, pushing and picking up entities, bubble columns) |
 | ENT-0026 | `chest_minecart` entity | reports/registries.json (entity_type) | #122 | todo | | |
 | ENT-0027 | `chicken` entity | reports/registries.json (entity_type) | #122 | wip | | `game::mobs::fowl::tests::a_chicken_is_shown_with_its_size_health_and_looks` |
 | ENT-0028 | `cod` entity | reports/registries.json (entity_type) | #122 | todo | | |
@@ -37,7 +37,7 @@
 | ENT-0033 | `creeper` entity | reports/registries.json (entity_type) | #122 | wip | #1048 | `game::mobs::attack::tests::creeper::a_creeper_comes_and_blows_up`, `game::mobs::attack::tests::creeper::a_lit_creeper_blows_up` (lacks: fleeing cats, the sound of its steps, falls which hasten it) |
 | ENT-0034 | `cushion` entity | reports/registries.json (entity_type) | #122 | todo | | |
 | ENT-0035 | `dark_oak_boat` entity | reports/registries.json (entity_type) | #122 | wip | | `game::riding::afloat::a_boat_in_the_air_falls_and_rests_on_the_floor` (missing: paddle sounds, pushing and picking up entities, bubble columns) |
-| ENT-0036 | `dark_oak_chest_boat` entity | reports/registries.json (entity_type) | #122 | todo | | |
+| ENT-0036 | `dark_oak_chest_boat` entity | reports/registries.json (entity_type) | #122 | wip | | `game::riding::cargo::who_sneaks_opens_the_chest_and_what_is_put_there_stays` (lacks: paddle sounds, pushing and picking up entities, bubble columns) |
 | ENT-0037 | `dolphin` entity | reports/registries.json (entity_type) | #122 | todo | | |
 | ENT-0038 | `donkey` entity | reports/registries.json (entity_type) | #122 | todo | | |
 | ENT-0039 | `dragon_fireball` entity | reports/registries.json (entity_type) | #122 | todo | | |
@@ -81,7 +81,7 @@
 | ENT-0077 | `item_display` entity | reports/registries.json (entity_type) | #124 | todo | | |
 | ENT-0078 | `item_frame` entity | reports/registries.json (entity_type) | #124 | done | | `game::frames::tests` |
 | ENT-0079 | `jungle_boat` entity | reports/registries.json (entity_type) | #124 | wip | | `game::riding::afloat::a_boat_in_the_air_falls_and_rests_on_the_floor` (missing: paddle sounds, pushing and picking up entities, bubble columns) |
-| ENT-0080 | `jungle_chest_boat` entity | reports/registries.json (entity_type) | #124 | todo | | |
+| ENT-0080 | `jungle_chest_boat` entity | reports/registries.json (entity_type) | #124 | wip | | `game::riding::cargo::who_sneaks_opens_the_chest_and_what_is_put_there_stays` (lacks: paddle sounds, pushing and picking up entities, bubble columns) |
 | ENT-0081 | `leash_knot` entity | reports/registries.json (entity_type) | #124 | todo | | |
 | ENT-0082 | `lightning_bolt` entity | reports/registries.json (entity_type) | #124 | wip | | `game::bolts::tests::a_bolt_is_seen_harms_those_around_and_goes` |
 | ENT-0083 | `lingering_potion` entity | reports/registries.json (entity_type) | #124 | done | #861 | `game::cloud::tests::a_thrown_lingering_potion_leaves_a_cloud_and_is_heard` |
@@ -89,7 +89,7 @@
 | ENT-0085 | `llama_spit` entity | reports/registries.json (entity_type) | #124 | todo | | |
 | ENT-0086 | `magma_cube` entity | reports/registries.json (entity_type) | #124 | todo | | |
 | ENT-0087 | `mangrove_boat` entity | reports/registries.json (entity_type) | #124 | wip | | `game::riding::afloat::a_boat_in_the_air_falls_and_rests_on_the_floor` (missing: paddle sounds, pushing and picking up entities, bubble columns) |
-| ENT-0088 | `mangrove_chest_boat` entity | reports/registries.json (entity_type) | #124 | todo | | |
+| ENT-0088 | `mangrove_chest_boat` entity | reports/registries.json (entity_type) | #124 | wip | | `game::riding::cargo::who_sneaks_opens_the_chest_and_what_is_put_there_stays` (lacks: paddle sounds, pushing and picking up entities, bubble columns) |
 | ENT-0089 | `mannequin` entity | reports/registries.json (entity_type) | #124 | todo | | |
 | ENT-0090 | `marker` entity | reports/registries.json (entity_type) | #124 | todo | | |
 | ENT-0091 | `minecart` entity | reports/registries.json (entity_type) | #124 | todo | | |
@@ -97,12 +97,12 @@
 | ENT-0093 | `mule` entity | reports/registries.json (entity_type) | #124 | todo | | |
 | ENT-0094 | `nautilus` entity | reports/registries.json (entity_type) | #125 | todo | | |
 | ENT-0095 | `oak_boat` entity | reports/registries.json (entity_type) | #125 | wip | | `game::riding::afloat::a_boat_in_the_air_falls_and_rests_on_the_floor` (missing: paddle sounds, pushing and picking up entities, bubble columns) |
-| ENT-0096 | `oak_chest_boat` entity | reports/registries.json (entity_type) | #125 | todo | | |
+| ENT-0096 | `oak_chest_boat` entity | reports/registries.json (entity_type) | #125 | wip | | `game::riding::cargo::who_sneaks_opens_the_chest_and_what_is_put_there_stays` (lacks: paddle sounds, pushing and picking up entities, bubble columns) |
 | ENT-0097 | `ocelot` entity | reports/registries.json (entity_type) | #125 | todo | | |
 | ENT-0098 | `ominous_item_spawner` entity | reports/registries.json (entity_type) | #1109 | done | | `it_warns_then_lets_its_item_go`, `it_is_saved_with_its_item_until_it_lets_go`, `those_who_see_it_are_told_its_item` |
 | ENT-0099 | `painting` entity | reports/registries.json (entity_type) | #125 | done | | `game::frames::painting_tests` |
 | ENT-0100 | `pale_oak_boat` entity | reports/registries.json (entity_type) | #125 | wip | | `game::riding::afloat::a_boat_in_the_air_falls_and_rests_on_the_floor` (missing: paddle sounds, pushing and picking up entities, bubble columns) |
-| ENT-0101 | `pale_oak_chest_boat` entity | reports/registries.json (entity_type) | #125 | todo | | |
+| ENT-0101 | `pale_oak_chest_boat` entity | reports/registries.json (entity_type) | #125 | wip | | `game::riding::cargo::who_sneaks_opens_the_chest_and_what_is_put_there_stays` (lacks: paddle sounds, pushing and picking up entities, bubble columns) |
 | ENT-0102 | `panda` entity | reports/registries.json (entity_type) | #125 | todo | | |
 | ENT-0103 | `parched` entity | reports/registries.json (entity_type) | #125 | todo | | |
 | ENT-0104 | `parrot` entity | reports/registries.json (entity_type) | #125 | todo | | |
@@ -114,7 +114,7 @@
 | ENT-0110 | `player` entity | reports/registries.json (entity_type) | #125 | wip |  | `game::visibility::tests::a_newcomer_appears_at_once_and_sees_the_others_once_its_chunks_are_sent` (lacks: not compared as a whole) |
 | ENT-0111 | `polar_bear` entity | reports/registries.json (entity_type) | #125 | todo | | |
 | ENT-0112 | `poplar_boat` entity | reports/registries.json (entity_type) | #125 | wip | | `game::riding::afloat::a_boat_in_the_air_falls_and_rests_on_the_floor` (missing: paddle sounds, pushing and picking up entities, bubble columns) |
-| ENT-0113 | `poplar_chest_boat` entity | reports/registries.json (entity_type) | #125 | todo | | |
+| ENT-0113 | `poplar_chest_boat` entity | reports/registries.json (entity_type) | #125 | wip | | `game::riding::cargo::who_sneaks_opens_the_chest_and_what_is_put_there_stays` (lacks: paddle sounds, pushing and picking up entities, bubble columns) |
 | ENT-0114 | `pufferfish` entity | reports/registries.json (entity_type) | #125 | todo | | |
 | ENT-0115 | `rabbit` entity | reports/registries.json (entity_type) | #125 | todo | | |
 | ENT-0116 | `ravager` entity | reports/registries.json (entity_type) | #125 | todo | | |
@@ -122,7 +122,7 @@
 | ENT-0118 | `sheep` entity | reports/registries.json (entity_type) | #126 | wip | | `game::mobs::wool::tests::a_killed_sheep_drops_its_mutton_and_the_wool_it_has` |
 | ENT-0119 | `shulker` entity | reports/registries.json (entity_type) | #126 | todo | | |
 | ENT-0120 | `shulker_bullet` entity | reports/registries.json (entity_type) | #126 | todo | | |
-| ENT-0121 | `silverfish` entity | reports/registries.json (entity_type) | #126 | todo | | |
+| ENT-0121 | `silverfish` entity | reports/registries.json (entity_type) | #126 | wip | #1210 | `game::mobs::silverfish::tests` (lacks: it does not climb on powder snow, nor prefer to walk over infestable stone) |
 | ENT-0122 | `skeleton` entity | reports/registries.json (entity_type) | #126 | wip | #1022 | `a_skeleton_shoots_with_the_enchantments_of_its_bow` (missing: no melee without a bow, does not flee the sun or wolves, drops no bow) |
 | ENT-0123 | `skeleton_horse` entity | reports/registries.json (entity_type) | #126 | todo | | |
 | ENT-0124 | `slime` entity | reports/registries.json (entity_type) | #126 | wip | #1173, #1215 | `game::mobs::cube_tests`, `game::spawning::slime::tests` (lacks: golems to chase, riding) |
@@ -135,7 +135,7 @@
 | ENT-0131 | `spider` entity | reports/registries.json (entity_type) | #126 | wip | #1039 | `game::mobs::spider_tests::spiders_are_what_vanillas_are` (missing: does not flee armadillos or go after iron golems) |
 | ENT-0132 | `splash_potion` entity | reports/registries.json (entity_type) | #126 | done | #849 | `game::thrown::splash::tests::a_thrown_potion_is_raised_slow_and_heavy` |
 | ENT-0133 | `spruce_boat` entity | reports/registries.json (entity_type) | #126 | wip | | `game::riding::afloat::a_boat_in_the_air_falls_and_rests_on_the_floor` (missing: paddle sounds, pushing and picking up entities, bubble columns) |
-| ENT-0134 | `spruce_chest_boat` entity | reports/registries.json (entity_type) | #126 | todo | | |
+| ENT-0134 | `spruce_chest_boat` entity | reports/registries.json (entity_type) | #126 | wip | | `game::riding::cargo::who_sneaks_opens_the_chest_and_what_is_put_there_stays` (lacks: paddle sounds, pushing and picking up entities, bubble columns) |
 | ENT-0135 | `squid` entity | reports/registries.json (entity_type) | #126 | todo | | |
 | ENT-0136 | `stray` entity | reports/registries.json (entity_type) | #1192 | done | | `the_arrows_of_a_stray_slow_and_those_of_a_bogged_poison` |
 | ENT-0137 | `strider` entity | reports/registries.json (entity_type) | #126 | todo | | |
@@ -374,7 +374,7 @@
 | ENT-0370 | Hunger: exhaustion per tick | world/effect/HungerMobEffect.java applyEffectTick | #119 | done | #609 | `game::effects::tests::hunger_tires_and_saturation_feeds` |
 | ENT-0371 | Absorption: hearts added, effect removed when the absorption is consumed | world/effect/AbsorptionMobEffect.java onEffectStarted | #118 | done | #621 | `game::effects::tests::absorption_hearts_go_before_health_and_the_effect_with_them`, `game::effects::tests::absorption_goes_with_its_effect`, `game::effects::tests::the_same_absorption_does_not_add_hearts_to_those_left` |
 | ENT-0372 | Freezing (effect): accumulates freeze ticks | world/effect/FreezingMobEffect.java applyEffectTick | #119 | done | | `game::freezing::tests::the_freezing_effect_freezes_and_hurts_more` |
-| ENT-0373 | Infested: 10% chance to spawn 1-2 silverfish when hurt | world/effect/InfestedMobEffect.java onMobHurt | #119 | todo | | |
+| ENT-0373 | Infested: 10% chance to spawn 1-2 silverfish when hurt | world/effect/InfestedMobEffect.java onMobHurt | #119 | done | #1210 | `game::mobs::silverfish::tests::hurting_an_infested_creature_lets_silverfish_out` |
 | ENT-0374 | Oozing: 2 slimes on death, limited by cramming | world/effect/OozingMobEffect.java onMobRemoved | #120 | todo | | |
 | ENT-0375 | Weaving: 2-3 cobwebs around on death | world/effect/WeavingMobEffect.java onMobRemoved | #120 | todo | | |
 | ENT-0376 | Wind charged: wind burst explosion on death | world/effect/WindChargedMobEffect.java onMobRemoved | #120 | todo | | |

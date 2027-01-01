@@ -27,6 +27,7 @@ mod noise;
 mod others;
 mod panic;
 mod path;
+pub(crate) mod silverfish;
 mod species;
 mod target;
 mod villager;
@@ -50,8 +51,8 @@ pub(crate) use path::opened_by_mobs;
 pub(crate) use species::VILLAGER;
 pub(crate) use species::Voice;
 pub use species::{
-    BOGGED, BREEZE, CAVE_SPIDER, CHICKEN, COW, Category, HUSK, PIG, SHEEP, SKELETON, SLIME, SPIDER,
-    STRAY, Species, Variants, WITCH, ZOMBIE,
+    BOGGED, BREEZE, CAVE_SPIDER, CHICKEN, COW, Category, HUSK, PIG, SHEEP, SILVERFISH, SKELETON,
+    SLIME, SPIDER, STRAY, Species, Variants, WITCH, ZOMBIE,
 };
 pub(crate) use species::{Pack, SPECIES, SpawnRule, handle_attributes};
 pub(crate) use witch::{News, potion_components};
@@ -158,6 +159,7 @@ pub struct Mob {
     pub(crate) witch: witch::Witch,
     pub(crate) cube: cube::Cube,
     pub(crate) breeze: breeze::Breeze,
+    pub(crate) silverfish: silverfish::Silverfish,
     /// Ticks a villager still shakes its head for.
     pub(crate) unhappy: u8,
     pub(crate) fuse: creeper::Fuse,
@@ -173,6 +175,8 @@ pub struct Mob {
     pub(crate) difficulty: u8,
     /// The ticks during which the last hit is still remembered as one to run from.
     fear: u8,
+    /// The game rule `mob_griefing`, as of this tick.
+    pub(crate) griefs: bool,
     /// `getSkyDarken`, as of this tick.
     pub(crate) darken: u8,
     /// `ambientSoundTime`: the longer it is quiet, the likelier it speaks.
@@ -343,6 +347,7 @@ impl Mob {
             witch: witch::Witch::default(),
             cube: cube::Cube::default(),
             breeze: breeze::Breeze::default(),
+            silverfish: silverfish::Silverfish::default(),
             unhappy: 0,
             fuse: creeper::Fuse::default(),
             control: control::Control::default(),
@@ -352,6 +357,7 @@ impl Mob {
             peaceful: false,
             difficulty: 2,
             fear: 0,
+            griefs: false,
             darken: 0,
             player_memory: 0,
             ambient_time: 0,

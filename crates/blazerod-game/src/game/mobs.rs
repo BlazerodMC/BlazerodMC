@@ -41,6 +41,7 @@ mod fowl;
 pub(super) mod habits;
 mod harm;
 mod interact;
+mod silverfish;
 mod witch;
 mod wool;
 

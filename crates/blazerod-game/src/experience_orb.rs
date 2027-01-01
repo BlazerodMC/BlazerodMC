@@ -63,6 +63,7 @@ impl Surroundings<'_> {
             max_y: 319,
             game_time: 0,
             darken: 0,
+            griefing: true,
             peaceful: false,
             difficulty: 2,
             simulated: &|_| true,
@@ -90,6 +91,8 @@ pub struct Surroundings<'a> {
     pub targets: &'a crate::arrow::Targets,
     /// `getSkyDarken`, which creatures weigh the light with.
     pub darken: u8,
+    /// The game rule `mob_griefing`.
+    pub griefing: bool,
     /// Whether the difficulty is peaceful.
     pub peaceful: bool,
     /// The id of the difficulty.

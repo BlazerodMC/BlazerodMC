@@ -44,6 +44,7 @@ impl Game {
                     || !mob.witch.news.is_empty()
                     || !mob.cube.news.is_empty()
                     || mob.breeze.shot.is_some()
+                    || mob.silverfish.news.is_some()
                     || !mob.brain.doors.is_empty()
                     || mob.brain.rise.is_some()
             })
@@ -60,6 +61,7 @@ impl Game {
             let gust = mob.breeze.shot.take();
             let news = std::mem::take(&mut mob.witch.news);
             let hops = std::mem::take(&mut mob.cube.news);
+            let burrows = mob.silverfish.news.take();
             let primed = std::mem::take(&mut mob.fuse.primed);
             // One which another's blast has just killed does not blow up.
             if std::mem::take(&mut mob.fuse.blown) && !mob.dead() {
@@ -81,6 +83,9 @@ impl Game {
             }
             for hop in hops {
                 self.cube_news(id, hop);
+            }
+            if let Some(news) = burrows {
+                self.silverfish_news(id, news);
             }
             if let Some(player) = shot {
                 self.shoot_arrow(id, player);

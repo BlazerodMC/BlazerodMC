@@ -138,6 +138,8 @@ pub enum ArgumentType {
     GameProfile(Offer),
     /// `NbtPathArgument`.
     NbtPath,
+    /// `NbtTagArgument`.
+    Nbt,
 }
 
 /// What a [`ArgumentType::GameProfile`] completes.
@@ -230,6 +232,7 @@ pub enum Value {
         kinds: Vec<&'static PoiKind>,
     },
     NbtPath(Box<NbtPath>),
+    Nbt(Box<Tag>),
 }
 
 /// What [`ArgumentType::Vec2`] reads, to be placed by who runs the command.
@@ -403,6 +406,7 @@ impl ArgumentType {
             // An entity's data: the world keeps it.
             Self::Compound => Value::Compound(Box::new(compound(reader, MAX_KEPT_DEPTH)?)),
             Self::NbtPath => Value::NbtPath(Box::new(NbtPath::parse(reader)?)),
+            Self::Nbt => Value::Nbt(Box::new(nbt(reader, MAX_KEPT_DEPTH)?)),
             Self::Anchor => anchor(reader)?,
             Self::Swizzle => axes(reader)?,
             Self::Operation => operation(reader)?,
@@ -502,6 +506,7 @@ impl ArgumentType {
             ),
             Self::Compound => Argument::Plain(CommandArgumentType::NBT_COMPOUND_TAG),
             Self::NbtPath => Argument::Plain(CommandArgumentType::NBT_PATH),
+            Self::Nbt => Argument::Plain(CommandArgumentType::NBT_TAG),
             Self::Anchor => Argument::Plain(CommandArgumentType::ENTITY_ANCHOR),
             Self::Swizzle => Argument::Plain(CommandArgumentType::SWIZZLE),
             Self::Operation => Argument::Plain(CommandArgumentType::OPERATION),
@@ -780,10 +785,9 @@ fn entity_type(reader: &mut Reader) -> Result<EntityType, SyntaxError> {
     })
 }
 
-/// `CompoundTagArgument.parse`, nested `depth` deep at most.
-pub(super) fn compound(reader: &mut Reader, depth: usize) -> Result<Compound, SyntaxError> {
-    let start = reader.cursor;
-    let found = snbt::parse_argument_within(reader.input, start, depth);
+/// `NbtTagArgument.parse`, nested `depth` deep at most.
+fn nbt(reader: &mut Reader, depth: usize) -> Result<Tag, SyntaxError> {
+    let found = snbt::parse_argument_within(reader.input, reader.cursor, depth);
     let (tag, end) = found.map_err(|error| {
         let found = SyntaxError::new(error.key, error.cursor);
         match error.arg {
@@ -792,9 +796,17 @@ pub(super) fn compound(reader: &mut Reader, depth: usize) -> Result<Compound, Sy
         }
     })?;
     reader.cursor = end;
-    match tag {
+    Ok(tag)
+}
+
+/// `CompoundTagArgument.parse`, nested `depth` deep at most.
+pub(super) fn compound(reader: &mut Reader, depth: usize) -> Result<Compound, SyntaxError> {
+    match nbt(reader, depth)? {
         Tag::Compound(compound) => Ok(compound),
-        _ => Err(SyntaxError::new("argument.nbt.expected.compound", end)),
+        _ => Err(SyntaxError::new(
+            "argument.nbt.expected.compound",
+            reader.cursor,
+        )),
     }
 }
 
