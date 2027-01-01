@@ -84,6 +84,8 @@ pub(super) struct Placing<'a, 'r> {
     pub connect: &'a Connect,
     /// The pools whose elements jigsaw pieces are made of.
     pub pools: Option<(&'a Pools, &'a Features)>,
+    /// `referencePos`: the middle of the first piece, at its floor.
+    pub pivot: [i32; 3],
 }
 
 impl Placing<'_, '_> {

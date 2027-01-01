@@ -78,7 +78,13 @@ impl Start {
         random: &mut WorldgenRandom,
         connect: &Connect,
     ) {
+        let first = self.pieces.first().map(|piece| piece.bounds);
+        let pivot = first.map_or([0; 3], |first| {
+            let middle = |a: usize| first.min[a] + (first.max[a] - first.min[a] + 1) / 2;
+            [middle(0), first.min[1], middle(2)]
+        });
         let mut placing = Placing {
+            pivot,
             chunk_box: region.writable_box(),
             region,
             random,

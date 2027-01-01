@@ -594,7 +594,14 @@ fn written(processors: Value, east: i32, seed: i64) -> Vec<Placed> {
         min: [-64, -64, -64],
         max: [east, 319, 64],
     };
-    piece.written_blocks([3, 62, -7], Rotation::Quarter, &Ground, bounds, seed)
+    piece.written_blocks(
+        [3, 62, -7],
+        Rotation::Quarter,
+        &Ground,
+        bounds,
+        seed,
+        [3, 62, -7],
+    )
 }
 
 /// A `capped` processor which turns up to `limit` blocks `from` into suspicious gravel.
