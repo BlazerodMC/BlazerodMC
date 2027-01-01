@@ -186,7 +186,7 @@ impl Game {
                     | SpawnRule::Drowned,
                 ) => self.dark_enough(block),
                 Some(SpawnRule::Animal) => self.rule_holds(species, block),
-                Some(SpawnRule::Slime | SpawnRule::AnyLight) | None => true,
+                Some(SpawnRule::Slime | SpawnRule::MagmaCube | SpawnRule::AnyLight) | None => true,
             },
         };
         if !allowed {

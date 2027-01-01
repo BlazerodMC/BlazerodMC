@@ -302,7 +302,7 @@ enum Condition {
     InBiome(Vec<String>),
     /// The same with the flag `is_baby`.
     Baby,
-    CubeSize(u8),
+    CubeSize(u8, u8),
     /// `entity_properties` of `attacker`: it is a skeleton of some kind.
     BySkeleton,
     /// `entity_properties` of `this`: a sheep of this colour which is not shorn.
@@ -733,7 +733,10 @@ impl<'a, 'c> Roll<'a, 'c> {
             Condition::Wool(color) => self.context.wool == Some(color.as_str()),
             Condition::Chicken(look) => self.context.chicken == Some(look.as_str()),
             Condition::Baby => self.context.baby,
-            Condition::CubeSize(size) => self.context.size == Some(*size),
+            Condition::CubeSize(least, most) => {
+                let size = self.context.size;
+                size.is_some_and(|size| (*least..=*most).contains(&size))
+            }
             Condition::BySkeleton => self.context.by_skeleton,
             Condition::KilledByPlayer => self.context.killed_by_player,
             Condition::Never => false,

@@ -126,7 +126,9 @@ impl Game {
             let sound = i32::from(SoundEvent::ENTITY_BREEZE_LAND.id());
             self.creature_sound(id, at, sound, source, (1.0, 1.0));
         }
-        let immune = |mob: &Mob| mob.species.lays.is_some() || mob.is_breeze() || mob.is_blaze();
+        let immune = |mob: &Mob| {
+            mob.species.lays.is_some() || mob.is_breeze() || mob.is_blaze() || mob.magma()
+        };
         if self.mobs().get(id).is_some_and(immune) {
             return;
         }

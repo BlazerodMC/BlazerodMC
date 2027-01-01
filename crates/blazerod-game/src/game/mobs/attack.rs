@@ -334,7 +334,9 @@ impl Game {
         let Some(mob) = self.mobs().get(id) else {
             return;
         };
-        let (at, damage, burning) = (mob.position, mob.attack_damage(), mob.fire > 0);
+        let (at, burning) = (mob.position, mob.fire > 0);
+        // `MagmaCube.getAttackDamage`: two more than its size.
+        let damage = mob.attack_damage() + if mob.magma() { 2.0 } else { 0.0 };
         let venomous = mob.species.kind == EntityType::CAVE_SPIDER;
         let weapon = mainhand(mob);
         let empty_handed = weapon.is_none();
