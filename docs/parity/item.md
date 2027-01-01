@@ -398,7 +398,7 @@
 | ITM-0394 | `sharpness` enchantment | data/minecraft/enchantment/sharpness.json | #143 | done | #1031 | `sharpness_adds_to_a_blow_and_shows_its_stars`, `a_thrown_trident_counts_the_damage_enchantments_of_its_data` |
 | ITM-0395 | `silk_touch` enchantment | data/minecraft/enchantment/silk_touch.json | #143 | done | #894 | game::drops::entity::tests |
 | ITM-0396 | `smite` enchantment | data/minecraft/enchantment/smite.json | #143 | done | #1031 | `what_smite_and_density_add` |
-| ITM-0397 | `soul_speed` enchantment | data/minecraft/enchantment/soul_speed.json | #143 | todo | | |
+| ITM-0397 | `soul_speed` enchantment | data/minecraft/enchantment/soul_speed.json | #143 | wip | | `game::soul_speed::tests` (lacks: creatures which wear it are not quickened) |
 | ITM-0398 | `sweeping_edge` enchantment | data/minecraft/enchantment/sweeping_edge.json | #143 | done | #1031 | `a_sweep_is_enchanted_too` |
 | ITM-0399 | `swift_sneak` enchantment | data/minecraft/enchantment/swift_sneak.json | #143 | done |  | `game::damage::tests::equipment_gives_the_attributes_and_the_damage_of_vanilla` |
 | ITM-0400 | `thorns` enchantment | data/minecraft/enchantment/thorns.json | #143 | todo | | |
