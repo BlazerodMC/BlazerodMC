@@ -5,15 +5,16 @@ use blazerod_data::{Block, EntityType, Item, SoundEvent};
 use blazerod_protocol::play::Clientbound as Packet;
 use blazerod_protocol::play::clientbound::SoundHolder;
 use blazerod_protocol::play::entity::Pose;
+use blazerod_worldgen::random::LegacyRandom;
 
 use blazerod_text::Text;
 
 use super::*;
-use crate::game::damage::Placed;
 use crate::arrow::Arrow;
+use crate::collision::BlockView;
 use crate::game::Input;
+use crate::game::damage::Placed;
 use crate::game::tests::{advance, game, join};
-use crate::inventory::Stack;
 use crate::world_change::UPDATE_ALL;
 
 fn run(game: &mut Game, line: &str) {
@@ -23,6 +24,8 @@ fn run(game: &mut Game, line: &str) {
 /// A game at night with a loaded player of the game mode `mode`, and the cell of their feet.
 fn ready(mode: &str) -> (Game, i32, [i32; 3]) {
     let mut game = game();
+    // Every draw of a test comes from one seed.
+    game.entities.random = LegacyRandom::new(7);
     let player = join(&mut game, 1);
     advance(&mut game);
     advance(&mut game);
@@ -178,13 +181,10 @@ fn an_arrow_comes_back_off_a_breeze() {
     let (mut game, player, feet) = ready("creative");
     let one = breeze(&mut game, feet, 5);
     let at = game.mobs().get(one).unwrap().position;
-    let mut arrow = Arrow::new(
-        10_000,
-        7,
-        [at[0], at[1] + 1.0, at[2] - 1.5],
-        Stack::of(Item::ARROW),
-    );
-    arrow.launch([0.0, 0.0, 1.0]);
+    let from = [at[0], at[1] + 1.0, at[2] - 1.5];
+    let ammunition = crate::crafting::stack(Item::ARROW, 1, None);
+    let mut arrow = Arrow::new(10_000, 7, from, ammunition);
+    arrow.velocity = [0.0, 0.0, 1.0];
     game.add_entity(arrow);
     game.take_out(player);
     game.tick();

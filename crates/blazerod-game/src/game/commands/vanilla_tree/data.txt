@@ -1,5 +1,9 @@
-help data get (entity|block)
+help data (merge|get|remove)
 2 data restricted
+2 data merge
+2 data merge block
+2 data merge block <target> Plain(CommandArgumentType(1))
+2 data merge block <target> <nbt> run Plain(CommandArgumentType(34))
 2 data get
 2 data get entity
 2 data get entity <target> run Entity(EntityFlags { single: true, players_only: false })
@@ -9,3 +13,7 @@ help data get (entity|block)
 2 data get block <target> run Plain(CommandArgumentType(1))
 2 data get block <target> <path> run Plain(CommandArgumentType(35))
 2 data get block <target> <path> <scale> run Double(Bounds { min: None, max: None })
+2 data remove
+2 data remove block
+2 data remove block <target> Plain(CommandArgumentType(1))
+2 data remove block <target> <path> run Plain(CommandArgumentType(35))

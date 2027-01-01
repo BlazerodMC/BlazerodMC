@@ -25,6 +25,8 @@ fn spawner(mode: GameType) -> (Game, i32) {
     let (mut game, id) = world(mode, &[]);
     // It works only where creatures may spawn.
     crate::game::tests::wild(&mut game);
+    // Slimes would appear by themselves in a flat world, and be counted.
+    game.game_rules.values.spawn_monsters = false;
     let block = Block::TRIAL_SPAWNER.default_state();
     assert!(game.chunks.change_block(AT, block, UPDATE_ALL));
     game.chunks.write_worker(AT, false, |entry| {
