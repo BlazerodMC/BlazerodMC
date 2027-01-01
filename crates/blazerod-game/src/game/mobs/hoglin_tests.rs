@@ -1,4 +1,4 @@
-use blazerod_data::EntityType;
+use blazerod_data::{Block, EntityType, SoundEvent};
 use blazerod_data::synced::DAMAGE_TYPE;
 use blazerod_nbt::Tag;
 use blazerod_protocol::play::Clientbound;
@@ -8,6 +8,7 @@ use blazerod_world::save::GameType;
 use crate::game::Game;
 use crate::game::movement::tests::{FLOOR, packets, world};
 use crate::mob::{BABY_AGE, HOGLIN, Mob};
+use crate::world_change::UPDATE_ALL;
 
 const Y: f64 = FLOOR;
 
@@ -127,4 +128,58 @@ fn one_which_vanilla_saved_young_grows_into_its_6_points() {
         game.tick();
     }
     assert_eq!(mob(&game, young).attack_damage(), 6.0);
+}
+
+/// A survival player beside a grown hoglin, `block` at five blocks east of them.
+fn beside(block: Option<Block>) -> (Game, i32, i32) {
+    let (mut game, id) = world(GameType::Survival, &[]);
+    game.game_rules.values.spawn_mobs = false;
+    game.run_console("difficulty hard", true);
+    let at = game.players[&id].player.position;
+    let tags = "{IsBaby:0b,Age:0,IsImmuneToZombification:1b}";
+    let hoglin = summon(
+        &mut game,
+        &format!("hoglin {} {Y} {} {tags}", at[0] + 2.0, at[2]),
+    );
+    if let Some(block) = block {
+        let cell = [(at[0] + 5.0).floor() as i32, Y as i32, at[2].floor() as i32];
+        game.chunks
+            .change_block(cell, block.default_state(), UPDATE_ALL);
+    }
+    packets(&mut game, id);
+    (game, id, hoglin)
+}
+
+#[test]
+fn it_goes_after_a_player_and_its_blow_tosses_and_is_heard() {
+    let (mut game, id, hoglin) = beside(None);
+    let mut told = Vec::new();
+    for _ in 0..100 {
+        game.tick();
+        told.extend(packets(&mut game, id));
+        if game.players[&id].player.health < 20.0 {
+            break;
+        }
+    }
+    assert!(game.players[&id].player.health <= 17.0);
+    let sound = i32::from(SoundEvent::ENTITY_HOGLIN_ATTACK.id());
+    assert!(told.iter().any(|packet| matches!(packet,
+        Clientbound::SoundEntity(heard) if heard.sound.registered() == Some(sound))));
+    assert!(told.iter().any(|packet| matches!(packet,
+        Clientbound::EntityEvent(event) if event.entity_id == hoglin && event.event == 4)));
+}
+
+#[test]
+fn warped_fungus_keeps_it_from_anybody_and_drives_it_off() {
+    let (mut game, id, hoglin) = beside(Some(Block::WARPED_FUNGUS));
+    for _ in 0..60 {
+        game.tick();
+    }
+    assert_eq!(game.players[&id].player.health, 20.0);
+    let mob = mob(&game, hoglin);
+    assert!(mob.hunt.target.is_none());
+    assert!(mob.pacified > 150, "{}", mob.pacified);
+    // Away from the fungus, which stands east of the player.
+    let at = game.players[&id].player.position;
+    assert!(mob.position[0] < at[0] + 2.0, "{:?}", mob.position);
 }

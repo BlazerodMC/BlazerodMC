@@ -47,7 +47,7 @@ pub(crate) struct Hunt {
     pub(super) asked: Option<u32>,
     pub(super) recalc: i32,
     pub(super) cooldown: i32,
-    /// The tick from which a zoglin may strike again.
+    /// The tick from which a zoglin or a hoglin may strike again.
     rested_at: u32,
     pub(crate) pathed: Option<[f64; 3]>,
     pub(super) raising: u32,
@@ -151,6 +151,10 @@ impl Mob {
 
     /// The target goals, asked every other tick.
     pub(super) fn choose_target<V: BlockView>(&mut self, seen: &Seen<V>) {
+        // A hoglin which something repels wants nobody.
+        if self.pacified > 0 {
+            return;
+        }
         // `TargetGoal.canContinueToUse`: gone, too far, or unseen for too long.
         if self.hunt.called {
             if self.target_of(seen).is_none() {
@@ -332,7 +336,7 @@ impl Mob {
         self.hunt.cooldown = (self.hunt.cooldown - 1).max(0);
         // A zoglin's rest is a memory of its brain (`ATTACK_COOLING_DOWN`): it runs out also
         // while it is not at the attack, and no new start ends it.
-        let zoglin = self.species.kind == EntityType::ZOGLIN;
+        let zoglin = matches!(self.species.kind, EntityType::ZOGLIN | EntityType::HOGLIN);
         let rested = match zoglin {
             true => self.ticks >= self.hunt.rested_at,
             false => self.hunt.cooldown == 0,

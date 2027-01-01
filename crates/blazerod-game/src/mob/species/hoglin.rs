@@ -40,6 +40,7 @@ pub static HOGLIN: Species = Species {
     food: None,
     lure: None,
     goals: &[
+        (3, Goal::Attack(1.0)),
         (7, Goal::Stroll(0.4_f32 as f64)),
         (8, Goal::LookAtPlayer(8.0)),
         (8, Goal::LookAround),
