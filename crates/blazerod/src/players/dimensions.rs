@@ -119,6 +119,10 @@ impl Players {
                     self.game
                         .in_dimension(name, |game| game.set_noise_terrain(sea));
                 }
+                if name == NETHER {
+                    let nether = self.nether_files.lock();
+                    *nether.unwrap_or_else(PoisonError::into_inner) = Some(files.source.clone());
+                }
                 self.dimensions.push(files);
             }
             Err(error) => {
