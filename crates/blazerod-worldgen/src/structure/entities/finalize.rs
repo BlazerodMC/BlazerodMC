@@ -74,6 +74,11 @@ pub fn sheep_color(biome: Option<u16>, random: &mut impl RandomSource) -> u8 {
     }
 }
 
+/// `Hoglin.finalizeSpawn`, before that of every animal and creature: one in five is young.
+pub fn hoglin_young(random: &mut impl RandomSource) -> bool {
+    random.next_float() < 0.2
+}
+
 /// One of `names`, which is not empty, under its namespace.
 fn drawn(names: &[&str], random: &mut impl RandomSource) -> Tag {
     let drawn = names[random.next_int_bounded(names.len() as i32) as usize];
@@ -147,10 +152,12 @@ pub(super) fn finalize(
             saved.insert("Color", Tag::Byte(color as i8));
         }
         "horse" => horse(saved, random),
-        // `Hoglin.finalizeSpawn`: one in five is a child.
+        // A child hits for less (`ageBoundaryReached`).
         "hoglin" => {
-            if random.next_float() < 0.2 {
+            if hoglin_young(random) {
                 saved.insert("Age", Tag::Int(-24_000));
+                let weak = attribute(saved, "minecraft:attack_damage", 0.5);
+                weak.insert("base", Tag::Double(0.5));
             }
         }
         "piglin" => piglin(saved, random),

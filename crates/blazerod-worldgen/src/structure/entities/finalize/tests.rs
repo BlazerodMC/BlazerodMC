@@ -489,6 +489,8 @@ fn the_creatures_of_a_bastion_are_finished_with_vanillas_draws() {
         let mut draws = random.clone();
         let child = draws.next_float() < 0.2;
         assert_eq!(saved.get("Age").is_some(), child);
+        let hits = format!("{:?}", saved.get("attributes"));
+        assert_eq!(hits.contains("Double(0.5)"), child, "{hits}");
         children += u32::from(child);
         draws.triangle(0.0, 0.114_850_000_000_000_01);
         draws.next_float();

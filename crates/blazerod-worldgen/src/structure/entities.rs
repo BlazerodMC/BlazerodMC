@@ -5,7 +5,7 @@
 
 mod finalize;
 
-pub use finalize::sheep_color;
+pub use finalize::{hoglin_young, sheep_color};
 
 use blazerod_data::Template;
 use blazerod_nbt::{Compound, Tag};
