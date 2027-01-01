@@ -47,6 +47,8 @@ pub(crate) struct Hunt {
     pub(super) asked: Option<u32>,
     pub(super) recalc: i32,
     pub(super) cooldown: i32,
+    /// The tick from which a zoglin may strike again.
+    rested_at: u32,
     pub(crate) pathed: Option<[f64; 3]>,
     pub(super) raising: u32,
     /// Its arms are raised (`Mob.isAggressive`).
@@ -78,6 +80,7 @@ impl Mob {
                         | Goal::Throw(_)
                         | Goal::CubeAttack
                         | Goal::Blaze
+                        | Goal::Fireball
                 )
             })
     }
@@ -191,6 +194,8 @@ impl Mob {
             && !self.hunt.avenging
             // A slime has no `HurtByTargetGoal`.
             && self.cube_size().is_none()
+            // Nor a ghast.
+            && !self.is_ghast()
             && self.hunt.answered != Some(at)
             && seen.players.iter().any(|p| p.id == id && p.attackable)
         {
@@ -263,8 +268,11 @@ impl Mob {
                 let far = (range * one.visibility).max(NEVER_UNSEEN);
                 squared(self.position, one.position) <= far * far
             })
-            // A slime looks for nobody more than four blocks above or below it.
-            .filter(|one| self.cube_size().is_none() || (one.position[1] - y).abs() <= 4.0)
+            // A slime and a ghast look for nobody more than four blocks above or below them.
+            .filter(|one| {
+                let level = self.cube_size().is_some() || self.is_ghast();
+                !level || (one.position[1] - y).abs() <= 4.0
+            })
             .filter(|one| self.sees(one, seen))
             .map(|one| (squared(eyes, one.position), one.id))
             .min_by(|a, b| a.0.total_cmp(&b.0))
@@ -322,8 +330,19 @@ impl Mob {
             }
         }
         self.hunt.cooldown = (self.hunt.cooldown - 1).max(0);
-        if self.hunt.cooldown == 0 && self.within_reach(&player) && sees {
+        // A zoglin's rest is a memory of its brain (`ATTACK_COOLING_DOWN`): it runs out also
+        // while it is not at the attack, and no new start ends it.
+        let zoglin = self.species.kind == EntityType::ZOGLIN;
+        let rested = match zoglin {
+            true => self.ticks >= self.hunt.rested_at,
+            false => self.hunt.cooldown == 0,
+        };
+        if rested && self.within_reach(&player) && sees {
             self.hunt.cooldown = 20;
+            // `MeleeAttack.create`: a grown one waits 40 ticks, a young one 15.
+            if zoglin {
+                self.hunt.rested_at = self.ticks + if self.baby() { 15 } else { 40 };
+            }
             self.hunt.blow = Some(player.id);
         }
         if relentless {

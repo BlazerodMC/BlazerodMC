@@ -1,9 +1,10 @@
 use std::collections::HashMap;
 
-use blazerod_data::{Block, BlockState, SoundEvent};
+use blazerod_data::{Block, BlockState, Item, SoundEvent};
 
 use super::LavaFloor;
 use crate::collision::{BlockView, Collider};
+use crate::experience_orb::Follower;
 use crate::mob::harm::Harm;
 use crate::mob::path::Kind;
 use crate::mob::{Mob, STRIDER};
@@ -117,7 +118,12 @@ fn a_strider_goes_to_the_lava_it_finds() {
         }
     }
     let mut mob = strider([0.5, 0.0, 0.5]);
-    ticks(&mut mob, &ground, 160);
+    let mut collider = Collider::default();
+    for _ in 0..160 {
+        // One long left alone strolls no more: only the goal to the lava takes it there.
+        mob.idle = 1000;
+        mob.tick(&ground, &mut collider, &[], -64);
+    }
     assert!(mob.position[0] > 3.0, "{:?}", mob.position);
 }
 
@@ -159,16 +165,15 @@ fn a_strider_is_heard_stepping_loud_and_another_way_on_lava() {
 
 #[test]
 fn a_strider_in_its_lava_does_not_stroll_out_of_it() {
-    let mut shore = world(Block::AIR, 0);
+    let mut shore = world(Block::STONE, 3);
     for z in -8..=8 {
         for x in -8..=0 {
-            shore.0.insert([x, 0, z], Block::LAVA.default_state());
-        }
-        for x in 1..=8 {
-            shore.0.insert([x, 0, z], Block::STONE.default_state());
+            for y in 0..3 {
+                shore.0.insert([x, y, z], Block::LAVA.default_state());
+            }
         }
     }
-    let mut mob = strider([-2.5, 0.5, 0.5]);
+    let mut mob = strider([-2.5, 2.5, 0.5]);
     let mut collider = Collider::default();
     let mut walked: f64 = 0.0;
     for _ in 0..6000 {
@@ -180,4 +185,45 @@ fn a_strider_in_its_lava_does_not_stroll_out_of_it() {
         assert!(mob.position[0] < 1.0, "{:?}", mob.position);
     }
     assert!(walked > 10.0, "{walked}");
+}
+
+#[test]
+fn fire_does_not_take_to_a_strider() {
+    let mut mob = strider([0.5, 0.0, 0.5]);
+    mob.ignite(100);
+    assert_eq!(mob.fire, 0);
+}
+
+#[test]
+fn a_strider_which_follows_the_fungus_warbles_and_says_nothing_idle() {
+    let mut mob = strider([0.5, 0.0, 0.5]);
+    let floor = world(Block::AIR, 0);
+    let holder = Follower {
+        id: 7,
+        position: [6.5, 0.0, 0.5],
+        eye_height: 1.62,
+        yaw: 0.0,
+        alive: true,
+        height: 1.8,
+        width: 0.6_f32.into(),
+        attackable: true,
+        visibility: 1.0,
+        hands: [Item::WARPED_FUNGUS, Item::AIR],
+        crouching: false,
+        gilded: false,
+        uuid: 0,
+    };
+    let mut collider = Collider::default();
+    let mut warbled = false;
+    for _ in 0..2000 {
+        // Held at its distance, so that it goes on following.
+        mob.position = [0.5, 0.0, 0.5];
+        mob.tick(&floor, &mut collider, &[holder], -64);
+        let happy = SoundEvent::ENTITY_STRIDER_HAPPY;
+        warbled |= mob.noises.iter().any(|noise| noise.sound == happy);
+        mob.noises.clear();
+    }
+    assert!(warbled);
+    mob.play_ambient();
+    assert!(mob.noises.is_empty(), "{:?}", mob.noises);
 }

@@ -62,14 +62,14 @@
 | ENT-0058 | `frog` entity | reports/registries.json (entity_type) | #123 | todo | | |
 | ENT-0059 | `frostbite` entity | reports/registries.json (entity_type) | #123 | todo | | |
 | ENT-0060 | `furnace_minecart` entity | reports/registries.json (entity_type) | #123 | todo | | |
-| ENT-0061 | `ghast` entity | reports/registries.json (entity_type) | #123 | todo | | |
+| ENT-0061 | `ghast` entity | reports/registries.json (entity_type) | #123 | wip | | `game::mobs::ghast_tests` (lacks: a blow or an arrow which sends a fireball back, its way through fluids and its height over the ground are judged by air) |
 | ENT-0062 | `giant` entity | reports/registries.json (entity_type) | #123 | todo | | |
 | ENT-0063 | `glow_item_frame` entity | reports/registries.json (entity_type) | #123 | done | | `game::frames::tests` |
 | ENT-0064 | `glow_squid` entity | reports/registries.json (entity_type) | #123 | todo | | |
 | ENT-0065 | `goat` entity | reports/registries.json (entity_type) | #123 | todo | | |
 | ENT-0066 | `guardian` entity | reports/registries.json (entity_type) | #123 | todo | | |
 | ENT-0067 | `happy_ghast` entity | reports/registries.json (entity_type) | #123 | todo | | |
-| ENT-0068 | `hoglin` entity | reports/registries.json (entity_type) | #123 | wip | | `game::mobs::hoglin_tests` (lacks: fights, breeding, repellents, zombification, natural spawning) |
+| ENT-0068 | `hoglin` entity | reports/registries.json (entity_type) | #123 | wip | | `game::mobs::hoglin_tests` (lacks: fights, breeding, repellents, zombification) |
 | ENT-0069 | `hopper_minecart` entity | reports/registries.json (entity_type) | #123 | todo | | |
 | ENT-0070 | `horse` entity | reports/registries.json (entity_type) | #123 | todo | | |
 | ENT-0071 | `husk` entity | reports/registries.json (entity_type) | #1187 | wip | no camel husk riders, no reinforcements | `its_bare_hand_makes_hungry`, `it_does_not_burn_in_the_sun` |
@@ -159,7 +159,7 @@
 | ENT-0155 | `wither_skeleton` entity | reports/registries.json (entity_type) | #127 | todo | | |
 | ENT-0156 | `wither_skull` entity | reports/registries.json (entity_type) | #127 | todo | | |
 | ENT-0157 | `wolf` entity | reports/registries.json (entity_type) | #127 | todo | | |
-| ENT-0158 | `zoglin` entity | reports/registries.json (entity_type) | #127 | todo | | |
+| ENT-0158 | `zoglin` entity | reports/registries.json (entity_type) | #127 | wip | | `game::mobs::zoglin_tests` (lacks: brain, shields) |
 | ENT-0159 | `zombie` entity | reports/registries.json (entity_type) | #127 | wip | | (missing: does not turn into a drowned, breaks no door, calls no help) |
 | ENT-0160 | `zombie_horse` entity | reports/registries.json (entity_type) | #127 | todo | | |
 | ENT-0161 | `zombie_nautilus` entity | reports/registries.json (entity_type) | #127 | todo | | |
@@ -353,7 +353,7 @@
 | ENT-0349 | Totem of undying (hands) with effects and animation | world/entity/LivingEntity.java checkTotemDeathProtection | #135 | todo | | |
 | ENT-0350 | Death: kill score, loot, event, pose, log of named entities | world/entity/LivingEntity.java die | #135 | wip |  | `game::death::tests::a_death_is_told_and_the_body_leaves_after_twenty_ticks` (lacks: kill score, log of named entities) |
 | ENT-0351 | Wither rose on the Wither's victims (mob_griefing) | world/entity/LivingEntity.java createWitherRose | #135 | todo | | |
-| ENT-0352 | Death loot: table, parameters (killer, luck), seed, mob_drops gamerule, not for babies | world/entity/LivingEntity.java dropFromLootTable | #136 | wip |  | `game::mobs::cube_tests::the_tiny_ones_alone_drop_slime_balls_and_leave_nothing_behind` (lacks: mob_drops rule, luck) |
+| ENT-0352 | Death loot: table, parameters (killer, luck), seed, mob_drops gamerule, not for babies | world/entity/LivingEntity.java dropFromLootTable | #136 | wip | #1288 | `game::mobs::cube_tests`, `game::mobs::equipment_tests` (lacks: luck) |
 | ENT-0353 | XP on death: recent player condition, enchantment modifier | world/entity/LivingEntity.java dropExperience | #136 | wip | | `a_cow_finished_by_kill_after_a_hit_still_gives_experience` (missing: no enchantment modifier) |
 | ENT-0354 | Interaction, shearing and gift loot tables | world/entity/LivingEntity.java dropFromEntityInteractLootTable | #136 | todo | | |
 | ENT-0355 | Hurt, death and fall sounds, volume and pitch (baby) | world/entity/LivingEntity.java playHurtSound | #136 | wip |  | `game::mobs::cube_tests::a_tiny_slime_is_heard_to_land_and_to_be_hurt_in_a_small_voice` (lacks: not every creature and volume) |
@@ -539,7 +539,7 @@
 | ENT-0535 | Ice Ball projectile: throw, damage proportional to speed (×1.3), impact sound | world/entity/projectile/throwableitemprojectile/IceBall.java getDamage | #178 | todo | | |
 | ENT-0536 | AI tick order: senses, targetSelector, goalSelector, navigation, customServerAiStep, move/look/jump controls | world/entity/Mob.java serverAiStep | #136 | wip |  | (lacks: sensing cache; no test of the order) |
 | ENT-0537 | Random ambient sound with a minimum delay (80 ticks by default), reset on hurt | world/entity/Mob.java baseTick | #136 | done | #980 | game::mobs::voice_tests::a_cow_left_to_itself_is_heard_now_and_then, game::mobs::habits::tests::a_zombie_groans_now_and_then |
-| ENT-0538 | XP on death increased by 1-3 per non-guaranteed piece of equipment | world/entity/Mob.java getBaseExperienceReward | #136 | todo | | |
+| ENT-0538 | XP on death increased by 1-3 per non-guaranteed piece of equipment | world/entity/Mob.java getBaseExperienceReward | #136 | done | #1288 | `game::mobs::equipment_tests` |
 | ENT-0539 | Undead burning in sunlight: brightness, sky visible, no water/rain/powder snow, helmet absorbing with wear | world/entity/Mob.java burnUndead | #136 | wip | | (missing: the helmet takes no wear in the sun) |
 | ENT-0540 | Item pickup by mobs (CanPickUpLoot, mob_griefing gamerule, reach) making the mob persistent | world/entity/Mob.java pickUpItem | #136 | todo | | |
 | ENT-0541 | Comparison of picked-up armor: defense, toughness, enchantments, wear, name; curse of binding respected | world/entity/Mob.java compareArmor | #136 | todo | | |

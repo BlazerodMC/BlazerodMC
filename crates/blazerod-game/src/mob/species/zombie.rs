@@ -1,6 +1,6 @@
 //! `Zombie`: what it is, and what `finalizeSpawn` and `handleAttributes` draw for a new one.
 
-use blazerod_data::{EntityType, SoundEvent};
+use blazerod_data::{EntityType, Item, SoundEvent};
 use blazerod_nbt::Tag;
 use blazerod_worldgen::random::{LegacyRandom, RandomSource};
 
@@ -62,7 +62,21 @@ pub static ZOMBIE: Species = BASE;
 /// difficulty where it is. Vanilla's chicken jockeys, pumpkin heads of Halloween and equipment
 /// are not there.
 pub(super) fn spawn(mob: &mut Mob, random: &mut LegacyRandom, special: f32, pack: &mut Pack) {
-    spawn_armed(mob, random, special, pack, |_, _| {});
+    let pack_is_hard = pack.hard;
+    spawn_armed(mob, random, special, pack, |mob, random| {
+        // Armour, then now and then a sword, a spear or a shovel.
+        let hard = pack_is_hard;
+        mob.armor_up(random, special, hard);
+        let chance = if hard { 0.05 } else { 0.01 };
+        if random.next_float() < chance {
+            let item = match random.next_int_bounded(6) {
+                0 => Item::IRON_SWORD,
+                1 => Item::IRON_SPEAR,
+                _ => Item::IRON_SHOVEL,
+            };
+            mob.equip("mainhand", item);
+        }
+    });
 }
 
 /// [`spawn`], with what a kind of zombie takes in its hands at its place among the draws.
@@ -86,6 +100,7 @@ pub(super) fn spawn_armed(
     let doors = random.next_float() < special * 0.1;
     mob.set_tag("CanBreakDoors", Tag::Byte(doors.into()));
     arm(mob, random);
+    mob.enchant_equipment(random, special);
     // A new leader has all its health.
     if handle_attributes(mob, random, special) {
         mob.set_health(mob.max_health());
