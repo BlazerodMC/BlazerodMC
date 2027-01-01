@@ -18,6 +18,7 @@ use blazerod_game::loot::RandomSequences;
 use blazerod_game::map::COUNTER;
 use blazerod_game::player::Player;
 use blazerod_nbt::Tag;
+use blazerod_protocol::Identifier;
 use blazerod_protocol::Uuid;
 use blazerod_protocol::status::PlayerSample;
 use blazerod_text::Text;
@@ -85,6 +86,7 @@ enum Spawn {
     Loading(Box<Player>, oneshot::Sender<Prepared>),
     /// Where the player appears, its chunks kept until it does.
     At {
+        dimension: Identifier,
         position: [f64; 3],
         yaw: f32,
         pitch: f32,
@@ -93,11 +95,15 @@ enum Spawn {
 }
 
 impl Spawn {
-    /// The chunk whose surroundings are held for the entry.
-    fn center(&self) -> Option<ChunkPos> {
+    /// The chunk whose surroundings are held for the entry, and its dimension.
+    fn center(&self) -> Option<(Identifier, ChunkPos)> {
         match self {
-            Self::Loading(player, _) => Some(chunk_of(player.position)),
-            Self::At { position, .. } => Some(chunk_of(*position)),
+            Self::Loading(player, _) => Some((player.dimension.clone(), chunk_of(player.position))),
+            Self::At {
+                dimension,
+                position,
+                ..
+            } => Some((dimension.clone(), chunk_of(*position))),
             Self::Reading(..) | Self::Refused => None,
         }
     }
@@ -130,6 +136,7 @@ pub struct Players {
     pub game: Game,
     /// Where `/locate` searches.
     locator: Locator,
+    portal_reads: portal_records::PortalReads,
     requests: mpsc::Receiver<Request>,
     /// Where the chunks come from.
     source: Arc<Source>,
@@ -149,6 +156,12 @@ pub struct Players {
     entity_files: EntityFiles,
     /// The files of the other dimensions which are open.
     dimensions: Vec<dimensions::Files>,
+    /// The dimensions the server can open, which the file thread reads.
+    elsewhere: Arc<Mutex<Vec<&'static str>>>,
+    /// The generator of the nether, where there is one.
+    nether: Option<Arc<blazerod_game::generation::NoiseGenerator>>,
+    #[cfg(test)]
+    flat_nether: Option<blazerod_world::flat::FlatSettings>,
     /// What the files of another dimension are opened with.
     dir: Arc<WorldDir>,
     writing: (Compression, bool),
@@ -315,7 +328,9 @@ pub fn open(config: &Config, world: &World, lists: Lists) -> io::Result<(Gate, O
     let sequences = sequences(&world.dir)?;
     let arrival_mode = Arc::new(Mutex::new(level.game_type));
     let arrival_spawn = Arc::new(Mutex::new(level.spawn.clone()));
+    let elsewhere = Arc::new(Mutex::new(Vec::new()));
     let storage = Storage::start(Arrivals {
+        elsewhere: elsewhere.clone(),
         dir: world.dir.clone(),
         game_mode: arrival_mode.clone(),
         forced: config.force_gamemode,
@@ -333,6 +348,7 @@ pub fn open(config: &Config, world: &World, lists: Lists) -> io::Result<(Gate, O
     let players = Players {
         game: Game::new(rules, level.time),
         locator,
+        portal_reads: Default::default(),
         light: Light::start(&source)?,
         saver,
         disk: source.disk.clone(),
@@ -344,6 +360,10 @@ pub fn open(config: &Config, world: &World, lists: Lists) -> io::Result<(Gate, O
             source.disk.clone(),
         )?,
         dimensions: Vec::new(),
+        elsewhere,
+        nether: None,
+        #[cfg(test)]
+        flat_nether: None,
         dir: world.dir.clone(),
         writing: (compression(config), config.sync_chunk_writes),
         level: level.clone(),
@@ -373,6 +393,15 @@ pub fn open(config: &Config, world: &World, lists: Lists) -> io::Result<(Gate, O
         .set_loot(world.seed, i64::from_le_bytes(level_seed), sequences);
     if let Some(noise) = &world.noise {
         players.game.set_noise_terrain(noise.sea_level());
+    }
+    if let Some(noise) = &world.nether {
+        if dimensions::nether_is_open(noise.missing()) {
+            players.offer_nether(Some(noise.sea_level()));
+            players.nether = Some(noise.clone());
+        } else {
+            let lacks = noise.missing().join(", ");
+            log::warn!("The Nether is not open: its land still lacks {lacks}");
+        }
     }
     let game = &mut players.game;
     load_world_state(&world.dir, None, GAME_RULES, "The game rules", |data| {
@@ -638,7 +667,8 @@ impl Players {
             Spawn::Reading(mut read, reply) => match read.try_recv() {
                 Ok(Ok(player)) => {
                     // A new connection tries again what failed for an earlier one.
-                    self.game.retry_spawn(chunk_of(player.position));
+                    let center = chunk_of(player.position);
+                    self.there(&player.dimension, |game| game.retry_spawn(center));
                     Spawn::Loading(player, reply)
                 }
                 Ok(Err(refusal)) => {
@@ -654,10 +684,12 @@ impl Players {
             },
             Spawn::Loading(player, reply) => {
                 let center = chunk_of(player.position);
-                match self.game.spawn_ready(center) {
+                let ready = self.there(&player.dimension, |game| game.spawn_ready(center));
+                match ready.flatten() {
                     None => Spawn::Loading(player, reply),
                     Some(Ok(())) => {
                         let at = Spawn::At {
+                            dimension: player.dimension.clone(),
                             position: player.position,
                             yaw: player.yaw,
                             pitch: player.pitch,
@@ -673,9 +705,19 @@ impl Players {
             }
             state => state,
         };
-        if let Some(center) = session.spawn.center() {
-            self.game.hold_spawn(center);
+        if let Some((dimension, center)) = session.spawn.center() {
+            self.there(&dimension, |game| game.hold_spawn(center));
         }
+    }
+
+    /// Runs `run` with the dimension of this name in the fields of the game, opened if need
+    /// be. `None`, and nothing run, if it cannot be.
+    fn there<T>(&mut self, dimension: &Identifier, run: impl FnOnce(&mut Game) -> T) -> Option<T> {
+        let name = dimension.as_str();
+        if !self.game.reach_dimension(name) {
+            return None;
+        }
+        self.game.in_dimension(name, run)
     }
 
     /// `handleConfigurationFinished`: the checks again, then the file is read, as
@@ -720,6 +762,7 @@ impl Players {
             // Without prepared chunks, because its file could not be read then, it cannot
             // enter: nothing would ask for them.
             let Spawn::At {
+                ref dimension,
                 position,
                 yaw,
                 pitch,
@@ -728,7 +771,10 @@ impl Players {
                 return Err(Refusal::Unreadable);
             };
             (player.position, player.yaw, player.pitch) = (position, yaw, pitch);
-            match self.game.spawn_ready(chunk_of(player.position)) {
+            player.dimension = dimension.clone();
+            let center = chunk_of(player.position);
+            let ready = self.there(&player.dimension, |game| game.spawn_ready(center));
+            match ready.flatten() {
                 Some(Err(reason)) => Err(Refusal::Terrain(no_terrain(&reason))),
                 ready => Ok((player, ready.is_some())),
             }
@@ -773,6 +819,14 @@ impl Players {
             latency: join.latency,
             transferred: join.transferred,
         };
+        if let Some(from) = &arrival.player.set_down_from {
+            let (dimension, [x, y, z]) = from.as_ref();
+            let dimension = dimension.as_str();
+            log::info!(
+                "{} is set down at the spawn: {dimension} is not open. They were at {x} {y} {z}",
+                arrival.name
+            );
+        }
         match self.place(session.uuid, |game| game.join(arrival)) {
             Some(id) => {
                 self.game.joined(session.uuid, &join.name, join.ip);
@@ -1121,6 +1175,7 @@ impl Players {
     /// A tick of the game; not called while paused.
     pub fn tick(&mut self) {
         self.game.tick();
+        self.search_portals();
         for id in self.game.take_map_requests() {
             self.storage.load_map(id);
         }
@@ -1296,3 +1351,4 @@ fn game_batch(game: &mut Game, id: i32) -> Vec<ToClient> {
 mod tests;
 
 mod dimensions;
+mod portal_records;

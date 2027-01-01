@@ -109,7 +109,7 @@
 | GEN-0105 | `buried_treasure` structure type | reports/registries.json (worldgen/structure_type) | #203 | done | #711 | treasures_are_sunk_as_vanilla_sinks_them, a_new_world_has_its_buried_treasure |
 | GEN-0106 | `desert_pyramid` structure type | reports/registries.json (worldgen/structure_type) | #204 | done | #703 | a_new_world_has_its_structures |
 | GEN-0107 | `end_city` structure type | reports/registries.json (worldgen/structure_type) | #204 | todo | | |
-| GEN-0108 | `fortress` structure type | reports/registries.json (worldgen/structure_type) | #204 | wip | | `fortresses_are_laid_and_saved_as_vanilla_does`, `fortresses_are_written_as_vanilla_writes_them` (lacks: held back until compared with a vanilla world) |
+| GEN-0108 | `fortress` structure type | reports/registries.json (worldgen/structure_type) | #204 | done | #1274 | `fortresses_are_written_as_vanilla_writes_them`, `the_fortresses_of_a_vanilla_world_are_laid_the_same`, `a_fortress_is_built_in_every_chunk_of_its_parts` |
 | GEN-0109 | `igloo` structure type | reports/registries.json (worldgen/structure_type) | #204 | done | | `igloos_are_built_as_vanilla_builds_them`, `a_new_world_has_its_igloos` |
 | GEN-0110 | `jigsaw` structure type | reports/registries.json (worldgen/structure_type) | #204 | wip | #940, #967 | `villages::of_the_jigsaw_structures_those_compared_with_vanilla_are_switched_on`, `villages::villages_start_and_are_saved_as_vanillas_are` (lacks: only villages, trail ruins and trial chambers are switched on) |
 | GEN-0111 | `jungle_temple` structure type | reports/registries.json (worldgen/structure_type) | #204 | done | #1204 | `jungle_temples_are_written_as_vanilla_writes_them`, `a_jungle_temple_starts_where_no_corner_is_under_the_sea`, `a_jungle_temple_is_located_and_saved` |
@@ -329,7 +329,7 @@
 | GEN-0325 | `random_blockstate_match` rule test | reports/registries.json (rule_test_type) | #208 | done | #598 | `ores_match_vanilla` |
 | GEN-0326 | `tag_match` rule test | reports/registries.json (rule_test_type) | #208 | done | #598 | `ores_match_vanilla` |
 | GEN-0327 | `always_true` position test | reports/registries.json (pos_rule_test) | #208 | wip | #925 | (lacks: accepted as the default, no test writes it as a position predicate) |
-| GEN-0328 | `axis_aligned_linear_pos` position test | reports/registries.json (pos_rule_test) | #208 | todo | | |
+| GEN-0328 | `axis_aligned_linear_pos` position test | reports/registries.json (pos_rule_test) | #208 | done | #1112 | `structure::pool::tests::a_position_test_draws_by_the_distance_along_its_axis` |
 | GEN-0329 | `linear_pos` position test | reports/registries.json (pos_rule_test) | #208 | todo | | |
 | GEN-0330 | `append_loot` block entity modifier | reports/registries.json (rule_block_entity_modifier) | #208 | wip | #1183 | `structure::pool::tests::a_capped_processor_takes_the_blocks_vanillas_takes` (lacks: loot tables other than the archaeology ones) |
 | GEN-0331 | `append_static` block entity modifier | reports/registries.json (rule_block_entity_modifier) | #208 | todo | | |

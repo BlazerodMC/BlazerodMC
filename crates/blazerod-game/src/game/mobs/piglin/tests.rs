@@ -594,7 +594,7 @@ fn it_is_heard_to_turn_angry_and_raises_its_arms_and_children_keep_out_of_it() {
 }
 
 #[test]
-fn a_brute_keeps_its_anger_when_saved_and_is_worth_twenty() {
+fn a_brute_keeps_its_anger_when_saved_and_is_worth_twenty_and_its_axe() {
     let (mut game, player, brute) = guarded(3.0);
     run(
         &mut game,
@@ -608,5 +608,6 @@ fn a_brute_keeps_its_anger_when_saved_and_is_worth_twenty() {
         "damage @e[type=piglin_brute,limit=1] 100 minecraft:player_attack by @p",
     );
     let worth: i32 = game.orbs().iter().map(|orb| orb.value).sum();
-    assert_eq!(worth, 20);
+    // One to three for what it holds (`Mob.getBaseExperienceReward`), unlike a piglin.
+    assert!((21..=23).contains(&worth), "{worth}");
 }
