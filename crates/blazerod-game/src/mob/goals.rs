@@ -29,6 +29,8 @@ const CALM: u8 = 50;
 pub enum Goal {
     /// `FloatGoal`.
     Float,
+    /// `RangedAttackGoal` of the centre head of a wither.
+    WitherShoot,
     /// `PanicGoal`, with its speed.
     Panic(f64),
     /// `ZombieAttackGoal`, a `MeleeAttackGoal`, with its speed.
@@ -336,7 +338,7 @@ impl Mob {
             Goal::Blaze => self.target_of(seen).is_some(),
             Goal::Drift => self.wants_to_drift(),
             Goal::FaceWay => true,
-            Goal::Fireball => self.target_of(seen).is_some(),
+            Goal::Fireball | Goal::WitherShoot => self.target_of(seen).is_some(),
             Goal::ToLava(_) => self.looks_for_lava(seen),
             Goal::Hide(_) => self.may_hide(seen),
             Goal::CubeFloat => seen.fluids.0 > 0.0 || seen.fluids.1 > 0.0,
@@ -430,7 +432,7 @@ impl Mob {
             Goal::CubeFloat | Goal::CubeTurn | Goal::CubeHop => self.may_start(goal, seen),
             Goal::Drift => false,
             Goal::FaceWay => true,
-            Goal::Fireball => self.target_of(seen).is_some(),
+            Goal::Fireball | Goal::WitherShoot => self.target_of(seen).is_some(),
         }
     }
 
@@ -522,6 +524,7 @@ impl Mob {
             | Goal::Drift
             | Goal::FaceWay
             | Goal::Fireball
+            | Goal::WitherShoot
             | Goal::Hide(_)
             | Goal::EatGrass => {}
             Goal::FollowParent(_) => self.ai.way_in = 0,
@@ -561,6 +564,9 @@ impl Mob {
         }
         if goal == Goal::Blaze {
             self.ends_volley();
+        }
+        if goal == Goal::WitherShoot {
+            self.centre_head_rests();
         }
         if goal == Goal::Fireball {
             self.ends_charge();
@@ -622,6 +628,7 @@ impl Mob {
             Goal::Drift => {}
             Goal::FaceWay => self.face_way(seen),
             Goal::Fireball => self.charge(seen),
+            Goal::WitherShoot => self.centre_head(seen),
             Goal::EatGrass => self.go_on_grazing(),
             Goal::CubeFloat => {
                 if self.ai.random.next_float() < 0.8 {

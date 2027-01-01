@@ -81,6 +81,7 @@ impl Mob {
                         | Goal::CubeAttack
                         | Goal::Blaze
                         | Goal::Fireball
+                        | Goal::WitherShoot
                 )
             })
     }
@@ -151,6 +152,9 @@ impl Mob {
 
     /// The target goals, asked every other tick.
     pub(super) fn choose_target<V: BlockView>(&mut self, seen: &Seen<V>) {
+        if self.is_wither() {
+            return self.choose_for_wither(seen);
+        }
         // `TargetGoal.canContinueToUse`: gone, too far, or unseen for too long.
         if self.hunt.called {
             if self.target_of(seen).is_none() {
@@ -251,6 +255,45 @@ impl Mob {
             self.hunt.target = Some(id);
             self.hunt.called = false;
             self.hunt.unseen = 0;
+        }
+    }
+
+    /// `HurtByTargetGoal`, then `NearestAttackableTargetGoal` of any living thing at every
+    /// asking (interval 0), seen or not.
+    fn choose_for_wither<V: BlockView>(&mut self, seen: &Seen<V>) {
+        let range = self.follow_range();
+        let near = |one: &Follower| squared(self.position, one.position) <= range * range;
+        if self.target_of(seen).filter(near).is_none() {
+            self.forget();
+        }
+        let all = || {
+            seen.players
+                .iter()
+                .chain(seen.others)
+                .filter(|one| one.attackable)
+        };
+        let ticks = self.ticks;
+        let recent = self
+            .hunt
+            .attacker
+            .filter(|&(_, at)| ticks.wrapping_sub(at) <= GRUDGE);
+        if let Some((id, at)) = recent
+            && self.hunt.answered != Some(at)
+            && all().any(|one| one.id == id)
+        {
+            self.hunt.target = Some(id);
+            self.hunt.avenging = true;
+            self.hunt.answered = Some(at);
+        }
+        if self.hunt.target.is_none() {
+            let reach = |one: &&Follower| {
+                let far = (range * one.visibility).max(NEVER_UNSEEN);
+                squared(self.position, one.position) <= far * far
+            };
+            let nearest = all().filter(reach).min_by(|a, b| {
+                squared(self.position, a.position).total_cmp(&squared(self.position, b.position))
+            });
+            self.hunt.target = nearest.map(|one| one.id);
         }
     }
 

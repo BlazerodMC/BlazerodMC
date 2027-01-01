@@ -901,7 +901,7 @@ impl Mob {
             self.watch_target(&seen);
             self.navigate(&seen);
             if self.is_wither() {
-                self.wither_step();
+                self.wither_step(&seen);
             }
             // A strider walks on lava as on the ground (`canStandOnFluid`).
             let legs = (water, if self.is_strider() { 0.0 } else { lava });

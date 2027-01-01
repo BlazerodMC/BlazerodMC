@@ -21,6 +21,8 @@ mod tests;
 /// `LevelEvent.PARTICLES_DESTROY_BLOCK` and `SOUND_WITHER_BOSS_SPAWN`.
 const BROKEN: i32 = 2001;
 const BORN: i32 = 1023;
+/// `LevelEvent.SOUND_WITHER_BOSS_SHOOT`.
+const SHOOTS: i32 = 1024;
 /// `explode` at the end of the birth.
 const BLAST: f32 = 7.0;
 /// `BossBarColor.PURPLE`, `BossBarOverlay.PROGRESS`, and the darkened screen.
@@ -181,6 +183,7 @@ impl Game {
         };
         let (uuid, progress) = (mob.uuid, mob.wither.bar);
         let moved = std::mem::take(&mut mob.wither.bar_moved);
+        let shots = std::mem::take(&mut mob.wither.shots);
         let blast = std::mem::take(&mut mob.wither.blast);
         let name = mob_name(mob);
         let renamed = mob
@@ -202,6 +205,13 @@ impl Game {
                 action,
             };
             self.send_to_viewers(id, &Clientbound::BossEvent(packet));
+        }
+        for shot in shots {
+            if !silent {
+                self.level_event(SHOOTS, feet.map(|c| c.floor() as i32), 0);
+            }
+            let way = std::array::from_fn(|a| shot.towards[a] - shot.from[a]);
+            self.shoot_wither_skull(id, shot.from, way, shot.blue);
         }
         if blast {
             let source = Source {

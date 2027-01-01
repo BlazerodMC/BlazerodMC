@@ -122,6 +122,10 @@ impl Game {
         if spared || kin || wither || (resisted && tagged(kind, "minecraft:is_fire")) {
             return false;
         }
+        // `idleHeadUpdates`: one who is hit shoots anywhere the sooner.
+        if mob.is_wither() {
+            mob.wither.hurried();
+        }
         // The silverfish listens before the cooldown is judged.
         if by.is_some()
             || placed.cause.is_some()
