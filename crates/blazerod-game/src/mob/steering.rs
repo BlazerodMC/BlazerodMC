@@ -100,6 +100,8 @@ impl Mob {
     /// `getPassengerAttachmentPoint`: how high over its feet who sits on it is put.
     pub(crate) fn seat_height(&self) -> f64 {
         match self.species.kind {
+            // `Pig.BABY_DIMENSIONS`.
+            EntityType::PIG if self.baby() => 0.5,
             EntityType::PIG => f64::from(0.868_75_f32),
             // `Strider.BABY_DIMENSIONS` puts it a little lower.
             EntityType::STRIDER if self.baby() => f64::from(0.656_25_f32),

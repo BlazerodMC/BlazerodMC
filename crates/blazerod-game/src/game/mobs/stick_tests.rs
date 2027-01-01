@@ -239,6 +239,12 @@ fn a_pig_is_ridden_with_a_carrot_on_a_stick_and_boosted_for_seven_points() {
     assert_eq!(strider(&game, id).position, [3.0, -60.0, 0.5]);
     used(&mut game, player);
     assert!(strider(&game, id).steering.boost_total >= 140);
+    // Told to clients and saved, as a strider's.
+    let total = strider(&game, id).steering.boost_total;
+    let told = super::data(strider(&game, id));
+    assert!(told.contains(&(18, EntityValue::Int(total))), "{told:?}");
+    let read = Mob::load(99, &strider(&game, id).save(), 5).unwrap();
+    assert_eq!(read.steering.boost_total, total);
     let entry = held(&game, player).entry();
     let Some(Tag::Compound(set)) = entry.get("components") else {
         panic!("{entry:?}");
