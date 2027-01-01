@@ -192,7 +192,10 @@ impl Game {
     /// there is none to give.
     pub(super) fn new_chart(&mut self, pos: BlockPos, chart: Chart) -> Option<Compound> {
         let target = self.target(pos)?.clone();
-        let id = self.maps.chart(target.at, chart.scale, target.colors);
+        let dimension = super::LEVELS[self.dimension];
+        let id = self
+            .maps
+            .chart(dimension, target.at, chart.scale, target.colors);
         let mut mark = Compound::new();
         mark.insert("type", Tag::String("minecraft:red_x".into()));
         mark.insert("x", Tag::Double(f64::from(target.at[0])));
