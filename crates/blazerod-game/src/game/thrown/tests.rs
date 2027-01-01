@@ -824,3 +824,41 @@ fn a_loaded_stack_of_many_is_one() {
     let one = Thrown::new(9, 5, EntityType::SNOWBALL, [0.5, FLOOR, 0.5], stack);
     assert_eq!(Thrown::load(9, &one.save(), 1).unwrap().stack.count, 1);
 }
+
+#[test]
+fn a_pearl_which_lands_in_another_dimension_brings_its_thrower_over_unhurt() {
+    let (mut game, id) = pearl(GameType::Survival);
+    assert!(game.open_dimension("minecraft:the_nether"));
+    let health = game.players[&id].player.health;
+    let owner = Some(game.players[&id].uuid);
+    game.in_dimension("minecraft:the_nether", |level| {
+        level.bring_thrower(owner, [4.0, 70.0, 5.0]);
+    });
+    game.apply_travels();
+    let found = game.in_dimension("minecraft:the_nether", |level| {
+        let player = &level.players.get(&id)?.player;
+        Some((player.position, player.health))
+    });
+    assert_eq!(found, Some(Some(([4.0, 70.0, 5.0], health))));
+}
+
+#[test]
+fn the_pearls_of_who_died_in_another_dimension_vanish_too() {
+    let (mut game, id) = pearl(GameType::Survival);
+    assert!(game.open_dimension("minecraft:the_nether"));
+    let owner = game.players[&id].uuid;
+    let pearls = |game: &Game| {
+        game.thrown()
+            .iter()
+            .filter(|one| one.owner == Some(owner))
+            .count()
+    };
+    assert_eq!(pearls(&game), 1);
+    let mut playing = game.players.remove(&id).unwrap();
+    playing.player.health = 0.0;
+    game.in_dimension("minecraft:the_nether", |level| {
+        level.players.insert(id, playing);
+    });
+    game.lose_pearls();
+    assert_eq!(pearls(&game), 0);
+}

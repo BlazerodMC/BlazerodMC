@@ -17,6 +17,7 @@ use super::Game;
 use super::damage::Through;
 use super::eating::PLAYERS_SOURCE;
 use super::equipment::for_others;
+use super::travel::Travel;
 use crate::arrow::{along_look, spread};
 use crate::block::redstone::OTHER_ON_TARGET;
 use crate::entities::{Entity, Of};
@@ -234,13 +235,14 @@ impl Game {
         self.award_experience(hit.position, away, points);
     }
 
-    /// `ThrownEnderpearl.onHit`: the thrower, if here, alive and awake, is put where the pearl
-    /// was before its latest move, their look unchanged, and hurt.
+    /// `ThrownEnderpearl.onHit`: the thrower, if alive and awake, is put where the pearl was
+    /// before its latest move, their look unchanged. One who is here is hurt; one who is in
+    /// another dimension comes over, unhurt: their client has yet to load.
     fn bring_thrower(&mut self, owner: Option<u128>, to: [f64; 3]) {
         let mut players = self.players.iter_mut();
         let found = players.find(|(_, playing)| Some(playing.uuid) == owner);
         let Some((&id, playing)) = found else {
-            return;
+            return self.fetch_thrower(owner, to);
         };
         if playing.player.health <= 0.0 || playing.player.sleeping.is_some() {
             return;
@@ -258,14 +260,36 @@ impl Game {
         self.play_sound(None, to, sound, PLAYERS_SOURCE, 1.0, 1.0);
     }
 
+    fn fetch_thrower(&mut self, owner: Option<u128>, to: [f64; 3]) {
+        let mut elsewhere = self.others.iter().flat_map(|level| &level.players);
+        let found = elsewhere.find(|(_, playing)| Some(playing.uuid) == owner);
+        let Some((&id, playing)) = found else {
+            return;
+        };
+        if playing.player.health <= 0.0 || playing.player.sleeping.is_some() {
+            return;
+        }
+        let look = [playing.player.yaw, playing.player.pitch];
+        self.travels.push(Travel {
+            id,
+            to: self.dimension,
+            place: Some((to, look)),
+            portal: None,
+        });
+        let sound = i32::from(SoundEvent::ENTITY_PLAYER_TELEPORT.id());
+        self.play_sound(None, to, sound, PLAYERS_SOURCE, 1.0, 1.0);
+    }
+
     /// The pearls of the dead go, unless `ender_pearls_vanish_on_death` is off.
     pub(super) fn lose_pearls(&mut self) {
         if !self.game_rules.values.ender_pearls_vanish_on_death || self.thrown().is_empty() {
             return;
         }
+        let everywhere = self.others.iter().flat_map(|level| level.players.values());
         let dead: Vec<u128> = self
             .players
             .values()
+            .chain(everywhere)
             .filter(|playing| playing.player.health <= 0.0)
             .map(|playing| playing.uuid)
             .collect();
