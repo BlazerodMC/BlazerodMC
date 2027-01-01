@@ -151,10 +151,6 @@ pub enum TerrainAdjustment {
     Encapsulate,
 }
 
-/// The structures whose pieces are read, and which start nowhere until a comparison with
-/// vanilla has been made.
-const NOT_COMPARED: [&str; 1] = ["minecraft:bastion_remnant"];
-
 /// A `VerticalAnchor`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Anchor {
@@ -305,9 +301,8 @@ impl Structures {
                 pools.is_ok_and(|pools| pools.can_be_saved())
             };
             structure.jigsaw = structure.jigsaw.take().filter(readable);
-            // What is read starts, but for those not yet compared with vanilla.
+            // What is read starts.
             structure.written |= structure.jigsaw.is_some();
-            structure.written &= !NOT_COMPARED.contains(&structure.name.as_str());
         }
         let starts: Vec<&str> = structures
             .iter()

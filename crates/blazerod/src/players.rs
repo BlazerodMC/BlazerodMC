@@ -42,8 +42,8 @@ use crate::light::{Light, Lit};
 use crate::lists::Lists;
 use crate::locate::{Broken, Locator};
 use crate::storage::{
-    Arrivals, COMMAND_STORAGE, GAME_RULES, RANDOM_SEQUENCES, SCOREBOARD, Storage, WEATHER,
-    WORLD_BORDER, WORLD_CLOCKS, Written, random,
+    Arrivals, CHUNK_TICKETS, COMMAND_STORAGE, GAME_RULES, RANDOM_SEQUENCES, SCOREBOARD, Storage,
+    WEATHER, WORLD_BORDER, WORLD_CLOCKS, Written, random,
 };
 use crate::world::{self, World};
 use blazerod_game::game::Wanted;
@@ -196,6 +196,15 @@ fn compression(config: &Config) -> Compression {
         );
         Compression::default()
     })
+}
+
+/// Whether the saved tickets of the dimension hold any.
+fn forces_chunks(dir: &WorldDir, dimension: &str) -> bool {
+    let data = dir.load_saved_data(Some(dimension), CHUNK_TICKETS);
+    let Ok(Some(Tag::Compound(data))) = data else {
+        return false;
+    };
+    matches!(data.get("tickets"), Some(Tag::List(list)) if !list.is_empty())
 }
 
 /// `world_clocks.dat`, `weather.dat` and the overworld's `world_border.dat`. Unreadable data is
@@ -448,6 +457,13 @@ pub fn open(config: &Config, world: &World, lists: Lists) -> io::Result<(Gate, O
         WORLD_BORDER,
         "The border settings",
         |data| game.load_border(data),
+    )?;
+    load_world_state(
+        &world.dir,
+        overworld,
+        CHUNK_TICKETS,
+        "The forced chunks",
+        |data| game.load_chunk_tickets(data),
     )?;
     load_world_state(&world.dir, None, WORLD_CLOCKS, "The clocks", |data| {
         game.load_clocks(data)
@@ -1142,6 +1158,9 @@ impl Players {
     fn save_border(&mut self) {
         if let Some(data) = self.game.take_border() {
             self.storage.save_border(self.game.dimension(), data);
+        }
+        if let Some(data) = self.game.take_chunk_tickets() {
+            self.storage.save_tickets(self.game.dimension(), data);
         }
     }
 

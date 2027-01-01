@@ -184,6 +184,18 @@ impl Game {
         entry: &PortalEntry,
         stored: &[([i32; 3], PoiRecord)],
     ) -> Result<Option<PortalExit>, Wanted> {
+        let exit = self.exit_portal(target, to_nether, entry, stored)?;
+        Ok(exit.map(|exit| self.place_in(exit, entry)))
+    }
+
+    /// The portal one comes out of, found or made.
+    pub(super) fn exit_portal(
+        &mut self,
+        target: [i32; 3],
+        to_nether: bool,
+        entry: &PortalEntry,
+        stored: &[([i32; 3], PoiRecord)],
+    ) -> Result<Option<Rectangle>, Wanted> {
         let found = self.closest_portal(target, to_nether, stored)?;
         let exit = match found {
             Some(at) => {
@@ -205,7 +217,7 @@ impl Game {
                 }
             }
         };
-        Ok(Some(self.place_in(exit, entry)))
+        Ok(Some(exit))
     }
 
     fn portal_cell(&self, [x, y, z]: [i32; 3]) -> Option<BlockState> {
@@ -428,7 +440,7 @@ impl Game {
 
     /// `createDimensionTransition`: the same place in the portal as in the one entered, turned
     /// with it, and clear of the blocks.
-    fn place_in(&self, exit: Rectangle, entry: &PortalEntry) -> PortalExit {
+    pub(super) fn place_in(&self, exit: Rectangle, entry: &PortalEntry) -> PortalExit {
         let along_x = self.portal_cell(exit.corner).and_then(axis_of) != Some(false);
         let [width, height] = entry.size;
         let right = width / 2.0 + (f64::from(exit.width) - width) * entry.offset[0];

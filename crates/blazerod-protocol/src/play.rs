@@ -135,6 +135,7 @@ packet_set! {
         BLOCK_CHANGED_ACK => BlockChangedAck(BlockChangedAck),
         BLOCK_DESTRUCTION => BlockDestruction(BlockDestruction),
         BLOCK_EVENT => BlockEvent(BlockEvent),
+        BOSS_EVENT => BossEvent(BossEvent<'a>),
         BLOCK_UPDATE => BlockUpdate(BlockUpdate),
         SECTION_BLOCKS_UPDATE => SectionBlocksUpdate(SectionBlocksUpdate),
         LEVEL_EVENT => LevelEvent(LevelEvent),
