@@ -1,11 +1,16 @@
 //! What a piglin does (`PiglinAi`): it idles about, and admires the gold it is handed before
 //! it throws something back (`ADMIRE_ITEM`).
 
-use super::super::goals::Seen;
-use super::{Activity, Aim, Ask, Behaviour as Frame, Kind, Mob, one_of};
+use super::super::goals::{Seen, squared};
+use super::{Activity, Aim, Ask, Behaviour as Frame, Kind, Mob, Sense, one_of};
 use crate::collision::{BlockView, Collider};
+use blazerod_data::SoundEvent;
 
 const SPEED: f64 = 0.6;
+/// The ticks between two looks for one without gold.
+pub(super) const SCAN: u32 = 20;
+/// How long an anger lasts.
+pub(crate) const ANGER: u32 = 600;
 /// How far a player is looked at.
 const LOOKS: f64 = 8.0;
 
@@ -37,7 +42,7 @@ const MOVE: Frame = one_of(&[
 ]);
 
 const KIND: Kind = Kind {
-    sensors: &[],
+    sensors: &[(Sense::Bare, SCAN)],
     behaviours: &[
         (0, Activity::Core, Frame::InteractWithDoor),
         (0, Activity::Core, Frame::LookAtTarget),
@@ -55,12 +60,74 @@ impl Mob {
         collider: &mut Collider,
     ) {
         self.sense(&KIND, seen);
-        self.brain.activity = if self.brain.admiring.is_set() {
-            Activity::Admire
-        } else {
-            Activity::Idle
+        let foe = self.foe(seen);
+        let activity = match foe {
+            _ if self.brain.admiring.is_set() => Activity::Admire,
+            Some(_) => Activity::Fight,
+            None => Activity::Idle,
         };
+        if activity != self.brain.activity {
+            self.turn_to(activity);
+        }
+        self.hunt.target = foe.filter(|_| activity == Activity::Fight);
+        self.hunt.aggressive = activity == Activity::Fight;
         self.behave(&KIND, seen, collider);
+        // `MeleeAttack` and the way to the target.
+        if activity == Activity::Fight {
+            self.attack(seen, collider, 1.0, true);
+        }
+    }
+
+    /// `findNearestValidAttackTarget`, of players: who it is angry at, else the nearest without
+    /// gold. A child attacks nobody.
+    fn foe<V: BlockView>(&self, seen: &Seen<V>) -> Option<i32> {
+        if self.baby() {
+            return None;
+        }
+        let fair = |id: i32| {
+            seen.players
+                .iter()
+                .any(|one| one.id == id && one.attackable)
+        };
+        let angry = self.brain.angry_at.get().filter(|&id| fair(id));
+        angry.or_else(|| self.brain.bare.get().filter(|&id| fair(id)))
+    }
+
+    /// The way it was on is left, and it is heard to change (`updateActivity`).
+    fn turn_to(&mut self, activity: Activity) {
+        self.brain.activity = activity;
+        self.halt();
+        let sound = match activity {
+            Activity::Fight => SoundEvent::ENTITY_PIGLIN_ANGRY,
+            Activity::Admire => SoundEvent::ENTITY_PIGLIN_ADMIRING_ITEM,
+            _ => return,
+        };
+        let pitch = self.voice_pitch();
+        self.noise(sound, self.volume(), pitch);
+    }
+
+    /// `PiglinSpecificSensor`: the nearest player it sees, within its follow range, who may be
+    /// hurt and wears no gold.
+    pub(super) fn look_for_bare<V: BlockView>(&mut self, seen: &Seen<V>) {
+        let far = self.follow_range();
+        let from = self.position;
+        let mut bare: Vec<_> = seen
+            .players
+            .iter()
+            .filter(|one| one.attackable && !one.gilded)
+            .map(|one| (squared(from, one.position), one))
+            .filter(|one| one.0 <= far * far)
+            .collect();
+        bare.sort_by(|a, b| a.0.total_cmp(&b.0));
+        match bare.into_iter().find(|one| self.sees(one.1, seen)) {
+            Some((_, player)) => self.brain.bare.set(player.id),
+            None => self.brain.bare.erase(),
+        }
+    }
+
+    /// `setAngerTarget`, unless it is already angry at one who is nearer.
+    pub(crate) fn anger_at(&mut self, id: i32) {
+        self.brain.angry_at.set_for(id, ANGER);
     }
 
     pub(super) fn piglin_start<V: BlockView>(
@@ -79,11 +146,10 @@ impl Mob {
                 done
             }
             Behaviour::LookAtPlayer => {
-                let near = seen.players.iter().find(|one| {
-                    one.alive
-                        && super::super::goals::squared(self.position, one.position)
-                            <= LOOKS * LOOKS
-                });
+                let near = seen
+                    .players
+                    .iter()
+                    .find(|one| one.alive && squared(self.position, one.position) <= LOOKS * LOOKS);
                 if let Some(player) = near {
                     self.brain.look_target.set(Aim::Body(player.id));
                 }

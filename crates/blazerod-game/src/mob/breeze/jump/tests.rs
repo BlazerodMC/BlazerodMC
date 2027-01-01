@@ -76,6 +76,7 @@ fn it_does_not_leap_into_what_hurts() {
             visibility: 1.0,
             hands: [blazerod_data::Item::AIR; 2],
             crouching: false,
+            gilded: false,
         };
         mob.landing(&world, target)
     };

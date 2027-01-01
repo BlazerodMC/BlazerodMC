@@ -61,6 +61,7 @@ fn one(id: i32, east: f64, south: f64) -> Follower {
         visibility: 1.0,
         hands: [Item::AIR; 2],
         crouching: false,
+        gilded: false,
     }
 }
 

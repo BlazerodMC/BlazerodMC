@@ -127,7 +127,7 @@ impl Game {
         }
         // `wasHurtBy`: of a living attacker alone.
         if attacker.is_some() {
-            self.hurt_piglin(id, by.is_some());
+            self.hurt_piglin(id, by.map(|by| by.0));
         }
         let Some(mob) = self.entities.store.get_mut::<Mob>(id) else {
             return false;

@@ -17,10 +17,12 @@ fn met(gold: i32, data: &str) -> (Game, i32, i32) {
         game.tick();
     }
     run(&mut game, "gamemode survival @a");
+    wear(&mut game, player, FEET, Item::GOLDEN_BOOTS);
     let playing = game.players.get_mut(&player).unwrap();
     playing.player.selected_slot = 0;
     let stack = Stack::plain(Item::GOLD_INGOT, gold);
     playing.player.inventory_mut().slots[0] = Slot::Stack(stack);
+    // Gold on the feet: the piglin has nothing against them.
     let [x, y, z] = playing.player.position;
     run(
         &mut game,
@@ -30,6 +32,15 @@ fn met(gold: i32, data: &str) -> (Game, i32, i32) {
     game.tick();
     game.take_out(player);
     (game, player, piglin)
+}
+
+/// The inventory slots of the boots and of the helmet.
+const FEET: usize = 36;
+const HEAD: usize = 39;
+
+fn wear(game: &mut Game, player: i32, slot: usize, piece: Item) {
+    let playing = game.players.get_mut(&player).unwrap();
+    playing.player.inventory_mut().slots[slot] = Slot::Stack(Stack::plain(piece, 1));
 }
 
 const GROWN: &str = "{PersistenceRequired:1b}";
@@ -116,8 +127,10 @@ fn a_hit_loses_the_ingot_and_puts_it_off_gold_for_twenty_seconds() {
         "damage @e[type=piglin,limit=1] 1 minecraft:player_attack by @p",
     );
     assert!(!mob(&game, piglin).holds_in_offhand());
+    // It is angry now, gold or not: the player is kept alive.
     for _ in 0..390 {
         game.tick();
+        game.players.get_mut(&player).unwrap().player.health = 20.0;
     }
     assert_eq!(thrown(&game), 0, "nothing is paid for it");
     // Back beside the player.
@@ -128,6 +141,7 @@ fn a_hit_loses_the_ingot_and_puts_it_off_gold_for_twenty_seconds() {
     assert_eq!(gold(&game, player), 2);
     for _ in 0..20 {
         game.tick();
+        game.players.get_mut(&player).unwrap().player.health = 20.0;
     }
     let held = game.entities.store.get_mut::<Mob>(piglin).unwrap();
     held.position = [x, y, z + 2.0];
@@ -190,6 +204,105 @@ fn the_child_flag_is_told_at_its_own_place_and_a_child_is_quicker() {
     assert_eq!(child.dimensions()[0], 0.49);
 }
 
+/// A survival player and a piglin of `data` `south` blocks from them.
+fn facing(south: f64, data: &str) -> (Game, i32, i32) {
+    let (mut game, player) = ready();
+    game.input(player, Input::Loaded).unwrap();
+    run(&mut game, "gamemode survival @a");
+    let [x, y, z] = game.players[&player].player.position;
+    run(
+        &mut game,
+        &format!("summon piglin {x} {y} {} {data}", z + south),
+    );
+    let piglin = game.mobs().iter().next().unwrap().id;
+    (game, player, piglin)
+}
+
+/// The health the player has lost after `ticks`.
+fn hurt(game: &mut Game, player: i32, ticks: u32) -> f32 {
+    for _ in 0..ticks {
+        game.tick();
+    }
+    20.0 - game.players[&player].player.health
+}
+
+#[test]
+fn a_player_without_gold_is_attacked_and_one_wearing_any_is_spared() {
+    let (mut game, player, _) = facing(5.0, GROWN);
+    assert!(hurt(&mut game, player, 200) > 0.0);
+    for (slot, piece) in [(HEAD, Item::GOLDEN_HELMET), (FEET, Item::GOLDEN_BOOTS)] {
+        let (mut game, player, piglin) = facing(5.0, GROWN);
+        wear(&mut game, player, slot, piece);
+        assert_eq!(hurt(&mut game, player, 200), 0.0, "{slot}");
+        assert_eq!(mob(&game, piglin).hunt.target, None);
+    }
+}
+
+#[test]
+fn a_child_and_one_admiring_attack_nobody_nor_is_a_creative_player_attacked() {
+    let (mut game, player, _) = facing(2.0, "{PersistenceRequired:1b,IsBaby:1b}");
+    assert_eq!(hurt(&mut game, player, 100), 0.0);
+    let (mut game, player, piglin) = facing(2.0, GROWN);
+    game.entities
+        .store
+        .get_mut::<Mob>(piglin)
+        .unwrap()
+        .admire(100);
+    assert_eq!(hurt(&mut game, player, 90), 0.0);
+    assert!(hurt(&mut game, player, 100) > 0.0);
+    let (mut game, player, _) = facing(2.0, GROWN);
+    run(&mut game, "gamemode creative @a");
+    assert_eq!(hurt(&mut game, player, 100), 0.0);
+}
+
+#[test]
+fn a_player_is_noticed_from_within_sixteen_blocks() {
+    for (south, noticed) in [(15.5, true), (17.0, false)] {
+        let (mut game, player, piglin) = facing(south, "{PersistenceRequired:1b,NoGravity:1b}");
+        let [x, y, z] = game.players[&player].player.position;
+        let mut seen = false;
+        for _ in 0..25 {
+            let held = game.entities.store.get_mut::<Mob>(piglin).unwrap();
+            held.position = [x, y, z + south];
+            game.tick();
+            seen |= mob(&game, piglin).hunt.target == Some(player);
+        }
+        assert_eq!(seen, noticed, "{south}");
+    }
+}
+
+#[test]
+fn a_hit_by_a_gilded_player_angers_the_grown_ones_around_for_half_a_minute() {
+    let (mut game, player, struck) = facing(3.0, GROWN);
+    wear(&mut game, player, HEAD, Item::GOLDEN_HELMET);
+    let [x, y, z] = game.players[&player].player.position;
+    for (south, data) in [(6.0, GROWN), (18.0, GROWN), (22.0, GROWN)] {
+        run(
+            &mut game,
+            &format!("summon piglin {x} {y} {} {data}", z + south),
+        );
+    }
+    let ids: Vec<_> = game.mobs().iter().map(|one| one.id).collect();
+    run(
+        &mut game,
+        "damage @e[type=piglin,limit=1,sort=nearest] 1 minecraft:player_attack by @p",
+    );
+    assert_eq!(ids[0], struck);
+    let angry: Vec<_> = ids
+        .iter()
+        .map(|&id| mob(&game, id).brain.angry_at.get() == Some(player))
+        .collect();
+    // Within sixteen blocks of the one struck.
+    assert_eq!(angry, [true, true, true, false]);
+    game.tick();
+    assert_eq!(mob(&game, struck).hunt.target, Some(player));
+    for _ in 0..600 {
+        game.tick();
+        game.players.get_mut(&player).unwrap().player.health = 20.0;
+    }
+    assert_eq!(mob(&game, struck).brain.angry_at.get(), None);
+}
+
 #[test]
 fn only_a_grown_ones_gold_ingot_is_paid_for() {
     for (data, item) in [
@@ -232,4 +345,44 @@ fn nothing_is_thrown_to_a_spectator() {
     }
     let paid = game.items().iter().next().expect("something for the gold");
     assert!(paid.velocity[2] < 0.0, "{:?}", paid.velocity);
+}
+
+#[test]
+fn another_item_is_not_taken_and_the_taken_ingot_is_one() {
+    let (mut game, player, piglin) = met(3, GROWN);
+    let held = &mut game.players.get_mut(&player).unwrap().player;
+    held.inventory_mut().slots[0] = Slot::Stack(Stack::plain(Item::IRON_INGOT, 3));
+    give(&mut game, player, piglin);
+    assert_eq!(gold(&game, player), 3);
+    assert!(!mob(&game, piglin).holds_in_offhand());
+    let held = &mut game.players.get_mut(&player).unwrap().player;
+    held.inventory_mut().slots[0] = Slot::Stack(Stack::plain(Item::GOLD_INGOT, 3));
+    give(&mut game, player, piglin);
+    let Some(Tag::Compound(worn)) = mob(&game, piglin).tag("equipment") else {
+        panic!("nothing held");
+    };
+    let Some(Tag::Compound(ingot)) = worn.get("offhand") else {
+        panic!("nothing in the other hand");
+    };
+    assert_eq!(ingot.get("count").and_then(Tag::as_int), Some(1));
+    // It is seen to throw.
+    let mut told = Vec::new();
+    for _ in 0..125 {
+        game.tick();
+        told.extend(crate::game::movement::tests::packets(&mut game, player));
+    }
+    let swung = format!("{told:?}");
+    assert!(swung.contains("SwingAnimation"), "{swung}");
+}
+
+#[test]
+fn one_hit_by_a_creature_may_admire_again_at_once() {
+    let (mut game, _, piglin) = met(1, GROWN);
+    let one = game.entities.store.get_mut::<Mob>(piglin).unwrap();
+    one.admire(100);
+    assert!(!one.may_admire());
+    one.stop_admiring(false, 400);
+    assert!(one.may_admire());
+    one.stop_admiring(true, 400);
+    assert!(!one.may_admire());
 }

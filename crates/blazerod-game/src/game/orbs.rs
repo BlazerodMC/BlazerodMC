@@ -76,7 +76,13 @@ impl Game {
                     let cover = (worn.count() as f64 / 4.0).max(0.1);
                     visibility *= 0.7 * cover;
                 }
+                let slots = &player.inventory().slots;
+                let gilded = (2..6).any(|index| {
+                    matches!(slots.get(player.equipment_slot(index)), Some(Slot::Stack(stack))
+                        if crate::inventory::item_tagged(stack.kind.item, "minecraft:piglin_safe_armor"))
+                });
                 Follower {
+                    gilded,
                     id,
                     position: player.position,
                     eye_height: f64::from(size.eye),

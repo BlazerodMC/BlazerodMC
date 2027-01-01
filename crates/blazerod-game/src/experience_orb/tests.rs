@@ -134,6 +134,7 @@ fn orbs_move_follow_and_merge_as_in_vanilla() {
                 visibility: 1.0,
                 hands: [blazerod_data::Item::AIR; 2],
                 crouching: false,
+                gilded: false,
             }),
             "tick" => {
                 while scenario.ticked <= number(words[1]) {
@@ -258,6 +259,7 @@ fn a_dead_player_who_is_nearest_keeps_the_others_from_being_followed() {
             visibility: 1.0,
             hands: [blazerod_data::Item::AIR; 2],
             crouching: false,
+            gilded: false,
         })
         .to_vec();
     tick(&mut scenario, &mut LegacyRandom::new(1));

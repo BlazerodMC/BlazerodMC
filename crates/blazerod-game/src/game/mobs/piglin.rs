@@ -23,6 +23,8 @@ const TABLE: &str = "minecraft:gameplay/piglin_bartering";
 const HAND_BELOW_EYES: f64 = 0.3;
 const THROW: f64 = 0.3;
 const SWING: i32 = 6;
+/// How far the grown ones hear of a hit.
+const BROADCAST: f64 = 16.0;
 /// The eyes of a standing player.
 const EYES: f64 = 1.62;
 
@@ -107,8 +109,9 @@ impl Game {
         }
     }
 
-    /// A hit ends the admiring, and what it held is lost to all.
-    pub(super) fn hurt_piglin(&mut self, id: i32, by_player: bool) {
+    /// `wasHurtBy`: a hit ends the admiring, and what it held is lost to all; a player who
+    /// dealt it is hated by the grown ones around.
+    pub(super) fn hurt_piglin(&mut self, id: i32, player: Option<i32>) {
         let Some(mob) = self.entities.store.get_mut::<Mob>(id) else {
             return;
         };
@@ -119,7 +122,27 @@ impl Game {
         if !mob.baby() && mob.holds_currency() {
             mob.set_offhand(None);
         }
-        mob.stop_admiring(by_player, PUT_OFF);
+        mob.stop_admiring(player.is_some(), PUT_OFF);
+        let Some(by) = player else {
+            return;
+        };
+        // `maybeRetaliate` and `broadcastAngerTarget`: the grown ones within their sight.
+        let at = mob.position;
+        let near: Vec<i32> = self
+            .mobs()
+            .iter()
+            .filter(|one| one.piglin() && !one.baby() && !one.dead())
+            .filter(|one| {
+                let far = (0..3).map(|i| (one.position[i] - at[i]).powi(2));
+                far.sum::<f64>() <= BROADCAST * BROADCAST
+            })
+            .map(|one| one.id)
+            .collect();
+        for one in near {
+            if let Some(mob) = self.entities.store.get_mut::<Mob>(one) {
+                mob.anger_at(by);
+            }
+        }
     }
 }
 
