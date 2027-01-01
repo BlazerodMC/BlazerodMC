@@ -1,9 +1,10 @@
 //! A boat in the entity list of its chunk.
 
-use blazerod_data::EntityType;
+use blazerod_data::{Block, EntityType};
 use blazerod_nbt::{Compound, Tag};
 
-use super::{Boat, is_boat};
+use super::{Boat, has_chest, is_boat};
+use crate::container;
 use crate::item_entity::nbt::{FARTHEST, motion, numbers, uuid, words};
 
 impl Boat {
@@ -23,7 +24,22 @@ impl Boat {
         put("UUID", words(self.uuid));
         let rotation = [self.yaw, 0.0].map(Tag::Float);
         put("Rotation", Tag::List(rotation.to_vec()));
+        if let Some(cargo) = &self.cargo {
+            container::write(&mut data, cargo);
+        }
         data
+    }
+
+    /// The entry of a chest whose loot table is not drawn.
+    pub(crate) fn sealed(&self) -> Option<&Compound> {
+        let entry = self.saved.as_deref().filter(|_| self.cargo.is_none());
+        entry.filter(|entry| entry.get("LootTable").is_some())
+    }
+
+    /// Takes the entry once its table is drawn.
+    pub(crate) fn unseal(&mut self, entry: Compound) {
+        self.cargo = container::read(Block::CHEST, &entry);
+        self.saved = Some(Box::new(entry));
     }
 
     /// None for what is not a boat: the caller keeps it as it is.
@@ -44,6 +60,10 @@ impl Boat {
         if let Some(Tag::List(turn)) = data.get("Rotation") {
             let yaw = turn.first().and_then(Tag::as_float);
             boat.yaw = yaw.filter(|yaw| yaw.is_finite()).unwrap_or(0.0);
+        }
+        // With a loot table still to draw, the entry is kept as it is.
+        if has_chest(&name) {
+            boat.cargo = container::read(Block::CHEST, data);
         }
         boat.saved = Some(Box::new(data.clone()));
         Some(boat)
