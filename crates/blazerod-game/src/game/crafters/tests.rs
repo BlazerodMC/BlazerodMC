@@ -378,7 +378,7 @@ fn a_crafter_repairs_two_worn_tools() {
 #[test]
 fn a_crafter_extends_a_map() {
     let (mut game, _) = crafter(&[]);
-    let old = game.maps.create([0.0, 0.0]);
+    let old = game.maps.create("minecraft:overworld", [0.0, 0.0]);
     let map = Stack::plain(Item::FILLED_MAP, 1).with_component("map_id", Some(Tag::Int(old)));
     let mut slots = vec![Slot::Stack(Stack::plain(Item::PAPER, 1)); 9];
     slots[4] = Slot::Stack(map);

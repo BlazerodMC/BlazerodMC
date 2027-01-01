@@ -479,7 +479,7 @@ fn a_made_up_map_costs_nothing() {
 }
 
 fn blank(scale: u8, unlimited: bool) -> MapData {
-    let mut map = MapData::new(OVERWORLD, [0.0, 0.0], scale);
+    let mut map = MapData::new(crate::game::OVERWORLD, [0.0, 0.0], scale);
     map.unlimited_tracking = unlimited;
     map
 }
@@ -497,7 +497,11 @@ fn markers_stand_where_vanilla_puts_them() {
             at: [6, 7].map(|at| words[at].parse().unwrap()),
             turn: words[8].parse().unwrap(),
         });
-        assert_eq!(icon(&map, [number(2), number(3)], yaw), expected, "{line}");
+        assert_eq!(
+            icon(&map, [number(2), number(3)], yaw, 0),
+            expected,
+            "{line}"
+        );
         cases += 1;
     }
     assert_eq!(cases, 200);
@@ -690,9 +694,12 @@ fn treasure_map(item: Item, map: i32, decorations: Tag) -> Stack {
 fn the_marks_of_a_stack_are_shown_on_its_map() {
     let (mut game, id) = with_map();
     let slot = selected(&game, id);
-    let unlimited = game
-        .maps
-        .chart([0, 0], 0, Box::new([0; crate::map::PIXELS]));
+    let unlimited = game.maps.chart(
+        "minecraft:overworld",
+        [0, 0],
+        0,
+        Box::new([0; crate::map::PIXELS]),
+    );
     let stack = treasure_map(
         Item::BURIED_TREASURE_MAP,
         unlimited,
@@ -726,9 +733,12 @@ fn the_marks_of_a_stack_are_shown_on_its_map() {
 fn what_is_no_map_shows_nothing() {
     let (mut game, id) = with_map();
     let slot = selected(&game, id);
-    let chart = game
-        .maps
-        .chart([0, 0], 0, Box::new([0; crate::map::PIXELS]));
+    let chart = game.maps.chart(
+        "minecraft:overworld",
+        [0, 0],
+        0,
+        Box::new([0; crate::map::PIXELS]),
+    );
     for item in [Item::PAPER, Item::MAP] {
         let stack = treasure_map(item, chart, marks("+", "minecraft:red_x", 10.0, 10.0));
         hold(&mut game, id, slot, stack);
@@ -738,9 +748,12 @@ fn what_is_no_map_shows_nothing() {
     }
     assert!(here(&game, chart).marks.is_empty());
     // Nor do the marks of one map go on another.
-    let other = game
-        .maps
-        .chart([0, 0], 0, Box::new([0; crate::map::PIXELS]));
+    let other = game.maps.chart(
+        "minecraft:overworld",
+        [0, 0],
+        0,
+        Box::new([0; crate::map::PIXELS]),
+    );
     let stack = treasure_map(
         Item::FILLED_MAP,
         other,
@@ -806,4 +819,58 @@ fn an_open_dimension_leaves_the_maps_of_the_others_as_they_are() {
     hold(&mut game, id, slot, Stack::plain(Item::STICK, 1));
     game.tick();
     assert!(here(&game, 0).holders.is_empty());
+}
+
+/// A map made in the nether is of it: its marker turns with the time and not with the player.
+#[test]
+fn a_map_made_in_the_nether_is_of_the_nether() {
+    let (mut game, id) = world(GameType::Survival, &[]);
+    game.dimension = 1;
+    let slot = selected(&game, id);
+    hold(&mut game, id, slot, Stack::plain(Item::MAP, 1));
+    use_hand(&mut game, id, false);
+    for _ in 0..25 {
+        game.tick();
+    }
+    let open = here(&game, 0);
+    assert_eq!(open.data.dimension, "minecraft:the_nether");
+    let turn = open.holders[&id].icon.expect("shown").turn;
+    assert_eq!(turn, spin(game.time));
+    // Looking elsewhere changes nothing of it.
+    game.players.get_mut(&id).unwrap().player.yaw = 90.0;
+    game.tick();
+    let turn = here(&game, 0).holders[&id].icon.expect("shown").turn;
+    assert_eq!(turn, spin(game.time));
+}
+
+/// `s * s * 34187121 + s * 121`, in Java's 32 bits, its bits 15 to 18.
+#[test]
+fn the_spin_of_a_mark_in_the_nether() {
+    // s = 0 gives 0; s = 1 gives 34187242, whose bits from 15 are 1043, hence 3.
+    assert_eq!([spin(0), spin(9), spin(10), spin(19)], [0, 0, 3, 3]);
+    // s = 100 overflows 32 bits.
+    let wrapped = 10_000_i32.wrapping_mul(34_187_121).wrapping_add(12_100);
+    assert_eq!(spin(1009), (wrapped >> 15 & 15) as u8);
+    assert_eq!(spin(1009), spin(1000));
+}
+
+/// Under a roof the land is not what is drawn: dirt and stone by the noise of the column, over
+/// flat ground of stone which shows no dirt in the overworld.
+#[test]
+fn a_map_of_the_nether_is_drawn_as_under_a_roof() {
+    let dirt = |dimension| {
+        let (mut game, id) = world(GameType::Survival, &[]);
+        game.dimension = dimension;
+        let slot = selected(&game, id);
+        hold(&mut game, id, slot, Stack::plain(Item::MAP, 1));
+        use_hand(&mut game, id, false);
+        for _ in 0..80 {
+            game.tick();
+        }
+        // The map colour of dirt is 10, in one of its four shades.
+        let colors = &here(&game, 0).data.colors;
+        colors.iter().filter(|&&color| color / 4 == 10).count()
+    };
+    assert_eq!(dirt(0), 0);
+    assert!(dirt(1) > 0);
 }
