@@ -768,6 +768,7 @@ impl Game {
         self.harm_mobs();
         // After their tick and its harm: what the sun sets alight is first hurt in the next one.
         self.burn_monsters();
+        self.temper_mobs();
         self.mob_attacks();
         self.show_growth();
         self.bear_young();
