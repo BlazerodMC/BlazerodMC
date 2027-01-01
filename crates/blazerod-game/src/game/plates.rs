@@ -2,7 +2,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use blazerod_data::{Block, Plate, properties};
+use blazerod_data::{Block, EntityType, Plate, properties};
 use blazerod_world::save::GameType;
 use blazerod_world::ticks::NORMAL_PRIORITY;
 
@@ -77,6 +77,16 @@ pub(super) fn cells(body: &Bounds) -> impl Iterator<Item = [i32; 3]> + use<> {
     })
 }
 
+/// `isIgnoringBlockTriggers`, of those held here: neither counted on a plate nor in a string.
+fn ignores_triggers(entity: &Entity) -> bool {
+    match entity {
+        Entity::ArmorStand(stand) => stand.marker,
+        Entity::Mob(mob) => mob.species.kind == EntityType::BAT,
+        Entity::OminousItem(_) => true,
+        _ => false,
+    }
+}
+
 impl Felt {
     fn add(&mut self, body: &Bounds, living: bool) {
         for cell in cells(body) {
@@ -124,8 +134,17 @@ impl Game {
                     continue;
                 }
                 for at in self.entities.store.in_chunk(column) {
-                    let body = self.entities.store.entry(at).entity.body();
-                    felt.add(&body.bounds(), body.living());
+                    let entity = &self.entities.store.entry(at).entity;
+                    if !ignores_triggers(entity) {
+                        let body = entity.body();
+                        // A stand is a `LivingEntity`, though it does not step as one.
+                        let living = body.living() || matches!(entity, Entity::ArmorStand(_));
+                        // What hangs is thinner than its body says.
+                        match entity {
+                            Entity::Frame(frame) => felt.add(&frame.shape(), living),
+                            _ => felt.add(&body.bounds(), living),
+                        }
+                    }
                     #[cfg(test)]
                     {
                         self.entities.weighed += 1;

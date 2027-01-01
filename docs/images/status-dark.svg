@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 482" width="860" height="482" role="img" aria-label="42% of vanilla's behaviours are done. Connection and settings 74%, World, light and saving 35%, World generation 65%, Blocks and redstone 62%, Items and inventories 52%, Player 57%, Creatures 21%, Commands and data packs 29%, Worlds of older versions 1%, Remote management 0%, Mojang's test framework 0%" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif">
-<title>42% of vanilla's behaviours are done. Connection and settings 74%, World, light and saving 35%, World generation 65%, Blocks and redstone 62%, Items and inventories 52%, Player 57%, Creatures 21%, Commands and data packs 29%, Worlds of older versions 1%, Remote management 0%, Mojang's test framework 0%</title>
-<text x="0" y="36" font-size="34" fill="#f0f6fc" font-weight="600">42%</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 482" width="860" height="482" role="img" aria-label="43% of vanilla's behaviours are done. Connection and settings 74%, World, light and saving 35%, World generation 65%, Blocks and redstone 62%, Items and inventories 52%, Player 57%, Creatures 21%, Commands and data packs 30%, Worlds of older versions 1%, Remote management 0%, Mojang's test framework 0%" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif">
+<title>43% of vanilla's behaviours are done. Connection and settings 74%, World, light and saving 35%, World generation 65%, Blocks and redstone 62%, Items and inventories 52%, Player 57%, Creatures 21%, Commands and data packs 30%, Worlds of older versions 1%, Remote management 0%, Mojang's test framework 0%</title>
+<text x="0" y="36" font-size="34" fill="#f0f6fc" font-weight="600">43%</text>
 <text x="0" y="58" font-size="13" fill="#9198a1" >of vanilla, all types</text>
-<text x="738" y="58" font-size="13" fill="#9198a1" text-anchor="end">2,456 of 5,738 behaviours</text>
+<text x="738" y="58" font-size="13" fill="#9198a1" text-anchor="end">2,479 of 5,738 behaviours</text>
 <clipPath id="all"><rect x="218" y="20" width="520" height="22" rx="11.0"/></clipPath>
 <g clip-path="url(#all)"><rect x="218" y="20" width="520" height="22" fill="#262c36"/>
 <rect x="218.00" y="20" width="39.55" height="22" fill="#338ced" fill-opacity="1"/>
@@ -17,12 +17,12 @@
 <rect x="373.64" y="20" width="1.50" height="22" fill="#262c36" fill-opacity="1"/>
 <rect x="375.14" y="20" width="11.37" height="22" fill="#0aac23" fill-opacity="1"/>
 <rect x="386.51" y="20" width="1.50" height="22" fill="#262c36" fill-opacity="1"/>
-<rect x="388.01" y="20" width="20.61" height="22" fill="#9887ef" fill-opacity="1"/>
-<rect x="408.62" y="20" width="1.50" height="22" fill="#262c36" fill-opacity="1"/>
-<rect x="410.12" y="20" width="28.86" height="22" fill="#eb6263" fill-opacity="1"/>
-<rect x="438.98" y="20" width="1.50" height="22" fill="#262c36" fill-opacity="1"/>
-<rect x="440.48" y="20" width="0.50" height="22" fill="#8b949e" fill-opacity="1"/>
-<rect x="440.98" y="20" width="1.50" height="22" fill="#262c36" fill-opacity="1"/>
+<rect x="388.01" y="20" width="20.97" height="22" fill="#9887ef" fill-opacity="1"/>
+<rect x="408.99" y="20" width="1.50" height="22" fill="#262c36" fill-opacity="1"/>
+<rect x="410.49" y="20" width="30.58" height="22" fill="#eb6263" fill-opacity="1"/>
+<rect x="441.07" y="20" width="1.50" height="22" fill="#262c36" fill-opacity="1"/>
+<rect x="442.57" y="20" width="0.50" height="22" fill="#8b949e" fill-opacity="1"/>
+<rect x="443.07" y="20" width="1.50" height="22" fill="#262c36" fill-opacity="1"/>
 </g>
 <text x="0" y="352" font-size="12" fill="#9198a1" >Few servers need these</text>
 <text x="0" y="103" font-size="14" fill="#f0f6fc" >Connection and settings</text>
@@ -76,19 +76,19 @@
 <text x="0" y="283" font-size="14" fill="#f0f6fc" >Creatures</text>
 <clipPath id="t6"><rect x="218" y="272" width="520" height="14" rx="7.0"/></clipPath>
 <g clip-path="url(#t6)"><rect x="218" y="272" width="520" height="14" fill="#262c36"/>
-<rect x="218.00" y="272" width="111.89" height="14" fill="#9887ef" fill-opacity="1"/>
-<rect x="329.89" y="272" width="125.19" height="14" fill="#9887ef" fill-opacity="0.35"/>
+<rect x="218.00" y="272" width="113.72" height="14" fill="#9887ef" fill-opacity="1"/>
+<rect x="331.72" y="272" width="125.64" height="14" fill="#9887ef" fill-opacity="0.35"/>
 </g>
 <text x="752" y="284" font-size="14" fill="#f0f6fc" font-weight="600">21%</text>
-<text x="860" y="284" font-size="12" fill="#9198a1" text-anchor="end">244 / 1,134</text>
+<text x="860" y="284" font-size="12" fill="#9198a1" text-anchor="end">248 / 1,134</text>
 <text x="0" y="313" font-size="14" fill="#f0f6fc" >Commands and data packs</text>
 <clipPath id="t7"><rect x="218" y="302" width="520" height="14" rx="7.0"/></clipPath>
 <g clip-path="url(#t7)"><rect x="218" y="302" width="520" height="14" fill="#262c36"/>
-<rect x="218.00" y="302" width="151.35" height="14" fill="#eb6263" fill-opacity="1"/>
-<rect x="369.35" y="302" width="78.61" height="14" fill="#eb6263" fill-opacity="0.35"/>
+<rect x="218.00" y="302" width="159.93" height="14" fill="#eb6263" fill-opacity="1"/>
+<rect x="377.93" y="302" width="79.06" height="14" fill="#eb6263" fill-opacity="0.35"/>
 </g>
-<text x="752" y="314" font-size="14" fill="#f0f6fc" font-weight="600">29%</text>
-<text x="860" y="314" font-size="12" fill="#9198a1" text-anchor="end">335 / 1,151</text>
+<text x="752" y="314" font-size="14" fill="#f0f6fc" font-weight="600">30%</text>
+<text x="860" y="314" font-size="12" fill="#9198a1" text-anchor="end">354 / 1,151</text>
 <text x="0" y="377" font-size="14" fill="#f0f6fc" >Worlds of older versions</text>
 <clipPath id="t8"><rect x="218" y="366" width="520" height="14" rx="7.0"/></clipPath>
 <g clip-path="url(#t8)"><rect x="218" y="366" width="520" height="14" fill="#262c36"/>

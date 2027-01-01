@@ -286,6 +286,8 @@ pub enum EntityValue<'a> {
     BlockState(i32),
     /// A way, by its number (`Direction.get3DDataValue`).
     Direction(i32),
+    /// `Rotations`: three angles in degrees.
+    Rotations([f32; 3]),
     /// The ID of an entry of the `painting_variant` registry.
     PaintingVariant(i32),
     /// `VillagerData`: the IDs of the villager type and profession, and the level.
@@ -312,6 +314,7 @@ impl Encode for EntityValue<'_> {
             Self::Float(_) => 3,
             Self::OptionalComponent(_) => 6,
             Self::ItemStack(_) => 7,
+            Self::Rotations(_) => 9,
             Self::Boolean(_) => 8,
             Self::Particle(_) => 16,
             Self::Particles(_) => 17,
@@ -338,6 +341,7 @@ impl Encode for EntityValue<'_> {
             Self::Float(value) => value.encode(out),
             Self::OptionalComponent(value) => value.encode(out),
             Self::ItemStack(value) => value.encode(out),
+            Self::Rotations(angles) => angles.iter().try_for_each(|a| a.encode(out)),
             Self::Boolean(value) => value.encode(out),
             Self::BlockPos(value) => value.encode(out),
             Self::OptionalBlockPos(value) => value.encode(out),
@@ -382,6 +386,11 @@ impl<'a> Decode<'a> for EntityValue<'a> {
             3 => Self::Float(Decode::decode(reader)?),
             6 => Self::OptionalComponent(Decode::decode(reader)?),
             7 => Self::ItemStack(Decode::decode(reader)?),
+            9 => Self::Rotations([
+                Decode::decode(reader)?,
+                Decode::decode(reader)?,
+                Decode::decode(reader)?,
+            ]),
             8 => Self::Boolean(Decode::decode(reader)?),
             16 => Self::Particle(Decode::decode(reader)?),
             17 => Self::Particles(List::<Particle, 128>::decode(reader)?.0),
@@ -996,7 +1005,7 @@ mod value_tests {
     /// Vanilla's numbers and names (`xtask/java/EntitySerializers.java`).
     const SERIALIZERS: &str = include_str!("entity/serializers.txt");
     /// How many of them this enum holds.
-    const HELD: usize = 23;
+    const HELD: usize = 24;
 
     /// Vanilla's name of the serializer of `value`. A new variant gets its line here.
     fn name(value: &EntityValue) -> &'static str {
@@ -1006,6 +1015,7 @@ mod value_tests {
             EntityValue::Float(_) => "FLOAT",
             EntityValue::OptionalComponent(_) => "OPTIONAL_COMPONENT",
             EntityValue::ItemStack(_) => "ITEM_STACK",
+            EntityValue::Rotations(_) => "ROTATIONS",
             EntityValue::Boolean(_) => "BOOLEAN",
             EntityValue::BlockPos(_) => "BLOCK_POS",
             EntityValue::OptionalBlockPos(_) => "OPTIONAL_BLOCK_POS",

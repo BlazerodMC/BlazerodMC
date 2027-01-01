@@ -7,6 +7,7 @@ use blazerod_data::{Block, EntityType, Item};
 use blazerod_nbt::{Compound, Tag};
 use blazerod_world::ChunkPos;
 
+use crate::armor_stand::ArmorStand;
 use crate::arrow::Arrow;
 use crate::boat::Boat;
 use crate::bobber::Bobber;
@@ -237,6 +238,7 @@ fn one_of_each(game: &mut Game) -> Vec<Entity> {
         OminousItem::new(12, 12, AT, None, 100).into(),
         Frame::new(13, 13, false, CELL, crate::block::Direction::Up).into(),
         WindCharge::new(14, 14, AT).into(),
+        ArmorStand::new(15, 15, AT).into(),
     ];
     // The creature, as the world makes one.
     run(game, "summon cow 5.5 -60 5.5");
