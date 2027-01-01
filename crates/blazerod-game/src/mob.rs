@@ -21,7 +21,7 @@ pub(crate) mod convert;
 mod creeper;
 mod cube;
 mod despawn;
-mod effects;
+pub(crate) mod effects;
 pub(crate) mod equipment;
 pub(crate) mod family;
 mod fowl;
@@ -42,6 +42,7 @@ mod target;
 mod villager;
 mod walk;
 mod witch;
+pub(crate) mod wither;
 mod wool;
 
 use std::collections::HashMap;
@@ -190,6 +191,7 @@ pub struct Mob {
     pub(crate) hunt: target::Hunt,
     pub(crate) bow: bow::Bow,
     pub(crate) witch: witch::Witch,
+    pub(crate) wither: wither::Wither,
     pub(crate) cube: cube::Cube,
     pub(crate) blaze: blaze::Blaze,
     pub(crate) ghast: ghast::Ghast,
@@ -404,6 +406,7 @@ impl Mob {
             hunt: target::Hunt::default(),
             bow: bow::Bow::default(),
             witch: witch::Witch::default(),
+            wither: wither::Wither::default(),
             cube: cube::Cube::default(),
             blaze: blaze::Blaze::default(),
             ghast: ghast::Ghast::default(),
@@ -856,6 +859,9 @@ impl Mob {
             // It moves no further by itself: not even gravity.
             self.velocity = self.velocity.map(|v| v * f64::from(DRAG[1]));
         }
+        if self.is_wither() {
+            self.wither_drag();
+        }
         for speed in &mut self.body.velocity {
             if speed.abs() < STILL {
                 *speed = 0.0;
@@ -880,7 +886,10 @@ impl Mob {
             if self.is_blaze() {
                 self.hover(&seen);
             }
-            self.tick_goals(&seen, collider);
+            // While it is born it does nothing (`WitherDoNothingGoal`).
+            if self.wither.birth == 0 {
+                self.tick_goals(&seen, collider);
+            }
             self.tick_hoglin(&seen, collider);
             if self.villager() {
                 self.tick_brain(&seen, collider);
@@ -896,6 +905,9 @@ impl Mob {
             }
             self.watch_target(&seen);
             self.navigate(&seen);
+            if self.is_wither() {
+                self.wither_step();
+            }
             // A strider walks on lava as on the ground (`canStandOnFluid`).
             let legs = (water, if self.is_strider() { 0.0 } else { lava });
             // One who sits looks about and fights, and goes nowhere by itself.

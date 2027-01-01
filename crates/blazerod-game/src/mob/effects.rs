@@ -25,7 +25,7 @@ fn immune(kind: EntityType, effect: MobEffect) -> bool {
 }
 
 /// Whether the type `kind` is in the entity type tag `tag`.
-pub(super) fn is_in(kind: EntityType, tag: &str) -> bool {
+pub(crate) fn is_in(kind: EntityType, tag: &str) -> bool {
     TAGS.iter()
         .filter(|registry| registry.registry == EntityType::REGISTRY.name)
         .flat_map(|registry| registry.tags)
@@ -49,6 +49,10 @@ impl Mob {
 
     /// Whether something changed.
     pub(crate) fn add_effect(&mut self, effect: MobEffect, instance: Instance) -> bool {
+        // `WitherBoss.addEffect`: nothing takes hold of it.
+        if self.is_wither() {
+            return false;
+        }
         if immune(self.species.kind, effect) {
             return false;
         }

@@ -2508,3 +2508,44 @@ fn a_player_sees_the_creatures_of_a_bastion_once_and_after_a_restart() {
     drop(world);
     std::fs::remove_dir_all(dir).unwrap();
 }
+
+/// What `/forceload` holds is written when the server closes and held again at its next
+/// start, the file being where vanilla has it.
+#[test]
+fn forced_chunks_are_saved_and_forced_again() {
+    let (path, world, mut players, _requests) = flat("forceload", "");
+    players.run_console("forceload add 100 -100", true);
+    players.close();
+    let data = world
+        .dir
+        .load_saved_data(Some("minecraft:overworld"), "minecraft:chunk_tickets");
+    assert!(data.unwrap().is_some());
+    drop(world);
+    let (_world, mut players, _requests) = reopen(&path, "");
+    let output = players.run_console("forceload query 100 -100", true);
+    assert_eq!(output.result, Some(1), "{:?}", output.lines);
+    players.close();
+    std::fs::remove_dir_all(path).unwrap();
+}
+
+/// The nether is opened at start for the chunks forced there, with nobody going to it.
+#[test]
+fn a_nether_with_forced_chunks_is_opened_at_start() {
+    let (path, world, mut players, _requests) = flat("forceload-nether", "");
+    offering(&mut players);
+    assert!(players.game.open_dimensions().is_empty());
+    let output = players.run_console("execute in the_nether run forceload add 100 100", true);
+    assert_eq!(output.result, Some(1), "{:?}", output.lines);
+    players.tick();
+    players.close();
+    drop(world);
+    let (_world, mut players, _requests) = reopen(&path, "");
+    assert!(players.game.open_dimensions().is_empty());
+    offering(&mut players);
+    assert_eq!(players.game.open_dimensions(), [NETHER]);
+    players.tick();
+    let output = players.run_console("execute in the_nether run forceload query 100 100", true);
+    assert_eq!(output.result, Some(1), "{:?}", output.lines);
+    players.close();
+    std::fs::remove_dir_all(path).unwrap();
+}
