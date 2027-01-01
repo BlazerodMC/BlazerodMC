@@ -13,12 +13,17 @@ impl Game {
         let Some(mob) = self.mobs().get(id) else {
             return;
         };
-        let tiny = mob.tiny();
+        let (tiny, magma) = (mob.tiny(), mob.magma());
         let choose = |small, large| if tiny { small } else { large };
         let (sound, pitch) = match news {
+            CubeNews::Jumped(pitch) if magma => (SoundEvent::ENTITY_MAGMA_CUBE_JUMP, pitch),
             CubeNews::Jumped(pitch) => {
                 let small = SoundEvent::ENTITY_SLIME_JUMP_SMALL;
                 (choose(small, SoundEvent::ENTITY_SLIME_JUMP), pitch)
+            }
+            CubeNews::Landed(pitch) if magma => {
+                let small = SoundEvent::ENTITY_MAGMA_CUBE_SQUISH_SMALL;
+                (choose(small, SoundEvent::ENTITY_MAGMA_CUBE_SQUISH), pitch)
             }
             CubeNews::Landed(pitch) => {
                 let small = SoundEvent::ENTITY_SLIME_SQUISH_SMALL;
