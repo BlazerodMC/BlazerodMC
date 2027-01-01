@@ -285,7 +285,7 @@ fn a_bot_that_hovers_is_put_out_unless_allow_flight() {
 #[test]
 fn a_setting_without_effect_is_said_once_at_the_start() {
     let settings = format!(
-        "{SETTINGS}\nspawn-protection=5\nfunction-permission-level=4\nenforce-whitelist=true"
+        "{SETTINGS}\nspawn-protection=5\nfunction-permission-level=4\nmanagement-server-enabled=true"
     );
     let mut server = Server::start("no-effect", &settings);
     let output = &server.startup;
@@ -295,7 +295,10 @@ fn a_setting_without_effect_is_said_once_at_the_start() {
             .count()
     };
     assert_eq!(
-        (said("function-permission-level"), said("enforce-whitelist")),
+        (
+            said("function-permission-level"),
+            said("management-server-enabled")
+        ),
         (1, 1)
     );
     assert_eq!(

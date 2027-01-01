@@ -259,8 +259,8 @@ impl Game {
         encoded(&Clientbound::BlockEntityData(data)).ok()
     }
 
-    /// `block_entity_data` of the banner, shelf, vault or suspicious block at `at`, if there is
-    /// one: what it shows is seen at once.
+    /// `block_entity_data` of the banner, shelf, vault, suspicious block, beacon or pot at
+    /// `at`, if there is one: what it shows is seen at once.
     fn banner_data(&self, at @ [x, y, z]: [i32; 3]) -> Option<Out> {
         let state = self.chunks.block_state(x, y, z)?;
         let kind = block_entity::kind(state.block())?;
@@ -270,6 +270,8 @@ impl Game {
                 | "minecraft:shelf"
                 | "minecraft:vault"
                 | "minecraft:brushable_block"
+                | "minecraft:beacon"
+                | "minecraft:decorated_pot"
         ) {
             return None;
         }
