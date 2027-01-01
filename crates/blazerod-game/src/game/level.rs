@@ -174,6 +174,9 @@ impl Game {
         let (here, fluids) = (&self.chunks.fluid_rules, &mut chunks.fluid_rules);
         fluids.water_sources = here.water_sources;
         fluids.lava_sources = here.lava_sources;
+        // `minecraft:gameplay/fast_lava` and `water_evaporates`.
+        let nether = LEVELS[dimension] == "minecraft:the_nether";
+        (fluids.fast_lava, fluids.water_evaporates) = (nether, nether);
         chunks.time = self.time;
         chunks.set_tick_time(self.time);
         // Any seed will do: vanilla's is not fixed.

@@ -33,6 +33,11 @@ pub(crate) trait FireWorld: BlockView {
     fn raining_at(&self, pos: [i32; 3]) -> bool;
     /// A block tick of the fire at `pos`.
     fn schedule(&mut self, pos: [i32; 3], delay: i32);
+    /// Fire on bedrock does not go out (`infiniburn` of the End; those of the Overworld and of
+    /// the Nether are the same blocks).
+    fn bedrock_burns(&self) -> bool {
+        false
+    }
     /// The TNT which fire has eaten at `pos` is lit.
     fn prime(&mut self, _pos: [i32; 3]) {}
 }
@@ -224,8 +229,8 @@ fn run<W: FireWorld>(
         age: state.get(properties::AGE).ok_or(Refusal::Unsupported)?,
     };
     let under = blaze.view(world).state(Direction::Down.from(pos))?;
-    // `infiniburn` of the overworld, the only dimension here.
-    let eternal = has_tag(under.block(), "minecraft:infiniburn_overworld");
+    let eternal = has_tag(under.block(), "minecraft:infiniburn_overworld")
+        || world.bedrock_burns() && under.block() == Block::BEDROCK;
     if !eternal && blaze.doused(world, random) {
         remove(world, pos);
         return Ok(());

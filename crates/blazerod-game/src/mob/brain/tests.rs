@@ -11,7 +11,7 @@ use crate::mob::family::Kin;
 
 /// The slots of the villager's idle choices and of its looking about.
 const IDLE: usize = 7;
-const LOOK: usize = 11;
+const LOOK: usize = 12;
 
 impl Mob {
     /// Keeps it from choosing anything to do while idle.
@@ -837,4 +837,53 @@ fn a_child_at_play_finds_things_to_do() {
     }
     assert_eq!(child.brain.activity, Activity::Play);
     assert!(walks > 0);
+}
+
+#[test]
+fn it_stands_by_the_one_who_trades_with_it() {
+    let mut around = Around::new();
+    around.players = vec![one(9, 0.0, 3.5)];
+    let mut mob = villager();
+    mob.customer = Some(9);
+    around.think(&mut mob, 1);
+    let target = mob.brain.walk_target.get().unwrap();
+    assert_eq!(
+        (target.aim, target.speed, target.close),
+        (Aim::Body(9), 0.5, 2)
+    );
+    assert_eq!(mob.brain.look_target.get(), Some(Aim::Body(9)));
+    // Through all the idle hour, nothing else takes it away.
+    for _ in 0..600 {
+        around.think(&mut mob, 1);
+        assert_eq!(mob.brain.walk_target.get().unwrap().aim, Aim::Body(9));
+    }
+    mob.customer = None;
+    around.think(&mut mob, 1);
+    let aim = mob.brain.walk_target.get().map(|target| target.aim);
+    assert_ne!(aim, Some(Aim::Body(9)));
+}
+
+#[test]
+fn a_customer_is_followed_from_four_blocks_by_one_neither_hurt_nor_wet() {
+    let mut around = Around::new();
+    let follows = |around: &Around, hurt: u32, wet: f64| {
+        let mut mob = villager();
+        mob.customer = Some(9);
+        mob.hurt_time = hurt;
+        let mut seen = around.seen();
+        seen.fluids.0 = wet;
+        let mut collider = Collider::default();
+        mob.ticks += 1;
+        mob.tick_brain(&seen, &mut collider);
+        let aim = mob.brain.walk_target.get().map(|target| target.aim);
+        aim == Some(Aim::Body(9))
+    };
+    around.players = vec![one(9, 0.0, 4.0)];
+    assert!(follows(&around, 0, 0.0));
+    assert!(!follows(&around, 1, 0.0));
+    assert!(!follows(&around, 0, 0.5));
+    around.players = vec![one(9, 0.0, 4.1)];
+    assert!(!follows(&around, 0, 0.0));
+    around.players = vec![one(8, 0.0, 2.0)];
+    assert!(!follows(&around, 0, 0.0));
 }

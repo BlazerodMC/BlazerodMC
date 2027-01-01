@@ -8,9 +8,10 @@ use blazerod_nbt::{Compound, Tag};
 use super::{global_pos, identifier, number};
 
 /// Read by `getIntOr`, `getFloatOr`, `getBooleanOr` and `getDoubleOr`.
-const NUMBERS: [&str; 11] = [
+const NUMBERS: [&str; 12] = [
     "OnGround",
     "fall_distance",
+    "current_impulse_context_reset_grace_time",
     "PortalCooldown",
     "Health",
     "SelectedItemSlot",
@@ -53,7 +54,7 @@ fn abilities(tag: &Tag) -> bool {
 
 fn valid(key: &str, tag: &Tag) -> bool {
     match key {
-        "Pos" | "Motion" => numbers(tag, 3),
+        "Pos" | "Motion" | "current_explosion_impact_pos" => numbers(tag, 3),
         "Rotation" => numbers(tag, 2),
         "Dimension" => identifier(tag).is_some(),
         "abilities" => abilities(tag),
@@ -70,6 +71,7 @@ pub(super) fn fields(file: &Compound) -> Vec<&'static str> {
     [
         "Pos",
         "Motion",
+        "current_explosion_impact_pos",
         "Rotation",
         "Dimension",
         "playerGameType",
