@@ -937,4 +937,64 @@ mod tests {
         let found = generator.closest_structure([0, 64, 0], &tag);
         assert_eq!(found, Some(([3184, 0, 1888], "minecraft:swamp_hut")));
     }
+
+    fn nether(seed: i64) -> NoiseGenerator {
+        let compound = |entries: &[(&str, &str)]| {
+            let mut compound = Compound::new();
+            for &(key, value) in entries {
+                compound.insert(key, Tag::String(value.into()));
+            }
+            compound
+        };
+        let source = compound(&[
+            ("type", "minecraft:multi_noise"),
+            ("preset", "minecraft:nether"),
+        ]);
+        let mut generator = compound(&[
+            ("type", "minecraft:noise"),
+            ("settings", "minecraft:nether"),
+        ]);
+        generator.insert("biome_source", Tag::Compound(source));
+        let mut stem = compound(&[("type", "minecraft:the_nether")]);
+        stem.insert("generator", Tag::Compound(generator));
+        NoiseGenerator::new(&stem, seed, 0, 256).unwrap()
+    }
+
+    /// The five ruined portals which vanilla 26.4.1 started in the Nether of a world of seed
+    /// 899, read from its region files: height, template, turn and mirror are those.
+    #[test]
+    fn the_ruined_portals_of_the_nether_start_where_vanilla_starts_them() {
+        const NAME: &str = "minecraft:ruined_portal_nether";
+        use Rotation::{Half, Quarter, ThreeQuarters};
+        use blazerod_worldgen::structure::{PieceKind, template::Rotation};
+        let found = [
+            ([-26, 17], [-416, 28, 272], 5, Quarter, false),
+            ([-36, -39], [-576, 27, -624], 6, Quarter, true),
+            ([6, -30], [96, 27, -480], 6, ThreeQuarters, true),
+            ([17, 4], [272, 66, 64], 3, Half, true),
+            ([47, -28], [752, 31, -448], 9, ThreeQuarters, false),
+        ];
+        let generator = nether(899);
+        for ([x, z], position, template, rotation, mirrored) in found {
+            let held = generator.new_structures(ChunkPos { x, z }, &|_| None);
+            let start = nbt::read_start(&held, NAME, 0, StructureType::RuinedPortal, [x, z]);
+            let pieces = start.unwrap_or_else(|| panic!("none in {x} {z}")).pieces;
+            let PieceKind::RuinedPortal(portal) = &pieces[0].kind else {
+                panic!("{:?}", pieces[0].kind);
+            };
+            assert_eq!(portal.position, position, "{x} {z}");
+            let name = format!("minecraft:ruined_portal/portal_{template}");
+            assert_eq!(
+                (portal.template, portal.rotation),
+                (&*name, rotation),
+                "{x} {z}"
+            );
+            assert_eq!(portal.mirrored, mirrored, "{x} {z}");
+            assert!(portal.blackstone && !portal.cold && !portal.air_pocket);
+            assert!(!portal.vines && !portal.overgrown && portal.mossiness == 0.0);
+        }
+        // And `/locate` answers with the nearest of them.
+        let (at, name) = generator.closest_structure([280, 70, 70], &[NAME]).unwrap();
+        assert_eq!((at, name), ([272, 0, 64], NAME));
+    }
 }
