@@ -794,12 +794,21 @@ fn entity_predicate(entity: &str, predicate: &Json) -> Result<Condition> {
         && let Some(cube) = predicate.get("minecraft:type_specific/cube_mob")
     {
         Object::new(predicate, &["minecraft:type_specific/cube_mob"])?;
-        return match Object::new(cube, &["size"])?.need("size")? {
-            Json::Number(size) => {
-                let size = size.parse().map_err(|_| unsupported())?;
-                Ok(Condition::CubeSize(size))
-            }
+        let number = |json: &Json| match json {
+            Json::Number(size) => size.parse::<u8>().map_err(|_| unsupported()),
             _ => Err(unsupported()),
+        };
+        // One size, or those from `min` to `max`.
+        return match Object::new(cube, &["size"])?.need("size")? {
+            size @ Json::Number(_) => {
+                let size = number(size)?;
+                Ok(Condition::CubeSize(size, size))
+            }
+            range => {
+                let range = Object::new(range, &["min", "max"])?;
+                let end = |key, or| range.get(key).map_or(Ok(or), number);
+                Ok(Condition::CubeSize(end("min", 0)?, end("max", u8::MAX)?))
+            }
         };
     }
     if entity == "this"
