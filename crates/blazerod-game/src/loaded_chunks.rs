@@ -416,6 +416,8 @@ pub struct LoadedChunks {
     framed: HashMap<[i32; 3], Vec<(i32, Direction, u8)>>,
     /// The game rule `tnt_explodes` is off: nothing lights TNT.
     pub(crate) tnt_inert: bool,
+    /// The writer of the fire asks for its tick itself.
+    pub(crate) fire_asks: bool,
     /// This dimension lights no Nether portal (`BaseFireBlock.inPortalDimension`).
     pub(crate) no_portals: bool,
     /// The block entities of the blocks which gave way to others, with the states those had:
