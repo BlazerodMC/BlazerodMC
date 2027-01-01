@@ -38,12 +38,12 @@ impl Game {
         }
     }
 
-    /// The dragon of which `id` is a part, and which part.
+    /// The dragon of which `id` is a part, and which part: it is among the ids before.
     pub(super) fn dragon_part(&self, id: i32) -> Option<(i32, usize)> {
-        let part_of = |mob: &Mob| {
-            let part = usize::try_from(id - mob.id - 1).ok()?;
-            (mob.is_dragon() && part < PARTS.len()).then_some((mob.id, part))
-        };
-        self.mobs().iter().find_map(part_of)
+        (0..PARTS.len()).find_map(|part| {
+            let dragon = id.checked_sub(1 + part as i32)?;
+            let mob = self.entities.store.get::<Mob>(dragon)?;
+            mob.is_dragon().then_some((dragon, part))
+        })
     }
 }

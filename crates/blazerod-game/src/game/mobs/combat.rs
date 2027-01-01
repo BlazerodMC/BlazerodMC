@@ -294,7 +294,10 @@ impl Game {
     /// Throws the creature `id` away from the direction `toward`.
     pub(in crate::game) fn throw_mob(&mut self, id: i32, power: f64, toward: [f64; 2]) {
         let random = &mut self.entities.random;
-        if let Some(mob) = self.entities.store.get_mut::<Mob>(id) {
+        // `EnderDragon.knockback`: one which hovers or sits is not thrown.
+        if let Some(mob) = self.entities.store.get_mut::<Mob>(id)
+            && !(mob.is_dragon() && mob.sits())
+        {
             mob.knockback(power, toward, random);
         }
     }
