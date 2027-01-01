@@ -150,7 +150,7 @@ fn an_item_which_cannot_be_kept_refuses_the_line() {
 #[test]
 fn what_is_not_read_is_refused_and_data_of_a_plain_block_forgotten() {
     let mut game = flat();
-    for block in ["command_block", "beehive", "moving_piston"] {
+    for block in ["command_block", "conduit", "moving_piston"] {
         let lines = run(&mut game, &format!("setblock 2 -60 3 {block}{{a:1}}"));
         assert!(
             lines.contains("The data of a block is not supported yet"),
