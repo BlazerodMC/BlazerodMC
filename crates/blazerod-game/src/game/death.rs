@@ -1,9 +1,9 @@
 //! The death of a player (`ServerPlayer.die`), its message (`CombatTracker`) and its respawn
 //! (`PlayerList.respawn`).
 
-use blazerod_data::{Block, BlockState};
+use blazerod_data::{Block, BlockState, SoundEvent};
 use blazerod_protocol::common::clientbound::PostEffects;
-use blazerod_protocol::play::clientbound::{self as packets, GameEventKind};
+use blazerod_protocol::play::clientbound::{self as packets, GameEventKind, Sound, SoundHolder};
 use blazerod_protocol::play::entity::{PlayerInfoUpdate, player_info};
 use blazerod_protocol::play::{Clientbound, GlobalPos};
 use blazerod_protocol::{BlockPos, List, RawNbt, VarInt};
@@ -13,10 +13,13 @@ use blazerod_world::save::GameType;
 
 use super::damage::{tagged, type_field};
 use super::movement::{TRAPDOOR, tagged as tagged_block};
+use super::place::BLOCKS_SOURCE;
 use super::travel::Travel;
 use super::{
-    CLIENT_LOAD_TIMEOUT, Game, Playing, chunk_of, decorated_name, encoded, system_chat, track,
+    CLIENT_LOAD_TIMEOUT, Game, LEVELS, Playing, chunk_of, decorated_name, encoded, system_chat,
+    track,
 };
+use crate::collision::BlockView;
 use crate::player::Abilities;
 use crate::spawn::find_spawn;
 
@@ -321,26 +324,33 @@ impl Game {
                 }
             }
             let requested = self.players.get(&id).is_some_and(|p| p.death.requested);
-            // Who died elsewhere and has no anchor respawns in the overworld.
-            if requested && self.dimension != 0 {
+            if !requested {
+                continue;
+            }
+            // They come back in the dimension of their point, if it can be reached.
+            let to = self.respawn_dimension(id);
+            if to != self.dimension {
                 self.travels.push(Travel {
                     id,
-                    to: 0,
+                    to,
                     place: None,
                 });
-            } else if requested {
-                // Vanilla loads them at once. A chunk of their point which cannot be loaded
-                // has no bed.
+                continue;
+            }
+            // Vanilla loads them at once. A chunk of their point which cannot be loaded has
+            // no bed.
+            let overworld = self.dimension == 0;
+            if overworld {
                 self.hold_spawn(center);
-                let own = self.respawn_chunk(id);
-                if let Some(own) = own {
-                    self.hold_spawn(own);
-                }
-                if matches!(self.spawn_ready(center), Some(Ok(())))
-                    && own.is_none_or(|own| self.spawn_ready(own).is_some())
-                {
-                    self.respawn(id);
-                }
+            }
+            let own = self.respawn_chunk(id);
+            if let Some(own) = own {
+                self.hold_spawn(own);
+            }
+            if (!overworld || matches!(self.spawn_ready(center), Some(Ok(()))))
+                && own.is_none_or(|own| self.spawn_ready(own).is_some())
+            {
+                self.respawn(id);
             }
         }
     }
@@ -366,41 +376,101 @@ impl Game {
         self.reconsider_entities(id);
     }
 
-    /// `PlayerList.respawn`: beside their bed, else at the world spawn. Anchors are not done.
+    /// The rank of the dimension the dead player `id` comes back in: that of their point,
+    /// else the overworld.
+    fn respawn_dimension(&mut self, id: i32) -> usize {
+        let point = self
+            .players
+            .get(&id)
+            .and_then(|p| p.player.respawn.as_ref());
+        let name = point.map(|point| point.dimension.clone());
+        name.and_then(|name| self.reach_rank(name.as_str()))
+            .unwrap_or(0)
+    }
+
+    /// The new player has no point (`copyRespawnPosition` is left out), and is told.
+    fn lose_point(playing: &mut Playing) {
+        playing.player.respawn = None;
+        playing.send(&Clientbound::GameEvent(packets::GameEvent {
+            event: GameEventKind::NoRespawnBlockAvailable,
+            param: 0.0,
+        }));
+    }
+
+    /// `RESPAWN_ANCHOR_DEPLETE`, for the one who came back by an anchor alone.
+    fn hear_anchor(&mut self, playing: &mut Playing) {
+        let here = LEVELS[self.dimension];
+        let point = playing.player.respawn.as_ref();
+        let Some(point) = point.filter(|point| point.dimension.as_str() == here) else {
+            return;
+        };
+        let BlockPos { x, y, z } = point.position;
+        let state = self.chunks.block_state(x, y, z);
+        if state.is_none_or(|state| state.block() != Block::RESPAWN_ANCHOR) {
+            return;
+        }
+        let event = i32::from(SoundEvent::BLOCK_RESPAWN_ANCHOR_DEPLETE.id());
+        let seed = self.sound_seed([x, y, z].map(f64::from));
+        playing.send(&Clientbound::Sound(Sound {
+            sound: SoundHolder::Registered(event),
+            source: VarInt(BLOCKS_SOURCE),
+            x: x.saturating_mul(8),
+            y: y.saturating_mul(8),
+            z: z.saturating_mul(8),
+            volume: 1.0,
+            pitch: 1.0,
+            seed,
+        }));
+    }
+
+    /// `PlayerList.respawn`: beside their bed or anchor, else at the world spawn.
     fn respawn(&mut self, id: i32) {
         if self.players.get(&id).is_some_and(|p| !p.death.buried) {
             self.bury(id);
         }
         let beside = self.respawn_beside(id);
-        let position = {
-            let chunks = &self.chunks;
-            let spawn = self.rules.spawn.pos;
-            let center = chunk_of(spawn.map(f64::from));
-            // Those around the spawn are there: `spawn_ready` said so.
-            let chunk = |pos| chunks.get(pos).or_else(|| chunks.get(center));
-            let random = &mut self.entities.random;
-            find_spawn(
-                |pos| chunk(pos).expect("spawn chunk").chunk.clone(),
-                spawn,
-                self.rules.game_mode,
-                RESPAWN_RADIUS,
-                |bound| {
-                    use blazerod_worldgen::random::RandomSource;
-                    random.next_int_bounded(bound.try_into().unwrap_or(i32::MAX)) as u32
-                },
-            )
+        // Nothing to come back to in this dimension: to the world's spawn, in the overworld.
+        if self.dimension != 0 && !matches!(beside, Ok(Some(_))) {
+            if beside.is_err()
+                && let Some(playing) = self.players.get_mut(&id)
+            {
+                Self::lose_point(playing);
+            }
+            self.travels.push(Travel {
+                id,
+                to: 0,
+                place: None,
+            });
+            return;
+        }
+        let position = match beside {
+            Ok(Some((position, ..))) => position,
+            _ => {
+                let chunks = &self.chunks;
+                let spawn = self.rules.spawn.pos;
+                let center = chunk_of(spawn.map(f64::from));
+                // Those around the spawn are there: `spawn_ready` said so.
+                let chunk = |pos| chunks.get(pos).or_else(|| chunks.get(center));
+                let random = &mut self.entities.random;
+                find_spawn(
+                    |pos| chunk(pos).expect("spawn chunk").chunk.clone(),
+                    spawn,
+                    self.rules.game_mode,
+                    RESPAWN_RADIUS,
+                    |bound| {
+                        use blazerod_worldgen::random::RandomSource;
+                        random.next_int_bounded(bound.try_into().unwrap_or(i32::MAX)) as u32
+                    },
+                )
+            }
         };
         let rules = &self.rules;
         let (keep, hardcore) = (rules.keep_inventory, rules.hardcore);
         let (mut yaw, mut pitch) = (rules.spawn.yaw, rules.spawn.pitch);
         let missing = beside.is_err();
-        let position = match beside {
-            Ok(Some((position, to_yaw, to_pitch))) => {
-                (yaw, pitch) = (to_yaw, to_pitch);
-                position
-            }
-            _ => position,
-        };
+        if let Ok(Some((_, to_yaw, to_pitch))) = beside {
+            (yaw, pitch) = (to_yaw, to_pitch);
+        }
         // Their new body sits nowhere.
         self.get_off(id);
         let Some(mut playing) = self.players.remove(&id) else {
@@ -450,12 +520,7 @@ impl Game {
         let dimension_type = self.dimension_type();
         playing.send_abilities();
         if missing {
-            // The new player has no point (`copyRespawnPosition` is left out).
-            playing.player.respawn = None;
-            playing.send(&Clientbound::GameEvent(packets::GameEvent {
-                event: GameEventKind::NoRespawnBlockAvailable,
-                param: 0.0,
-            }));
+            Self::lose_point(&mut playing);
         }
         playing.send(&Clientbound::Respawn(packets::Respawn {
             spawn: playing
@@ -476,6 +541,7 @@ impl Game {
         }));
         self.level_info(&mut playing);
         self.send_permissions(id, &mut playing);
+        self.hear_anchor(&mut playing);
         if hardcore {
             playing.send(&Clientbound::GameEvent(packets::GameEvent {
                 event: GameEventKind::ChangeGameMode,
