@@ -34,6 +34,13 @@ impl Game {
         ) else {
             return false;
         };
+        if super::nether_growth::takes(state) {
+            let grew = self.grow_in_nether([x, y, z], state, spend);
+            if grew {
+                self.level_event(PARTICLES, [x, y, z], AMOUNT);
+            }
+            return grew;
+        }
         // A tree is built by the game, the rest is a list of writes.
         let grown = match self.tree_takes_bone_meal([x, y, z], state) {
             Some(false) => return false,

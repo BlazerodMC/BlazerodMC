@@ -132,6 +132,7 @@ pub(crate) mod mobs;
 mod movement;
 #[cfg(test)]
 mod nether_frame_tests;
+mod nether_growth;
 #[cfg(test)]
 mod nether_rules_tests;
 mod night;
