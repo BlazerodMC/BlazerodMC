@@ -334,6 +334,7 @@ impl Game {
                     id,
                     to,
                     place: None,
+                    portal: None,
                 });
                 continue;
             }
@@ -481,6 +482,7 @@ impl Game {
         self.listed.push(id);
         let player = &mut playing.player;
         player.position = position;
+        player.kept_place = None;
         (player.yaw, player.pitch) = (yaw, pitch);
         player.motion = [0.0; 3];
         player.on_ground = false;

@@ -477,6 +477,13 @@ pub(crate) fn wire(slot: &Slot) -> ItemStack {
 }
 
 pub(crate) fn wire_stack(stack: &Stack) -> ItemStack {
+    let mut wire = stack.kind.sent.get_or_init(|| read_stack(stack)).clone();
+    wire.count = stack.count;
+    wire
+}
+
+/// What [`wire_stack`] keeps of a kind: the same whatever the count.
+fn read_stack(stack: &Stack) -> ItemStack {
     let mut wire = ItemStack::new(stack.kind.item, stack.count);
     let Some(components) = stack.kind.components() else {
         return wire;

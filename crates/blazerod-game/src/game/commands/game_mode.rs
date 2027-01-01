@@ -34,7 +34,7 @@ impl Game {
             None => (
                 source
                     .entity
-                    .filter(|id| self.players.contains_key(id))
+                    .filter(|&id| self.player(id).is_some())
                     .into_iter()
                     .collect(),
                 "permissions.requires.player",
@@ -71,7 +71,7 @@ impl Game {
         let message = if source.entity == Some(id) {
             Text::translatable("commands.gamemode.success.self").arg(name)
         } else {
-            let Some(target) = self.players.get(&id).map(decorated_name) else {
+            let Some(target) = self.player(id).map(decorated_name) else {
                 return;
             };
             self.tell(

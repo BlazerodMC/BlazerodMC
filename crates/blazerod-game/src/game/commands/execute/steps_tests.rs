@@ -103,7 +103,7 @@ fn anchored_counts_from_the_eyes_of_who_it_runs_as() {
 }
 
 #[test]
-fn in_takes_the_overworld_only() {
+fn in_takes_no_dimension_which_is_not_open() {
     assert_eq!(
         sent(&format!("{HERE} in overworld"), "~ ~ ~"),
         [0.0, -60.0, 0.0]

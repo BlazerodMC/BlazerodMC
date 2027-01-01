@@ -133,6 +133,8 @@ fn the_toss_goes_away_from_it_turned_by_the_angle_drawn() {
 /// The ticks between the blows of a zoglin on a player who stays.
 fn waits(kind: &str, tags: &str) -> Vec<usize> {
     let (mut game, id) = hard(GameType::Survival);
+    // By day a zombie burns and may set the player alight, which hurts between its blows.
+    game.run_console("time set midnight", true);
     let at = game.players[&id].player.position;
     let line = format!("{kind} {} {Y} {} {tags}", at[0] + 1.0, at[2]);
     let zoglin = summon(&mut game, &line);
