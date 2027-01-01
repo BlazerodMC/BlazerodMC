@@ -191,7 +191,10 @@ fn joints(
                 selection_priority: 0,
             }];
         }
-        Element::Template(piece) => piece,
+        Element::Template(_) | Element::List(_) => match element.templates().first() {
+            Some(piece) => piece,
+            None => return Vec::new(),
+        },
     };
     let template = piece.template;
     let palette = template.palettes.first();
@@ -226,13 +229,11 @@ fn by_priority(joints: &mut [Joint]) {
 
 /// The blocks an element covers with its corner at `position`.
 fn bounds(element: &Element, position: [i32; 3], rotation: Rotation) -> BoundingBox {
-    let last = match element {
-        Element::Template(piece) => {
-            let size = piece.template.size.map(|size| i32::from(size) - 1);
-            turned_place(size, rotation)
-        }
-        Element::Empty | Element::Feature { .. } => [0; 3],
-    };
+    // The most of its templates along each side: they share their corner.
+    let size = element.templates().iter().fold([1; 3], |size, piece| {
+        std::array::from_fn(|a| size[a].max(i32::from(piece.template.size[a])))
+    });
+    let last = turned_place(size.map(|size| size - 1), rotation);
     BoundingBox {
         min: std::array::from_fn(|a| position[a] + last[a].min(0)),
         max: std::array::from_fn(|a| position[a] + last[a].max(0)),
@@ -597,6 +598,9 @@ fn projection(element: &Element) -> Projection {
     match element {
         Element::Empty => Projection::TerrainMatching,
         Element::Template(piece) => piece.projection,
+        Element::List(pieces) => pieces
+            .first()
+            .map_or(Projection::Rigid, |piece| piece.projection),
         Element::Feature { projection, .. } => *projection,
     }
 }
