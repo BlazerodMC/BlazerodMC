@@ -13,7 +13,6 @@ use crate::game::Game;
 use crate::game::combat::enchanted::{DAMAGE, enchanted};
 use crate::game::damage::Through;
 use crate::game::eating::{PLAYERS_SOURCE, about_to_break};
-use crate::game::entities::MIN_Y;
 use crate::game::movement::View;
 use crate::inventory::Stack;
 use crate::tool;
@@ -128,10 +127,11 @@ impl Game {
         }
         let sound = i32::from(SoundEvent::ITEM_TRIDENT_HIT.id());
         self.play_sound(None, at, sound, NEUTRAL_SOURCE, 1.0, 1.0);
+        let min_y = self.min_y();
         let random = &mut self.entities.random;
         if let Some(trident) = self.entities.store.get_mut::<Arrow>(trident_id) {
             trident.turn_back(TRIDENT_TURN, random);
-            trident.coast(&View::new(&self.chunks), MIN_Y);
+            trident.coast(&View::new(&self.chunks), min_y);
         }
     }
 }
