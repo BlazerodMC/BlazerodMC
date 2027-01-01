@@ -56,6 +56,8 @@ fn ground_with(
     // A world of noise terrain: a flat one gets no first animals.
     game.set_noise_terrain(63);
     wild(&mut game);
+    // Slimes would appear by themselves in a flat world, and be counted.
+    game.game_rules.values.spawn_monsters = false;
     game.game_rules.values.spawn_mobs = mobs;
     join(&mut game, 1);
     for _ in 0..ticks {

@@ -395,3 +395,32 @@ fn the_tables_of_the_trial_chambers_give_something_to_wear() {
         );
     }
 }
+
+/// A slime's spawner asks nothing of the place but room for four times the smallest one.
+#[test]
+fn the_spawner_of_a_slime_makes_slimes_where_they_have_room() {
+    let made = |pillars: bool| {
+        let (mut game, _) = dungeon(r#"SpawnData:{entity:{id:"minecraft:slime"}}"#);
+        if pillars {
+            // Every third column: a tiny one passes between them, four times one does not.
+            for x in (-3..=15).step_by(3) {
+                for z in (-9..=9).step_by(3) {
+                    for y in Y..=Y + 2 {
+                        let at = [x, y, z];
+                        if at != AT {
+                            let stone = Block::STONE.default_state();
+                            game.chunks.change_block(at, stone, UPDATE_ALL);
+                        }
+                    }
+                }
+            }
+        }
+        (0..600).any(|_| {
+            game.tick();
+            let mut mobs = game.mobs().iter();
+            mobs.any(|mob| mob.species.kind.name() == "minecraft:slime")
+        })
+    };
+    assert!(made(false), "in the daylight, on stone");
+    assert!(!made(true), "among pillars");
+}
