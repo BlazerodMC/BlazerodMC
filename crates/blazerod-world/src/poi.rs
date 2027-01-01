@@ -258,9 +258,11 @@ pub fn all_valid(root: &Compound) -> bool {
     let Some(Tag::Compound(sections)) = root.get("Sections") else {
         return false;
     };
-    sections.iter().all(|(_, section)| {
-        matches!(section, Tag::Compound(section) if section.get("Valid").is_some_and(is_true))
-    })
+    // A file which marks nothing vouches for nothing.
+    !sections.is_empty()
+        && sections.iter().all(|(_, section)| {
+            matches!(section, Tag::Compound(section) if section.get("Valid").is_some_and(is_true))
+        })
 }
 
 /// The records which `root`, the `poi` file of the chunk `pos`, holds in the sections of

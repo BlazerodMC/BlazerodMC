@@ -302,23 +302,22 @@ impl Source {
         if let Some((chunk, ..)) = self.unsaved().get(&pos) {
             return of(chunk);
         }
-        // As `/locate`, by the records alone: a chunk is decoded only when its records are
-        // not to be believed.
+        // Records which are all marked valid spare the decoding of their chunk. A chunk
+        // without any says nothing: it is read (`PoiManager.ensureLoadedAndValid`).
         let bytes = {
             let written = self.read_lock();
             self.reopen(reader, *written);
             reader.poi.read(pos)
         };
         let root = match bytes {
-            Ok(None) => return Vec::new(),
             Ok(Some(bytes)) => {
                 #[cfg(test)]
                 READ.with(|read| read.set((read.get().0, read.get().1 + bytes.len())));
                 read_named(&bytes, u64::MAX).ok().map(|(root, _)| root)
             }
-            Err(_) => None,
+            Ok(None) | Err(_) => None,
         };
-        if let Some(root) = root.filter(|root| poi::all_valid(root)) {
+        if let Some(root) = root.filter(poi::all_valid) {
             let lowest = self.dimension.min_y >> 4;
             let heights = lowest..lowest + i32::from(self.dimension.height / 16);
             let recorded = poi::stored(&root, pos, heights);
@@ -335,7 +334,9 @@ impl Source {
             self.restore_pois(reader, &mut chunk);
             return of(&chunk);
         }
-        Vec::new()
+        // No chunk which can be read: what its file records all the same.
+        let recorded = self.saved_points(reader, pos);
+        recorded.into_iter().filter(|found| portal(found)).collect()
     }
 
     /// The points of interest of a chunk which waits to be written, or those of its `poi`

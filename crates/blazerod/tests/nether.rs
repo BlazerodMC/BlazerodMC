@@ -274,6 +274,9 @@ fn through_a_portal_and_back_a_player_arrives_where_they_left() {
     let again = step_in(&mut client, overworld, "minecraft:the_nether");
     assert!(near(again, nether), "{again:?}, not {nether:?}");
     first.stop();
+    // As in a world made elsewhere: the Overworld's chunks with no record of their points.
+    let pois = first.dir.join("world/dimensions/minecraft/overworld/poi");
+    std::fs::remove_dir_all(pois).unwrap();
 
     let mut second = start(first.dir.clone());
     let (mut client, at) = enter(&second);

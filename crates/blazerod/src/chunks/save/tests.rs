@@ -2009,16 +2009,22 @@ fn a_search_of_portals_reads_the_records_and_generates_nothing() {
     save_one(&flat, flat.changed(POS, Block::NETHER_PORTAL));
     let portal = [POS.x * 16, MIN_Y, POS.z * 16];
     assert_eq!(portals(POS), [portal]);
-    // The largest search, 289 chunks: no chunk is decoded, and what is read is the two
-    // records' files.
+    // A chunk which records nothing is stored without a word in the `poi` files.
+    let silent = ChunkPos {
+        x: POS.x - 3,
+        z: POS.z,
+    };
+    save_one(&flat, flat.changed(silent, Block::STONE));
+    // The largest search, 289 chunks: of the three stored, the two with records are
+    // answered by those alone, and the third is read.
     READ.with(|read| read.set((0, 0)));
     let read = flat.source.saved_portals();
     let square = (-8..=8).flat_map(|z| (-8..=8).map(move |x| ChunkPos { x, z }));
     let found: Vec<_> = square.flat_map(&read).collect();
     assert_eq!(found.len(), 1);
     let (chunks, bytes) = READ.with(std::cell::Cell::get);
-    assert_eq!(chunks, 0);
-    assert!(bytes > 0 && bytes < 2_000, "{bytes}");
+    assert_eq!(chunks, 1);
+    assert!(bytes > 0 && bytes < 100_000, "{bytes}");
     // Records which are not marked valid are not believed: the chunk says what it holds.
     let folder = flat.source.folder.with_file_name("poi");
     let mut root = poi_file(&flat);
@@ -2034,5 +2040,8 @@ fn a_search_of_portals_reads_the_records_and_generates_nothing() {
     let mut regions = RegionStorage::new(folder, compression, false);
     regions.write(POS, &bytes).unwrap();
     regions.close().unwrap();
+    assert_eq!(flat.source.saved_portals()(POS), found);
+    // Nor is there anything to believe once the files are gone, as in a world made elsewhere.
+    fs::remove_dir_all(flat.source.folder.with_file_name("poi")).unwrap();
     assert_eq!(flat.source.saved_portals()(POS), found);
 }
