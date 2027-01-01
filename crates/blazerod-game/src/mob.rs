@@ -58,9 +58,9 @@ pub(crate) use path::opened_by_mobs;
 pub(crate) use species::VILLAGER;
 pub(crate) use species::Voice;
 pub use species::{
-    BOGGED, BREEZE, CAVE_SPIDER, CHICKEN, COW, Category, DROWNED, HUSK, PIG, PIGLIN, PIGLIN_BRUTE,
-    SHEEP, SILVERFISH, SKELETON, SLIME, SPIDER, STRAY, Species, Variants, WITCH, ZOMBIE,
-    ZOMBIFIED_PIGLIN,
+    BOGGED, BREEZE, CAVE_SPIDER, CHICKEN, COW, Category, DROWNED, HUSK, MAGMA_CUBE, PIG, PIGLIN,
+    PIGLIN_BRUTE, SHEEP, SILVERFISH, SKELETON, SLIME, SPIDER, STRAY, Species, Variants, WITCH,
+    ZOMBIE, ZOMBIFIED_PIGLIN,
 };
 pub(crate) use species::{Pack, SPECIES, SpawnRule, handle_attributes};
 pub(crate) use witch::{News, potion_components};

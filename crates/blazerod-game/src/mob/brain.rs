@@ -61,6 +61,11 @@ impl<T: Copy> Memory<T> {
         (self.value, self.left) = (Some(value), Some(ticks));
     }
 
+    /// The ticks it has left, for one which is kept for a time.
+    pub(crate) fn left(&self) -> Option<u32> {
+        self.left
+    }
+
     pub(crate) fn erase(&mut self) {
         (self.value, self.left) = (None, None);
     }
@@ -142,7 +147,7 @@ pub(crate) struct Brain {
     admiring_disabled: Memory<()>,
     /// Who a piglin is angry at (`ANGRY_AT`), and the nearest player without gold it sees
     /// (`NEAREST_TARGETABLE_PLAYER_NOT_WEARING_GOLD`).
-    pub(crate) angry_at: Memory<i32>,
+    pub(crate) angry_at: Memory<u128>,
     bare: Memory<i32>,
     /// The doors for the game to open or to shut.
     pub(crate) doors: Vec<([i32; 3], bool)>,

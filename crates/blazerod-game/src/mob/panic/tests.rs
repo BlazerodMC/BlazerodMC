@@ -202,6 +202,7 @@ fn a_frightened_cow_still_looks_at_players() {
         hands: [blazerod_data::Item::AIR; 2],
         crouching: false,
         gilded: false,
+        uuid: 0,
     }];
     let seen = Seen {
         players: &player,

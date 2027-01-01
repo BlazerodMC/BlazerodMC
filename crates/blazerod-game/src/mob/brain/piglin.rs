@@ -83,6 +83,15 @@ impl Mob {
     ) {
         let kind = if self.brute() { &BRUTE } else { &KIND };
         self.sense(kind, seen);
+        // `StopBeingAngryIfTargetDead`, the game rule being what it is by default.
+        let dead = |uuid| {
+            seen.players
+                .iter()
+                .any(|one| one.uuid == uuid && !one.alive)
+        };
+        if self.brain.angry_at.get().is_some_and(dead) {
+            self.brain.angry_at.erase();
+        }
         let foe = self.foe(seen);
         let activity = match foe {
             _ if self.brain.admiring.is_set() => Activity::Admire,
@@ -112,7 +121,11 @@ impl Mob {
                 .iter()
                 .any(|one| one.id == id && one.attackable)
         };
-        let angry = self.brain.angry_at.get().filter(|&id| fair(id));
+        let hated = self.brain.angry_at.get().and_then(|uuid| {
+            let mut players = seen.players.iter();
+            players.find(|one| one.uuid == uuid).map(|one| one.id)
+        });
+        let angry = hated.filter(|&id| fair(id));
         angry.or_else(|| self.brain.bare.get().filter(|&id| fair(id)))
     }
 
@@ -140,7 +153,17 @@ impl Mob {
             .iter()
             .filter(|one| one.attackable && (self.brute() || !one.gilded))
             .map(|one| (squared(from, one.position), one))
-            .filter(|one| one.0 <= far * far)
+            // `isEntityAttackable`: sneaking and invisibility bring one nearer before it is
+            // noticed, invisibility not once it is the target.
+            .filter(|&(away, one)| {
+                let share = if self.hunt.target == Some(one.id) {
+                    if one.crouching { 0.8 } else { 1.0 }
+                } else {
+                    one.visibility
+                };
+                let within = (far * share).max(2.0);
+                away <= within * within
+            })
             .collect();
         bare.sort_by(|a, b| a.0.total_cmp(&b.0));
         match bare.into_iter().find(|one| self.sees(one.1, seen)) {
@@ -149,9 +172,9 @@ impl Mob {
         }
     }
 
-    /// `setAngerTarget`, unless it is already angry at one who is nearer.
-    pub(crate) fn anger_at(&mut self, id: i32) {
-        self.brain.angry_at.set_for(id, ANGER);
+    /// `setAngerTarget`.
+    pub(crate) fn anger_at(&mut self, uuid: u128) {
+        self.brain.angry_at.set_for(uuid, ANGER);
     }
 
     pub(super) fn piglin_start<V: BlockView>(

@@ -428,6 +428,8 @@ mod husk_tests;
 #[cfg(test)]
 mod kinds_tests;
 #[cfg(test)]
+mod magma_tests;
+#[cfg(test)]
 mod pig_tests;
 #[cfg(test)]
 mod skeleton_kinds_tests;

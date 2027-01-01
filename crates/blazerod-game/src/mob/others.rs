@@ -37,6 +37,7 @@ impl Mob {
             hands: [Item::AIR; 2],
             crouching: false,
             gilded: false,
+            uuid: 0,
         }
     }
 

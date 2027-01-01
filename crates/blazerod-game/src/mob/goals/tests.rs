@@ -75,6 +75,7 @@ fn player(east: f64) -> Follower {
         hands: [blazerod_data::Item::AIR; 2],
         crouching: false,
         gilded: false,
+        uuid: 0,
     }
 }
 

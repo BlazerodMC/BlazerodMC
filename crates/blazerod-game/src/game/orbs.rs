@@ -83,6 +83,7 @@ impl Game {
                 });
                 Follower {
                     gilded,
+                    uuid: playing.uuid,
                     id,
                     position: player.position,
                     eye_height: f64::from(size.eye),

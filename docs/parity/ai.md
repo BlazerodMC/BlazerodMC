@@ -258,7 +258,7 @@
 | IA-0254 | Warden: sniffing and locating a target | world/entity/ai/behavior/warden/Sniffing.java stop | #157 | todo | | |
 | IA-0255 | Warden: roar before attack and forced dismount | world/entity/ai/behavior/warden/Roar.java tick | #157 | todo | | |
 | IA-0256 | Monsters in full light accumulate inaction faster (accelerated despawn) | world/entity/monster/Monster.java updateNoActionTime | #165 | done |  | `game::mobs::habits::tests::the_light_tires_a_monster_left_alone` |
-| IA-0257 | Slimes/magma cubes: periodic jump, random direction, chase, floating | world/entity/monster/cubemob/AbstractCubeMob.java getJumpDelay | #165 | wip | #1173 | `game::mobs::cube_tests` (missing: magma cubes, golems, passengers) |
+| IA-0257 | Slimes/magma cubes: periodic jump, random direction, chase, floating | world/entity/monster/cubemob/AbstractCubeMob.java getJumpDelay | #165 | wip | #1173, #1269 | `game::mobs::cube_tests`, `game::mobs::magma_tests` (lacks: golems, passengers) |
 | IA-0258 | Sulfur cube: looks for items, attracted by temptation | world/entity/monster/cubemob/SulfurCube.java SulfurCubeSearchForItemsGoal | #165 | todo | | |
 | IA-0259 | Zombie reinforcements on hard when injured: 50 position attempts at 7-40 blocks, cumulative chance penalty | world/entity/monster/zombie/Zombie.java hurtServer | #166 | todo | | |
 | IA-0260 | Zombie tramples and destroys turtle eggs | world/entity/monster/zombie/Zombie.java ZombieAttackTurtleEggGoal | #166 | todo | | |

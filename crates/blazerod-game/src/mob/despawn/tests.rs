@@ -33,6 +33,7 @@ fn player(distance: f64) -> Follower {
         hands: [Item::AIR; 2],
         crouching: false,
         gilded: false,
+        uuid: 0,
     }
 }
 

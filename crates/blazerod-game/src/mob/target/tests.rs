@@ -56,6 +56,7 @@ fn player(id: i32, east: f64, south: f64) -> Follower {
         hands: [Item::AIR; 2],
         crouching: false,
         gilded: false,
+        uuid: 0,
     }
 }
 
