@@ -312,7 +312,7 @@
 | IA-0308 | Zombie horse: mount of zombies on spawn, dedicated speed and jump | world/entity/animal/equine/ZombieHorse.java finalizeSpawn | #163 | todo | | |
 | IA-0309 | Trader llama: defends the trader, despawn tied to the trader if not tamed | world/entity/animal/equine/TraderLlama.java maybeDespawn | #163 | todo | | |
 | IA-0310 | Camel husk: hostile mount with riders | world/entity/animal/camel/CamelHusk.java removeWhenFarAway | #162 | todo | | |
-| IA-0311 | Pig and strider steered with an item on a stick, boost | world/entity/animal/pig/Pig.java boost | #164 | wip | (lacks: pig) | `game::mobs::stick_tests::a_boost_wears_the_stick_and_ends_by_itself` |
+| IA-0311 | Pig and strider steered with an item on a stick, boost | world/entity/animal/pig/Pig.java boost | #164 | done |  | `game::mobs::stick_tests::a_boost_wears_the_stick_and_ends_by_itself` |
 | IA-0312 | Rabbit: own hopping, carrot raiding, fleeing, hostile killer variant | world/entity/animal/rabbit/Rabbit.java RaidGardenGoal | #164 | todo | | |
 | IA-0313 | Fox: stalking and pouncing on prey, sleeping by day, shelter, trust toward the breeder | world/entity/animal/fox/Fox.java StalkPreyGoal | #163 | todo | | |
 | IA-0314 | Panda: dominant/recessive genes and personalities (lazy, playful, aggressive, weak, worried) | world/entity/animal/panda/Panda.java finalizeSpawn | #163 | todo | | |
