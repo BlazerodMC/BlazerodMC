@@ -108,7 +108,7 @@
 | ENT-0104 | `parrot` entity | reports/registries.json (entity_type) | #125 | todo | | |
 | ENT-0105 | `phantom` entity | reports/registries.json (entity_type) | #125 | todo | | |
 | ENT-0106 | `pig` entity | reports/registries.json (entity_type) | #125 | wip | | `game::mobs::pig_tests::a_summoned_pig_is_shown_with_its_size_health_and_looks` (missing: not ridden or saddled) |
-| ENT-0107 | `piglin` entity | reports/registries.json (entity_type) | #125 | wip | #1262, #1278 | `game::mobs::piglin::tests::it_takes_one_ingot_admires_it_and_pays` (lacks: gold on the ground, hunting, zombification) |
+| ENT-0107 | `piglin` entity | reports/registries.json (entity_type) | #125 | wip | #1262, #1278, #1304 | `game::mobs::piglin::tests::it_takes_one_ingot_admires_it_and_pays` (lacks: hunting, zombification) |
 | ENT-0108 | `piglin_brute` entity | reports/registries.json (entity_type) | #125 | wip | #1285 | `game::mobs::piglin::tests::a_brute_attacks_whatever_the_player_wears` (lacks: zombification) |
 | ENT-0109 | `pillager` entity | reports/registries.json (entity_type) | #125 | todo | | |
 | ENT-0110 | `player` entity | reports/registries.json (entity_type) | #125 | wip |  | `game::visibility::tests::a_newcomer_appears_at_once_and_sees_the_others_once_its_chunks_are_sent` (lacks: not compared as a whole) |
