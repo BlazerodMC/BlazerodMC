@@ -41,3 +41,17 @@ fn a_player_saved_in_the_closed_end_is_set_down_at_the_spawn() {
     drop(world);
     std::fs::remove_dir_all(dir).unwrap();
 }
+
+/// The server itself, with an End whose generator it has: the gate keeps it shut, and none
+/// of its files is made.
+#[test]
+fn the_server_does_not_offer_its_end() {
+    let settings = "level-type=minecraft:normal\nexperimental-noise-terrain=true\nlevel-seed=1";
+    let (dir, world, mut players, _requests) = flat("end-gate", settings);
+    assert!(world.end.is_some());
+    assert!(!players.game.reach_dimension(END));
+    assert!(!world.dir.dimension_dir(END).unwrap().exists());
+    players.close();
+    drop(world);
+    std::fs::remove_dir_all(dir).unwrap();
+}
