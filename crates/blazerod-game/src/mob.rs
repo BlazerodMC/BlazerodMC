@@ -13,6 +13,7 @@ mod blaze;
 mod bow;
 mod brain;
 mod breeze;
+pub(crate) mod crossbow;
 mod ghast;
 pub(crate) use brain::Ask;
 mod control;
@@ -178,6 +179,7 @@ pub struct Mob {
     pub(crate) ghast: ghast::Ghast,
     pub(crate) anger: anger::Anger,
     pub(crate) breeze: breeze::Breeze,
+    pub(crate) crossbow: crossbow::Crossbow,
     pub(crate) silverfish: silverfish::Silverfish,
     /// Ticks a villager still shakes its head for.
     pub(crate) unhappy: u8,
@@ -387,6 +389,7 @@ impl Mob {
             ghast: ghast::Ghast::default(),
             anger: anger::Anger::default(),
             breeze: breeze::Breeze::default(),
+            crossbow: crossbow::Crossbow::default(),
             silverfish: silverfish::Silverfish::default(),
             unhappy: 0,
             fuse: creeper::Fuse::default(),
@@ -582,16 +585,21 @@ impl Mob {
 
     /// What is in its other hand, or nothing.
     pub(crate) fn set_offhand(&mut self, stack: Option<Compound>) {
+        self.set_worn("offhand", stack);
+    }
+
+    /// Puts `stack` where it holds or wears at `at`, and nothing there if there is none.
+    pub(crate) fn set_worn(&mut self, at: &str, stack: Option<Compound>) {
         let mut worn = Compound::new();
         if let Some(Tag::Compound(all)) = self.tag("equipment") {
             for (slot, item) in all.iter() {
-                if slot.as_bytes() != b"offhand" {
+                if slot.as_bytes() != at.as_bytes() {
                     worn.insert(slot.clone(), item.clone());
                 }
             }
         }
         if let Some(stack) = stack {
-            worn.insert("offhand", Tag::Compound(stack));
+            worn.insert(at, Tag::Compound(stack));
         }
         self.set_tag("equipment", Tag::Compound(worn));
     }

@@ -39,6 +39,7 @@ mod breed;
 mod breeze;
 mod career;
 mod combat;
+mod crossbow;
 mod cube;
 mod effects;
 mod fowl;
@@ -53,6 +54,7 @@ mod wool;
 /// `Entity.DATA_POSE`.
 const POSE: u8 = 6;
 /// `DATA_LIVING_ENTITY_FLAGS`, whose first bit says an item is in use.
+const CHARGING_CROSSBOW: u8 = 18;
 const LIVING_FLAGS: u8 = 8;
 /// `Mob.DATA_MOB_FLAGS_ID`, after the seven fields of `LivingEntity`.
 const MOB_FLAGS: u8 = 15;
@@ -163,11 +165,12 @@ fn fields(mob: &Mob) -> impl Iterator<Item = Field> {
             ),
         ]
     });
+    let using = mob.bow.drawn.is_some() || mob.crossbow.drawing.is_some();
     let fields = [
         Some((FLAGS, Byte(shared), Byte(0))),
         Some((AIR, Int(mob.air), Int(MAX_AIR))),
-        // A bow being drawn, for the arm which is raised.
-        Some((LIVING_FLAGS, Byte(mob.bow.drawn.is_some().into()), Byte(0))),
+        // A bow or a crossbow being drawn, for the arm which is raised.
+        Some((LIVING_FLAGS, Byte(using.into()), Byte(0))),
         Some((
             POSE,
             EntityValue::Pose(pose),
@@ -193,6 +196,11 @@ fn fields(mob: &Mob) -> impl Iterator<Item = Field> {
         mob.species
             .wool
             .then(|| (WOOL, Byte(mob.wool_byte()), Byte(0))),
+        // `Piglin.DATA_IS_CHARGING_CROSSBOW`.
+        mob.piglin().then(|| {
+            let charging = Boolean(mob.crossbow.drawing.is_some());
+            (CHARGING_CROSSBOW, charging, Boolean(false))
+        }),
         // A piglin's comes after that of `AbstractPiglin`.
         young.then_some((
             BABY + u8::from(mob.piglin()),

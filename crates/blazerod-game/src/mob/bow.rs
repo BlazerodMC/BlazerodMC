@@ -126,7 +126,7 @@ impl Mob {
     }
 
     /// `lookAt`: the body itself turns, by 30 degrees at most.
-    fn face(&mut self, player: &Follower) {
+    pub(super) fn face(&mut self, player: &Follower) {
         let [x, _, z] = player.position;
         let (east, south) = (x - self.position[0], z - self.position[2]);
         let toward = south.atan2(east).to_degrees() as f32 - 90.0;

@@ -75,7 +75,7 @@ mod composters;
 #[cfg(test)]
 mod cow_bench;
 mod crafters;
-mod crossbow;
+pub(crate) mod crossbow;
 mod damage;
 mod daylight;
 mod death;
