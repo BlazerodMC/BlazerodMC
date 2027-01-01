@@ -12,6 +12,7 @@ use blazerod_worldgen::random::RandomSource;
 use super::super::Game;
 use super::super::damage::{Placed, tagged};
 use super::super::drops::DEFAULT_PICKUP_DELAY;
+use crate::end_crystal::EndCrystal;
 use crate::fireball::Fireball;
 use crate::loot::{Context, Tool};
 use crate::mob::effects::is_in;
@@ -78,6 +79,10 @@ impl Game {
         direct: Option<(i32, [f64; 3])>,
         placed: &Placed,
     ) -> bool {
+        // Whatever hurts by id finds an end crystal here too.
+        if self.entities.store.get::<EndCrystal>(id).is_some() {
+            return self.hurt_end_crystal(id, kind, attacker);
+        }
         let by = attacker.and_then(|by| {
             let them = self.players.get(&by)?;
             let creative = them.player.abilities.instabuild;

@@ -227,10 +227,9 @@ impl Tracked {
                 Mirror::living(id, interval, &now),
                 armor_stands::data(stand),
             ),
-            Entity::EndCrystal(crystal) => (
-                Mirror::new(id, interval, &now),
-                end_crystals::data(crystal),
-            ),
+            Entity::EndCrystal(crystal) => {
+                (Mirror::new(id, interval, &now), end_crystals::data(crystal))
+            }
             Entity::Frame(frame) => (
                 Mirror::falling(id, interval, &now, frame.facing as i32),
                 frames::data(frame),

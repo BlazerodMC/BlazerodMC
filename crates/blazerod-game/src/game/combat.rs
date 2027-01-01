@@ -22,6 +22,7 @@ use enchanted::{DAMAGE, KNOCKBACK, SMASH_PER_BLOCK, enchanted};
 use super::arrows;
 use super::{Game, Playing};
 use crate::collision::Bounds;
+use crate::end_crystal::EndCrystal;
 use crate::entity_data::SPRINT;
 use crate::fireball::Fireball;
 use crate::inventory::{Slot, Stack};
@@ -357,7 +358,10 @@ impl Game {
         let ball = self.entities.store.get::<Fireball>(target);
         let ball = ball.map(|ball| (ball.bounds(), ball.position));
         let is_ball = ball.is_some();
-        let (bounds, at, living) = if let Some((bounds, at)) = ball {
+        let crystal = self.entities.store.get::<EndCrystal>(target);
+        let crystal = crystal.map(|one| (one.bounds(), one.position));
+        let is_crystal = crystal.is_some();
+        let (bounds, at, living) = if let Some((bounds, at)) = ball.or(crystal) {
             (bounds, at, false)
         } else if let Some(them) = self.players.get(&target) {
             // Their body is gone.
@@ -400,6 +404,12 @@ impl Game {
         }
         if vehicle {
             self.hit_boat(id, target, weapon.as_ref());
+            return;
+        }
+        if is_crystal {
+            if let Some(blow) = DAMAGE_TYPE.registry.id("minecraft:player_attack") {
+                self.hurt_end_crystal(target, blow, Some(id));
+            }
             return;
         }
         if is_ball {

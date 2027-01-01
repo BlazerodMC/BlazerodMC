@@ -22,6 +22,9 @@ pub(crate) fn reached_blocks(area: Bounds) -> ([i32; 3], [i32; 3]) {
 }
 
 /// The sections which hold the position of every item whose box may meet `area`.
+/// How far beyond an area the entity which meets it may stand.
+const LARGEST: f64 = 8.0;
+
 pub(crate) fn reached(area: Bounds) -> ([i32; 3], [i32; 3]) {
     // An item meets the area from at most this far from it.
     let below = [HALF_WIDTH, HEIGHT, HALF_WIDTH];
@@ -112,6 +115,17 @@ impl Store {
             }
         }
         self.scratch = near;
+    }
+
+    /// Whether the box of any entity but those gone meets `area`.
+    pub(crate) fn any_within(&self, area: Bounds) -> bool {
+        // The largest are boxes a few blocks wide, filed where their feet are.
+        let low = section(area.min.map(|c| c - LARGEST));
+        let high = section(area.max.map(|c| c + LARGEST));
+        let keep = |_, entity: &Entity| !entity.removed() && meet(entity.body().bounds(), area);
+        let mut found = Vec::new();
+        self.find(low, high, None, keep, &mut found);
+        !found.is_empty()
     }
 
     /// The creatures whose box meets `area`.

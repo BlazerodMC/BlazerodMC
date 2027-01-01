@@ -167,6 +167,12 @@ impl Game {
         if matches!(entity, Entity::Frame(_)) {
             return self.frame_in_blast(id, source.owner);
         }
+        if matches!(entity, Entity::EndCrystal(_)) {
+            if let Some(blast) = DAMAGE_TYPE.registry.id("minecraft:explosion") {
+                self.hurt_end_crystal(id, blast, source.owner);
+            }
+            return;
+        }
         let damage = reach.damage(power);
         let resistance = match entity {
             Entity::Mob(mob) => mob.value(RESISTANCE, 0.0, [0.0, 1.0]),
@@ -194,7 +200,7 @@ impl Game {
             Entity::Item(_) | Entity::Orb(_) | Entity::Mob(_) => false,
             Entity::Boat(_) | Entity::Minecart(_) => false,
             Entity::Falling(_) | Entity::Tnt(_) => false,
-            Entity::Frame(_) | Entity::ArmorStand(_) => true,
+            Entity::Frame(_) | Entity::ArmorStand(_) | Entity::EndCrystal(_) => true,
         });
         if still || entity.removed() || !push.iter().all(|by| by.is_finite()) {
             return;
@@ -223,7 +229,7 @@ impl Game {
             Entity::Boat(boat) => boat.needs_sync = true,
             Entity::Minecart(cart) => cart.needs_sync = true,
             Entity::Cloud(_) | Entity::Bolt(_) => {},
-            Entity::OminousItem(_) | Entity::Frame(_) | Entity::ArmorStand(_) => {},
+            Entity::OminousItem(_) | Entity::Frame(_) | Entity::ArmorStand(_) | Entity::EndCrystal(_) => {},
         })
     }
 

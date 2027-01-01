@@ -15,11 +15,12 @@ use blazerod_text::Text;
 use blazerod_world::save::GameType;
 
 use super::Game;
+use super::damage::tagged;
 use super::explosion::{Interaction, Source};
 use super::place::Click;
 use crate::collision::{BlockView, Bounds};
 use crate::end_crystal::EndCrystal;
-use crate::inventory::Slot;
+use crate::items::meet;
 
 /// `EndCrystal.DATA_BEAM_TARGET` and `DATA_SHOW_BOTTOM`.
 const BEAM_TARGET: u8 = 8;
@@ -96,7 +97,7 @@ impl Game {
         let players = self.players.values().any(|playing| {
             playing.player.game_mode != GameType::Spectator
                 && !playing.death.buried
-                && playing.bounds().meets(area)
+                && meet(playing.bounds(), area)
         });
         players || self.entities.store.any_within(area)
     }
@@ -113,11 +114,11 @@ impl Game {
         let creative = attacker
             .and_then(|by| self.players.get(&by))
             .is_some_and(|by| by.player.abilities.instabuild);
-        let bypasses = crate::mob::tagged_damage(kind, "minecraft:bypasses_invulnerability");
+        let bypasses = tagged(kind, "minecraft:bypasses_invulnerability");
         if crystal.invulnerable() && !creative && !bypasses {
             return false;
         }
-        let blast = crate::mob::tagged_damage(kind, "minecraft:is_explosion");
+        let blast = tagged(kind, "minecraft:is_explosion");
         self.destroy_end_crystal(id, attacker, blast);
         true
     }

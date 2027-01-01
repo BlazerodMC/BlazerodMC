@@ -306,6 +306,8 @@ impl Game {
                         looked.set(looked.get() + 1);
                         !mob.dead() && meets(mob.bounds(), area)
                     }
+                    // A blow of anything ends one.
+                    Entity::EndCrystal(crystal) => meets(crystal.bounds(), area),
                     // What a projectile sends back.
                     Entity::Fireball(ball) => {
                         ball.kind == EntityType::FIREBALL
@@ -327,6 +329,15 @@ impl Game {
                         uuid: mob.uuid,
                         position: mob.position,
                         bounds: mob.bounds(),
+                        hittable: true,
+                        player: false,
+                        spared: false,
+                    }),
+                    Entity::EndCrystal(crystal) => Some(Target {
+                        id: crystal.id,
+                        uuid: crystal.uuid,
+                        position: crystal.position,
+                        bounds: crystal.bounds(),
                         hittable: true,
                         player: false,
                         spared: false,

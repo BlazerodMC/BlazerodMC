@@ -13,6 +13,7 @@ use crate::boat::Boat;
 use crate::bobber::Bobber;
 use crate::bolt::Bolt;
 use crate::cloud::Cloud;
+use crate::end_crystal::EndCrystal;
 use crate::entities::{Entity, KINDS};
 use crate::experience_orb::ExperienceOrb;
 use crate::falling::FallingBlock;
@@ -243,6 +244,7 @@ fn one_of_each(game: &mut Game) -> Vec<Entity> {
         ArmorStand::new(15, 15, AT).into(),
         Minecart::new(16, 16, AT).into(),
         Fireball::new(17, 17, EntityType::SMALL_FIREBALL, AT).into(),
+        EndCrystal::new(18, 18, AT).into(),
     ];
     // The creature, as the world makes one.
     run(game, "summon cow 5.5 -60 5.5");

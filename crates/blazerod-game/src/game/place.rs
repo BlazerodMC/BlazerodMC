@@ -370,6 +370,7 @@ impl Game {
                     | Entity::Tnt(_)
                     | Entity::Boat(_)
                     | Entity::Minecart(_)
+                    | Entity::EndCrystal(_)
             ) || matches!(entity, Entity::ArmorStand(stand) if !stand.marker);
             building && !entity.removed()
         };
@@ -652,6 +653,13 @@ impl Game {
         }
         if item == blazerod_data::Item::HONEYCOMB {
             return self.wax(id, click, slot);
+        }
+        if item == blazerod_data::Item::END_CRYSTAL {
+            let placed = self.place_end_crystal(id, click, slot);
+            if placed {
+                self.swing_arm(id, click.offhand);
+            }
+            return placed;
         }
         // `Item.useOn`, which the items that place a block replace with their own.
         let places = Block::from_name(item.name()).is_some();
