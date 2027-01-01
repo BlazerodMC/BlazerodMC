@@ -1942,6 +1942,8 @@ mod crafting_tests;
 #[cfg(test)]
 mod despawn_tests;
 #[cfg(test)]
+mod names_tests;
+#[cfg(test)]
 mod removal_tests;
 #[cfg(test)]
 mod tests;
