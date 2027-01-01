@@ -41,6 +41,9 @@ mod enchant;
 mod execute;
 mod experience;
 mod fill;
+mod forceload;
+#[cfg(test)]
+mod forceload_tests;
 mod game_mode;
 mod gamerule;
 mod give;
@@ -186,6 +189,7 @@ enum Action {
     ListUuids,
     Me,
     Locate,
+    Forceload(forceload::Forceload),
     Msg,
     Random(random::Random),
     Recipe {
@@ -312,6 +316,7 @@ static TREE: LazyLock<Tree<Action>> = LazyLock::new(|| {
     }
     particle::register(&mut tree, root);
     sound::register_play(&mut tree, root);
+    forceload::register(&mut tree, root);
     random::register(&mut tree, root);
     recipe::register(&mut tree, root);
     rotate::register(&mut tree, root);
@@ -931,6 +936,9 @@ impl Game {
                 self.set_block_command(source, *mode, &stage.arguments, output);
             }
             Some(Action::Locate) => self.locate_command(source, &stage.arguments, output),
+            Some(Action::Forceload(asked)) => {
+                self.forceload_command(source, *asked, &stage.arguments, output);
+            }
             Some(Action::Say) => {
                 let shape = "chat.type.announcement";
                 self.announce(source, SAY, shape, argument(), output);
