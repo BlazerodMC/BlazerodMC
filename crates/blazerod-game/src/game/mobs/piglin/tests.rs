@@ -528,3 +528,67 @@ fn the_nearer_of_two_foes_is_kept() {
     let far_uuid = game.players[&far].uuid;
     assert_eq!(mob(&game, struck).brain.angry_at.get(), Some(far_uuid));
 }
+
+#[test]
+fn leather_is_not_gold_and_a_wall_hides() {
+    let (mut game, player, _) = facing(5.0, GROWN);
+    wear(&mut game, player, HEAD, Item::LEATHER_HELMET);
+    assert!(hurt(&mut game, player, 200) > 0.0);
+    let (mut game, player, piglin) = facing(5.0, GROWN);
+    let [x, y, z] = game.players[&player]
+        .player
+        .position
+        .map(|c| c.floor() as i32);
+    run(
+        &mut game,
+        &format!(
+            "fill {} {y} {} {} {} {} stone",
+            x - 20,
+            z + 2,
+            x + 20,
+            y + 3,
+            z + 2
+        ),
+    );
+    for _ in 0..60 {
+        game.tick();
+        assert_eq!(mob(&game, piglin).hunt.target, None);
+    }
+}
+
+#[test]
+fn it_is_heard_to_turn_angry_and_raises_its_arms_and_children_keep_out_of_it() {
+    let (mut game, player, piglin) = facing(5.0, GROWN);
+    let [x, y, z] = game.players[&player].player.position;
+    let child = "{PersistenceRequired:1b,IsBaby:1b}";
+    run(
+        &mut game,
+        &format!("summon piglin {x} {y} {} {child}", z + 7.0),
+    );
+    let young = game.mobs().iter().last().unwrap().id;
+    let mut heard = String::new();
+    for _ in 0..40 {
+        game.tick();
+        heard += &format!(
+            "{:?}",
+            crate::game::movement::tests::packets(&mut game, player)
+        );
+    }
+    let angry = blazerod_data::SoundEvent::ENTITY_PIGLIN_ANGRY.id();
+    assert!(
+        heard.contains(&format!("sound: Id({angry}")) || heard.contains(&format!("({angry})")),
+        "{heard}"
+    );
+    assert!(mob(&game, piglin).hunt.aggressive);
+    run(
+        &mut game,
+        "damage @e[type=piglin,limit=1,sort=nearest] 1 minecraft:player_attack by @p",
+    );
+    assert_eq!(mob(&game, young).brain.angry_at.get(), None);
+    // One it is angry at is left alone once they cannot be hurt.
+    run(&mut game, "gamemode creative @a");
+    for _ in 0..3 {
+        game.tick();
+    }
+    assert_eq!(mob(&game, piglin).hunt.target, None);
+}
