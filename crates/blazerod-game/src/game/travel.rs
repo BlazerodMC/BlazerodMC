@@ -27,6 +27,8 @@ pub(super) struct Travel {
     pub(super) place: Option<([f64; 3], [f32; 2])>,
     /// Through a Nether portal, which turns them by so much.
     pub(super) portal: Option<f32>,
+    /// Brought by their ender pearl, which hurts them on arrival.
+    pub(super) pearl: bool,
 }
 
 /// Every player, those of the dimension in the fields first. A function of the two fields,
@@ -100,6 +102,9 @@ impl Game {
                 // The dead who go back to respawn have not changed dimension.
                 if travel.place.is_some() {
                     game.changed_dimension(id, from, left_at);
+                }
+                if travel.pearl {
+                    game.hurt_by_pearl_across(id);
                 }
             });
         }
