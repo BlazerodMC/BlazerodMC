@@ -397,4 +397,6 @@ impl Game {
 }
 
 #[cfg(test)]
+mod boss_tests;
+#[cfg(test)]
 mod tests;

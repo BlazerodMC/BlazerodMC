@@ -23,7 +23,7 @@ const Y: i32 = FLOOR as i32;
 const NETHER: &str = "minecraft:the_nether";
 
 /// A lit portal in the overworld at x 2 and 3, the Nether open, and a player away from it.
-fn portal() -> Game {
+pub(super) fn portal() -> Game {
     standing_by().0
 }
 
@@ -71,14 +71,14 @@ fn serve(game: &mut Game) {
     }
 }
 
-fn serve_for(game: &mut Game, ticks: u32) {
+pub(super) fn serve_for(game: &mut Game, ticks: u32) {
     for _ in 0..ticks {
         serve(game);
     }
 }
 
 /// How many entities of each dimension there are that `count` takes.
-fn held(game: &mut Game, count: impl Fn(&Entity) -> bool) -> [usize; 2] {
+pub(super) fn held(game: &mut Game, count: impl Fn(&Entity) -> bool) -> [usize; 2] {
     [LEVELS[0], LEVELS[1]].map(|name| {
         let found = game.in_dimension(name, |level| {
             let store = &mut level.entities.store;
