@@ -579,12 +579,18 @@ impl Game {
             }
         }
         // A creature which sits somewhere is put back in its seat on the clients.
-        let seats = self.boats().iter().filter(|boat| boat.riders.contains(&id));
+        let boats = self.boats();
+        let boats = boats.iter().map(|boat| (boat.id, &boat.riders));
+        let carts = self.minecarts();
+        let carts = carts.iter().map(|cart| (cart.id, &cart.riders));
+        let seats = boats
+            .chain(carts)
+            .filter(|(_, riders)| riders.contains(&id));
         let seats: Vec<(i32, Clientbound<'static>)> = seats
-            .map(|boat| (boat.id, riding::passengers(boat)))
+            .map(|(vehicle, riders)| (vehicle, riding::passengers(vehicle, riders)))
             .collect();
-        for (boat, packet) in seats {
-            self.send_to_viewers(boat, &packet);
+        for (vehicle, packet) in seats {
+            self.send_to_viewers(vehicle, &packet);
         }
         // Who trades with it is offered what it offers now, and who looks into its chest is
         // shown what is in it.
