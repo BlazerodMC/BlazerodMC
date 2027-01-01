@@ -250,7 +250,7 @@ impl Game {
                     && self
                         .chunks
                         .get(chunk)
-                        .is_some_and(|c| sees_sky(c, [x, y, z]))
+                        .is_some_and(|c| sees_sky(&self.chunks, c, [x, y, z]))
             }
             Some(SpawnRule::Slime) => self.slime_rule([x, y, z]),
             Some(SpawnRule::ColdMonster) => {
@@ -299,7 +299,7 @@ impl Game {
             z: z >> 4,
         };
         let chunk = self.chunks.get(chunk);
-        chunk.is_some_and(|chunk| sees_sky(chunk, [x, top - 1, z]))
+        chunk.is_some_and(|chunk| sees_sky(&self.chunks, chunk, [x, top - 1, z]))
     }
 
     /// `Monster.isDarkEnoughToSpawn` in the overworld, whose dimension type lets no light of
