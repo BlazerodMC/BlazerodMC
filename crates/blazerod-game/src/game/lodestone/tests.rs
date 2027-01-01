@@ -74,3 +74,18 @@ fn it_forgets_a_lodestone_which_is_gone() {
     };
     assert_eq!(tracked, Some(1), "{x} {y} {z}");
 }
+
+#[test]
+fn one_which_follows_where_no_chunk_is_keeps_its_place() {
+    let (mut game, id) = beside(GameType::Survival, 1);
+    let far = [10_000, AT[1], 0];
+    let playing = game.players.get_mut(&id).unwrap();
+    let slot = &mut playing.player.inventory_mut().slots[36];
+    let Slot::Stack(stack) = slot else {
+        panic!("no compass");
+    };
+    let there = tracker(Some((LEVELS[0], far)));
+    *stack = stack.with_component(TRACKER, Some(there));
+    game.tick();
+    assert_eq!(compasses(&mut game, id), [(1, Some(far))]);
+}
