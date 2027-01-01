@@ -794,6 +794,8 @@ fn a_decorated_chunk_holds_the_block_entities_of_its_blocks() {
         (Block::CAMPFIRE, "minecraft:campfire", true),
         (Block::LECTERN, "minecraft:lectern", false),
         (Block::SCULK_SENSOR, "minecraft:sculk_sensor", false),
+        (Block::SCULK_SHRIEKER, "minecraft:sculk_shrieker", false),
+        (Block::SCULK_CATALYST, "minecraft:sculk_catalyst", false),
         (Block::POTENT_SULFUR, "minecraft:potent_sulfur", false),
         (Block::OAK_SIGN, "minecraft:sign", false),
     ];
@@ -818,6 +820,23 @@ fn a_decorated_chunk_holds_the_block_entities_of_its_blocks() {
             let held = (block == Block::CAMPFIRE).then_some(&times);
             assert_eq!(entity.get(key), held, "{id}");
         }
+        // What the three sculk block entities save, as a 26.4.1 server writes them.
+        let mut listener = Compound::new();
+        let mut selector = Compound::new();
+        selector.insert("tick", Tag::Long(-1));
+        listener.insert("selector", Tag::Compound(selector));
+        listener.insert("event_delay", Tag::Int(0));
+        let heard = (block == Block::SCULK_SENSOR || block == Block::SCULK_SHRIEKER)
+            .then(|| Tag::Compound(listener));
+        assert_eq!(entity.get("listener"), heard.as_ref(), "{id}");
+        let none = Tag::Int(0);
+        let frequency = (block == Block::SCULK_SENSOR).then_some(&none);
+        assert_eq!(entity.get("last_vibration_frequency"), frequency, "{id}");
+        let warning = (block == Block::SCULK_SHRIEKER).then_some(&none);
+        assert_eq!(entity.get("warning_level"), warning, "{id}");
+        let empty = Tag::List(Vec::new());
+        let cursors = (block == Block::SCULK_CATALYST).then_some(&empty);
+        assert_eq!(entity.get("cursors"), cursors, "{id}");
     }
 }
 
