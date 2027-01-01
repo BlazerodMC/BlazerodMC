@@ -174,6 +174,11 @@ fn a_hit_makes_it_break_what_stands_around_it_but_not_bedrock() {
         );
         assert_eq!(there(&game, high) == Block::AIR, gone);
         assert_eq!(there(&game, immune), Block::BEDROCK);
+        // What they drop comes with the next tick.
+        game.tick();
+        let items = game.items().iter();
+        let stones = items.filter(|item| item.stack.kind.item == Item::COBBLESTONE);
+        assert_eq!(stones.count() > 0, gone);
     }
 }
 
@@ -206,26 +211,93 @@ fn its_death_leaves_a_nether_star_which_stays_long() {
     assert!(star.unwrap().age < -5900);
 }
 
+/// Whether a rose stands at `at` or lies as an item.
+fn roses(game: &Game, [x, y, z]: [i32; 3]) -> (bool, usize) {
+    let planted = game.chunks.block_state(x, y, z).unwrap().block() == Block::WITHER_ROSE;
+    let items = game.items().iter();
+    let dropped = items.filter(|item| item.stack.kind.item == Item::WITHER_ROSE);
+    (planted, dropped.count())
+}
+
+/// The cell of the feet at `at`, with grass put under it.
+fn lawn(game: &mut Game, at: [f64; 3]) -> [i32; 3] {
+    let cell @ [x, y, z] = at.map(|c| c.floor() as i32);
+    let grass = Block::GRASS_BLOCK.default_state();
+    assert!(game.chunks.change_block([x, y - 1, z], grass, UPDATE_ALL));
+    cell
+}
+
 #[test]
-fn what_it_kills_leaves_a_wither_rose() {
+fn what_its_skull_leaves_to_die_of_withering_leaves_a_rose() {
     for griefing in [true, false] {
         let (mut game, _) = ready();
+        run(&mut game, "difficulty normal");
         run(&mut game, &format!("gamerule mob_griefing {griefing}"));
+        run(&mut game, "summon wither 4 -50 4 {NoAI:1b}");
+        run(
+            &mut game,
+            "summon cow 8.5 -60 4.5 {NoAI:1b,Health:40f,\
+             attributes:[{id:\"minecraft:max_health\",base:40}]}",
+        );
+        let id = mob_of(&game, EntityType::WITHER).unwrap();
+        let cow = mob_of(&game, EntityType::COW).unwrap();
+        game.shoot_wither_skull(id, [8.5, -57.0, 4.5], [0.0, -1.0, 0.0], false);
+        assert!(until(&mut game, 60, |game| skulls(game).is_empty()));
+        let them = game.mobs().get(cow).unwrap();
+        let withered = them.effects.get(MobEffect::WITHER);
+        assert_eq!(withered.map(|one| one.amplifier), Some(1));
+        let at = them.position;
+        game.entities.store.get_mut::<Mob>(cow).unwrap().health = 1.0;
+        let cell = lawn(&mut game, at);
+        let dead = |game: &Game| game.mobs().get(cow).is_none_or(|cow| cow.health <= 0.0);
+        assert!(until(&mut game, 60, dead));
+        assert_eq!(roses(&game, cell), (griefing, usize::from(!griefing)));
+    }
+}
+
+#[test]
+fn a_player_it_hurt_last_takes_the_rose_from_its_kill() {
+    for (hurt_by_player, rose) in [(false, true), (true, false)] {
+        let (mut game, player) = ready();
         run(&mut game, "setblock 8 -61 4 minecraft:grass_block");
         run(&mut game, "summon wither 4 -50 4 {NoAI:1b}");
-        run(&mut game, "summon chicken 8.5 -60 4.5 {NoAI:1b,Health:1f}");
+        run(&mut game, "summon cow 8.5 -60 4.5 {NoAI:1b}");
         let id = mob_of(&game, EntityType::WITHER).unwrap();
-        // A blow of the wither, which no blast follows.
-        let chicken = mob_of(&game, EntityType::CHICKEN).unwrap();
+        let cow = mob_of(&game, EntityType::COW).unwrap();
         let generic = DAMAGE_TYPE.registry.id("minecraft:generic").unwrap();
+        if hurt_by_player {
+            assert!(game.hurt_mob(cow, generic, 1.0, Some(player)));
+        }
         let direct = Some((id, [0.0; 3]));
-        assert!(game.hurt_mob_by(chicken, generic, 10.0, None, direct));
-        let planted = game.chunks.block_state(8, -60, 4).unwrap().block() == Block::WITHER_ROSE;
-        assert_eq!(planted, griefing);
-        let dropped = game.items().iter();
-        let roses = dropped.filter(|item| item.stack.kind.item == Item::WITHER_ROSE);
-        assert_eq!(roses.count(), usize::from(!griefing));
+        assert!(game.hurt_mob_by(cow, generic, 20.0, None, direct));
+        assert_eq!(roses(&game, [8, -60, 4]).0, rose);
     }
+}
+
+#[test]
+fn a_player_left_to_die_of_its_withering_leaves_a_rose() {
+    let (mut game, player) = facing("8.5 -60 4.5");
+    // Else what it eats keeps it up against the withering.
+    run(&mut game, "gamerule natural_health_regeneration false");
+    let withered = |game: &Game| {
+        let effects = &game.players[&player].player.effects;
+        effects.get(MobEffect::WITHER).is_some()
+    };
+    assert!(until(&mut game, 300, withered));
+    // No other skull comes, and the flower has its ground.
+    let id = mob_of(&game, EntityType::WITHER).unwrap();
+    game.entities.store.get_mut::<Mob>(id).unwrap().no_ai = true;
+    let left: Vec<i32> = skulls(&game).iter().map(|skull| skull.id).collect();
+    game.remove_entities(&left);
+    let at = game.players[&player].player.position;
+    let cell = lawn(&mut game, at);
+    let [x, y, z] = cell;
+    let air = Block::AIR.default_state();
+    game.chunks.change_block([x, y, z], air, UPDATE_ALL);
+    game.players.get_mut(&player).unwrap().player.health = 1.0;
+    let dead = |game: &Game| game.players[&player].player.health <= 0.0;
+    assert!(until(&mut game, 60, dead));
+    assert_eq!(roses(&game, cell), (true, 0));
 }
 
 #[test]

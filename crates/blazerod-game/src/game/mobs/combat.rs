@@ -103,13 +103,15 @@ impl Game {
         let ball = direct.and_then(|direct| self.entities.store.get::<Fireball>(direct.0));
         let large = ball.is_some_and(|ball| ball.kind == EntityType::FIREBALL);
         let sent_back = large && by.is_some();
-        let by_wither = striker
-            .and_then(|by| self.mobs().get(by))
-            .is_some_and(Mob::is_wither);
-        // What is among `AbstractArrow` or a wind charge.
+        let mob_striker = striker.filter(|&by| self.mobs().get(by).is_some());
+        // What is among `AbstractArrow`, or a `WindCharge`: not that of a breeze.
         let glances = direct.is_some_and(|(id, _)| {
             self.entities.store.get::<Arrow>(id).is_some()
-                || self.entities.store.get::<WindCharge>(id).is_some()
+                || self
+                    .entities
+                    .store
+                    .get::<WindCharge>(id)
+                    .is_some_and(|charge| !charge.breeze)
         });
         let Some(mob) = self.entities.store.get_mut::<Mob>(id) else {
             return false;
@@ -174,6 +176,9 @@ impl Game {
             return false;
         };
         mob.hurt_felt();
+        if let Some(by) = mob_striker {
+            mob.hurt_by_mob(by);
+        }
         mob.witch.scorched = tagged(kind, "minecraft:is_fire").then_some(mob.ticks);
         // The hurt sound stands in for the next of its own.
         if full {
@@ -257,7 +262,7 @@ impl Game {
                 let by = self.mobs().get(cause.0);
                 by.is_some_and(|by| SKELETONS.contains(&by.species.kind))
             });
-            let how = [through_projectile, skeleton, large, by_wither];
+            let how = [through_projectile, skeleton, large];
             self.die_mob(id, by.map(|by| by.0), how);
         }
         self.infested_mob(id);
@@ -296,7 +301,7 @@ impl Game {
         &mut self,
         id: i32,
         killer: Option<i32>,
-        [through_projectile, by_skeleton, by_fireball, by_wither]: [bool; 4],
+        [through_projectile, by_skeleton, by_fireball]: [bool; 3],
     ) {
         self.leave_home(id);
         let Some(mob) = self.entities.store.get_mut::<Mob>(id) else {
@@ -317,7 +322,9 @@ impl Game {
         let players_doing = mob.player_kill();
         let (breeze, blaze) = (mob.is_breeze(), mob.is_blaze());
         let wither = mob.is_wither();
-        if by_wither {
+        // `createWitherRose`, by the kill credit and not by the killing blow.
+        let credit = self.mobs().get(id).and_then(Mob::mob_credit);
+        if credit.is_some_and(|by| self.is_wither(by)) {
             self.leave_rose(at);
         }
         if let Some(killer) = killer {

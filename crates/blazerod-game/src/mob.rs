@@ -188,6 +188,8 @@ pub struct Mob {
     pub(crate) graze: Option<wool::Graze>,
     /// The ticks for which the last hit of a player still counts for them.
     player_memory: u32,
+    /// `lastHurtByMob`: the last creature which hurt it, and the ticks it is remembered.
+    mob_memory: Option<(i32, u32)>,
     pub(crate) ai: goals::Ai,
     pub(crate) hunt: target::Hunt,
     pub(crate) bow: bow::Bow,
@@ -432,6 +434,7 @@ impl Mob {
             griefs: false,
             darken: 0,
             player_memory: 0,
+            mob_memory: None,
             ambient_time: 0,
             ticks: 0,
             removed: false,
@@ -730,6 +733,17 @@ impl Mob {
         self.player_memory = PLAYER_MEMORY;
     }
 
+    /// `setLastHurtByMob`.
+    pub(crate) fn hurt_by_mob(&mut self, by: i32) {
+        self.mob_memory = Some((by, PLAYER_MEMORY));
+    }
+
+    /// `getKillCredit` where no player has it: the creature which does.
+    pub(crate) fn mob_credit(&self) -> Option<i32> {
+        let (by, _) = self.mob_memory.filter(|_| !self.player_kill())?;
+        Some(by)
+    }
+
     /// Whether a death now is a player's doing.
     pub(crate) fn player_kill(&self) -> bool {
         self.player_memory > 0
@@ -825,6 +839,8 @@ impl Mob {
         self.unhappy = self.unhappy.saturating_sub(1);
         self.cooldown = self.cooldown.saturating_sub(1);
         self.player_memory = self.player_memory.saturating_sub(1);
+        let left = |(by, ticks): (i32, u32)| Some((by, ticks.checked_sub(1)?));
+        self.mob_memory = self.mob_memory.and_then(left);
         self.fear = self.fear.saturating_sub(1);
         self.make_room(world, collider);
         if self.dead() {

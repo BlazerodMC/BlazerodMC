@@ -254,10 +254,10 @@ impl Game {
                     let there = self.chunks.block_state(cx, cy, cz).filter(|state| {
                         !state.air() && !tagged(state.block(), "minecraft:wither_immune")
                     });
-                    if let Some(there) = there {
+                    // A fluid stays, and nothing is heard of it.
+                    if let Some(there) = there.filter(|&there| left_by(there) != there) {
                         self.chunks.destroy(cell, there);
-                        self.chunks.change_block(cell, left_by(there), UPDATE_ALL);
-                        any = true;
+                        any |= self.chunks.change_block(cell, left_by(there), UPDATE_ALL);
                     }
                 }
             }
@@ -270,6 +270,10 @@ impl Game {
         let mut star = self.new_item(at, Stack::plain(Item::NETHER_STAR, 1));
         (star.age, star.pickup_delay) = (STAR_AGE, DEFAULT_PICKUP_DELAY);
         self.add_item(star);
+    }
+
+    pub(super) fn is_wither(&self, id: i32) -> bool {
+        self.mobs().get(id).is_some_and(Mob::is_wither)
     }
 
     /// `createWitherRose`, where something a wither has killed stood: the flower if it can
