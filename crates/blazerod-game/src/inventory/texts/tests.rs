@@ -43,6 +43,12 @@ fn texts(stack: &ItemStack) -> Vec<Tag> {
         match component {
             Component::CustomName(bytes) | Component::ItemName(bytes) => found.push(tag(bytes)),
             Component::Lore(lines) => found.extend(lines.iter().map(|line| tag(line))),
+            Component::WrittenBook(book) => {
+                for page in &book.pages {
+                    found.push(tag(&page.raw));
+                    found.extend(page.filtered.iter().map(|page| tag(page)));
+                }
+            }
             _ => {}
         }
     }
@@ -72,7 +78,7 @@ fn held_in_order(value: &mut Value) {
 #[test]
 fn a_named_stack_is_sent_as_vanilla_sends_it() {
     let vectors = include_str!("vectors.txt");
-    assert_eq!(vectors.lines().count(), 16);
+    assert_eq!(vectors.lines().count(), 22);
     for line in vectors.lines() {
         let (file, hex) = line.split_once('\t').expect(line);
         let bytes: Vec<u8> = (0..hex.len())
@@ -90,6 +96,20 @@ fn a_named_stack_is_sent_as_vanilla_sends_it() {
         let kinds = |stack: &ItemStack| stack.added.iter().map(Component::kind).collect::<Vec<_>>();
         assert_eq!(kinds(&ours), kinds(&theirs), "{file}");
         assert_eq!(texts(&ours), texts(&theirs), "{file}");
+        // The books, but for their pages which are compared above.
+        for (a, b) in ours.added.iter().zip(&theirs.added) {
+            match (a, b) {
+                (Component::WrittenBook(a), Component::WrittenBook(b)) => assert_eq!(
+                    (&a.title, &a.author, a.generation, a.resolved),
+                    (&b.title, &b.author, b.generation, b.resolved),
+                    "{file}"
+                ),
+                (Component::WritableBook(a), Component::WritableBook(b)) => {
+                    assert_eq!(a, b, "{file}");
+                }
+                _ => {}
+            }
+        }
         // The stacks which a stack holds, once both are written the same way.
         if texts(&ours).is_empty() {
             let mut theirs_settled = theirs.clone();
@@ -144,6 +164,35 @@ fn lore_holds_256_lines_at_most() {
         wire_stack(&stack(&file)).added.len()
     };
     assert_eq!((lore(256), lore(257)), (1, 0));
+}
+
+/// The bounds of the two books: a hundred pages of 1,024, a title of 32, a generation of 3.
+#[test]
+fn a_book_past_its_bounds_is_not_sent() {
+    let sent = |kind: &str, content: String| {
+        let file = format!(
+            "{{id:\"minecraft:{kind}_book\",components:{{\"minecraft:{kind}_book_content\":{content}}}}}"
+        );
+        !wire_stack(&stack(&file)).added.is_empty()
+    };
+    let pages = |count: usize| vec!["\"p\""; count].join(",");
+    let long = |length: usize| "a".repeat(length);
+    for (count, fits) in [(100, true), (101, false)] {
+        let content = format!("{{pages:[{}]}}", pages(count));
+        assert_eq!(sent("writable", content), fits, "{count} pages");
+    }
+    for (length, fits) in [(1024, true), (1025, false)] {
+        let content = format!("{{pages:[\"{}\"]}}", long(length));
+        assert_eq!(sent("writable", content), fits, "a page of {length}");
+    }
+    for (length, generation, fits) in [(32, 3, true), (33, 0, false), (1, 4, false), (1, -1, false)]
+    {
+        let content = format!(
+            "{{title:\"{}\",author:\"a\",generation:{generation}}}",
+            long(length)
+        );
+        assert_eq!(sent("written", content), fits, "{length} {generation}");
+    }
 }
 
 /// Three thousand texts of every form, sound and broken and nested, with whether vanilla's

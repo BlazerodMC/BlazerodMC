@@ -64,6 +64,13 @@ pub(crate) fn settle(stack: &mut ItemStack) -> Verdict {
         let found = match component {
             Component::CustomName(bytes) | Component::ItemName(bytes) => rewrite(bytes),
             Component::Lore(lines) => lines.iter_mut().map(rewrite).max().unwrap_or(Verdict::Text),
+            Component::WrittenBook(book) => book
+                .pages
+                .iter_mut()
+                .flat_map(|page| std::iter::once(&mut page.raw).chain(page.filtered.as_mut()))
+                .map(rewrite)
+                .max()
+                .unwrap_or(Verdict::Text),
             Component::Data(_, value) => {
                 // The component stays: what may not be sent is gone from the stacks in it.
                 worst = worst.max(settle_held(value));

@@ -6,6 +6,7 @@
 
 use blazerod_data::{Block, BlockState, Item, StatType};
 use blazerod_protocol::play::Clientbound;
+use blazerod_protocol::play::clientbound::OpenBook;
 use blazerod_protocol::play::clientbound::{BlockChangedAck, BlockUpdate};
 use blazerod_protocol::play::serverbound::{ContainerInput, Direction, PlayerActionKind};
 use blazerod_protocol::{BlockPos, VarInt};
@@ -387,6 +388,12 @@ impl Playing {
             // The click looks where the client does.
             if rotation.iter().all(|a| a.is_finite()) {
                 self.turn(rotation);
+            }
+            // `openItemGui`: the client reads the pages from the stack in that hand.
+            let written = |stack: Stack| stack.component("written_book_content").is_some();
+            if self.held(offhand).is_some_and(written) {
+                let hand = VarInt(offhand.into());
+                self.send(&Clientbound::OpenBook(OpenBook { hand }));
             }
             let bucket = self.holds_bucket(offhand);
             if bucket || self.floating_slot(offhand).is_some() || self.boat_slot(offhand).is_some()

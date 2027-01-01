@@ -189,8 +189,8 @@
 | ITM-0185 | `wolf/collar` component | reports/registries.json (data_component_type) | #81 | todo | | |
 | ITM-0186 | `wolf/sound_variant` component | reports/registries.json (data_component_type) | #81 | todo | | |
 | ITM-0187 | `wolf/variant` component | reports/registries.json (data_component_type) | #81 | todo | | |
-| ITM-0188 | `writable_book_content` component | reports/registries.json (data_component_type) | #81 | wip | #1146 | `game::lectern::tests::a_book_is_put_down_from_the_hand_and_saved`, `game::lectern::tests::the_signal_follows_the_page` (lacks: a book is read on a lectern but cannot be written) |
-| ITM-0189 | `written_book_content` component | reports/registries.json (data_component_type) | #81 | wip | #1146 | `game::lectern::tests::a_book_is_put_down_from_the_hand_and_saved` (lacks: no book screen from the hand, no resolving of the pages) |
+| ITM-0188 | `writable_book_content` component | reports/registries.json (data_component_type) | #81 | wip | #1146 | `inventory::texts::tests::a_named_stack_is_sent_as_vanilla_sends_it`, `game::names_tests::a_written_book_is_opened` (lacks: editing by the client) |
+| ITM-0189 | `written_book_content` component | reports/registries.json (data_component_type) | #81 | wip | #1146 | `inventory::texts::tests::a_named_stack_is_sent_as_vanilla_sends_it`, `game::names_tests::a_written_book_is_opened` (lacks: selectors resolved at the first opening, signing) |
 | ITM-0190 | `zombie_nautilus/variant` component | reports/registries.json (data_component_type) | #81 | todo | | |
 | ITM-0191 | `ammo_use` enchantment effect component | reports/registries.json (enchantment_effect_component_type) | #143 | wip | #779 | `game::arrows::tests::infinity_keeps_the_arrow` (lacks: infinity is asked for by its name, not by its component) |
 | ITM-0192 | `armor_effectiveness` enchantment effect component | reports/registries.json (enchantment_effect_component_type) | #143 | done | #1101 | `game::combat::tests::breach_weakens_the_armor_of_a_player_and_of_a_creature`, `game::combat::tests::a_shot_arrow_goes_through_armor_by_the_breach_of_its_bow` |
