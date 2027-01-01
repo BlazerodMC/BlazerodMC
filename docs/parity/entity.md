@@ -87,7 +87,7 @@
 | ENT-0083 | `lingering_potion` entity | reports/registries.json (entity_type) | #124 | done | #861 | `game::cloud::tests::a_thrown_lingering_potion_leaves_a_cloud_and_is_heard` |
 | ENT-0084 | `llama` entity | reports/registries.json (entity_type) | #124 | todo | | |
 | ENT-0085 | `llama_spit` entity | reports/registries.json (entity_type) | #124 | todo | | |
-| ENT-0086 | `magma_cube` entity | reports/registries.json (entity_type) | #124 | todo | | |
+| ENT-0086 | `magma_cube` entity | reports/registries.json (entity_type) | #124 | wip | #1269 | `game::mobs::magma_tests` (lacks: natural spawning by the biomes of the Nether, frogs, golems) |
 | ENT-0087 | `mangrove_boat` entity | reports/registries.json (entity_type) | #124 | wip | | `game::riding::afloat::a_boat_in_the_air_falls_and_rests_on_the_floor` (missing: paddle sounds, pushing and picking up entities, bubble columns) |
 | ENT-0088 | `mangrove_chest_boat` entity | reports/registries.json (entity_type) | #124 | wip | | `game::riding::cargo::who_sneaks_opens_the_chest_and_what_is_put_there_stays` (lacks: paddle sounds, pushing and picking up entities, bubble columns) |
 | ENT-0089 | `mannequin` entity | reports/registries.json (entity_type) | #124 | todo | | |
