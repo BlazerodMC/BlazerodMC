@@ -328,7 +328,7 @@ fn it_is_looked_for_sixteen_blocks_off_in_the_nether_and_a_hundred_and_twenty_ei
     let (at, record) = lone(&mut game, [-16, Y + 2, 16]);
     assert_eq!(game.closest_portal(FROM, true, &[]), Ok(Some(at)));
     // Further than anything loaded: by its record alone.
-    let mut game = flat();
+    let game = flat();
     for (x, known) in [(128, true), (129, false)] {
         let stored = [([x, Y, 0], record)];
         let found = game.closest_portal(FROM, false, &stored);
