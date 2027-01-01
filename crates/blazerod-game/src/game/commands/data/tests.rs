@@ -1086,3 +1086,83 @@ fn data_takes_from_an_entity_into_another() {
     let wanted = said("commands.data.entity.modified", &["Max"]);
     assert_eq!((told, result), (wanted, Some(1)));
 }
+
+#[test]
+fn a_pattern_asks_for_all_it_says() {
+    let mut game = flat();
+    run(
+        &mut game,
+        "data merge storage a {l:[1,2],e:[],i:[I;7],o:{k:1}}",
+    );
+    let get = |game: &mut Game, path: &str| run(game, &format!("data get storage a {path}")).1;
+    for (path, result) in [
+        ("{l:[2,1]}.o.k", Some(1)),
+        // One element of the list may answer for two, but the list is no shorter.
+        ("{l:[1,1]}.o.k", Some(1)),
+        ("{l:[1,1,1]}.o.k", None),
+        ("{l:[3]}.o.k", None),
+        // An empty list asks for an empty one.
+        ("{e:[]}.o.k", Some(1)),
+        ("{l:[]}.o.k", None),
+        ("o{k:1}.k", Some(1)),
+        ("o{k:2}.k", None),
+        ("i[]", Some(7)),
+    ] {
+        assert_eq!(get(&mut game, path), result, "{path}");
+    }
+}
+
+#[test]
+fn a_player_is_read_as_they_are_without_what_the_mouse_holds() {
+    let (mut game, id) = world(GameType::Creative, &[]);
+    let name = game.players[&id].name.clone();
+    let stone = tag("{id:\"minecraft:stone\",count:3}");
+    let crate::inventory::Slot::Stack(stack) = crate::inventory::read_slot(&stone) else {
+        panic!("a stack");
+    };
+    let playing = game.players.get_mut(&id).unwrap();
+    playing.player.inventory_mut().cursor = Some(stack);
+    playing.body.velocity = [0.5, 0.0, 0.0];
+    let (told, _) = run(&mut game, &format!("data get entity {name} Motion"));
+    assert!(told.ends_with("[0.5d, 0.0d, 0.0d]"), "{told}");
+    let (told, _) = run(&mut game, &format!("data get entity {name}"));
+    assert!(!told.contains("minecraft:stone"), "{told}");
+    // Nothing of it is moved by having been read.
+    let playing = game.players.get_mut(&id).unwrap();
+    assert!(playing.player.inventory_mut().cursor.is_some());
+}
+
+#[test]
+fn what_a_furnace_holds_is_read_as_it_burns() {
+    let mut game = flat();
+    run(
+        &mut game,
+        "setblock 2 -60 3 minecraft:furnace{Items:[{Slot:0b,id:\"minecraft:beef\"},\
+         {Slot:1b,id:\"minecraft:coal\"}],cooking_total_time:200s}",
+    );
+    ticks(&mut game, 20);
+    let (told, result) = run(&mut game, "data get block 2 -60 3 cooking_time_spent");
+    assert!(result.is_some_and(|spent| spent >= 10), "{told}");
+}
+
+#[test]
+fn operators_are_not_told_of_a_read() {
+    let (mut game, id) = world(GameType::Creative, &[]);
+    game.set_command_rules(CommandRules {
+        operators: [(1, 2)].into_iter().collect(),
+        ..CommandRules::default()
+    });
+    packets(&mut game, id);
+    run(&mut game, "data get storage a");
+    game.tick();
+    let told = packets(&mut game, id)
+        .into_iter()
+        .any(|packet| match packet {
+            Clientbound::SystemChat(chat) => {
+                let bytes = chat.content.0;
+                bytes.windows(15).any(|at| at == b"chat.type.admin")
+            }
+            _ => false,
+        });
+    assert!(!told);
+}
