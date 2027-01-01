@@ -32,7 +32,7 @@ fn ready() -> (Game, i32, [i32; 3]) {
 
 fn ghast(game: &mut Game, [x, y, z]: [i32; 3], up: i32, south: i32, data: &str) -> i32 {
     let line = format!("summon ghast {x}.5 {} {}.5 {data}", y + up, z + south);
-    run(game, &line);
+    run(game, line.trim_end());
     game.mobs().iter().last().unwrap().id
 }
 
