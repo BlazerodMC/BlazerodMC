@@ -134,6 +134,10 @@ public class StructureVectors {
                     BlockPos pos = ((BlockPos) args[0]).immutable();
                     written.put(pos, (BlockState) args[1]);
                     entities.remove(pos);
+                    // `WorldGenRegion.setBlock` marks what some blocks ask for, as soul
+                    // sand does the block above it.
+                    BlockPos mark = ((BlockState) args[1]).getPostProcessPos((WorldGenLevel) proxy, pos);
+                    if (mark != null) marks.add(at(mark));
                     return true;
                 }
                 case "getBlockEntity": {
