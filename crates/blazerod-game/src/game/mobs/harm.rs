@@ -127,7 +127,11 @@ impl Game {
             self.creature_sound(id, at, sound, source, (1.0, 1.0));
         }
         let immune = |mob: &Mob| {
-            mob.species.lays.is_some() || mob.is_breeze() || mob.is_blaze() || mob.magma()
+            mob.species.lays.is_some()
+                || mob.is_breeze()
+                || mob.is_blaze()
+                || mob.is_ghast()
+                || mob.magma()
         };
         if self.mobs().get(id).is_some_and(immune) {
             return;

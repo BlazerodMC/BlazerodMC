@@ -158,6 +158,9 @@ impl Mob {
             put("Size", Tag::Int(i32::from(size) - 1));
             put("wasOnGround", Tag::Byte(self.cube.was_on_ground.into()));
         }
+        if self.is_ghast() {
+            put("ExplosionPower", Tag::Byte(self.ghast.power));
+        }
         if self.species.young_flag {
             put("IsBaby", Tag::Byte(self.baby().into()));
         }
@@ -286,6 +289,10 @@ impl Mob {
         mob.no_ai = flag("NoAI");
         mob.no_gravity = flag("NoGravity");
         mob.cube.was_on_ground = flag("wasOnGround");
+        if mob.is_ghast() {
+            let power = data.get("ExplosionPower").and_then(Tag::as_int);
+            mob.ghast.power = power.map_or(1, |power| power as i8);
+        }
         if species.category.ages() {
             mob.age_locked = flag("AgeLocked");
             (mob.forced_age, mob.love) = (short("ForcedAge", 0), short("InLove", 0));

@@ -17,6 +17,7 @@ mod chicken;
 mod cow;
 mod creeper;
 mod drowned;
+mod ghast;
 mod husk;
 mod magma_cube;
 mod pig;
@@ -40,6 +41,7 @@ pub use cow::COW;
 pub use creeper::CREEPER;
 pub use drowned::DROWNED;
 pub(crate) use drowned::IN_WATER as DROWNED_IN_WATER;
+pub use ghast::GHAST;
 pub use husk::HUSK;
 pub use magma_cube::MAGMA_CUBE;
 pub use pig::PIG;
@@ -202,6 +204,8 @@ pub(crate) enum SpawnRule {
     ZombifiedPiglin,
     /// `Monster.checkAnyLightMonsterSpawnRules`: any light, on a ground which takes one.
     AnyLight,
+    /// `Ghast.checkGhastSpawnRules`: one try in twenty, but on peaceful.
+    Ghast,
     /// `Monster.checkColdVariantSpawnRules`: a monster's, under the open sky or the powder
     /// snow below it, or anywhere in the biomes which have them underground.
     ColdMonster,
@@ -279,8 +283,9 @@ pub struct Species {
 }
 
 /// The species the server has.
-pub(crate) const SPECIES: [&Species; 22] = [
+pub(crate) const SPECIES: [&Species; 23] = [
     &BLAZE,
+    &GHAST,
     &BOGGED,
     &BREEZE,
     &CHICKEN,
@@ -338,7 +343,10 @@ impl Species {
     pub(crate) fn fire_immune(&self) -> bool {
         matches!(
             self.kind,
-            EntityType::BLAZE | EntityType::MAGMA_CUBE | EntityType::ZOMBIFIED_PIGLIN
+            EntityType::BLAZE
+                | EntityType::GHAST
+                | EntityType::MAGMA_CUBE
+                | EntityType::ZOMBIFIED_PIGLIN
         )
     }
 

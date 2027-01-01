@@ -27,6 +27,9 @@ use crate::mob::{Mob, opened_by_mobs};
 
 /// The level event of the shot of a blaze.
 const BLAZE_SHOOTS: i32 = 1018;
+/// `LevelEvent.SOUND_GHAST_WARNING` and `SOUND_GHAST_FIREBALL`.
+const GHAST_WARNS: i32 = 1015;
+const GHAST_SHOOTS: i32 = 1016;
 /// `getCurrentSwingDuration` of an empty hand.
 const SWING: i32 = 6;
 /// How far up and down the others are called (`ALERT_RANGE_Y`).
@@ -47,6 +50,8 @@ impl Game {
                     || !mob.cube.news.is_empty()
                     || mob.breeze.shot.is_some()
                     || mob.blaze.shot.is_some()
+                    || mob.ghast.warned
+                    || mob.ghast.shot.is_some()
                     || mob.silverfish.news.is_some()
                     || !mob.brain.doors.is_empty()
                     || !mob.brain.asks.is_empty()
@@ -63,6 +68,8 @@ impl Game {
             let shot = mob.bow.shot.take();
             let gust = mob.breeze.shot.take();
             let flame = mob.blaze.shot.take();
+            let warned = std::mem::take(&mut mob.ghast.warned);
+            let ball = mob.ghast.shot.take();
             let news = std::mem::take(&mut mob.witch.news);
             let hops = std::mem::take(&mut mob.cube.news);
             let burrows = mob.silverfish.news.take();
@@ -100,6 +107,14 @@ impl Game {
             if let Some(direction) = flame {
                 self.blaze_shot(id, direction);
             }
+            if warned {
+                self.ghast_cry(id, GHAST_WARNS);
+            }
+            if let Some((from, way)) = ball {
+                self.ghast_cry(id, GHAST_SHOOTS);
+                let power = self.mobs().get(id).map_or(1, |mob| mob.ghast.power);
+                self.shoot_large_fireball(id, from, way, power.into());
+            }
             if let Some(player) = gust {
                 self.breeze_shot(id, player);
             }
@@ -128,6 +143,15 @@ impl Game {
             self.level_event(BLAZE_SHOOTS, block, 0);
         }
         self.shoot_small_fireball(id, [x, middle + 0.5, z], direction);
+    }
+
+    /// A level event where the ghast is, unless it is `Silent`.
+    fn ghast_cry(&mut self, id: i32, event: i32) {
+        let Some(mob) = self.mobs().get(id).filter(|mob| !mob.silent()) else {
+            return;
+        };
+        let block = mob.position.map(|c| c.floor() as i32);
+        self.level_event(event, block, 0);
     }
 
     fn hiss(&mut self, id: i32) {
