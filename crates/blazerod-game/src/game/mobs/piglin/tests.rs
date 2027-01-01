@@ -1,6 +1,8 @@
-use blazerod_data::Item;
+use crate::boat::Boat;
 use blazerod_data::synced::DAMAGE_TYPE;
+use blazerod_data::{Block, Item};
 use blazerod_nbt::Tag;
+use blazerod_protocol::BlockPos;
 use blazerod_protocol::play::entity::EntityValue;
 use blazerod_worldgen::random::LegacyRandom;
 
@@ -10,6 +12,7 @@ use crate::inventory::{Slot, Stack};
 use crate::item_entity::ItemEntity;
 use crate::mob::PIGLIN;
 use crate::mob::{Mob, Pack};
+use crate::world_change::UPDATE_ALL;
 
 /// `data` of a piglin which does not turn: these tests are in an overworld, and long.
 fn staying(data: &str) -> String {
@@ -781,5 +784,149 @@ fn the_ingot_it_holds_is_left_when_it_dies() {
             .iter()
             .filter(|item| item.stack.kind.item == Item::GOLD_INGOT);
         assert_eq!(ingots.count(), left, "mob_drops {rule}");
+    }
+}
+
+/// Whether the piglin goes after someone, two ticks on. The player wears gold throughout.
+fn after_it(game: &mut Game, piglin: i32) -> bool {
+    for _ in 0..2 {
+        game.tick();
+    }
+    mob(game, piglin).hunt.aggressive
+}
+
+/// The cell `south` of the player's feet, and the player's.
+fn beside(game: &Game, player: i32, east: i32, south: i32) -> BlockPos {
+    let at = game.players[&player].player.position;
+    let [x, y, z] = at.map(|c| c.floor() as i32);
+    BlockPos {
+        x: x + east,
+        y,
+        z: z + south,
+    }
+}
+
+fn place(game: &mut Game, at: BlockPos, block: Block) {
+    let state = block.default_state();
+    assert!(
+        game.chunks
+            .change_block([at.x, at.y, at.z], state, UPDATE_ALL)
+    );
+}
+
+#[test]
+fn mining_what_they_guard_turns_the_near_ones_seen_or_not() {
+    for (block, angry) in [
+        (Block::GOLD_BLOCK, true),
+        (Block::NETHER_GOLD_ORE, true),
+        (Block::GILDED_BLACKSTONE, true),
+        (Block::STONE, false),
+    ] {
+        let (mut game, player, piglin) = met(0, GROWN);
+        let at = beside(&game, player, -2, 0);
+        place(&mut game, at, block);
+        // Nothing of the player is to be seen.
+        for east in -3..=3 {
+            for up in 0..3 {
+                let mut wall = beside(&game, player, east, 1);
+                wall.y += up;
+                place(&mut game, wall, Block::STONE);
+            }
+        }
+        assert!(game.destroy(player, at));
+        assert_eq!(after_it(&mut game, piglin), angry, "{block:?}");
+    }
+}
+
+#[test]
+fn a_chest_opened_angers_those_who_see_it_and_a_furnace_none() {
+    for (block, walled, angry) in [
+        (Block::CHEST, false, true),
+        (Block::BARREL, false, true),
+        (Block::ENDER_CHEST, false, true),
+        (Block::FURNACE, false, false),
+        (Block::CHEST, true, false),
+    ] {
+        let (mut game, player, piglin) = met(0, GROWN);
+        let at = beside(&game, player, -2, 0);
+        place(&mut game, at, block);
+        if walled {
+            for east in -3..=3 {
+                for up in 0..3 {
+                    let mut wall = beside(&game, player, east, 1);
+                    wall.y += up;
+                    place(&mut game, wall, Block::STONE);
+                }
+            }
+        }
+        let state = block.default_state();
+        if block == Block::ENDER_CHEST {
+            game.open_ender_chest(player, at);
+        } else {
+            game.open_container(player, at, state);
+        }
+        assert_eq!(after_it(&mut game, piglin), angry, "{block:?} {walled}");
+    }
+}
+
+#[test]
+fn only_grown_or_young_piglins_near_with_nothing_else_to_do_take_offence() {
+    for (south, east, angry) in [(2.0, 0.0, true), (15.0, 0.0, true), (18.0, 0.0, false)] {
+        let (mut game, player, piglin) = met(0, GROWN);
+        let [x, y, z] = game.players[&player].player.position;
+        run(
+            &mut game,
+            &format!("tp @e[type=piglin] {} {y} {}", x + east, z + south),
+        );
+        game.anger_piglins(player, false);
+        assert_eq!(after_it(&mut game, piglin), angry, "{south}");
+    }
+    // One which admires its gold does not look up.
+    let (mut game, player, piglin) = met(0, GROWN);
+    let held = game.entities.store.get_mut::<Mob>(piglin).unwrap();
+    held.hold_gold(Stack::plain(Item::GOLD_INGOT, 1).entry());
+    held.admire(100);
+    game.tick();
+    game.anger_piglins(player, false);
+    game.entities
+        .store
+        .get_mut::<Mob>(piglin)
+        .unwrap()
+        .stop_admiring(false, 0);
+    assert!(!after_it(&mut game, piglin));
+    // Nor anyone one who cannot be attacked.
+    let (mut game, player, piglin) = met(0, GROWN);
+    run(&mut game, "gamemode creative @a");
+    game.anger_piglins(player, false);
+    run(&mut game, "gamemode survival @a");
+    assert!(!after_it(&mut game, piglin));
+}
+
+#[test]
+fn a_chest_boat_opened_or_broken_angers_them_and_a_boat_none() {
+    for (kind, broken, angry) in [
+        ("oak_chest_boat", false, true),
+        ("oak_chest_boat", true, true),
+        ("oak_boat", true, false),
+    ] {
+        let (mut game, player, piglin) = met(0, GROWN);
+        let [x, y, z] = game.players[&player].player.position;
+        run(&mut game, &format!("summon {kind} {} {y} {z}", x - 2.0));
+        game.tick();
+        let boat = game.boats().iter().next().unwrap().id;
+        if broken {
+            // Knocked to the edge of breaking, so that one blow of a hand ends it.
+            game.entities
+                .store
+                .get_mut::<Boat>(boat)
+                .unwrap()
+                .knock(4.0);
+            game.hit_boat(player, boat, None);
+            game.tick();
+            assert!(game.boats().iter().next().is_none(), "{kind}");
+        } else {
+            game.open_cargo(player, boat);
+        }
+        assert_eq!(after_it(&mut game, piglin), angry, "{kind} {broken}");
     }
 }

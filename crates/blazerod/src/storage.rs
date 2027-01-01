@@ -80,6 +80,11 @@ enum Job {
         reply: oneshot::Sender<Prepared>,
     },
     Save(Save),
+    /// Searches a place at the world spawn for a player whose dimension cannot be opened.
+    SetDown {
+        player: Box<Player>,
+        reply: oneshot::Sender<Prepared>,
+    },
     /// The file of a map.
     Map(i32),
     /// Tries what could not be written once more, then says whether everything is on disk.
@@ -391,6 +396,11 @@ impl Storage {
         });
     }
 
+    /// Finds a place for `player` around the world spawn, as for a new player.
+    pub fn set_down(&self, player: Box<Player>, reply: oneshot::Sender<Prepared>) {
+        let _ = self.jobs.send(Job::SetDown { player, reply });
+    }
+
     pub fn save(&self, uuid: u128, name: String, player: Box<Player>) {
         self.write(Save::Player { uuid, name, player });
     }
@@ -573,6 +583,15 @@ impl Files {
     /// One job. A panic in it is answered, and the thread goes on.
     fn work(&mut self, job: Job) {
         match job {
+            Job::SetDown { player, reply } => {
+                let spawn = self.arrivals.spawn.lock();
+                let around = spawn.unwrap_or_else(PoisonError::into_inner).pos;
+                self.search(Search {
+                    player,
+                    around,
+                    reply,
+                });
+            }
             Job::Load {
                 uuid,
                 search,

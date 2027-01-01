@@ -134,6 +134,9 @@ pub struct Player {
     /// The dimension and the place of their file, when they were set down at the spawn for a
     /// dimension which is not open; it is not written.
     pub set_down_from: Option<Box<(Identifier, [f64; 3])>>,
+    /// The dimension and the place which stay in their file while they play elsewhere: their
+    /// dimension could not be opened. Gone once they respawn or travel.
+    pub kept_place: Option<Box<(Identifier, [f64; 3])>>,
     pub dimension: Identifier,
     pub position: [f64; 3],
     pub yaw: f32,
@@ -336,6 +339,7 @@ impl Player {
         let book = Arc::new(RecipeBook::read(tag("recipeBook")));
         Ok(Self {
             set_down_from: None,
+            kept_place: None,
             dimension,
             position,
             yaw: yaw.unwrap_or(rules.random_yaw % 360.0),
@@ -581,14 +585,24 @@ impl Player {
         let mut put = |key: &str, tag| {
             data.insert(key, tag);
         };
-        put("Pos", Tag::List(self.position.map(Tag::Double).to_vec()));
+        // What the file says while their dimension cannot be opened: where they were there.
+        let kept = self.kept_place.as_deref().filter(|_| stow);
+        let (dimension, position) = match kept {
+            Some((dimension, position)) => (dimension, *position),
+            None => (&self.dimension, self.position),
+        };
+        let (motion, fall) = match kept {
+            Some(_) => ([0.0; 3], 0.0),
+            None => (self.motion, self.fall_distance),
+        };
+        put("Pos", Tag::List(position.map(Tag::Double).to_vec()));
         put(
             "Rotation",
             Tag::List(vec![Tag::Float(self.yaw), Tag::Float(self.pitch)]),
         );
         put("OnGround", Tag::Byte(self.on_ground.into()));
-        put("Motion", Tag::List(self.motion.map(Tag::Double).to_vec()));
-        put("fall_distance", Tag::Double(self.fall_distance));
+        put("Motion", Tag::List(motion.map(Tag::Double).to_vec()));
+        put("fall_distance", Tag::Double(fall));
         let grace = i32::try_from(self.impulse_grace).unwrap_or(i32::MAX);
         put("current_impulse_context_reset_grace_time", Tag::Int(grace));
         if let Some(from) = self.impulse {
@@ -607,7 +621,7 @@ impl Player {
             put("active_effects", effects);
         }
         put("DeathTime", Tag::Short(self.death_time));
-        put("Dimension", Tag::String(self.dimension.as_str().into()));
+        put("Dimension", Tag::String(dimension.as_str().into()));
         put("playerGameType", Tag::Int(self.game_mode as i32));
         if let Some(previous) = self.previous_game_mode {
             put("previousPlayerGameType", Tag::Int(previous as i32));
@@ -648,7 +662,7 @@ impl Player {
         put("SelectedItemSlot", Tag::Int(self.selected_slot.into()));
         put("SleepTimer", Tag::Short(self.sleep_timer));
         put("recipeBook", self.book.write());
-        if let Some(BlockPos { x, y, z }) = self.sleeping {
+        if let Some(BlockPos { x, y, z }) = self.sleeping.filter(|_| kept.is_none()) {
             put("sleeping_pos", Tag::IntArray(vec![x, y, z]));
         }
         put("Score", Tag::Int(self.score));
