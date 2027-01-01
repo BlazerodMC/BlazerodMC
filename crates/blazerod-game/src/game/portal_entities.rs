@@ -13,6 +13,7 @@ use blazerod_world::ChunkPos;
 use super::level::coordinate_scale;
 use super::portal_exit::{NEAR_IN_NETHER, NEAR_IN_OVERWORLD, PortalEntry, Rectangle, Wanted};
 use super::portals::{EXIT_RADIUS, NETHER, OVERWORLD, chunk, portal_within};
+use super::travel::Travel;
 use super::{Game, LEVELS, sitters};
 use crate::block_data::without;
 use crate::entities::Entity;
@@ -110,7 +111,6 @@ impl Game {
     /// Runs the cooldowns, and says who stands in a portal without one.
     fn goers(&mut self) -> Vec<Goer> {
         let (chunks, tickets) = (&self.chunks, &self.tickets);
-        let players = &self.players;
         let mut goers = Vec::new();
         for entry in self.entities.store.live_mut() {
             let entity = &mut entry.entity;
@@ -133,16 +133,8 @@ impl Game {
                 entity.body_mut().portal_cooldown = delay;
                 continue;
             }
-            // Who sits in it and is a player: they go together, which is not done yet.
-            let ridden = match entity {
-                Entity::Boat(boat) => boat.riders.iter().any(|id| players.contains_key(id)),
-                Entity::Minecart(cart) => cart.riders.iter().any(|id| players.contains_key(id)),
-                _ => false,
-            };
-            if !ridden {
-                let id = entity.id();
-                goers.push(Goer { id, at, delay });
-            }
+            let id = entity.id();
+            goers.push(Goer { id, at, delay });
         }
         goers
     }
@@ -292,6 +284,25 @@ impl Game {
         let rotation = vec![Tag::Float(yaw + turn), Tag::Float(pitch)];
         data.insert("Rotation", Tag::List(rotation));
         data.insert("PortalCooldown", Tag::Int(goer.delay));
+        // Who sits in it, in the order of their seats.
+        let seated = match entity {
+            Entity::Boat(boat) => boat.riders.as_slice(),
+            Entity::Minecart(cart) => cart.riders.as_slice(),
+            _ => &[],
+        };
+        let riders: Vec<i32> = seated
+            .iter()
+            .copied()
+            .filter(|id| self.players.contains_key(id))
+            .collect();
+        let (uuid, yaws): (u128, Vec<[f32; 2]>) = (
+            entity.uuid(),
+            riders
+                .iter()
+                .filter_map(|id| self.players.get(id))
+                .map(|playing| [playing.player.yaw, playing.player.pitch])
+                .collect(),
+        );
         // `removeAfterChangingDimensions`.
         data = without(&data, &["leash"]);
         if let Some(Tag::List(riders)) = data.get("Passengers").cloned() {
@@ -311,6 +322,17 @@ impl Game {
                 there.keep_unheld(position, vec![unheld]);
             }
         });
+        // They follow what they sit in, once it is there.
+        for (id, [yaw, pitch]) in riders.into_iter().zip(yaws) {
+            self.stay(id);
+            self.travels.push(Travel {
+                id,
+                to,
+                place: Some((position, [yaw + turn, pitch])),
+                portal: Some(turn),
+                mount: Some(uuid),
+            });
+        }
     }
 }
 

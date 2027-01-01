@@ -116,7 +116,7 @@ impl Game {
     }
 
     /// Puts off the next crossing until the player leaves this portal.
-    fn stay(&mut self, id: i32) {
+    pub(super) fn stay(&mut self, id: i32) {
         if let Some(playing) = self.players.get_mut(&id) {
             playing.player.portal_cooldown = COOLDOWN;
             playing.portal = InPortal::default();
@@ -225,6 +225,7 @@ impl Game {
                     to,
                     place: Some((exit.position, [yaw + exit.turn, pitch])),
                     portal: Some(exit.turn),
+                    mount: None,
                 });
             }
         }

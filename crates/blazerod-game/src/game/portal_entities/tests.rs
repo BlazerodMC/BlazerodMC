@@ -18,7 +18,12 @@ const NETHER: &str = "minecraft:the_nether";
 
 /// A lit portal in the overworld at x 2 and 3, the Nether open, and a player away from it.
 fn portal() -> Game {
-    let (mut game, _) = world(GameType::Creative, &[]);
+    standing_by().0
+}
+
+/// The same, with the id of the player.
+fn standing_by() -> (Game, i32) {
+    let (mut game, id) = world(GameType::Creative, &[]);
     assert!(game.open_dimension(NETHER));
     for command in [
         format!("fill 1 {} 0 4 {} 0 obsidian", Y - 1, Y + 3),
@@ -27,7 +32,7 @@ fn portal() -> Game {
     ] {
         game.run_console(&command, true);
     }
-    game
+    (game, id)
 }
 
 /// A tick, with what the server does for the chunks, the records and the files asked.
@@ -201,4 +206,38 @@ fn a_cooldown_is_saved_and_read_back() {
     assert_eq!(read.body().portal_cooldown, 7);
     assert!(ItemEntity::load(901, &data, 2).is_some());
     assert!(Mob::load(902, &data, 3).is_none());
+}
+
+#[test]
+fn a_player_in_a_cart_goes_through_with_it_and_sits_in_it_again() {
+    let (mut game, id) = standing_by();
+    game.run_console(&format!("summon minecart 2.5 {FLOOR} 0.5"), true);
+    let cart = {
+        let store = &mut game.entities.store;
+        store.live_mut().next().unwrap().entity.id()
+    };
+    game.players.get_mut(&id).unwrap().player.position = [2.5, FLOOR, 1.5];
+    game.board_cart(id, cart);
+    assert_eq!(game.players[&id].riding(), Some(cart));
+    serve_for(&mut game, 20);
+    let there = game.in_dimension(NETHER, |level| {
+        let riding = level.players.get(&id)?.riding()?;
+        let store = &mut level.entities.store;
+        let entry = store.live_mut().find(|entry| entry.entity.id() == riding)?;
+        match &entry.entity {
+            Entity::Minecart(cart) => Some(cart.riders == [id]),
+            _ => None,
+        }
+    });
+    assert_eq!(there, Some(Some(true)));
+    assert_eq!(
+        held(&mut game, |e| matches!(e, Entity::Minecart(_))),
+        [0, 1]
+    );
+    // Neither comes back while it stays.
+    serve_for(&mut game, 100);
+    assert_eq!(
+        held(&mut game, |e| matches!(e, Entity::Minecart(_))),
+        [0, 1]
+    );
 }
