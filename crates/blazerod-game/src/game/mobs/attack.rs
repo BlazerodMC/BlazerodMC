@@ -34,6 +34,8 @@ const GHAST_WARNS: i32 = 1015;
 const GHAST_SHOOTS: i32 = 1016;
 /// `getCurrentSwingDuration` of an empty hand.
 const SWING: i32 = 6;
+/// The ticks a wither skeleton's blow withers.
+const WITHERING: i32 = 200;
 /// `entity_event` of an attack which tosses, and `SoundSource.HOSTILE`.
 const ATTACKING: i8 = 4;
 const HOSTILE_SOURCE: i32 = 5;
@@ -315,13 +317,16 @@ impl Game {
         if !self.hurt_mob_from(target, kind, damage, None, None, &placed) {
             return;
         }
-        if by == EntityType::ZOGLIN && !young {
+        if tosses(by) && !young {
             self.throw_target(id, target, [0.0; 3]);
         }
         if let Some(them) = self.entities.store.get_mut::<Mob>(target) {
             them.hurt_by(id);
         }
         self.ignite_for(target, fire_seconds(weapon.as_ref()));
+        if by == EntityType::WITHER_SKELETON {
+            self.add_mob_effect(target, MobEffect::WITHER, Instance::new(WITHERING, 0));
+        }
         if empty_handed && let Some(hunger) = self.hunger_of(by, at) {
             self.add_mob_effect(target, MobEffect::HUNGER, hunger);
         }
@@ -356,7 +361,7 @@ impl Game {
     /// `HoglinBase.hurtAndThrowTarget`: what a blow of a zoglin takes, drawn for a grown one
     /// as it strikes, and the sound and the sign of the attack. Others deal `damage`.
     fn tossers_damage(&mut self, id: i32, by: EntityType, young: bool, damage: f32) -> f32 {
-        if by != EntityType::ZOGLIN {
+        if !tosses(by) {
             return damage;
         }
         let event = Clientbound::EntityEvent(EntityEvent {
@@ -365,7 +370,7 @@ impl Game {
         });
         self.send_to_viewers(id, &event);
         if let Some(mob) = self.mobs().get(id) {
-            let (at, sound) = (mob.position, SoundEvent::ENTITY_ZOGLIN_ATTACK.id());
+            let (at, sound) = (mob.position, attack_sound(by).id());
             self.play_entity_sound(None, id, at, i32::from(sound), HOSTILE_SOURCE, 1.0, 1.0);
         }
         if young || damage < 1.0 {
@@ -486,7 +491,7 @@ impl Game {
         }
         // `causeExtraKnockback`, then what the weapon does after a blow. A zoglin tosses
         // instead.
-        if by == EntityType::ZOGLIN {
+        if tosses(by) {
             if !young {
                 self.throw_target(id, player, before);
             }
@@ -497,6 +502,10 @@ impl Game {
         self.ignite_for(player, fire_seconds(weapon.as_ref()));
         if venomous {
             self.poison(player);
+        }
+        // `WitherSkeleton.doHurtTarget`.
+        if by == EntityType::WITHER_SKELETON {
+            self.add_effect(player, MobEffect::WITHER, Instance::new(WITHERING, 0));
         }
         if empty_handed && let Some(hunger) = self.hunger_of(by, at) {
             self.add_effect(player, MobEffect::HUNGER, hunger);
@@ -512,6 +521,19 @@ impl Game {
                 playing.ignite(ticks);
             }
         }
+    }
+}
+
+/// `HoglinBase`: whose blow is drawn and tosses.
+fn tosses(kind: EntityType) -> bool {
+    matches!(kind, EntityType::HOGLIN | EntityType::ZOGLIN)
+}
+
+/// What is heard of such a blow.
+fn attack_sound(kind: EntityType) -> SoundEvent {
+    match kind {
+        EntityType::HOGLIN => SoundEvent::ENTITY_HOGLIN_ATTACK,
+        _ => SoundEvent::ENTITY_ZOGLIN_ATTACK,
     }
 }
 

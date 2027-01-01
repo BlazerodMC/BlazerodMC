@@ -14,6 +14,7 @@ use super::drops::{double_plant, kept_back, shattered};
 use super::effects::dig_speed;
 use super::prediction::heights;
 use super::{Game, Playing, encoded};
+use crate::block::has_tag;
 use crate::collision::BlockView;
 use crate::fluid::left_by;
 use crate::inventory::{Inventory, Slot, Stack};
@@ -28,6 +29,8 @@ const EVENT_RANGE: f64 = 64.0;
 /// `LevelEvent`: the particles of a broken block, and the particles and sound of a block being
 /// mined, every fourth tick with the sound.
 pub(super) const DESTROY_PARTICLES: i32 = 2001;
+/// What piglins take as theirs.
+pub(super) const GUARDED: &str = "minecraft:guarded_by_piglins";
 const HITTING: i32 = 2019;
 const HITTING_LOUD: i32 = 2020;
 /// The `Inventory` slot of the helmet.
@@ -490,7 +493,7 @@ impl Game {
     }
 
     /// `destroyBlock`: false if the player may not.
-    fn destroy(&mut self, id: i32, pos: BlockPos) -> bool {
+    pub(super) fn destroy(&mut self, id: i32, pos: BlockPos) -> bool {
         let state = self.state_at(pos);
         let Some(playing) = self.players.get(&id) else {
             return false;
@@ -547,6 +550,9 @@ impl Game {
         }
         // `playerWillDestroy`: the one who breaks it made its own particles.
         self.event_around(DESTROY_PARTICLES, pos, state.id().into(), Some(id));
+        if has_tag(block, GUARDED) {
+            self.anger_piglins(id, false);
+        }
         let before = [1, -1].map(|dy| self.chunks.block_state(pos.x, pos.y + dy, pos.z));
         if creative {
             self.take_other_half(id, pos, state);

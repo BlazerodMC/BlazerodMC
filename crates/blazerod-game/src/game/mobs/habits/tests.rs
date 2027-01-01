@@ -15,7 +15,7 @@ use super::*;
 use crate::game::Out;
 use crate::game::tests::{advance, game, join};
 use crate::game::weather::tests::land;
-use crate::mob::ZOMBIE;
+use crate::mob::{PIGLIN, ZOMBIE};
 use crate::world_change::UPDATE_ALL;
 use blazerod_world::save::GameType;
 
@@ -893,4 +893,69 @@ fn the_way_of_a_hunter_drops_as_far_as_it_dares() {
     assert_eq!(drop(zombie, 20.0), (12, 12));
     assert_eq!(drop(creeper, 20.0), (22, 22));
     assert_eq!(drop(creeper, 5.0), (7, 7));
+}
+
+/// A new piglin's sword or crossbow and its gold are enchanted by the same draws as a
+/// zombie's, after those which give them.
+#[test]
+fn a_new_piglin_is_enchanted_by_vanillas_draws() {
+    let (mut game, _) = ready();
+    run(&mut game, "difficulty hard");
+    game.set_day_time(24_000 * 200);
+    let at = [0.5, -60.0, 0.5];
+    let special = game.special_difficulty(at);
+    let mut enchanted = 0;
+    for seed in 0..300_i64 {
+        let seed = seed.wrapping_mul(0x5851_f42d_4c95_7f2d);
+        game.entities.random = LegacyRandom::new(seed);
+        let piglin = game.new_mob(&PIGLIN, at);
+        let mut random = LegacyRandom::new(seed);
+        random.next_long();
+        random.next_long();
+        random.next_double();
+        random.next_double();
+        random.next_float();
+        if random.next_float() < 0.2 {
+            // A child holds and wears nothing.
+            assert!(piglin.equipped("mainhand").is_none(), "{seed}");
+            continue;
+        }
+        if random.next_float() >= 0.5 {
+            random.next_int_bounded(10);
+        }
+        let mut worn = vec!["mainhand"];
+        for slot in ["head", "chest", "legs", "feet"] {
+            if random.next_float() < 0.1 {
+                worn.push(slot);
+            }
+        }
+        for (slot, chance) in [
+            ("mainhand", 0.25),
+            ("feet", 0.5),
+            ("legs", 0.5),
+            ("chest", 0.5),
+            ("head", 0.5),
+        ] {
+            if !worn.contains(&slot) {
+                continue;
+            }
+            let stack = piglin.equipped(slot).expect(slot);
+            let mut levels = Vec::new();
+            if random.next_float() < chance * special {
+                let cost = 5 + random.next_int_bounded((special * 17.0) as i32 + 1);
+                let item = stack.kind.item;
+                let value = item.defaults().enchantability.unwrap();
+                levels = enchantment::select(&mut random, item, value, cost, &SPAWN_ENCHANTMENTS)
+                    .into_iter()
+                    .map(|(one, level)| (one.name, level))
+                    .collect();
+            }
+            let mut found = crate::tool::enchantments(Some(&stack));
+            found.sort_unstable();
+            levels.sort_unstable();
+            assert_eq!(found, levels, "{seed} {slot}");
+            enchanted += usize::from(!levels.is_empty());
+        }
+    }
+    assert!(enchanted > 0);
 }

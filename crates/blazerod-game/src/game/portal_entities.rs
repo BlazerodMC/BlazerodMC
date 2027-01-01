@@ -1,29 +1,35 @@
-//! What is not a player and goes through a Nether portal (`Entity.handlePortal`): it crosses at
-//! the first tick in it, as it is saved, once the other side is read and loaded.
+//! What is not a player and goes through a Nether portal (`Entity.handlePortal`): what has
+//! touched one, even in passing, is held still until the other side is read and loaded, then
+//! crosses as it is saved.
 //!
-//! Until then it stays and is saved where it is, so it is never in two worlds. One search and
-//! one exit serve all which go to the same place.
+//! Until then it is here alone, so never in two worlds. One search and one exit serve all which
+//! go to the same place.
 
 use std::collections::HashMap;
+use std::sync::Arc;
 
-use blazerod_data::{EntityType, TicketType};
+use blazerod_data::{Block, EntityType, TicketType};
 use blazerod_nbt::Tag;
 use blazerod_world::ChunkPos;
 
 use super::level::coordinate_scale;
 use super::portal_exit::{NEAR_IN_NETHER, NEAR_IN_OVERWORLD, PortalEntry, Rectangle, Wanted};
-use super::portals::{EXIT_RADIUS, NETHER, OVERWORLD, chunk, portal_within};
+use super::portals::{EXIT_RADIUS, NETHER, OVERWORLD, chunk};
 use super::{Game, LEVELS, sitters};
-use crate::block_data::without;
+use crate::body::Body;
+use crate::collision::BlockView;
 use crate::entities::Entity;
 use crate::game::entities::ticks;
-use crate::item_entity::nbt::rotation;
+use crate::item_entity::nbt::{motion, rotation};
+use crate::loaded_chunks::LoadedChunks;
 use crate::loaded_chunks::poi::Found;
 
 /// `Entity.getDimensionChangingDelay`, of most, of projectiles and of vehicles.
 const DELAY: i32 = 300;
 const PROJECTILE_DELAY: i32 = 2;
 const VEHICLE_DELAY: i32 = 10;
+/// A move longer than this is not followed, only where it ends.
+const SWEPT: f64 = 16.0;
 /// How long the answer of a search serves those who keep coming.
 const KEPT: u32 = 300;
 
@@ -39,7 +45,7 @@ pub(super) struct Ways {
 #[derive(Debug)]
 struct Way {
     request: u64,
-    records: Option<Vec<Found>>,
+    records: Option<Arc<Vec<Found>>>,
     age: u32,
     used: bool,
 }
@@ -58,18 +64,16 @@ type Exits = HashMap<[i32; 3], Option<Option<Rectangle>>>;
 /// (`canUsePortal`).
 fn delay_of(entity: &Entity) -> Option<i32> {
     match entity {
-        Entity::Item(_)
-        | Entity::Orb(_)
-        | Entity::Falling(_)
-        | Entity::Tnt(_)
-        // A marker has no box, and is in no portal.
-        | Entity::ArmorStand(_) => Some(DELAY),
+        Entity::Item(_) | Entity::Orb(_) | Entity::Falling(_) | Entity::Tnt(_) => Some(DELAY),
+        // A marker takes part in no physics.
+        Entity::ArmorStand(stand) => (!stand.marker).then_some(DELAY),
         Entity::Mob(mob) => {
             let boss = matches!(
                 mob.species.kind,
                 EntityType::WITHER | EntityType::ENDER_DRAGON
             );
-            (!boss && mob.vehicle.is_none() && mob.asleep.is_none()).then_some(DELAY)
+            let here = mob.vehicle.is_none() && mob.asleep.is_none() && !mob.dead();
+            (!boss && here).then_some(DELAY)
         }
         Entity::Thrown(_)
         | Entity::Arrow(_) | Entity::Fireball(_) | Entity::WindCharge(_) | Entity::Rocket(_) => {
@@ -82,6 +86,57 @@ fn delay_of(entity: &Entity) -> Option<i32> {
         | Entity::OminousItem(_)
         | Entity::Frame(_) => None,
     }
+}
+
+/// The first cell of portal which `body` has been in on its straight way from `from`.
+fn crossed(chunks: &LoadedChunks, from: [f64; 3], body: &Body) -> Option<[i32; 3]> {
+    let to = body.position;
+    let from = match (0..3).all(|a| (to[a] - from[a]).abs() <= SWEPT) {
+        true => from,
+        false => to,
+    };
+    // Where the feet are when the box reaches into a cell, by how much on each side of it.
+    let (half, height) = (body.half_width(), body.height());
+    let (before, after) = ([half, height, half], [half, 0.0, half]);
+    let cells: [_; 3] = std::array::from_fn(|a| {
+        let low = from[a].min(to[a]) - after[a] + 1.0e-5;
+        let high = from[a].max(to[a]) + before[a] - 1.0e-5;
+        low.floor() as i32..=high.floor() as i32
+    });
+    // When on the way, from 0 to 1, the box enters the cell.
+    let entered = |cell: [i32; 3]| {
+        let (mut first, mut last) = (0.0_f64, 1.0_f64);
+        for a in 0..3 {
+            let low = f64::from(cell[a]) - before[a] + 1.0e-5;
+            let high = f64::from(cell[a]) + 1.0 + after[a] - 1.0e-5;
+            let step = to[a] - from[a];
+            if step == 0.0 {
+                if from[a] <= low || from[a] >= high {
+                    return None;
+                }
+                continue;
+            }
+            let [one, other] = [low, high].map(|side| (side - from[a]) / step);
+            first = first.max(one.min(other));
+            last = last.min(one.max(other));
+        }
+        (first <= last).then_some(first)
+    };
+    let mut met: Option<(f64, [i32; 3])> = None;
+    for x in cells[0].clone() {
+        for y in cells[1].clone() {
+            for z in cells[2].clone() {
+                let state = chunks.block_state(x, y, z);
+                if state.is_some_and(|state| state.block() == Block::NETHER_PORTAL)
+                    && let Some(when) = entered([x, y, z])
+                    && met.is_none_or(|(first, _)| when < first)
+                {
+                    met = Some((when, [x, y, z]));
+                }
+            }
+        }
+    }
+    met.map(|(_, cell)| cell)
 }
 
 fn doubles(values: [f64; 3]) -> Tag {
@@ -109,14 +164,14 @@ impl Game {
         }
     }
 
-    /// Runs the cooldowns, and says who stands in a portal without one.
+    /// Runs the cooldowns, and says who has touched a portal without one.
     fn goers(&mut self) -> Vec<Goer> {
         let (chunks, tickets) = (&self.chunks, &self.tickets);
-        let players = &self.players;
         let mut goers = Vec::new();
         for entry in self.entities.store.live_mut() {
             let entity = &mut entry.entity;
-            let [x, _, z] = entity.body().position.map(|c| c.floor() as i32);
+            let position = entity.body().position;
+            let [x, _, z] = position.map(|c| c.floor() as i32);
             if !ticks(chunks, tickets, [x >> 4, z >> 4]) {
                 continue;
             }
@@ -124,10 +179,18 @@ impl Game {
             if cooling {
                 entity.body_mut().portal_cooldown -= 1;
             }
+            let from = entity.body_mut().portal_from.replace(position);
             let Some(delay) = delay_of(entity) else {
+                entity.body_mut().held = None;
                 continue;
             };
-            let Some(at) = portal_within(chunks, entity.body().bounds()) else {
+            let id = entity.id();
+            if let Some(at) = entity.body().held {
+                goers.push(Goer { id, at, delay });
+                continue;
+            }
+            let from = from.unwrap_or(position);
+            let Some(at) = crossed(chunks, from, entity.body()) else {
                 continue;
             };
             if cooling {
@@ -137,22 +200,23 @@ impl Game {
             }
             // Who sits in it and is a player: they go together, which is not done yet.
             let ridden = match entity {
-                Entity::Boat(boat) => boat.riders.iter().any(|id| players.contains_key(id)),
-                Entity::Minecart(cart) => cart.riders.iter().any(|id| players.contains_key(id)),
-                _ => false,
+                Entity::Boat(boat) => boat.riders.as_slice(),
+                Entity::Minecart(cart) => cart.riders.as_slice(),
+                _ => &[],
             };
-            if !ridden {
-                let id = entity.id();
+            if !ridden.iter().any(|id| self.players.contains_key(id)) {
+                entity.body_mut().held = Some(at);
                 goers.push(Goer { id, at, delay });
             }
         }
         goers
     }
 
-    fn cool_down(&mut self, id: i32, delay: i32) {
+    /// No way for this one: it goes on where it is, and waits before it tries again.
+    fn go_on_here(&mut self, id: i32, delay: i32) {
         if let Some(at) = self.entities.store.index(id) {
-            let entry = self.entities.store.entry_mut(at);
-            entry.entity.body_mut().portal_cooldown = delay;
+            let body = self.entities.store.entry_mut(at).entity.body_mut();
+            (body.portal_cooldown, body.held) = (delay, None);
         }
     }
 
@@ -161,7 +225,7 @@ impl Game {
         let to = if from == NETHER { OVERWORLD } else { NETHER };
         let barred = to == NETHER && !self.game_rules.values.allow_entering_nether_using_portals;
         if barred || self.reach_rank(LEVELS[to]).is_none() {
-            return self.cool_down(goer.id, goer.delay);
+            return self.go_on_here(goer.id, goer.delay);
         }
         let Some(at) = self.entities.store.index(goer.id) else {
             return;
@@ -209,9 +273,9 @@ impl Game {
         };
         let records = records.or_else(|| {
             let request = self.entities.ways.ways.get(&key)?.request;
-            let found = self.portals_found(request)?;
+            let found = Arc::new(self.portals_found(request)?);
             let way = self.entities.ways.ways.get_mut(&key)?;
-            way.records = Some(found.clone());
+            way.records = Some(Arc::clone(&found));
             Some(found)
         });
         if let Some(way) = self.entities.ways.ways.get_mut(&key) {
@@ -237,7 +301,7 @@ impl Game {
         };
         let Some((position, turn)) = arrival else {
             // No portal and no room for one.
-            return self.cool_down(goer.id, goer.delay);
+            return self.go_on_here(goer.id, goer.delay);
         };
         self.cross_over(goer, to, position, turn);
     }
@@ -287,24 +351,19 @@ impl Game {
         };
         let entity = &store.entry(at).entity;
         let mut ids = vec![goer.id];
-        ids.extend(sitters::mob_riders(store, entity));
+        // All the way up a stack: each is written within the entry.
+        ids.extend(sitters::all_riders(store, entity));
         let mut data = sitters::save_with_riders(store, entity);
         let [yaw, pitch] = rotation(data.get("Rotation"));
         data.insert("Pos", doubles(position));
         let rotation = vec![Tag::Float(yaw + turn), Tag::Float(pitch)];
         data.insert("Rotation", Tag::List(rotation));
         data.insert("PortalCooldown", Tag::Int(goer.delay));
-        // `removeAfterChangingDimensions`.
-        data = without(&data, &["leash"]);
-        if let Some(Tag::List(riders)) = data.get("Passengers").cloned() {
-            let moved = riders.into_iter().map(|rider| match rider {
-                Tag::Compound(mut rider) => {
-                    rider.insert("Pos", doubles(position));
-                    Tag::Compound(rider)
-                }
-                other => other,
-            });
-            data.insert("Passengers", Tag::List(moved.collect()));
+        // `createDimensionTransition`: the motion turns with it (`ROTATE_DELTA`). A leash stays
+        // in the entry, as in vanilla's copy of it.
+        if turn != 0.0 {
+            let [x, y, z] = motion(data.get("Motion"));
+            data.insert("Motion", doubles([-z, y, x]));
         }
         // Not destroyed: what it holds goes with it.
         self.unload_entities(&ids);

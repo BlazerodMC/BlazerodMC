@@ -3,10 +3,15 @@
 //! turn, both at once, and what is written for one serves for every one.
 
 use std::io;
-use std::sync::{Arc, PoisonError};
+use std::path::Path;
+use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Instant;
 
+use blazerod_game::game::{Opened, Opener};
 use blazerod_game::generation::{Generator, NoiseGenerator};
+use blazerod_nbt::Tag;
+use blazerod_world::region::Compression;
+use blazerod_world::save::WorldDir;
 
 use super::Players;
 
@@ -23,6 +28,7 @@ pub(super) fn nether_is_open(missing: &[String]) -> bool {
 }
 
 use crate::chunks::{Saver, Source};
+use crate::disk::Disk;
 use crate::entities::EntityFiles;
 use crate::light::Light;
 
@@ -42,6 +48,92 @@ impl Files {
     }
 }
 
+/// What the files of a dimension are opened with.
+struct Site {
+    dir: Arc<WorldDir>,
+    disk: Arc<Disk>,
+    compression: Compression,
+    sync: bool,
+}
+
+impl Site {
+    /// [`Self::files`] for the game, which is told no if they cannot be opened.
+    fn prepare(
+        &self,
+        prepared: &Mutex<Vec<Files>>,
+        name: &'static str,
+        generator: impl Generator + 'static,
+        noise: Option<Arc<NoiseGenerator>>,
+    ) -> Option<Opened> {
+        match self.files(name, generator, noise) {
+            Ok((files, border)) => {
+                lock(prepared).push(files);
+                Some(Opened { border })
+            }
+            Err(error) => {
+                log::error!("{name} cannot be opened: {error}");
+                None
+            }
+        }
+    }
+
+    /// The files and the threads of the dimension `name`, and what its border file holds.
+    fn files(
+        &self,
+        name: &'static str,
+        generator: impl Generator + 'static,
+        noise: Option<Arc<NoiseGenerator>>,
+    ) -> io::Result<(Files, Option<Tag>)> {
+        let folder = self.dir.dimension_dir(name).map_err(io::Error::other)?;
+        writable(&folder)?;
+        let disk = self.disk.clone();
+        let source = Source::of_dimension(&self.dir, name, generator, disk.clone());
+        let source = Arc::new(source.map_err(io::Error::other)?);
+        let mut border = None;
+        super::load_world_state(
+            &self.dir,
+            Some(name),
+            crate::storage::WORLD_BORDER,
+            "The border settings",
+            |data| {
+                border = Some(data.clone());
+                blazerod_game::game::border_is_read(data)
+            },
+        )?;
+        let (compression, sync) = (self.compression, self.sync);
+        let saver = Saver::start(&source, compression, sync)?;
+        // Before the light thread, which asks the generation for its chunks.
+        if let Some(noise) = noise {
+            source.start_generation(noise, Some(saver.handle()))?;
+        }
+        let files = Files {
+            dimension: name,
+            light: Light::start(&source)?,
+            saver,
+            entity_files: EntityFiles::start(folder.join("entities"), compression, sync, disk)?,
+            source,
+        };
+        Ok((files, border))
+    }
+}
+
+/// Whether something can be written where a dimension keeps its files: a folder which cannot
+/// be made or a disk which refuses is found before anybody goes there.
+fn writable(folder: &Path) -> io::Result<()> {
+    for child in ["region", "entities", "poi", "data"] {
+        let child = folder.join(child);
+        std::fs::create_dir_all(&child)?;
+        let probe = child.join(".probe");
+        std::fs::write(&probe, [0])?;
+        std::fs::remove_file(probe)?;
+    }
+    Ok(())
+}
+
+fn lock(prepared: &Mutex<Vec<Files>>) -> std::sync::MutexGuard<'_, Vec<Files>> {
+    prepared.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
 impl Players {
     /// Opens the dimension `name`, made of `generator` where nothing is saved: its threads,
     /// its files where vanilla has them and its border. Nothing happens if it is open. It is
@@ -55,42 +147,69 @@ impl Players {
         self.open(name, generator, None)
     }
 
-    /// The nether can be opened from now on.
-    pub(super) fn offer_nether(&mut self, noise_sea_level: Option<i32>) {
-        self.game.set_openable(NETHER, noise_sea_level);
+    /// The nether can be opened from now on, made of `noise`.
+    pub(super) fn offer_nether(&mut self, noise: Option<Arc<NoiseGenerator>>) {
+        let noise_sea_level = noise.as_ref().map(|noise| noise.sea_level());
+        let opener = self.opener(NETHER, noise);
+        self.game.set_openable(NETHER, noise_sea_level, opener);
         let elsewhere = self.elsewhere.lock();
         elsewhere
             .unwrap_or_else(PoisonError::into_inner)
             .push(NETHER);
     }
 
-    /// Gives their files to the dimensions which the game opened since the last time: a
-    /// player went there, or enters there.
-    fn attach_dimensions(&mut self) {
-        for name in self.game.open_dimensions() {
-            if self.dimensions.iter().any(|files| files.dimension == name) {
-                continue;
+    /// What the game asks before it opens the dimension `name`: its files and its threads,
+    /// which wait in `prepared` for the server's next turn.
+    fn opener(&self, name: &'static str, noise: Option<Arc<NoiseGenerator>>) -> Opener {
+        let site = self.site();
+        let prepared = Arc::clone(&self.prepared);
+        #[cfg(test)]
+        let flat = self.flat_nether.clone();
+        Box::new(move || {
+            #[cfg(test)]
+            if let Some(flat) = &flat {
+                let generator = crate::world::flat_generator(flat);
+                return site.prepare(&prepared, name, generator, None);
             }
-            if let Err(error) = self.attach(name) {
-                log::error!("{name} cannot be opened: {error}");
-            }
+            let Some(noise) = noise.clone() else {
+                log::error!("{name} cannot be opened: nothing makes its land");
+                return None;
+            };
+            site.prepare(&prepared, name, noise.clone(), Some(noise))
+        })
+    }
+
+    fn site(&self) -> Site {
+        let (compression, sync) = self.writing;
+        Site {
+            dir: self.dir.clone(),
+            disk: self.disk.clone(),
+            compression,
+            sync,
         }
     }
 
-    fn attach(&mut self, name: &'static str) -> io::Result<()> {
-        #[cfg(test)]
-        if let Some(flat) = &self.flat_nether {
-            let flat = crate::world::flat_generator(flat);
-            return self.open_dimension(name, flat);
+    /// Takes the files of the dimensions which the game opened since the last time.
+    fn attach_dimensions(&mut self) {
+        let prepared = std::mem::take(&mut *lock(&self.prepared));
+        for files in prepared {
+            self.attach(files);
         }
-        match &self.nether {
-            Some(noise) => self.open_noise_dimension(name, noise.clone()),
-            None => Ok(()),
+    }
+
+    /// Takes the files of one dimension, by whichever way it was opened: `/locate` reads those
+    /// of the nether too.
+    fn attach(&mut self, files: Files) {
+        if files.dimension == NETHER {
+            let nether = self.nether_files.lock();
+            *nether.unwrap_or_else(PoisonError::into_inner) = Some(files.source.clone());
         }
+        self.dimensions.push(files);
     }
 
     /// [`Self::open_dimension`] for a dimension of noise, whose chunks are decorated as
     /// the overworld's are.
+    #[cfg(test)]
     pub(super) fn open_noise_dimension(
         &mut self,
         name: &'static str,
@@ -99,6 +218,7 @@ impl Players {
         self.open(name, noise.clone(), Some(noise))
     }
 
+    #[cfg(test)]
     fn open(
         &mut self,
         name: &'static str,
@@ -111,15 +231,18 @@ impl Players {
             return Ok(());
         }
         let sea = noise.as_ref().map(|noise| noise.sea_level());
-        let opened = self.files_of(name, generator, noise);
+        let opened = self.site().files(name, generator, noise);
         match opened {
-            Ok(files) => {
+            Ok((files, border)) => {
+                if let Some(data) = border {
+                    self.game.in_dimension(name, |game| game.load_border(&data));
+                }
                 // Or the dimension takes the flat world's, -63.
                 if let Some(sea) = sea {
                     self.game
                         .in_dimension(name, |game| game.set_noise_terrain(sea));
                 }
-                self.dimensions.push(files);
+                self.attach(files);
             }
             Err(error) => {
                 self.game.close_idle_dimension(name);
@@ -127,42 +250,6 @@ impl Players {
             }
         }
         Ok(())
-    }
-
-    fn files_of(
-        &mut self,
-        name: &'static str,
-        generator: impl Generator + 'static,
-        noise: Option<Arc<NoiseGenerator>>,
-    ) -> io::Result<Files> {
-        let disk = self.disk.clone();
-        let source = Source::of_dimension(&self.dir, name, generator, disk.clone());
-        let source = Arc::new(source.map_err(io::Error::other)?);
-        let folder = self.dir.dimension_dir(name).map_err(io::Error::other)?;
-        let (compression, sync) = self.writing;
-        let dir = self.dir.clone();
-        let loaded = self.game.in_dimension(name, |game| {
-            super::load_world_state(
-                &dir,
-                Some(name),
-                crate::storage::WORLD_BORDER,
-                "The border settings",
-                |data| game.load_border(data),
-            )
-        });
-        loaded.unwrap_or(Ok(()))?;
-        let saver = Saver::start(&source, compression, sync)?;
-        // Before the light thread, which asks the generation for its chunks.
-        if let Some(noise) = noise {
-            source.start_generation(noise, Some(saver.handle()))?;
-        }
-        Ok(Files {
-            dimension: name,
-            light: Light::start(&source)?,
-            saver,
-            entity_files: EntityFiles::start(folder.join("entities"), compression, sync, disk)?,
-            source,
-        })
     }
 
     /// Exchanges the files of the dimension in the fields with those of `files`, a full

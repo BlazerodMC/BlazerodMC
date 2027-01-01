@@ -51,7 +51,9 @@ impl Game {
 
     /// The dimension of the player `id`, if it is not the one in the fields.
     pub(super) fn elsewhere(&self, id: i32) -> Option<usize> {
-        let level = self.others.iter().find(|l| l.players.contains_key(&id));
+        let level = self.others.iter().find(|level| {
+            level.players.contains_key(&id) || level.entities.store.index(id).is_some()
+        });
         level.map(|level| level.dimension)
     }
 
@@ -138,6 +140,7 @@ impl Game {
         if let Ok(name) = name {
             playing.player.dimension = name;
         }
+        playing.player.kept_place = None;
         let Some((position, [yaw, pitch])) = place else {
             // The dead have no chunk, no ticket and no body.
             self.players.insert(id, playing);

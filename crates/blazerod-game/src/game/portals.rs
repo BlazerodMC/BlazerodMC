@@ -31,8 +31,8 @@ const DECAY: i32 = 4;
 pub(super) const EXIT_RADIUS: u8 = 3;
 /// The level event of the sound of a journey, heard by who made it.
 const TRAVEL_SOUND: i32 = 1032;
-/// `ROTATION` and `DELTA`: the yaw is turned by, and the motion is the player's own.
-const KEPT: u16 = 0b1111_1000;
+/// `ROTATION` and `DELTA`: the yaw is turned by, and the motion, the player's own, with it.
+const KEPT: u16 = 0b1_1111_1000;
 
 /// How far a player is on their way through a portal.
 #[derive(Debug, Default)]

@@ -2,7 +2,7 @@
 //! orbs and creatures.
 
 use blazerod_data::synced::TAGS;
-use blazerod_data::{Block, BlockState};
+use blazerod_data::{Block, BlockState, properties};
 use blazerod_worldgen::random::{LegacyRandom, RandomSource};
 
 use crate::collision::{BlockView, Bounds, Collider, Mover};
@@ -20,6 +20,10 @@ pub struct Body {
     pub on_ground: bool,
     /// The ticks before a portal takes it again.
     pub(crate) portal_cooldown: i32,
+    /// Where the last look at the portals left it: what it crossed since is seen too.
+    pub(crate) portal_from: Option<[f64; 3]>,
+    /// The portal cell it has touched: it waits, still, to be taken through.
+    pub(crate) held: Option<[i32; 3]>,
     pub(crate) horizontal_collision: bool,
     pub(crate) vertical_collision: bool,
     pub(crate) fall_distance: f64,
@@ -44,6 +48,8 @@ impl Body {
             velocity,
             on_ground: false,
             portal_cooldown: 0,
+            portal_from: None,
+            held: None,
             horizontal_collision: false,
             vertical_collision: false,
             fall_distance: 0.0,
@@ -275,12 +281,44 @@ impl Body {
 
     /// `SlimeBlock.stepOn`, the only one that moves an item.
     pub(crate) fn step_on(&mut self, world: &impl BlockView, stuck: bool) {
+        if !stuck {
+            self.ride_columns(world);
+        }
         let speed = self.velocity[1].abs();
         let slime = || state_at(world, self.below(0.2)).block() == Block::SLIME_BLOCK;
         if !stuck && self.on_ground && speed < 0.1 && slime() {
             let scale = 0.4 + speed * 0.2;
             self.velocity[0] *= scale;
             self.velocity[2] *= scale;
+        }
+    }
+
+    /// `BubbleColumnBlock.entityInside`: a column carries up or drags down what moves here, by
+    /// each of its cells the box meets; harder at its surface. A player's client does its own.
+    fn ride_columns(&mut self, world: &impl BlockView) {
+        let bounds = self.bounds().shrunk();
+        let [low, high] = [bounds.min, bounds.max].map(cell);
+        for x in low[0]..=high[0] {
+            for y in low[1]..=high[1] {
+                for z in low[2]..=high[2] {
+                    let state = state_at(world, [x, y, z]);
+                    if state.block() != Block::BUBBLE_COLUMN {
+                        continue;
+                    }
+                    let above = state_at(world, [x, y + 1, z]);
+                    let surface = above.collision_shape().is_empty() && above.fluid_amount() == 0;
+                    let rise = self.velocity[1];
+                    self.velocity[1] = match (state.get(properties::DRAG) == Some(true), surface) {
+                        (true, true) => (rise - 0.03).max(-0.9),
+                        (false, true) => (rise + 0.1).min(1.8),
+                        (true, false) => (rise - 0.03).max(-0.3),
+                        (false, false) => (rise + 0.06).min(0.7),
+                    };
+                    if !surface {
+                        self.fall_distance = 0.0;
+                    }
+                }
+            }
         }
     }
 

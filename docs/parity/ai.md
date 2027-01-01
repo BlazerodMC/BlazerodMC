@@ -267,7 +267,7 @@
 | IA-0263 | Frostbite: ranged attack and slowing/freezing | world/entity/monster/zombie/Frostbite.java performRangedAttack | #166 | todo | | |
 | IA-0264 | Zombified piglin: alerts fellow mobs, persistent anger, spawn in the Nether | world/entity/monster/zombie/ZombifiedPiglin.java alertOthers | #166 | todo | | |
 | IA-0265 | Skeleton: bow or melee depending on the weapon, fleeing the sun and wolves | world/entity/monster/skeleton/AbstractSkeleton.java reassessWeaponGoal | #166 | wip | #1022 | `game::mobs::attack::tests::bow::a_skeleton_shoots_a_player`, `game::mobs::attack::tests::bow::it_shoots_only_with_a_bow_and_lowers_it` (lacks: melee without a bow, fleeing the sun and wolves, the drop of its bow) |
-| IA-0266 | Wither skeleton: stone sword, wither effect, targets piglins | world/entity/monster/skeleton/WitherSkeleton.java doHurtTarget | #166 | todo | | |
+| IA-0266 | Wither skeleton: stone sword, wither effect, targets piglins | world/entity/monster/skeleton/WitherSkeleton.java doHurtTarget | #166 | done | #1310 | `game::mobs::wither_tests` |
 | IA-0267 | Spider: neutral in full light, leap, climbing, unaffected by cobwebs | world/entity/monster/spider/Spider.java SpiderTargetGoal | #166 | wip | #1039 | `game::mobs::spider_tests::a_spider_leaves_a_player_alone_in_the_light` (missing: cobwebs hold no creature yet, so none to be unaffected by) |
 | IA-0268 | Cave spider: poison depending on difficulty | world/entity/monster/spider/CaveSpider.java doHurtTarget | #166 | done | #1039 | `game::mobs::spider_tests::the_bite_of_a_cave_spider_poisons_by_the_difficulty` |
 | IA-0269 | Enderman: provoked by being looked at (except with a pumpkin), freezes and teleports, neutral with universal_anger | world/entity/monster/Enderman.java isBeingStaredBy | #164 | todo | | |
@@ -283,7 +283,7 @@
 | IA-0279 | Vex: passes through blocks, charge, limited lifetime | world/entity/monster/Vex.java VexChargeAttackGoal | #165 | todo | | |
 | IA-0280 | Witch: drinks potions depending on the situation, throws potions depending on the target | world/entity/monster/Witch.java aiStep | #165 | done | #1137 | `game::mobs::witch_tests` |
 | IA-0281 | Ravager: charge, breaks leaves/crops, roar after being parried, stun | world/entity/monster/Ravager.java aiStep | #165 | todo | | |
-| IA-0282 | Strider: walks on lava, shivers out of lava, saddle, zombified piglin rider/baby strider on spawn | world/entity/monster/Strider.java floatStrider/finalizeSpawn | #165 | wip | (lacks: saddle, jockeys on spawn) | `mob::strider::tests::a_strider_stands_on_lava_and_comes_up_out_of_it` |
+| IA-0282 | Strider: walks on lava, shivers out of lava, saddle, zombified piglin rider/baby strider on spawn | world/entity/monster/Strider.java floatStrider/finalizeSpawn | #165 | wip | (lacks: saddle) | `mob::strider::tests::a_strider_stands_on_lava_and_comes_up_out_of_it` |
 | IA-0283 | Zoglin: brain attacking everything except zoglins/creepers | world/entity/monster/Zoglin.java findNearestValidAttackTarget | #165 | todo | | |
 | IA-0284 | Breeze: activities, long jump, sliding, wind charge shots, shot if stuck | world/entity/monster/breeze/BreezeAi.java initFightActivity | #165 | todo | | |
 | IA-0285 | Creaking: motionless when observed, activation/deactivation, bound to a heart | world/entity/monster/creaking/Creaking.java checkCanMove | #165 | todo | | |
