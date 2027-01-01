@@ -24,6 +24,7 @@ fn player(distance: f64) -> Follower {
         id: 7,
         position: [distance, 64.0, 0.0],
         eye_height: 1.62,
+        yaw: 0.0,
         alive: true,
         height: 1.8,
         width: 0.6_f32.into(),

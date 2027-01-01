@@ -411,6 +411,15 @@ impl Game {
             return;
         };
         for &(target, at) in hits {
+            // Sent back before it counts as gone through anybody.
+            if self.deflects(target) {
+                let random = &mut self.entities.random;
+                if let Some(arrow) = self.entities.store.get_mut::<Arrow>(arrow_id) {
+                    arrow.position = at;
+                    arrow.turn_back([1.0; 3], random);
+                }
+                return;
+            }
             let Some(arrow) = self.entities.store.get_mut::<Arrow>(arrow_id) else {
                 return;
             };

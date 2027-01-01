@@ -28,6 +28,7 @@ impl Mob {
             id: self.id,
             position: self.position,
             eye_height: eye.into(),
+            yaw: self.head_yaw,
             height: height.into(),
             width: width.into(),
             alive: true,

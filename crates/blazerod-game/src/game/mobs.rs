@@ -34,6 +34,7 @@ use crate::player::{ATTRIBUTES, MOST_SENT, every_entry};
 pub(in crate::game) mod attack;
 mod beds;
 mod breed;
+mod breeze;
 mod career;
 mod combat;
 mod cube;
@@ -121,7 +122,7 @@ fn fields(mob: &Mob) -> impl Iterator<Item = Field> {
     } else if mob.asleep.is_some() {
         Pose::Sleeping
     } else {
-        Pose::Standing
+        mob.pose()
     };
     let has = |effect| mob.effects.get(effect).is_some();
     let shared = i8::from(mob.burning)
