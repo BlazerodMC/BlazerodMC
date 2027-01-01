@@ -196,9 +196,9 @@
 | DAT-0192 | `broken` statistic type | reports/registries.json (stat_type) | #233 | todo | | |
 | DAT-0193 | `crafted` statistic type | reports/registries.json (stat_type) | #233 | todo | | |
 | DAT-0194 | `custom` statistic type | reports/registries.json (stat_type) | #233 | done | #1225 | `stats::tests::a_file_of_vanilla_is_read_and_written`, `game::statistics::tests::the_client_which_asks_is_told_what_changed` |
-| DAT-0195 | `dropped` statistic type | reports/registries.json (stat_type) | #233 | todo | | |
-| DAT-0196 | `killed` statistic type | reports/registries.json (stat_type) | #233 | todo | | |
-| DAT-0197 | `killed_by` statistic type | reports/registries.json (stat_type) | #233 | todo | | |
+| DAT-0195 | `dropped` statistic type | reports/registries.json (stat_type) | #233 | done | #1235 | `game::statistics::tests::what_is_dropped_by_hand_is_counted` |
+| DAT-0196 | `killed` statistic type | reports/registries.json (stat_type) | #233 | done | #1235 | `game::statistics::tests::a_blow_and_a_kill_are_counted`, `game::statistics::tests::a_player_who_kills_another_is_counted_on_both_sides` |
+| DAT-0197 | `killed_by` statistic type | reports/registries.json (stat_type) | #233 | done | #1235 | `game::statistics::tests::a_player_who_kills_another_is_counted_on_both_sides`, `game::statistics::tests::a_creature_which_kills_is_counted` |
 | DAT-0198 | `mined` statistic type | reports/registries.json (stat_type) | #233 | todo | | |
 | DAT-0199 | `picked_up` statistic type | reports/registries.json (stat_type) | #233 | todo | | |
 | DAT-0200 | `used` statistic type | reports/registries.json (stat_type) | #233 | todo | | |
@@ -268,24 +268,24 @@
 | DAT-0264 | `animals_bred` statistic | reports/registries.json (custom_stat) | #233 | todo | | |
 | DAT-0265 | `aviate_one_cm` statistic | reports/registries.json (custom_stat) | #233 | done | #1225 | `game::statistics::tests::a_movement_counts_by_the_way_it_is_made` |
 | DAT-0266 | `bell_ring` statistic | reports/registries.json (custom_stat) | #233 | todo | | |
-| DAT-0267 | `boat_one_cm` statistic | reports/registries.json (custom_stat) | #233 | todo | | |
+| DAT-0267 | `boat_one_cm` statistic | reports/registries.json (custom_stat) | #233 | done | #1235 | `game::riding::tests::the_way_made_in_a_boat_is_counted` |
 | DAT-0268 | `clean_armor` statistic | reports/registries.json (custom_stat) | #233 | todo | | |
 | DAT-0269 | `clean_banner` statistic | reports/registries.json (custom_stat) | #233 | todo | | |
 | DAT-0270 | `clean_shulker_box` statistic | reports/registries.json (custom_stat) | #233 | todo | | |
 | DAT-0271 | `climb_one_cm` statistic | reports/registries.json (custom_stat) | #233 | done | #1225 | `game::statistics::tests::a_movement_counts_by_the_way_it_is_made` |
 | DAT-0272 | `crouch_one_cm` statistic | reports/registries.json (custom_stat) | #233 | done | #1225 | `game::statistics::tests::a_movement_counts_by_the_way_it_is_made` |
-| DAT-0273 | `damage_absorbed` statistic | reports/registries.json (custom_stat) | #233 | todo | | |
-| DAT-0274 | `damage_blocked_by_shield` statistic | reports/registries.json (custom_stat) | #233 | todo | | |
-| DAT-0275 | `damage_dealt` statistic | reports/registries.json (custom_stat) | #233 | todo | | |
+| DAT-0273 | `damage_absorbed` statistic | reports/registries.json (custom_stat) | #233 | done | #1235 | `game::statistics::tests::damage_is_counted_in_tenths_by_what_became_of_it` |
+| DAT-0274 | `damage_blocked_by_shield` statistic | reports/registries.json (custom_stat) | #233 | done | #1235 | `game::combat::tests::shield::a_raised_shield_stops_a_hit_from_the_front` |
+| DAT-0275 | `damage_dealt` statistic | reports/registries.json (custom_stat) | #233 | done | #1235 | `game::statistics::tests::a_blow_and_a_kill_are_counted` |
 | DAT-0276 | `damage_dealt_absorbed` statistic | reports/registries.json (custom_stat) | #233 | todo | | |
 | DAT-0277 | `damage_dealt_resisted` statistic | reports/registries.json (custom_stat) | #233 | todo | | |
-| DAT-0278 | `damage_resisted` statistic | reports/registries.json (custom_stat) | #234 | todo | | |
-| DAT-0279 | `damage_taken` statistic | reports/registries.json (custom_stat) | #234 | todo | | |
+| DAT-0278 | `damage_resisted` statistic | reports/registries.json (custom_stat) | #234 | done | #1235 | `game::statistics::tests::damage_is_counted_in_tenths_by_what_became_of_it` |
+| DAT-0279 | `damage_taken` statistic | reports/registries.json (custom_stat) | #234 | done | #1235 | `game::statistics::tests::damage_is_counted_in_tenths_by_what_became_of_it` |
 | DAT-0280 | `deaths` statistic | reports/registries.json (custom_stat) | #234 | done | #1225 | `game::statistics::tests::a_death_is_counted_and_starts_the_times_over` |
-| DAT-0281 | `drop` statistic | reports/registries.json (custom_stat) | #234 | todo | | |
+| DAT-0281 | `drop` statistic | reports/registries.json (custom_stat) | #234 | done | #1235 | `game::statistics::tests::what_is_dropped_by_hand_is_counted` |
 | DAT-0282 | `eat_cake_slice` statistic | reports/registries.json (custom_stat) | #234 | todo | | |
 | DAT-0283 | `enchant_item` statistic | reports/registries.json (custom_stat) | #234 | todo | | |
-| DAT-0284 | `fall_one_cm` statistic | reports/registries.json (custom_stat) | #234 | todo | | |
+| DAT-0284 | `fall_one_cm` statistic | reports/registries.json (custom_stat) | #234 | done | #1235 | `game::statistics::tests::a_fall_of_two_blocks_or_more_is_counted` |
 | DAT-0285 | `fill_cauldron` statistic | reports/registries.json (custom_stat) | #234 | todo | | |
 | DAT-0286 | `fish_caught` statistic | reports/registries.json (custom_stat) | #234 | todo | | |
 | DAT-0287 | `fly_one_cm` statistic | reports/registries.json (custom_stat) | #234 | done | #1225 | `game::statistics::tests::a_movement_counts_by_the_way_it_is_made` |
@@ -311,7 +311,7 @@
 | DAT-0307 | `jump` statistic | reports/registries.json (custom_stat) | #235 | done | #1225 | `game::statistics::tests::a_jump_is_counted` |
 | DAT-0308 | `leave_game` statistic | reports/registries.json (custom_stat) | #235 | done | #1225 | `game::statistics::tests::who_leaves_is_counted_once` |
 | DAT-0309 | `minecart_one_cm` statistic | reports/registries.json (custom_stat) | #235 | todo | | |
-| DAT-0310 | `mob_kills` statistic | reports/registries.json (custom_stat) | #235 | todo | | |
+| DAT-0310 | `mob_kills` statistic | reports/registries.json (custom_stat) | #235 | done | #1235 | `game::statistics::tests::a_blow_and_a_kill_are_counted` |
 | DAT-0311 | `nautilus_one_cm` statistic | reports/registries.json (custom_stat) | #235 | todo | | |
 | DAT-0312 | `open_barrel` statistic | reports/registries.json (custom_stat) | #235 | todo | | |
 | DAT-0313 | `open_chest` statistic | reports/registries.json (custom_stat) | #235 | todo | | |
@@ -321,7 +321,7 @@
 | DAT-0317 | `play_noteblock` statistic | reports/registries.json (custom_stat) | #235 | todo | | |
 | DAT-0318 | `play_record` statistic | reports/registries.json (custom_stat) | #235 | todo | | |
 | DAT-0319 | `play_time` statistic | reports/registries.json (custom_stat) | #235 | done | #1225 | `game::statistics::tests::the_times_pass_at_each_tick` |
-| DAT-0320 | `player_kills` statistic | reports/registries.json (custom_stat) | #235 | todo | | |
+| DAT-0320 | `player_kills` statistic | reports/registries.json (custom_stat) | #235 | done | #1235 | `game::statistics::tests::a_player_who_kills_another_is_counted_on_both_sides` |
 | DAT-0321 | `pot_flower` statistic | reports/registries.json (custom_stat) | #235 | todo | | |
 | DAT-0322 | `raid_trigger` statistic | reports/registries.json (custom_stat) | #235 | todo | | |
 | DAT-0323 | `raid_win` statistic | reports/registries.json (custom_stat) | #235 | todo | | |
@@ -400,7 +400,7 @@
 | DAT-0396 | Saving and restoring the ridden vehicle on disconnect | server/level/ServerPlayer.java saveParentVehicle | #243 | todo | | |
 | DAT-0397 | Ender pearls saved with the player and chunk ticket kept | server/level/ServerPlayer.java registerAndUpdateEnderPearlTicket | #243 | todo | | |
 | DAT-0398 | Movement statistics per mode (walking, sprinting, swimming, climbing, flying, elytra) | server/level/ServerPlayer.java checkMovementStatistics | #236 | done | #1225 | `game::statistics::tests::a_movement_counts_by_the_way_it_is_made` |
-| DAT-0399 | Distance statistics per vehicle | server/level/ServerPlayer.java checkRidingStatistics | #236 | todo | | |
+| DAT-0399 | Distance statistics per vehicle | server/level/ServerPlayer.java checkRidingStatistics | #236 | wip | #1235 | `game::riding::tests::the_way_made_in_a_boat_is_counted` (lacks: the mounts and the minecart) |
 | DAT-0400 | Inventory, selected slot, XP, enchantment seed, ender chest and abilities persisted | world/entity/player/Player.java addAdditionalSaveData | #245 | done | #968 | `inventory::tests::save::a_swap_moves_the_entries_and_nothing_else`, `player::tests::managed_numbers_are_read_then_written_back`, `game::window::ender_tests::what_is_put_in_follows_the_player_from_chest_to_chest` |
 | DAT-0401 | Persisted abilities (invulnerable, flying, mayfly, instabuild, mayBuild, speeds) | world/entity/player/Abilities.java pack | #245 | done | #329 | `player::managed_numbers_are_read_then_written_back` |
 | DAT-0402 | Hunger, saturation, exhaustion and timer persisted | world/food/FoodData.java addAdditionalSaveData | #245 | done | #508 | `game::hunger::tests::the_food_is_saved_and_read_back_whatever_its_values` |

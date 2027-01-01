@@ -1,6 +1,7 @@
 //! Items that players and blocks put in the world, and their pickup
 //! (`LivingEntity.createItemStackToDrop`, `Block.popResource`, `ItemEntity.playerTouch`).
 
+use blazerod_data::{CustomStat, StatType};
 use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::entity::Hand;
 use blazerod_protocol::play::entity::TakeItemEntity;
@@ -74,6 +75,10 @@ impl Playing {
     /// is over, and the arm swings.
     pub(super) fn drop_item(&mut self, stack: Stack, by_hand: bool) {
         if stack.count > 0 {
+            if by_hand {
+                self.count_entry(StatType::DROPPED, stack.kind.item.id(), stack.count);
+                self.count(CustomStat::DROP, 1);
+            }
             self.tosses.push(Toss { stack, by_hand });
             self.body.punch(Hand::Main);
         }
