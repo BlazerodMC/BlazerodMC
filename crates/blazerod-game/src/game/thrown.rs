@@ -1,6 +1,6 @@
 //! Snowballs, eggs, ender pearls and splash potions: thrown by a use (`SnowballItem.use` and its
 //! kin), broken by what they meet. A pearl brings its thrower there, a potion splashes. No chicken
-//! comes out of an egg yet, and no endermite of a pearl.
+//! comes out of an egg yet.
 
 use std::sync::Arc;
 
@@ -21,8 +21,10 @@ use crate::arrow::{along_look, spread};
 use crate::block::redstone::OTHER_ON_TARGET;
 use crate::entities::{Entity, Of};
 use crate::inventory::{Stack, item_tagged, wire_stack};
+use crate::mob::ENDERMITE;
 use crate::mob::Mob;
 use crate::thrown::{Struck, Thrown, kind_of};
+use blazerod_world::save::Difficulty;
 
 /// `SoundSource.NEUTRAL`.
 pub(super) const NEUTRAL_SOURCE: i32 = 6;
@@ -236,7 +238,7 @@ impl Game {
 
     /// `ThrownEnderpearl.onHit`: the thrower, if here, alive and awake, is put where the pearl
     /// was before its latest move, their look unchanged, and hurt.
-    fn bring_thrower(&mut self, owner: Option<u128>, to: [f64; 3]) {
+    pub(super) fn bring_thrower(&mut self, owner: Option<u128>, to: [f64; 3]) {
         let mut players = self.players.iter_mut();
         let found = players.find(|(_, playing)| Some(playing.uuid) == owner);
         let Some((&id, playing)) = found else {
@@ -244,6 +246,16 @@ impl Game {
         };
         if playing.player.health <= 0.0 || playing.player.sleeping.is_some() {
             return;
+        }
+        // `ThrownEnderpearl.onHit`: one time in twenty an endermite is left where they stood.
+        let drawn = self.entities.random.next_float() < 0.05;
+        let monsters =
+            self.game_rules.values.spawn_monsters && self.rules.difficulty != Difficulty::Peaceful;
+        if drawn && monsters {
+            let (at, yaw) = (playing.player.position, playing.player.yaw);
+            let mut mite = self.new_mob(&ENDERMITE, at);
+            (mite.yaw, mite.head_yaw) = (yaw, yaw);
+            self.add_entity(mite);
         }
         self.get_off(id);
         let Some(playing) = self.players.get_mut(&id) else {

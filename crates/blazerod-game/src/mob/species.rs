@@ -18,6 +18,7 @@ mod cow;
 mod creeper;
 mod drowned;
 mod enderman;
+mod endermite;
 mod ghast;
 mod hoglin;
 mod husk;
@@ -49,6 +50,7 @@ pub use creeper::CREEPER;
 pub use drowned::DROWNED;
 pub(crate) use drowned::IN_WATER as DROWNED_IN_WATER;
 pub use enderman::ENDERMAN;
+pub use endermite::ENDERMITE;
 pub use ghast::GHAST;
 pub use hoglin::HOGLIN;
 pub use husk::HUSK;
@@ -310,6 +312,7 @@ pub(crate) const SPECIES: &[&Species] = &[
     &CREEPER,
     &DROWNED,
     &ENDERMAN,
+    &ENDERMITE,
     &HOGLIN,
     &HUSK,
     &MAGMA_CUBE,

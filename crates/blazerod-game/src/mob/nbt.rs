@@ -158,6 +158,9 @@ impl Mob {
             put("Color", Tag::Byte(self.color() as i8));
             put("Sheared", Tag::Byte(self.shorn().into()));
         }
+        if self.species.kind == EntityType::ENDERMITE {
+            put("Lifetime", Tag::Int(self.lifetime));
+        }
         if let Some(state) = self.enderman.carried {
             put("carriedBlockState", crate::arrow::nbt::state_tag(state));
         }
@@ -368,6 +371,9 @@ impl Mob {
             // Vanilla takes white for a number no colour has.
             mob.set_color(u8::try_from(color).ok().filter(|&c| c < 16).unwrap_or(0));
             mob.set_shorn(flag("Sheared"));
+        }
+        if species.kind == EntityType::ENDERMITE {
+            mob.lifetime = data.get("Lifetime").and_then(Tag::as_int).unwrap_or(0);
         }
         if mob.is_enderman() {
             let carried = data.get("carriedBlockState");

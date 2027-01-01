@@ -157,7 +157,8 @@ impl Game {
                     state.far += 1;
                 }
             }
-        } else if target.is_none() {
+        } else {
+            // A player who looks at it comes before the endermite it is after.
             let roused = match state.rousing {
                 Some((by, left)) => of(by)
                     .filter(|one| self.rouses(mob, one))

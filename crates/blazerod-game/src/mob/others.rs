@@ -7,6 +7,7 @@ use blazerod_data::Item;
 
 use super::Mob;
 use super::goals::{Seen, squared};
+use super::species::Species;
 use crate::collision::BlockView;
 use crate::entities::{Entity, Store, section};
 use crate::experience_orb::Follower;
@@ -21,7 +22,11 @@ impl Mob {
     /// Whether it goes after creatures of another kind: a zombie after villagers, a wither
     /// skeleton after piglins.
     fn hunts_others(&self) -> bool {
-        self.species.is_zombie() || self.species.kind == EntityType::WITHER_SKELETON
+        self.species.is_zombie()
+            || matches!(
+                self.species.kind,
+                EntityType::WITHER_SKELETON | EntityType::ENDERMAN
+            )
     }
 
     /// The creature as something to go after or to run from.
@@ -69,9 +74,11 @@ impl Mob {
     }
 }
 
-/// Whether a hunter, a zombie or else a wither skeleton, goes after `other`.
-fn preys(zombie: bool, other: &Mob) -> bool {
-    if zombie {
+/// Whether `hunter`, a zombie, an enderman or a wither skeleton, goes after `other`.
+fn preys(hunter: &Species, other: &Mob) -> bool {
+    if hunter.kind == EntityType::ENDERMAN {
+        other.species.kind == EntityType::ENDERMITE
+    } else if hunter.is_zombie() {
         other.villager()
     } else {
         matches!(
@@ -89,7 +96,6 @@ impl Store {
         };
         let all = mob.species.kind == EntityType::ZOGLIN;
         let hunter = all || mob.hunts_others();
-        let zombie = mob.species.is_zombie();
         if !(hunter || mob.villager()) || mob.no_ai || mob.dead() {
             return;
         }
@@ -99,12 +105,13 @@ impl Store {
         if target.is_none() && !mob.ticks.wrapping_add(mob.id as u32).is_multiple_of(SCAN) {
             return;
         }
+        let species = mob.species;
         let wanted = |other: &Mob| {
             let kind = if all {
                 !matches!(other.species.kind, EntityType::ZOGLIN | EntityType::CREEPER)
                     && other.id != id
             } else if hunter {
-                preys(zombie, other)
+                preys(species, other)
             } else {
                 other.species.is_zombie()
             };
@@ -118,12 +125,15 @@ impl Store {
         };
         let range = if hunter { mob.follow_range() } else { NOTICED };
         let bounds = mob.body.bounds();
+        // An enderman looks four blocks up and down for its endermites.
+        let up = if mob.is_enderman() { 4.0 } else { range };
+        let reach = [range, up, range];
         let mut found = std::mem::take(&mut self.scratch);
         found.clear();
         if target.is_none() {
             // With the margin by which the sections are searched.
-            let low = section(bounds.min.map(|c| c - range - 2.0));
-            let high = section(bounds.max.map(|c| c + range + 2.0));
+            let low = section(std::array::from_fn(|a| bounds.min[a] - reach[a] - 2.0));
+            let high = section(std::array::from_fn(|a| bounds.max[a] + reach[a] + 2.0));
             let is_wanted = |_, entity: &Entity| matches!(entity, Entity::Mob(one) if wanted(one));
             self.find(low, high, None, is_wanted, &mut found);
         }

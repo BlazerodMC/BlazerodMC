@@ -493,6 +493,8 @@ mod enderman_block_tests;
 #[cfg(test)]
 mod enderman_tests;
 #[cfg(test)]
+mod endermite_tests;
+#[cfg(test)]
 mod equipment_tests;
 #[cfg(test)]
 mod ghast_tests;

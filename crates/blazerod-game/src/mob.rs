@@ -197,6 +197,8 @@ pub struct Mob {
     pub(crate) blaze: blaze::Blaze,
     pub(crate) ghast: ghast::Ghast,
     pub(crate) enderman: enderman::Enderman,
+    /// The ticks an endermite has lasted (`Lifetime`).
+    pub(crate) lifetime: i32,
     pub(crate) anger: anger::Anger,
     pub(crate) breeze: breeze::Breeze,
     pub(crate) silverfish: silverfish::Silverfish,
@@ -417,6 +419,7 @@ impl Mob {
             blaze: blaze::Blaze::default(),
             ghast: ghast::Ghast::default(),
             enderman: enderman::Enderman::default(),
+            lifetime: 0,
             anger: anger::Anger::default(),
             breeze: breeze::Breeze::default(),
             silverfish: silverfish::Silverfish::default(),
@@ -816,7 +819,7 @@ impl Mob {
         players: &[Follower],
         min_y: i32,
     ) {
-        if self.check_despawn(players) {
+        if self.check_despawn(players) || self.worn_out() {
             return;
         }
         let from = self.position;
