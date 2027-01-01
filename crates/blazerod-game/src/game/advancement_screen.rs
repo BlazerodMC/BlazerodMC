@@ -159,9 +159,14 @@ impl Game {
         let count = i32::try_from(changed.len()).unwrap_or(i32::MAX);
         let name = decorated_name(playing);
         playing.advancements_changed.extend(changed);
-        if self.game_rules.values.show_advancement_messages {
-            for at in done {
-                self.announce_advancement(&tree[at], name.clone());
+        // `award`: the rewards, then the chat.
+        for at in done {
+            let node = &tree[at];
+            if node.experience != 0 {
+                self.give_experience(id, node.experience);
+            }
+            if self.game_rules.values.show_advancement_messages {
+                self.announce_advancement(node, name.clone());
             }
         }
         count

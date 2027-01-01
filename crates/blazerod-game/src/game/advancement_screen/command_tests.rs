@@ -240,3 +240,21 @@ fn a_tick_gathers_its_changes() {
     assert_eq!(met.iter().filter(|one| one.1 == 1).count(), 2);
     assert!(told(&sent(&mut game, id)).is_empty());
 }
+
+/// What the advancement rewards comes when it is done, once.
+#[test]
+fn a_done_advancement_gives_its_experience() {
+    let (mut game, id) = player();
+    let node = game
+        .advancement_tree
+        .iter()
+        .find(|node| node.experience != 0)
+        .expect("one with a reward");
+    let (name, points) = (node.id.clone(), node.experience);
+    let total = |game: &Game| game.players[&id].player.xp_total;
+    let before = total(&game);
+    run(&mut game, &format!("advancement grant p1 only {name}"));
+    assert_eq!(total(&game) - before, points);
+    run(&mut game, &format!("advancement grant p1 only {name}"));
+    assert_eq!(total(&game) - before, points);
+}

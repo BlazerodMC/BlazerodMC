@@ -37,6 +37,8 @@ pub(crate) struct Node {
     /// Done when one criterion of each group is met.
     pub requirements: Vec<Vec<String>>,
     pub telemetry: bool,
+    /// `rewards.experience`: the only reward which the advancements of vanilla's tabs give.
+    pub experience: i32,
     /// Where it stands in its tab: the depth, then the row.
     pub at: [f32; 2],
 }
@@ -189,6 +191,11 @@ fn read(entries: &[(&str, &str)]) -> Vec<Node> {
             children: Vec::new(),
             display: value.get("display").and_then(display),
             requirements,
+            experience: value
+                .pointer("/rewards/experience")
+                .and_then(Value::as_i64)
+                .and_then(|points| i32::try_from(points).ok())
+                .unwrap_or(0),
             telemetry: value.get("sends_telemetry_event") == Some(&Value::Bool(true)),
             at: [0.0; 2],
         });
