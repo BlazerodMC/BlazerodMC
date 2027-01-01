@@ -68,7 +68,6 @@ impl Surroundings<'_> {
             game_time: 0,
             darken: 0,
             sea_level: 63,
-            nether: false,
             griefing: true,
             peaceful: false,
             difficulty: 2,
@@ -98,8 +97,6 @@ pub struct Surroundings<'a> {
     /// `getSkyDarken`, which creatures weigh the light with.
     pub darken: u8,
     pub(crate) sea_level: i32,
-    /// Whether this is the Nether, where piglins and hoglins stay as they are.
-    pub(crate) nether: bool,
     /// The game rule `mob_griefing`.
     pub griefing: bool,
     /// Whether the difficulty is peaceful.

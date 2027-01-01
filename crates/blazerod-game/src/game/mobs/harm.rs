@@ -147,17 +147,26 @@ impl Game {
         let Some(into) = mob.zombified() else {
             return;
         };
-        let sound = if mob.species.kind == EntityType::HOGLIN {
-            SoundEvent::ENTITY_HOGLIN_CONVERTED_TO_ZOMBIFIED
-        } else {
-            SoundEvent::ENTITY_PIGLIN_CONVERTED_TO_ZOMBIFIED
+        let sound = match mob.species.kind {
+            EntityType::HOGLIN => SoundEvent::ENTITY_HOGLIN_CONVERTED_TO_ZOMBIFIED,
+            EntityType::PIGLIN_BRUTE => SoundEvent::ENTITY_PIGLIN_BRUTE_CONVERTED_TO_ZOMBIFIED,
+            _ => SoundEvent::ENTITY_PIGLIN_CONVERTED_TO_ZOMBIFIED,
         };
-        let new = mob.converted(into, next, uuid);
+        // `PiglinAi.cancelAdmiring`: what a piglin holds in its other hand is dropped.
+        let mut old = mob.clone();
+        let held = old.piglin_kind().then(|| old.offhand()).flatten();
+        if held.is_some() {
+            old.set_offhand(None);
+        }
+        let new = old.converted(into, next, uuid);
         let (at, source) = (mob.position, mob.species.category.sound_source());
         self.creature_sound(id, at, i32::from(sound.id()), source, (1.0, 1.0));
         self.last_entity_id = next;
         self.add_entity(new);
         self.remove_entities(&[id]);
+        if let Some(stack) = held {
+            self.spawn_item(at, stack);
+        }
         self.add_mob_effect(next, MobEffect::NAUSEA, Instance::new(200, 0));
     }
 

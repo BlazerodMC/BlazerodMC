@@ -192,7 +192,7 @@ impl Mob {
     pub(crate) fn zombified(&self) -> Option<&'static Species> {
         match self.species.kind {
             EntityType::HOGLIN => Some(&ZOGLIN),
-            EntityType::PIGLIN => Some(&ZOMBIFIED_PIGLIN),
+            EntityType::PIGLIN | EntityType::PIGLIN_BRUTE => Some(&ZOMBIFIED_PIGLIN),
             _ => None,
         }
     }
@@ -204,7 +204,8 @@ impl Mob {
             return;
         }
         let count = |name| self.tag(name).and_then(Tag::as_int).unwrap_or(0);
-        let converting = !self.nether && count("IsImmuneToZombification") == 0;
+        // The second level is the Nether.
+        let converting = self.dimension != 1 && count("IsImmuneToZombification") == 0;
         let before = count("TimeInOverworld");
         let time = if converting {
             before.saturating_add(1)

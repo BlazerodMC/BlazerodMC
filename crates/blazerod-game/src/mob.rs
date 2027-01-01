@@ -67,6 +67,7 @@ use crate::collision::{BlockView, Collider};
 use crate::effect::Effects;
 use crate::experience_orb::Follower;
 use crate::game::{CLIMBABLE, after_armor, block_tagged};
+use crate::inventory::{Slot, Stack, read_slot};
 use crate::player::{attribute as value_of, attribute_with, player_range};
 
 /// `getGravity` of a creature (`Attributes.GRAVITY`).
@@ -198,8 +199,6 @@ pub struct Mob {
     pub(crate) griefs: bool,
     /// `getSkyDarken`, as of this tick.
     pub(crate) darken: u8,
-    /// Whether it was in the Nether at this tick.
-    pub(crate) nether: bool,
     /// `ambientSoundTime`: the longer it is quiet, the likelier it speaks.
     pub(crate) ambient_time: i32,
     /// Ticks lived.
@@ -401,7 +400,6 @@ impl Mob {
             fear: 0,
             griefs: false,
             darken: 0,
-            nether: false,
             player_memory: 0,
             ambient_time: 0,
             ticks: 0,
@@ -581,6 +579,17 @@ impl Mob {
             return false;
         };
         matches!(held.get("id"), Some(Tag::String(id)) if id.to_string_lossy() == "minecraft:gold_ingot")
+    }
+
+    /// The stack of its other hand.
+    pub(crate) fn offhand(&self) -> Option<Stack> {
+        let Some(Tag::Compound(worn)) = self.tag("equipment") else {
+            return None;
+        };
+        match read_slot(worn.get("offhand")?) {
+            Slot::Stack(stack) => Some(stack),
+            _ => None,
+        }
     }
 
     /// What is in its other hand, or nothing.
