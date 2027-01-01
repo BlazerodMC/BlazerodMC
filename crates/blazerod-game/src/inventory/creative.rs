@@ -572,7 +572,7 @@ mod tests {
         let mut components = Compound::new();
         components.insert("minecraft:custom_data", Tag::Compound(data));
         if unread {
-            components.insert("minecraft:lodestone_tracker", text("x"));
+            components.insert("minecraft:recipes", text("x"));
         }
         let mut raw = Compound::new();
         raw.insert("id", text("minecraft:stone"));
@@ -630,7 +630,7 @@ mod tests {
         };
         let plain = |name: &str| Slot::Stack(Stack::plain(item(name), 1));
         let mut named = Compound::new();
-        named.insert("minecraft:lodestone_tracker", text("x"));
+        named.insert("minecraft:recipes", text("x"));
         let mut pot = vec![Slot::Empty; 9];
         for at in [1, 3, 5] {
             pot[at] = plain("minecraft:brick");
@@ -744,7 +744,7 @@ mod tests {
 
     #[test]
     fn a_partial_copy_moved_by_the_client_brings_the_whole_stack() {
-        let renamed = || ("minecraft:lodestone_tracker", text("x"));
+        let renamed = || ("minecraft:recipes", text("x"));
         let whole = at(&holding(&[renamed()]), 0).unwrap().0;
         // What the client has of it: a stone, and `count` of them.
         let copy = kept("minecraft:stone", 1, &[]);
@@ -766,7 +766,7 @@ mod tests {
     #[test]
     fn a_swap_keeps_both_stacks_in_either_order() {
         let held = [
-            ("minecraft:lodestone_tracker", text("x")),
+            ("minecraft:recipes", text("x")),
             ("minecraft:repair_cost", Tag::Int(2)),
         ];
         let before = holding(&held);
@@ -805,7 +805,7 @@ mod tests {
 
     #[test]
     fn a_held_stack_sent_in_part_makes_its_holder_partial() {
-        let renamed = shulker("minecraft:lodestone_tracker", text("x"));
+        let renamed = shulker("minecraft:recipes", text("x"));
         let worn = shulker("minecraft:damage", Tag::Int(1));
         for (held, partial) in [(renamed, true), (worn, false)] {
             let inventory = holding(&[("minecraft:container", held)]);
