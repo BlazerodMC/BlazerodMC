@@ -181,6 +181,16 @@ impl Players {
         std::mem::swap(&mut self.entity_files, entity_files);
     }
 
+    /// Where the chunks of the dimension `name` come from, if it has files.
+    pub(super) fn source_of(&mut self, name: &str) -> Option<Arc<Source>> {
+        self.attach_dimensions();
+        if self.game.dimension() == name {
+            return Some(Arc::clone(&self.source));
+        }
+        let files = self.dimensions.iter().find(|files| files.dimension == name);
+        files.map(|files| Arc::clone(&files.source))
+    }
+
     /// Runs `run` for the overworld, then for each other dimension which is open, with its
     /// game and its files in the fields.
     pub(super) fn each_dimension(&mut self, mut run: impl FnMut(&mut Self)) {
