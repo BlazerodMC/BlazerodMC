@@ -86,7 +86,7 @@
 | BLK-0082 | Block `EnchantingTableBlock`: enchanting_table | world/level/block/EnchantingTableBlock.java | #58 | done | #894 | game::window::enchanting_tests::a_right_click_opens_the_table_and_tells_its_ten_values, every_block_item_is_placed_as_vanilla_places_it |
 | BLK-0083 | Block `EndGatewayBlock`: end_gateway | world/level/block/EndGatewayBlock.java | #58 | todo | | |
 | BLK-0084 | Block `EndPortalBlock`: end_portal | world/level/block/EndPortalBlock.java | #58 | todo | | |
-| BLK-0085 | Block `EndPortalFrameBlock`: end_portal_frame | world/level/block/EndPortalFrameBlock.java | #58 | done | #PRNUM | `game::end_frame::tests::a_frame_which_has_its_eye_takes_none_and_the_comparator_reads_it` |
+| BLK-0085 | Block `EndPortalFrameBlock`: end_portal_frame | world/level/block/EndPortalFrameBlock.java | #58 | done | #1237 | `game::end_frame::tests::a_frame_which_has_its_eye_takes_none_and_the_comparator_reads_it` |
 | BLK-0086 | Block `EndRodBlock`: end_rod | world/level/block/EndRodBlock.java | #58 | done | #900, #894 | every_block_item_is_placed_as_vanilla_places_it, game::place::small_tests |
 | BLK-0087 | Block `EnderChestBlock`: ender_chest | world/level/block/EnderChestBlock.java | #58 | wip | #968 | game::window::ender_tests (missing: piglins are not angered) |
 | BLK-0088 | Block `EyeblossomBlock`: open_eyeblossom, closed_eyeblossom | world/level/block/EyeblossomBlock.java | #58 | wip | #527 | plants_hold_and_break_as_vanilla_says (missing: does not open or close with the hour) |
@@ -354,8 +354,8 @@
 | BLK-0350 | Respawn anchor: explosion outside the allowed dimension | world/level/block/RespawnAnchorBlock.java explode | #115 | todo | | |
 | BLK-0351 | Search for a respawn position near the anchor | world/level/block/RespawnAnchorBlock.java findStandUpPosition | #115 | todo | | |
 | BLK-0352 | Portal destroyed if the frame is broken | world/level/block/NetherPortalBlock.java updateShape | #115 | done | #1230 | `game::nether_frame_tests::it_goes_with_any_part_of_its_frame_or_of_itself_and_not_with_water` |
-| BLK-0353 | Pattern of the 12 frames with eyes of the End portal | world/level/block/EndPortalFrameBlock.java getOrCreatePortalShape | #114 | done | #PRNUM | `game::end_frame::tests::a_ring_with_a_frame_turned_or_without_its_eye_stays_shut` |
-| BLK-0354 | Placing the eyes and activating the End portal | world/item/EnderEyeItem.java useOn | #111 | done | #PRNUM | `game::end_frame::tests::the_twelfth_eye_opens_the_portal_for_all_to_hear`, `game::end_frame::tests::without_the_game_rule_only_those_near_hear_the_portal` |
+| BLK-0353 | Pattern of the 12 frames with eyes of the End portal | world/level/block/EndPortalFrameBlock.java getOrCreatePortalShape | #114 | done | #1237 | `game::end_frame::tests::a_ring_with_a_frame_turned_or_without_its_eye_stays_shut` |
+| BLK-0354 | Placing the eyes and activating the End portal | world/item/EnderEyeItem.java useOn | #111 | done | #1237 | `game::end_frame::tests::the_twelfth_eye_opens_the_portal_for_all_to_hear`, `game::end_frame::tests::without_the_game_rule_only_those_near_hear_the_portal` |
 | BLK-0355 | Maps: decorations of players and item frames | world/level/saveddata/maps/MapItemSavedData.java tickCarriedBy | #116 | wip | #873 | `game::maps::tests::markers_stand_where_vanilla_puts_them` (missing: no item frames) |
 | BLK-0356 | Maps: incremental sending of pixels and decorations | world/level/saveddata/maps/MapItemSavedData.java getUpdatePacket | #116 | done | #873 | `game::maps::tests::a_map_in_hand_is_drawn_and_sent` |
 | BLK-0357 | Maps: banner markers | world/level/saveddata/maps/MapItemSavedData.java toggleBanner | #116 | todo | | |

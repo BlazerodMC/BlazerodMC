@@ -18,7 +18,7 @@
 | ADM-0014 | Game rule `fire_spread_radius_around_player` | reports/registries.json (game_rule) | #217 | done |  | `game::fire::tests::the_game_rule_and_the_distance_of_players_stop_fire` |
 | ADM-0015 | Game rule `forgive_dead_players` | reports/registries.json (game_rule) | #217 | todo | | |
 | ADM-0016 | Game rule `freeze_damage` | reports/registries.json (game_rule) | #217 | done | | `game::freezing::tests::leather_spectators_and_the_game_rule_spare`, `game::rules::tests::each_rule_is_read_under_its_name` |
-| ADM-0017 | Game rule `global_sound_events` | reports/registries.json (game_rule) | #217 | done | #PRNUM | `game::end_frame::tests::without_the_game_rule_only_those_near_hear_the_portal` |
+| ADM-0017 | Game rule `global_sound_events` | reports/registries.json (game_rule) | #217 | done | #1237 | `game::end_frame::tests::without_the_game_rule_only_those_near_hear_the_portal` |
 | ADM-0018 | Game rule `immediate_respawn` | reports/registries.json (game_rule) | #217 | todo | | |
 | ADM-0019 | Game rule `keep_inventory` | reports/registries.json (game_rule) | #217 | wip |  | `game::death::tests::keep_inventory_and_spectators_drop_nothing` (lacks: not read from the saved rules nor set by /gamerule) |
 | ADM-0020 | Game rule `lava_source_conversion` | reports/registries.json (game_rule) | #218 | done |  | `game::level::tests::a_game_rule_reaches_the_other_dimensions`, `fluid::tests::whole_flows_are_vanillas_step_by_step`, `game::rules::tests::each_rule_is_read_under_its_name` |
