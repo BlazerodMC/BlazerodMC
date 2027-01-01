@@ -1,6 +1,7 @@
-use blazerod_data::{Block, EntityType, Item};
+use blazerod_data::{Block, BlockState, EntityType, Item, properties};
 use blazerod_nbt::Compound;
 use blazerod_world::save::GameType;
+use blazerod_worldgen::random::LegacyRandom;
 
 use crate::collision::BlockView;
 use crate::fireball::Fireball;
@@ -57,6 +58,13 @@ fn block(game: &Game, [x, y, z]: [i32; 3]) -> Block {
         .block()
 }
 
+fn fires_around(game: &Game, [x, y, z]: [i32; 3]) -> usize {
+    let cells = (x - 3..=x + 3).flat_map(|x| (z - 3..=z + 3).map(move |z| [x, y, z]));
+    cells
+        .filter(|&cell| block(game, cell) == Block::FIRE)
+        .count()
+}
+
 #[test]
 fn a_fireball_gathers_speed_the_way_it_goes_and_loses_a_part_of_it() {
     let (mut game, _, [x, y, z]) = target();
@@ -102,15 +110,17 @@ fn a_small_fireball_lights_what_it_lands_on_unless_creatures_may_not() {
 fn a_large_fireball_explodes_where_it_stops() {
     for (griefing, broken) in [(true, true), (false, false)] {
         let (mut game, _, [x, y, z]) = target();
+        game.entities.random = LegacyRandom::new(7);
         let pig = shooter(&mut game, [x, y, z]);
         game.run_console(&format!("gamerule mob_griefing {griefing}"), false);
         let cell = [x.floor() as i32, y as i32, z.floor() as i32 + 2];
         let [a, b, c] = cell;
         game.run_console(&format!("setblock {a} {b} {c} dirt"), false);
-        game.shoot_large_fireball(pig, [x, y + 0.5, z + 7.0], [0.0, 0.0, -1.0], 1);
-        run(&mut game, 20);
+        game.shoot_large_fireball(pig, [x, y + 0.5, z + 7.0], [0.0, 0.0, -1.0], 2);
+        run(&mut game, 12);
         assert!(flying(&game).is_empty());
         assert_eq!(block(&game, cell) != Block::DIRT, broken, "{griefing}");
+        assert_eq!(fires_around(&game, cell) > 0, broken, "{griefing}");
     }
 }
 
@@ -164,7 +174,85 @@ fn a_dispenser_shoots_a_fire_charge() {
         dx > 0.2 && dy.abs() < dx / 4.0 && dz.abs() < dx / 4.0,
         "{dx} {dy} {dz}"
     );
+    // Not straight along the way it faces.
+    assert!(dy != 0.0 && dz != 0.0, "{dy} {dz}");
     let stack = Stack::new(Item::FIRE_CHARGE, 1, Compound::new());
     game.let_go([x, y + 12.0, z], stack);
     assert!(flying(&game)[1].velocity[1] < -0.05);
+}
+
+/// A small fireball of a pig, dropped on `block` six blocks from the player.
+fn dropped_on(line: &str, griefing: bool) -> (Game, [i32; 3]) {
+    let (mut game, _, [x, y, z]) = target();
+    let pig = shooter(&mut game, [x, y, z]);
+    let [a, b, c] = [x.floor() as i32, y as i32, z.floor() as i32 + 6];
+    game.run_console(&format!("gamerule mob_griefing {griefing}"), false);
+    game.run_console(&format!("setblock {a} {b} {c} {line}"), false);
+    let over = [f64::from(a) + 0.5, f64::from(b) + 3.0, f64::from(c) + 0.5];
+    game.shoot_small_fireball(pig, over, [0.0, -1.0, 0.0]);
+    run_to_the_hit(&mut game);
+    (game, [a, b, c])
+}
+
+fn state(game: &Game, [x, y, z]: [i32; 3]) -> BlockState {
+    View::new(&game.chunks).block_state(x, y, z).unwrap()
+}
+
+#[test]
+fn what_a_creatures_fireball_lights_follows_mob_griefing_but_for_candles() {
+    for griefing in [true, false] {
+        for unlit in ["campfire[lit=false]", "soul_campfire[lit=false]"] {
+            let (game, cell) = dropped_on(unlit, griefing);
+            let lit = state(&game, cell).get(properties::LIT);
+            assert_eq!(lit, Some(griefing), "{unlit}");
+        }
+        let (game, cell) = dropped_on("candle", griefing);
+        assert_eq!(state(&game, cell).get(properties::LIT), Some(true));
+        let (game, cell) = dropped_on("tnt", griefing);
+        assert_eq!(block(&game, cell) != Block::TNT, griefing);
+    }
+}
+
+#[test]
+fn a_fireball_on_a_target_gives_a_signal_and_one_on_a_pot_breaks_it() {
+    let (game, cell) = dropped_on("target", false);
+    assert!(state(&game, cell).get(properties::POWER) > Some(0));
+    for griefing in [true, false] {
+        let (game, cell) = dropped_on("decorated_pot", griefing);
+        assert_eq!(block(&game, cell) != Block::DECORATED_POT, griefing);
+    }
+}
+
+#[test]
+fn nobody_burns_on_from_a_fireball_which_does_not_hurt_them() {
+    let (mut game, id, [x, y, z]) = target();
+    let pig = shooter(&mut game, [x, y, z]);
+    let playing = game.players[&id].name.clone();
+    game.run_console(&format!("effect give {playing} fire_resistance 30"), false);
+    let before = game.players[&id].player.fire_ticks;
+    game.shoot_small_fireball(pig, [x, y + 1.0, z + 5.0], [0.0, 0.0, -1.0]);
+    run_to_the_hit(&mut game);
+    let player = &game.players[&id].player;
+    assert_eq!(player.health, 20.0);
+    assert_eq!(player.fire_ticks, before);
+}
+
+#[test]
+fn a_large_fireball_explodes_when_it_leaves_the_world_by_its_top() {
+    let (mut game, id, [x, y, z]) = target();
+    let pig = shooter(&mut game, [x, y, z]);
+    let cell = [x.floor() as i32, y as i32, z.floor() as i32];
+    let top = f64::from(*game.chunks.heights(cell).unwrap().end());
+    // 30 over the last layer is still in the world.
+    for (over, explodes) in [(29.0, false), (31.0, true)] {
+        let playing = game.players.get_mut(&id).unwrap();
+        playing.player.health = 20.0;
+        playing.player.position = [x, top + over, z];
+        game.shoot_large_fireball(pig, [x + 2.0, top + over, z], [1.0, 0.0, 0.0], 3);
+        game.tick();
+        assert_eq!(flying(&game).is_empty(), explodes, "{over}");
+        assert_eq!(game.players[&id].player.health < 20.0, explodes, "{over}");
+        let all: Vec<i32> = flying(&game).iter().map(|ball| ball.id).collect();
+        game.remove_entities(&all);
+    }
 }

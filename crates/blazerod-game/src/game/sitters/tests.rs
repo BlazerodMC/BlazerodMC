@@ -296,6 +296,8 @@ fn who_sits_does_not_despawn_far_from_everybody() {
         visibility: 1.0,
         hands: [blazerod_data::Item::AIR; 2],
         crouching: false,
+        gilded: false,
+        uuid: 7,
     };
     let zombie = game.entities.store.get_mut::<crate::mob::Mob>(id).unwrap();
     assert!(!zombie.check_despawn(&[far]));
