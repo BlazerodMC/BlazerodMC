@@ -18,6 +18,12 @@ pub struct Body {
     pub position: [f64; 3],
     pub velocity: [f64; 3],
     pub on_ground: bool,
+    /// The ticks before a portal takes it again.
+    pub(crate) portal_cooldown: i32,
+    /// Where the last look at the portals left it: what it crossed since is seen too.
+    pub(crate) portal_from: Option<[f64; 3]>,
+    /// The portal cell it has touched: it waits, still, to be taken through.
+    pub(crate) held: Option<[i32; 3]>,
     pub(crate) horizontal_collision: bool,
     pub(crate) vertical_collision: bool,
     pub(crate) fall_distance: f64,
@@ -41,6 +47,9 @@ impl Body {
             position,
             velocity,
             on_ground: false,
+            portal_cooldown: 0,
+            portal_from: None,
+            held: None,
             horizontal_collision: false,
             vertical_collision: false,
             fall_distance: 0.0,

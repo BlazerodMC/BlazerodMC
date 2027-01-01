@@ -212,6 +212,14 @@ impl<T: Ticking> LevelTicks<T> {
         offset: [i32; 3],
         loaded: impl Fn(ChunkPos) -> bool,
     ) -> Vec<ChunkPos> {
+        let found = self.area(low, high);
+        self.paste(found, offset, loaded)
+    }
+
+    /// The ticks of the box from `low` to `high`, for [`Self::paste`], here or in the ticks
+    /// of another dimension.
+    #[must_use]
+    pub fn area(&self, low: [i32; 3], high: [i32; 3]) -> Vec<Tick<T>> {
         let inside = |pos: [i32; 3]| {
             #[cfg(test)]
             tests::LOOKED.with(|looked| looked.set(looked.get() + 1));
@@ -238,6 +246,17 @@ impl<T: Ticking> LevelTicks<T> {
                 }
             }
         }
+        found
+    }
+
+    /// `copyAreaFrom`: those of [`Self::area`] wait `offset` further, where a chunk is
+    /// loaded. Gives the chunks which gained one.
+    pub fn paste(
+        &mut self,
+        mut found: Vec<Tick<T>>,
+        offset: [i32; 3],
+        loaded: impl Fn(ChunkPos) -> bool,
+    ) -> Vec<ChunkPos> {
         found.sort_unstable_by_key(|tick| (tick.order, tick.pos, tick.kind));
         let lowest = found.first().map_or(0, |tick| tick.order);
         let highest = found.last().map_or(0, |tick| tick.order);
