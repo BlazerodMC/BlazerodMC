@@ -95,7 +95,10 @@ fn forced_chunks_are_saved_as_vanilla_saves_them_and_read_back() {
         panic!("{list:?}");
     };
     assert_eq!(entry.get("chunk_pos"), Some(&Tag::IntArray(vec![-2, 2])));
-    assert_eq!(entry.get("type"), Some(&Tag::String("minecraft:forced".into())));
+    assert_eq!(
+        entry.get("type"),
+        Some(&Tag::String("minecraft:forced".into()))
+    );
     assert_eq!(entry.get("level"), Some(&Tag::Int(31)));
     assert_eq!(entry.get("ticks_left"), None);
 

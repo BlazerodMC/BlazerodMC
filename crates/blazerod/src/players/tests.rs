@@ -2309,3 +2309,22 @@ fn a_search_of_the_nether_finds_a_fortress() {
     players.close();
     std::fs::remove_dir_all(path).unwrap();
 }
+
+/// What `/forceload` holds is written when the server closes and held again at its next
+/// start, the file being where vanilla has it.
+#[test]
+fn forced_chunks_are_saved_and_forced_again() {
+    let (path, world, mut players, _requests) = flat("forceload", "");
+    players.run_console("forceload add 100 -100", true);
+    players.close();
+    let data = world
+        .dir
+        .load_saved_data(Some("minecraft:overworld"), "minecraft:chunk_tickets");
+    assert!(data.unwrap().is_some());
+    drop(world);
+    let (_world, mut players, _requests) = reopen(&path, "");
+    let output = players.run_console("forceload query 100 -100", true);
+    assert_eq!(output.result, Some(1), "{:?}", output.lines);
+    players.close();
+    std::fs::remove_dir_all(path).unwrap();
+}

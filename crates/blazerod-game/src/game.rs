@@ -99,6 +99,7 @@ mod gliding;
 mod lectern;
 mod level;
 pub use border::border_is_read;
+pub use commands::forceload::chunk_tickets_are_read;
 pub use level::{Opened, Opener};
 mod sitters;
 pub use explosion::Interaction;

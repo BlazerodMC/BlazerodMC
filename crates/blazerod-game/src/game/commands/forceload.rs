@@ -198,13 +198,14 @@ impl Game {
     /// nothing taken, if it has no list.
     #[must_use]
     pub fn load_chunk_tickets(&mut self, data: &Tag) -> bool {
+        if !chunk_tickets_are_read(data) {
+            return false;
+        }
         let Tag::Compound(data) = data else {
             return false;
         };
-        let list = match data.get("tickets") {
-            None => return true,
-            Some(Tag::List(list)) => list,
-            Some(_) => return false,
+        let Some(Tag::List(list)) = data.get("tickets") else {
+            return true;
         };
         for entry in list {
             if let Some((kind, pos, level, ticks_left)) = read(entry) {
@@ -236,6 +237,15 @@ impl Game {
     }
 }
 
+/// Whether `data` has the shape of `chunk_tickets.dat`: a list of tickets, or none.
+#[must_use]
+pub fn chunk_tickets_are_read(data: &Tag) -> bool {
+    let Tag::Compound(data) = data else {
+        return false;
+    };
+    matches!(data.get("tickets"), None | Some(Tag::List(_)))
+}
+
 /// One saved ticket, if it is one.
 fn read(entry: &Tag) -> Option<(TicketType, ChunkPos, u8, i64)> {
     let Tag::Compound(entry) = entry else {
@@ -260,5 +270,10 @@ fn read(entry: &Tag) -> Option<(TicketType, ChunkPos, u8, i64)> {
         Some(&Tag::Long(left)) => left,
         _ => 0,
     };
-    Some((kind, ChunkPos { x, z }, u8::try_from(level).ok()?, ticks_left))
+    Some((
+        kind,
+        ChunkPos { x, z },
+        u8::try_from(level).ok()?,
+        ticks_left,
+    ))
 }

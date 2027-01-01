@@ -41,7 +41,7 @@ mod enchant;
 mod execute;
 mod experience;
 mod fill;
-mod forceload;
+pub(crate) mod forceload;
 #[cfg(test)]
 mod forceload_tests;
 mod game_mode;
