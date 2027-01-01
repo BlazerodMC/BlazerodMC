@@ -192,6 +192,14 @@ fn a_cart_is_set_on_a_rail_by_hand_and_breaks_back_into_its_item() {
         let (mut game, player) = line(Block::RAIL);
         let mode = if creative { "creative" } else { "survival" };
         run(&mut game, &format!("gamemode {mode} @a"));
+        let accept = Input::AcceptTeleport {
+            id: game.players[&player].teleport_id(),
+            position: game.players[&player].player.position,
+            rotation: [0.0; 2],
+        };
+        if game.players[&player].awaits_teleport() {
+            game.input(player, accept).unwrap();
+        }
         game.input(player, Input::Loaded).unwrap();
         let slot = usize::from(game.players[&player].player.selected_slot);
         let playing = game.players.get_mut(&player).unwrap();
@@ -206,7 +214,8 @@ fn a_cart_is_set_on_a_rail_by_hand_and_breaks_back_into_its_item() {
         let id = one.id;
         let held = game.players[&player].player.inventory().slots[slot] != Slot::Empty;
         assert_eq!(held, creative);
-        for _ in 0..8 {
+        // A fist which is not ready knocks little: enough of them all the same.
+        for _ in 0..40 {
             game.hit_cart(player, id, None);
         }
         assert!(game.minecarts().get(id).is_none());
