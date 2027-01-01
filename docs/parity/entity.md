@@ -122,7 +122,7 @@
 | ENT-0118 | `sheep` entity | reports/registries.json (entity_type) | #126 | wip | | `game::mobs::wool::tests::a_killed_sheep_drops_its_mutton_and_the_wool_it_has` |
 | ENT-0119 | `shulker` entity | reports/registries.json (entity_type) | #126 | todo | | |
 | ENT-0120 | `shulker_bullet` entity | reports/registries.json (entity_type) | #126 | todo | | |
-| ENT-0121 | `silverfish` entity | reports/registries.json (entity_type) | #126 | todo | | |
+| ENT-0121 | `silverfish` entity | reports/registries.json (entity_type) | #126 | wip | #1210 | `game::mobs::silverfish::tests` (lacks: it does not climb on powder snow, nor prefer to walk over infestable stone) |
 | ENT-0122 | `skeleton` entity | reports/registries.json (entity_type) | #126 | wip | #1022 | `a_skeleton_shoots_with_the_enchantments_of_its_bow` (missing: no melee without a bow, does not flee the sun or wolves, drops no bow) |
 | ENT-0123 | `skeleton_horse` entity | reports/registries.json (entity_type) | #126 | todo | | |
 | ENT-0124 | `slime` entity | reports/registries.json (entity_type) | #126 | wip | #1173, #1215 | `game::mobs::cube_tests`, `game::spawning::slime::tests` (lacks: golems to chase, riding) |
@@ -374,7 +374,7 @@
 | ENT-0370 | Hunger: exhaustion per tick | world/effect/HungerMobEffect.java applyEffectTick | #119 | done | #609 | `game::effects::tests::hunger_tires_and_saturation_feeds` |
 | ENT-0371 | Absorption: hearts added, effect removed when the absorption is consumed | world/effect/AbsorptionMobEffect.java onEffectStarted | #118 | done | #621 | `game::effects::tests::absorption_hearts_go_before_health_and_the_effect_with_them`, `game::effects::tests::absorption_goes_with_its_effect`, `game::effects::tests::the_same_absorption_does_not_add_hearts_to_those_left` |
 | ENT-0372 | Freezing (effect): accumulates freeze ticks | world/effect/FreezingMobEffect.java applyEffectTick | #119 | done | | `game::freezing::tests::the_freezing_effect_freezes_and_hurts_more` |
-| ENT-0373 | Infested: 10% chance to spawn 1-2 silverfish when hurt | world/effect/InfestedMobEffect.java onMobHurt | #119 | todo | | |
+| ENT-0373 | Infested: 10% chance to spawn 1-2 silverfish when hurt | world/effect/InfestedMobEffect.java onMobHurt | #119 | done | #1210 | `game::mobs::silverfish::tests::hurting_an_infested_creature_lets_silverfish_out` |
 | ENT-0374 | Oozing: 2 slimes on death, limited by cramming | world/effect/OozingMobEffect.java onMobRemoved | #120 | todo | | |
 | ENT-0375 | Weaving: 2-3 cobwebs around on death | world/effect/WeavingMobEffect.java onMobRemoved | #120 | todo | | |
 | ENT-0376 | Wind charged: wind burst explosion on death | world/effect/WindChargedMobEffect.java onMobRemoved | #120 | todo | | |
@@ -429,7 +429,7 @@
 | ENT-0425 | Large fireball: incendiary explosion according to mob_griefing | world/entity/projectile/hurtingprojectile/LargeFireball.java onHit | #178 | todo | | |
 | ENT-0426 | Wither skull: damage, Wither healing, effect according to difficulty, dangerous variant | world/entity/projectile/hurtingprojectile/WitherSkull.java onHitEntity | #178 | todo | | |
 | ENT-0427 | Dragon fireball: breath cloud | world/entity/projectile/hurtingprojectile/DragonFireball.java onHit | #178 | todo | | |
-| ENT-0428 | Wind charge: wind burst explosion without block damage, propulsion, anti-deflection 5 ticks | world/entity/projectile/hurtingprojectile/windcharge/AbstractWindCharge.java onHit | #178 | wip | #1200 | `game::wind::tests::a_charge_thrown_at_the_feet_lifts_the_thrower_without_harm_and_forgives_the_fall` (missing: the anti-deflection, what the burst opens and shuts) |
+| ENT-0428 | Wind charge: wind burst explosion without block damage, propulsion, anti-deflection 5 ticks | world/entity/projectile/hurtingprojectile/windcharge/AbstractWindCharge.java onHit | #178 | wip | #1200, #1214 | `game::wind::tests::a_charge_thrown_at_the_feet_lifts_the_thrower_without_harm_and_forgives_the_fall`, `game::wind::tests::a_burst_turns_what_a_hand_turns_and_no_iron`, `game::wind::tests::a_burst_puts_a_candle_out_and_rings_a_bell` (lacks: the anti-deflection) |
 | ENT-0429 | Shulker bullet: guided axis-by-axis path, levitation, destructible | world/entity/projectile/ShulkerBullet.java selectNextMoveDirection | #177 | todo | | |
 | ENT-0430 | Llama spit: trajectory and 1 damage | world/entity/projectile/LlamaSpit.java tick | #177 | todo | | |
 | ENT-0431 | Evoker fangs: delay, bite 6 magic damage | world/entity/projectile/EvokerFangs.java tick | #177 | todo | | |
@@ -483,9 +483,9 @@
 | ENT-0479 | Hanging entities: support check every 100 ticks, falls as an item | world/entity/decoration/BlockAttachedEntity.java tick | #138 | done | | `game::frames::tests`, `game::frames::painting_tests` |
 | ENT-0480 | Hanging entities: broken by hit, push or movement, protections (mayInteract, mob_griefing, water) | world/entity/decoration/BlockAttachedEntity.java hurtServer | #138 | wip | | |
 | ENT-0481 | Hanging entities: valid placement, solid support, no overlap, rotation | world/entity/decoration/HangingEntity.java survives | #139 | wip | | |
-| ENT-0482 | Item frame: pose, rotation 0-7, comparator output | world/entity/decoration/ItemFrame.java interact | #139 | wip | | `game::frames::tests` (missing: comparators do not read it) |
+| ENT-0482 | Item frame: pose, rotation 0-7, comparator output | world/entity/decoration/ItemFrame.java interact | #139 | done | | `game::frames::tests`, `game::frames::map_tests` |
 | ENT-0483 | Item frame: item ejected on hit, drop chance, invulnerable fixed frame | world/entity/decoration/ItemFrame.java hurtServer | #139 | wip | | `game::frames::tests` (missing: arrows do not strike it) |
-| ENT-0484 | Item frame: map (enlarged box, marker on the map, tracking limit) | world/entity/decoration/ItemFrame.java removeFramedMap | #139 | todo | | |
+| ENT-0484 | Item frame: map (enlarged box, marker on the map, tracking limit) | world/entity/decoration/ItemFrame.java removeFramedMap | #139 | done | | `game::frames::map_tests` |
 | ENT-0485 | Item frame: NBT (Item, ItemRotation, ItemDropChance, Invisible, Fixed) | world/entity/decoration/ItemFrame.java addAdditionalSaveData | #139 | done | | `game::frames::tests` |
 | ENT-0486 | Painting: variant chosen among the largest that fit | world/entity/decoration/painting/Painting.java create | #139 | done | | `game::frames::painting_tests` |
 | ENT-0487 | Painting: box according to size, item on destruction, NBT | world/entity/decoration/painting/Painting.java calculateBoundingBox | #139 | done | | `game::frames::painting_tests` |
@@ -516,7 +516,7 @@
 | ENT-0512 | Name tag: renaming an entity and preventing its despawn | world/item/NameTagItem.java interactLivingEntity | #141 | todo | | |
 | ENT-0513 | Eye of ender thrown toward the structure | world/item/EnderEyeItem.java use | #140 | todo | | |
 | ENT-0514 | Throwing pearl, egg, snowball, bottle o' enchanting, potions (power and angle per item) | world/item/ExperienceBottleItem.java use | #140 | done | #849, #879 | game::thrown::tests, game::thrown::splash::tests |
-| ENT-0515 | Wind charge: launch by the player or the dispenser | world/item/WindChargeItem.java use | #141 | wip | #1200 | `game::wind::tests::a_charge_thrown_flies_straight_and_cools_the_hand_down` (missing: the dispenser) |
+| ENT-0515 | Wind charge: launch by the player or the dispenser | world/item/WindChargeItem.java use | #141 | done | #1200, #1214 | `game::wind::tests::a_charge_thrown_flies_straight_and_cools_the_hand_down`, `game::wind::tests::a_dispenser_and_an_ominous_spawner_let_charges_go` |
 | ENT-0516 | Bow: power according to duration, critical at full charge | world/item/BowItem.java releaseUsing | #140 | done | | `a_drawn_bow_spends_an_arrow_wears_and_shoots`, `damage_comes_from_the_speed_and_a_critical_draw_adds_to_it` |
 | ENT-0517 | Crossbow: loading, sounds, arrow or rocket shot | world/item/CrossbowItem.java performShooting | #140 | done |  | `a_crossbow_loads_one_arrow_and_shoots_it_at_the_next_use`, `multishot_loads_three_for_one_arrow_and_spreads_them`, `game::crossbow::tests::a_rocket_of_a_hand_is_loaded_and_flies_at_1_6`, `game::crossbow::tests::multishot_shoots_three_rockets_and_each_wears_the_crossbow` |
 | ENT-0518 | Projectile weapons: multishot, spread, ammunition consumption, durability | world/item/ProjectileWeaponItem.java shoot | #141 | done | #1058 | `multishot_loads_three_for_one_arrow_and_spreads_them`, `infinity_keeps_the_arrow_which_goes_in`, `infinity_keeps_the_arrow` |

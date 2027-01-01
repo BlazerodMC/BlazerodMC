@@ -89,11 +89,7 @@ impl Game {
 
     /// The blocks of `cells` go, in an order drawn; their drops are let fall once all are gone.
     fn blow_up(&mut self, cells: &mut [[i32; 3]], radius: Option<f32>, owner: Option<i32>) {
-        // `Util.shuffle`, with the random of the level.
-        for left in (2..=cells.len()).rev() {
-            let to = self.loot.level.next_int_bounded(left as i32);
-            cells.swap(left - 1, to as usize);
-        }
+        shuffle(cells, &mut self.loot.level);
         let mut drops: Vec<(BlockPos, Stack)> = Vec::new();
         for &cell in cells.iter() {
             let [x, y, z] = cell;
@@ -197,6 +193,14 @@ impl Game {
                 playing.out.push(out.clone());
             }
         }
+    }
+}
+
+/// `Util.shuffle`, with the random of the level.
+pub(super) fn shuffle(cells: &mut [[i32; 3]], random: &mut LegacyRandom) {
+    for left in (2..=cells.len()).rev() {
+        let to = random.next_int_bounded(left as i32);
+        cells.swap(left - 1, to as usize);
     }
 }
 
