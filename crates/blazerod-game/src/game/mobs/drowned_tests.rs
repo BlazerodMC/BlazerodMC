@@ -218,8 +218,8 @@ fn a_dry_drowned_goes_to_the_water_by_day() {
     let (mut game, player) = ready("noon", "spectator");
     let at = beside(&game, player, 0, 12);
     // Level with the ground: water to walk into.
-    for dx in -2..=2 {
-        for dz in -2..=2 {
+    for dx in -5..=5 {
+        for dz in -5..=5 {
             set(&mut game, [at[0] + dx, at[1] - 1, at[2] + dz], Block::WATER);
         }
     }
