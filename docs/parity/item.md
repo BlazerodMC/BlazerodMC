@@ -129,13 +129,13 @@
 | ITM-0125 | `intangible_projectile` component | reports/registries.json (data_component_type) | #78 | done | #1058, #824 | `game::crossbow::tests::multishot_loads_three_for_one_arrow_and_spreads_them`, `game::crossbow::tests::infinity_keeps_the_arrow_which_goes_in` |
 | ITM-0126 | `interact_animation` component | reports/registries.json (data_component_type) | #78 | todo | | |
 | ITM-0127 | `item_model` component | reports/registries.json (data_component_type) | #78 | todo | | |
-| ITM-0128 | `item_name` component | reports/registries.json (data_component_type) | #78 | done | #PR | `inventory::texts::tests::a_named_stack_is_sent_as_vanilla_sends_it` |
+| ITM-0128 | `item_name` component | reports/registries.json (data_component_type) | #78 | done | #1277 | `inventory::texts::tests::a_named_stack_is_sent_as_vanilla_sends_it` |
 | ITM-0129 | `jukebox_playable` component | reports/registries.json (data_component_type) | #78 | done | #1157 | game::jukebox::tests::what_plays_is_what_the_component_says |
 | ITM-0130 | `kinetic_weapon` component | reports/registries.json (data_component_type) | #79 | done | | `game::combat::tests::charge::a_stored_charge_which_the_codec_refuses_leaves_that_of_the_item` |
 | ITM-0131 | `llama/variant` component | reports/registries.json (data_component_type) | #79 | todo | | |
 | ITM-0132 | `lock` component | reports/registries.json (data_component_type) | #79 | wip | #894 | (missing: the predicate of a lock is not evaluated, so a locked container opens for no item) |
 | ITM-0133 | `lodestone_tracker` component | reports/registries.json (data_component_type) | #79 | todo | | |
-| ITM-0134 | `lore` component | reports/registries.json (data_component_type) | #79 | done | #PR | `inventory::texts::tests::a_named_stack_is_sent_as_vanilla_sends_it` |
+| ITM-0134 | `lore` component | reports/registries.json (data_component_type) | #79 | done | #1277 | `inventory::texts::tests::a_named_stack_is_sent_as_vanilla_sends_it` |
 | ITM-0135 | `map_decorations` component | reports/registries.json (data_component_type) | #79 | wip | #932 | `the_marks_of_a_stack_are_shown_on_its_map`: shown on maps, the red cross only |
 | ITM-0136 | `map_id` component | reports/registries.json (data_component_type) | #79 | done | #873 | game::maps::tests::a_map_in_hand_is_drawn_and_sent |
 | ITM-0137 | `map_post_processing` component | reports/registries.json (data_component_type) | #79 | done | #905 | game::window::cartography_tests |
