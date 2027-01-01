@@ -102,6 +102,7 @@ mod frames;
 mod freezing;
 mod furnaces;
 mod hazards;
+mod hives;
 mod hoppers;
 mod hunger;
 mod ignite;
@@ -1420,6 +1421,8 @@ impl Game {
             stonecutter_recipes: recipes_sent(),
         }));
         self.send_permissions(id, playing);
+        // `markAllDirty`: whatever was sent in an earlier session.
+        Arc::make_mut(&mut playing.player.statistics).mark_all_changed();
         let (settings, entries) = playing.player.book.initial();
         playing.send(&Clientbound::RecipeBookSettings(settings));
         playing.send(&Clientbound::RecipeBookAdd(packets::RecipeBookAdd {
@@ -1501,6 +1504,7 @@ impl Game {
             Input::RefusedCommand(reason) => self.refused_command(id, reason),
             Input::ChatSession(session) => self.set_chat_session(id, session),
             Input::Command(PlayerCommandAction::StopSleeping) => self.wake(id, false),
+            Input::Command(PlayerCommandAction::OpenInventory) => self.open_ridden_cargo(id),
             Input::Attack(target) => self.attack_packet(id, *target),
             Input::Interact { target, offhand } => self.interact_packet(id, *target, *offhand),
             Input::Paddle(paddles) => self.paddle(id, *paddles),

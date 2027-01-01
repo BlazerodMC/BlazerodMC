@@ -55,8 +55,7 @@ fn a_count_stops_at_the_highest_number_and_is_sent_once_changed() {
     assert_eq!(stats.take_changed(), []);
     stats.reset(jumps());
     assert_eq!(stats.take_changed(), [(jumps(), 0)]);
-    // What comes from the file is sent at the first request.
-    let file = r#"{"stats": {"minecraft:custom": {"minecraft:jump": 2}}}"#;
-    let mut read = Statistics::read(file, 1);
-    assert_eq!(read.take_changed(), [(jumps(), 2)]);
+    // For who joins, all are sent again.
+    stats.mark_all_changed();
+    assert_eq!(stats.take_changed(), [(jumps(), 0)]);
 }

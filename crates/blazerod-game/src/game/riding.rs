@@ -10,7 +10,7 @@ use blazerod_worldgen::mth::{cos, sin};
 
 use super::movement::View;
 use super::{Game, Out, Playing, encoded};
-use crate::boat::Boat;
+use crate::boat::{Boat, has_chest};
 use crate::collision::{BlockView, Bounds, Mover};
 use crate::entity_data::SHIFT;
 
@@ -34,8 +34,9 @@ pub(super) fn passengers(boat: &Boat) -> Clientbound<'static> {
 
 /// Where the feet of `rider` are on `boat` (`positionRider`, `getPassengerAttachmentPoint`).
 fn seat(boat: &Boat, rider: i32) -> [f64; 3] {
-    // Alone in the middle; else the first ahead and the second behind.
+    // Alone in the middle, or ahead of a chest; else the first ahead and the second behind.
     let along = match boat.riders.iter().position(|&other| other == rider) {
+        _ if has_chest(boat.kind.name()) => f64::from(0.15_f32),
         _ if boat.riders.len() < 2 => 0.0,
         Some(0) => f64::from(0.2_f32),
         _ => f64::from(-0.6_f32),
@@ -109,14 +110,27 @@ impl Game {
         let held = self.border.holds_block(x.floor() as i32, z.floor() as i32);
         if boat.removed
             || !held
-            || under
-            || sneaks
-            || boat.riders.len() >= SEATS
-            || playing.riding() == Some(target)
-            || playing.player.game_mode == GameType::Spectator
             || playing.player.health <= 0.0
             || !playing.reaches_to_use(&bounds, BEYOND)
         {
+            return;
+        }
+        let chest = has_chest(boat.kind.name());
+        // A spectator sits nowhere, but looks into what has a menu (`Player.interactOn`).
+        if playing.player.game_mode == GameType::Spectator {
+            if chest {
+                self.open_cargo(id, target);
+            }
+            return;
+        }
+        let seats = if chest { 1 } else { SEATS };
+        let full = under || boat.riders.len() >= seats || playing.riding() == Some(target);
+        // `AbstractChestBoat.interact`: the chest, for who sneaks or finds no room.
+        if chest && (sneaks || full) {
+            self.open_cargo(id, target);
+            return;
+        }
+        if sneaks || full {
             return;
         }
         self.get_off(id);
@@ -178,7 +192,7 @@ impl Game {
     }
 
     /// Off, and set down beside what was ridden.
-    fn dismount(&mut self, id: i32, vehicle: i32) {
+    pub(super) fn dismount(&mut self, id: i32, vehicle: i32) {
         let at = self.beside(id, vehicle);
         self.get_off(id);
         if let Some(at) = at
@@ -270,5 +284,7 @@ mod steering;
 
 #[cfg(test)]
 mod afloat;
+#[cfg(test)]
+mod cargo;
 #[cfg(test)]
 mod tests;
