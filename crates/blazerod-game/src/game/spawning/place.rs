@@ -214,7 +214,7 @@ impl Game {
 
     /// `ON_GROUND`, then the rule of the species: a block which takes a spawn, with two empty
     /// blocks on it.
-    pub(super) fn on_ground(&mut self, species: &Species, [x, y, z]: [i32; 3]) -> bool {
+    pub(in crate::game) fn on_ground(&mut self, species: &Species, [x, y, z]: [i32; 3]) -> bool {
         let state = |dy: i32| self.chunks.block_state(x, y + dy, z);
         if species.spawn_rule == Some(SpawnRule::Drowned) {
             // `IN_WATER`: water, with no block above it which would smother.
@@ -222,7 +222,11 @@ impl Game {
             let open = state(1).is_some_and(|above| !above.redstone_conductor());
             return wet && open && self.rule_holds(species, [x, y, z]);
         }
-        let valid = state(-1).is_some_and(BlockState::valid_spawn);
+        // A magma block takes what fire leaves alone (`Blocks.MAGMA_BLOCK`'s `isValidSpawn`);
+        // `valid_spawn` is what a zombie gets.
+        let valid = state(-1).is_some_and(|ground| {
+            ground.valid_spawn() || (ground.block() == Block::MAGMA_BLOCK && species.fire_immune())
+        });
         valid
             && [0, 1].into_iter().all(|dy| state(dy).is_some_and(empty))
             && self.rule_holds(species, [x, y, z])
@@ -253,6 +257,7 @@ impl Game {
                         .is_some_and(|c| sees_sky(&self.chunks, c, [x, y, z]))
             }
             Some(SpawnRule::Slime) => self.slime_rule([x, y, z]),
+            Some(SpawnRule::MagmaCube) => true,
             Some(SpawnRule::ColdMonster) => {
                 self.dark_enough([x, y, z])
                     && below.is_some_and(BlockState::valid_spawn)
@@ -396,10 +401,13 @@ pub(in crate::game) fn spawn_bounds(species: &Species, position: [f64; 3]) -> Bo
 
 /// `getSpawnAABB`: the room among the blocks which one asks for where it appears.
 fn room_bounds(species: &Species, position: [f64; 3]) -> Bounds {
-    // A slime appears only where four times the smallest one would fit
+    // A slime or magma cube appears only where four times the smallest one would fit
     // (`spawnDimensionsScale`).
-    let slime = species.kind == blazerod_data::EntityType::SLIME;
-    grown_bounds(species, position, if slime { 4.0 } else { 1.0 })
+    let cube = matches!(
+        species.kind,
+        blazerod_data::EntityType::SLIME | blazerod_data::EntityType::MAGMA_CUBE
+    );
+    grown_bounds(species, position, if cube { 4.0 } else { 1.0 })
 }
 
 /// The box of one of `species` standing at `position`, `times` over.
