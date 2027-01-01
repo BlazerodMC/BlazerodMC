@@ -18,6 +18,7 @@ mod cow;
 mod creeper;
 mod drowned;
 mod ghast;
+mod hoglin;
 mod husk;
 mod magma_cube;
 mod pig;
@@ -42,6 +43,7 @@ pub use creeper::CREEPER;
 pub use drowned::DROWNED;
 pub(crate) use drowned::IN_WATER as DROWNED_IN_WATER;
 pub use ghast::GHAST;
+pub use hoglin::HOGLIN;
 pub use husk::HUSK;
 pub use magma_cube::MAGMA_CUBE;
 pub use pig::PIG;
@@ -283,7 +285,7 @@ pub struct Species {
 }
 
 /// The species the server has.
-pub(crate) const SPECIES: [&Species; 23] = [
+pub(crate) const SPECIES: &[&Species] = &[
     &BLAZE,
     &GHAST,
     &BOGGED,
@@ -292,6 +294,7 @@ pub(crate) const SPECIES: [&Species; 23] = [
     &COW,
     &CREEPER,
     &DROWNED,
+    &HOGLIN,
     &HUSK,
     &MAGMA_CUBE,
     &PIG,
@@ -310,6 +313,11 @@ pub(crate) const SPECIES: [&Species; 23] = [
 ];
 
 impl Species {
+    /// `AgeableMob`: every creature of `Category`, and the hoglin, a monster which is an animal.
+    pub(crate) fn ages(&self) -> bool {
+        self.category.ages() || self.kind == EntityType::HOGLIN
+    }
+
     /// Whether its ways lead through water as over land (`AmphibiousPathNavigation`).
     pub(crate) fn amphibious(&self) -> bool {
         self.kind == EntityType::DROWNED
@@ -362,7 +370,8 @@ impl Species {
     #[must_use]
     pub fn of(id: &str) -> Option<&'static Self> {
         SPECIES
-            .into_iter()
+            .iter()
+            .copied()
             .find(|species| species.kind.name() == id)
     }
 

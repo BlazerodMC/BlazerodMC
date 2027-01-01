@@ -482,6 +482,10 @@ pub(crate) fn wire_stack(stack: &Stack) -> ItemStack {
         return wire;
     };
     wire.read_components(components);
+    texts::settle(&mut wire);
+    // Every item has an empty lore of its own: a patch which says the same is none.
+    wire.added
+        .retain(|component| !matches!(component, Component::Lore(lines) if lines.is_empty()));
     // Transient, so not read as the others: the client draws the preview of a cartography table
     // from it.
     if let Some(Tag::Int(post)) = stack.component(menu::PENDING) {
@@ -527,6 +531,7 @@ mod creative;
 mod menu;
 pub(crate) use menu::{MapFacts, PENDING, Post, curse, hover_name, levels};
 mod stack;
+pub(crate) mod texts;
 /// Whether `item` is in the item tag `tag`.
 pub(crate) fn item_tagged(item: Item, tag: &str) -> bool {
     let items = TAGS.iter().find(|t| t.registry == "minecraft:item");

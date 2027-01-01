@@ -212,7 +212,7 @@ impl Game {
             z: z >> 4,
         };
         let chunk = self.chunks.get(pos);
-        let open_sky = chunk.is_some_and(|chunk| sees_sky(chunk, above));
+        let open_sky = chunk.is_some_and(|chunk| sees_sky(&self.chunks, chunk, above));
         let Some(bobber) = self.entities.store.get_mut::<Bobber>(id) else {
             return;
         };

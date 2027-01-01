@@ -119,11 +119,23 @@ impl Mob {
         put("Health", Tag::Float(self.health));
         let held = |n: i32| i16::try_from(n).unwrap_or(if n < 0 { i16::MIN } else { i16::MAX });
         put("Air", Tag::Short(held(self.air)));
+        // What a hoglin always writes; the values read are kept.
+        if self.species.kind == EntityType::HOGLIN {
+            for (key, tag) in [
+                ("IsImmuneToZombification", Tag::Byte(0)),
+                ("TimeInOverworld", Tag::Int(0)),
+                ("CannotBeHunted", Tag::Byte(0)),
+            ] {
+                if self.tag(key).is_none() {
+                    put(key, tag);
+                }
+            }
+        }
         put("Fire", Tag::Short(held(self.fire)));
         let short = |ticks: u32| Tag::Short(i16::try_from(ticks).unwrap_or(i16::MAX));
         put("HurtTime", short(self.hurt_time));
         put("DeathTime", short(self.death_time));
-        if self.species.category.ages() {
+        if self.species.ages() {
             put("Age", Tag::Int(self.age));
             put("AgeLocked", Tag::Byte(self.age_locked.into()));
             put("ForcedAge", Tag::Int(self.forced_age));
@@ -293,7 +305,7 @@ impl Mob {
             let power = data.get("ExplosionPower").and_then(Tag::as_int);
             mob.ghast.power = power.map_or(1, |power| power as i8);
         }
-        if species.category.ages() {
+        if species.ages() {
             mob.age_locked = flag("AgeLocked");
             (mob.forced_age, mob.love) = (short("ForcedAge", 0), short("InLove", 0));
             mob.love_cause = uuid(data.get("LoveCause"));
