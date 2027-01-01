@@ -5,6 +5,7 @@ use super::Mob;
 use super::goals::{Goal, Seen, squared};
 use crate::collision::{BlockView, Collider};
 use crate::entities::{Entity, Store, section};
+use blazerod_data::EntityType;
 
 /// The goal which courts is asked every other tick: 60 ticks are 30 askings, and twice as many
 /// are the most it goes on for (`BreedGoal`).
@@ -164,7 +165,7 @@ impl Mob {
 
     /// `FollowParentGoal.canUse`: a young one three blocks or more from the nearest grown one.
     pub(super) fn finds_parent<V: BlockView>(&mut self, seen: &Seen<V>) -> bool {
-        if !self.baby() {
+        if !self.baby() || self.fights_instead() {
             return false;
         }
         let [x, y, z] = self.position;
@@ -189,8 +190,14 @@ impl Mob {
         self.ai.mate.is_some()
     }
 
+    /// `BabyFollowAdult` is in a hoglin's idle activity alone: not while it wants somebody.
+    fn fights_instead(&self) -> bool {
+        self.species.kind == EntityType::HOGLIN && self.hunt.target.is_some()
+    }
+
     pub(super) fn goes_on_following<V: BlockView>(&self, seen: &Seen<V>) -> bool {
         self.baby()
+            && !self.fights_instead()
             && self.mate(seen).is_some_and(|parent| {
                 (9.0..=256.0).contains(&squared(self.position, parent.position))
             })

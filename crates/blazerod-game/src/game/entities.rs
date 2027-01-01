@@ -194,7 +194,7 @@ impl Tracked {
             ),
             Entity::Fireball(ball) => (
                 Mirror::thrown(id, interval, &now, ball.owner_id),
-                fireballs::data(),
+                fireballs::data_of(ball),
             ),
             Entity::Cloud(cloud) => (Mirror::new(id, interval, &now), cloud::data(cloud)),
             Entity::Falling(block) => (

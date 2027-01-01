@@ -53,6 +53,10 @@ pub(super) struct Source {
     pub(super) drowned: bool,
     /// That wind charge is a breeze's: its push is no stronger than that of any blast.
     pub(super) breeze: bool,
+    /// The creature behind what blows up, as a wither behind its skull.
+    pub(super) by: Option<(i32, Text)>,
+    /// Nothing a wither can break takes more than 0.8 from its rays (a blue skull).
+    pub(super) softens: bool,
 }
 
 /// The rays go from the middle to the points on the sides of a cube of this many a side.
@@ -86,7 +90,13 @@ impl Game {
         };
         // The rays are cast, and draw, even when no block is to go.
         let random = &mut self.loot.level;
-        let mut cells = blown(&self.chunks, center, power, random, resistance);
+        let mut cells = blown(
+            &self.chunks,
+            center,
+            power,
+            random,
+            if source.softens { softened } else { resistance },
+        );
         // Before the blocks go: what stands behind them is still sheltered.
         self.hurt_entities(center, power, decay.is_some(), source);
         if source.drowned {
@@ -244,6 +254,13 @@ fn resistance(state: BlockState) -> Option<f32> {
     }
     let block = state.block().explosion_resistance();
     Some(fluid.map_or(block, |fluid| block.max(fluid)))
+}
+
+/// [`resistance`] for a blue skull (`WitherSkull.getBlockExplosionResistance`).
+fn softened(state: BlockState) -> Option<f32> {
+    let taken = resistance(state)?;
+    let stays = state.air() || crate::mob::tagged(state.block(), "minecraft:wither_immune");
+    Some(if stays { taken } else { taken.min(0.8) })
 }
 
 /// What the rays of one explosion have found in a cell, which no block change can alter.

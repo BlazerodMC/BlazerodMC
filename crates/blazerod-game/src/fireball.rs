@@ -15,15 +15,16 @@ use crate::thrown::{Struck, first_met};
 
 /// What it gains of speed at each tick, as long as nothing has turned it.
 pub(crate) const ACCELERATION: f64 = 0.1;
-/// What it keeps of its speed at each tick, and in water.
+/// What it keeps of its speed at each tick, of a blue skull, and in water.
 const INERTIA: f64 = 0.95_f32 as f64;
+const DANGEROUS_INERTIA: f64 = 0.73_f32 as f64;
 const WATER_INERTIA: f64 = 0.8_f32 as f64;
 
 #[derive(Debug, Clone)]
 pub struct Fireball {
     pub id: i32,
     pub uuid: u128,
-    /// `minecraft:small_fireball` or `minecraft:fireball`.
+    /// `minecraft:small_fireball`, `minecraft:fireball` or `minecraft:wither_skull`.
     pub(crate) kind: EntityType,
     pub(crate) body: Body,
     pub(crate) yaw: f32,
@@ -37,6 +38,8 @@ pub struct Fireball {
     pub(crate) acceleration: f64,
     /// `ExplosionPower` of a large one.
     pub(crate) power: i8,
+    /// A blue skull (`WitherSkull.isDangerous`).
+    pub(crate) dangerous: bool,
     /// What it met in this tick, for the game.
     pub(crate) struck: Option<Struck>,
     pub(crate) needs_sync: bool,
@@ -61,7 +64,7 @@ impl DerefMut for Fireball {
 
 /// The width and height of a fireball of `kind`.
 fn size(kind: EntityType) -> f64 {
-    if kind == EntityType::SMALL_FIREBALL {
+    if kind == EntityType::SMALL_FIREBALL || kind == EntityType::WITHER_SKULL {
         0.3125
     } else {
         1.0
@@ -86,6 +89,7 @@ impl Fireball {
             in_water: false,
             acceleration: ACCELERATION,
             power: 1,
+            dangerous: false,
             struck: None,
             needs_sync: false,
             removed: false,
@@ -131,6 +135,8 @@ impl Fireball {
         self.ticks = self.ticks.saturating_add(1);
         let inertia = if self.in_water {
             WATER_INERTIA
+        } else if self.dangerous {
+            DANGEROUS_INERTIA
         } else {
             INERTIA
         };
