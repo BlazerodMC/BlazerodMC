@@ -1,5 +1,10 @@
 //! `NbtPathArgument`: a way down a tag, step by step, such as `Items[{Slot:0b}].count`.
 
+mod edit;
+
+pub use edit::Refused;
+pub(crate) use edit::merge;
+
 use std::borrow::Cow;
 
 use blazerod_nbt::{Compound, Tag};
@@ -58,6 +63,11 @@ impl NbtPath {
     pub fn get<'a>(&self, root: &'a Tag) -> Result<Vec<Cow<'a, Tag>>, String> {
         let mut found = vec![Cow::Borrowed(root)];
         for (step, end) in &self.steps {
+            // Every `[]` of a path is one node in vanilla, which keeps the place of the last.
+            let end = match step {
+                Step::Elements => self.last_elements(),
+                _ => *end,
+            };
             let mut next = Vec::new();
             for tag in &found {
                 // A number copied out of an array has nothing under it.
@@ -66,11 +76,16 @@ impl NbtPath {
                 }
             }
             if next.is_empty() {
-                return Err(String::from_utf16_lossy(&self.written[..*end]));
+                return Err(String::from_utf16_lossy(&self.written[..end]));
             }
             found = next;
         }
         Ok(found)
+    }
+
+    fn last_elements(&self) -> usize {
+        let elements = |(step, end): &(Step, usize)| matches!(step, Step::Elements).then_some(*end);
+        self.steps.iter().rev().find_map(elements).unwrap_or(0)
     }
 }
 

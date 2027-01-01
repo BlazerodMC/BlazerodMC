@@ -32,13 +32,15 @@ use crate::player::{ATTRIBUTES, MOST_SENT, every_entry};
 pub(in crate::game) mod attack;
 mod beds;
 mod breed;
+mod career;
 mod combat;
 mod cube;
 mod effects;
 mod fowl;
-mod habits;
+pub(super) mod habits;
 mod harm;
 mod interact;
+mod silverfish;
 mod witch;
 mod wool;
 
