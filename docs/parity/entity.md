@@ -41,7 +41,7 @@
 | ENT-0037 | `dolphin` entity | reports/registries.json (entity_type) | #122 | todo | | |
 | ENT-0038 | `donkey` entity | reports/registries.json (entity_type) | #122 | todo | | |
 | ENT-0039 | `dragon_fireball` entity | reports/registries.json (entity_type) | #122 | todo | | |
-| ENT-0040 | `drowned` entity | reports/registries.json (entity_type) | #122 | todo | | |
+| ENT-0040 | `drowned` entity | reports/registries.json (entity_type) | #122 | wip | #1228 | `game::mobs::drowned_tests` (lacks: swimming, the trident thrown, its drops, the zombie nautilus) |
 | ENT-0041 | `egg` entity | reports/registries.json (entity_type) | #122 | done | | `game::mobs::fowl::tests::a_thrown_egg_gives_no_chick_one_or_four_of_the_look_of_the_egg` |
 | ENT-0042 | `elder_guardian` entity | reports/registries.json (entity_type) | #122 | todo | | |
 | ENT-0043 | `end_crystal` entity | reports/registries.json (entity_type) | #122 | todo | | |
@@ -571,7 +571,7 @@
 | ENT-0567 | Contact damage of cubes on touch | world/entity/monster/cubemob/AbstractCubeMob.java dealDamage | #139 | done |  | `game::mobs::cube_tests::a_slime_against_a_player_hurts_them_unless_it_is_tiny` |
 | ENT-0568 | Sulfur cube: archetype according to the swallowed block, fuse/explosion, bounce/physical push, shearable, bucket | world/entity/monster/cubemob/SulfurCube.java equipItem/tickFuse | #139 | todo | | |
 | ENT-0569 | Villager killed by a zombie converted into a zombie villager (50% normal, 100% hard), trade data kept | world/entity/monster/zombie/Zombie.java convertVillagerToZombieVillager | #140 | todo | | |
-| ENT-0570 | Submerged zombie converts into drowned (delay then conversion) | world/entity/monster/zombie/Zombie.java convertsInWater | #140 | todo | | |
+| ENT-0570 | Submerged zombie converts into drowned (delay then conversion) | world/entity/monster/zombie/Zombie.java convertsInWater | #140 | done | #1228 | `game::mobs::drowned_tests` |
 | ENT-0571 | Submerged husk converts into zombie; bare-hand hit gives hunger according to difficulty | world/entity/monster/zombie/Husk.java doHurtTarget | #1187 | done | | `a_husk_long_under_water_shakes_then_is_a_zombie`, `powder_snow_makes_a_zombie_too_unless_dressed_warm`, `its_bare_hand_makes_hungry` |
 | ENT-0572 | Zombie/drowned/husk frozen in powder snow converted into frostbite | world/entity/monster/zombie/Zombie.java convertsWhenFreezing | #140 | todo | | |
 | ENT-0573 | Zombie villager curing: weakness + golden apple, 3600-6000 ticks, sped up near beds/bars | world/entity/monster/zombie/ZombieVillager.java mobInteract/getConversionProgress | #140 | todo | | |

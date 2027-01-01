@@ -262,7 +262,8 @@ impl Mob {
                     return false;
                 }
                 self.hunt.asked = Some(ticks);
-                self.target_of(seen).is_some()
+                let target = self.target_of(seen);
+                target.is_some_and(|target| self.dares(&target, seen))
             }
             Goal::Bow(_) => self.holds_bow() && self.target_of(seen).is_some(),
             Goal::Throw(_) => self.target_of(seen).is_some(),
@@ -362,7 +363,10 @@ impl Mob {
             }),
             Goal::Panic(_) | Goal::Stroll(_) => !self.walk.done(),
             // Until its way is walked: it does not follow what it no longer sees.
-            Goal::Attack(_) => self.target_of(seen).is_some() && !self.walk.done(),
+            Goal::Attack(_) => {
+                let target = self.target_of(seen);
+                !self.walk.done() && target.is_some_and(|target| self.dares(&target, seen))
+            }
             Goal::Bow(_) => {
                 self.holds_bow() && (self.target_of(seen).is_some() || !self.walk.done())
             }

@@ -11,7 +11,7 @@ use crate::body::{cell, state_at};
 use crate::collision::BlockView;
 use crate::inventory::{Slot, item_tagged, read_slot};
 use crate::mob::harm::Harm;
-use crate::mob::{STRAY, ZOMBIE, handle_attributes};
+use crate::mob::{DROWNED, STRAY, ZOMBIE, handle_attributes};
 
 /// The ticks of the conversion itself, during which the creature shakes.
 const LASTS: i32 = 300;
@@ -85,6 +85,27 @@ static HUSK: [Conversion; 2] = [
     },
 ];
 
+/// A zombie would turn into a frostbite in powder snow, which the server does not have.
+static DROWNING: [Conversion; 1] = [Conversion {
+    by: Affliction::Water,
+    into: &DROWNED,
+    after: 600,
+    tags: ["InWaterTime", "DrownedConversionTime"],
+    field: 18,
+    event: 1040,
+    draws: Some(handle_attributes),
+}];
+
+static THAWING: [Conversion; 1] = [Conversion {
+    by: Affliction::PowderSnow,
+    into: &ZOMBIE,
+    after: 140,
+    tags: ["FreezingTime", "FrostbiteConversionTime"],
+    field: 19,
+    event: 1058,
+    draws: Some(handle_attributes),
+}];
+
 static SKELETON: [Conversion; 1] = [Conversion {
     by: Affliction::PowderSnow,
     into: &STRAY,
@@ -96,11 +117,12 @@ static SKELETON: [Conversion; 1] = [Conversion {
 }];
 
 impl Species {
-    /// At most two, as [`Mob::converting`] has room for. A zombie would turn into a drowned or
-    /// a frostbite, which the server does not have.
+    /// At most two, as [`Mob::converting`] has room for.
     pub(crate) fn conversions(&self) -> &'static [Conversion] {
         match self.kind {
             EntityType::HUSK => &HUSK,
+            EntityType::ZOMBIE => &DROWNING,
+            EntityType::DROWNED => &THAWING,
             EntityType::SKELETON => &SKELETON,
             _ => &[],
         }

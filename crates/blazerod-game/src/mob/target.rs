@@ -7,6 +7,7 @@ use blazerod_worldgen::random::RandomSource;
 
 use super::Mob;
 use super::goals::{Goal, Seen};
+use crate::body::{cell, state_at};
 use crate::collision::BlockView;
 use crate::experience_orb::Follower;
 use crate::raycast::clip_colliders;
@@ -90,6 +91,20 @@ impl Mob {
         let eyes = [x, y + self.eye_height(), z];
         let [x, y, z] = player.position;
         clip_colliders(seen.world, eyes, [x, y + player.eye_height, z]).is_none()
+    }
+
+    /// `Drowned.okTarget`: by day, only who is in water. The others are not so particular.
+    pub(super) fn dares<V: BlockView>(&self, target: &Follower, seen: &Seen<V>) -> bool {
+        // `isBrightOutside`: the sky is darkened by less than four.
+        if self.species.kind != EntityType::DROWNED || self.darken >= 4 {
+            return true;
+        }
+        let [x, y, z] = target.position;
+        let feet = cell([x, y, z]);
+        let body = cell([x, y + target.height / 2.0, z]);
+        [feet, body]
+            .into_iter()
+            .any(|at| state_at(seen.world, at).fluid().name().ends_with("water"))
     }
 
     /// Who hurt it last.
@@ -194,7 +209,16 @@ impl Mob {
         if self.species.goals.iter().any(shy) && self.in_light(seen) {
             return;
         }
-        let found = self.pick(seen, seen.players).or_else(|| {
+        let dared: Vec<Follower>;
+        let players = if self.species.kind == EntityType::DROWNED {
+            // `okTarget`: nobody who is on land while it is light.
+            let dared_ones = seen.players.iter().filter(|one| self.dares(one, seen));
+            dared = dared_ones.copied().collect();
+            &dared[..]
+        } else {
+            seen.players
+        };
+        let found = self.pick(seen, players).or_else(|| {
             // Villagers are asked for after players, with a chance of their own.
             let free = self.hunt.target.is_none() && !seen.others.is_empty();
             free.then(|| self.pick(seen, seen.others)).flatten()
