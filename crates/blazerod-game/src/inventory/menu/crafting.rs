@@ -9,6 +9,8 @@
 use std::ops::Range;
 use std::sync::{Arc, Weak};
 
+use blazerod_data::Item;
+
 use super::super::stack::Kind;
 use super::{Bench, Clicker, Inventory, SLOTS, Slot, Stack};
 use crate::crafting::craft_with;
