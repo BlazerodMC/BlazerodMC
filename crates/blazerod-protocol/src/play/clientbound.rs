@@ -640,6 +640,13 @@ wire_enum! {
 }
 
 packet! {
+    /// `ClientboundOpenBookPacket`: the book of the hand opens.
+    pub struct OpenBook {
+        pub hand: VarInt,
+    }
+}
+
+packet! {
     /// `ClientboundOpenSignEditorPacket`.
     pub struct OpenSignEditor {
         pub position: BlockPos,

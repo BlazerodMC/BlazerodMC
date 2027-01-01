@@ -538,9 +538,9 @@ fn refusal(server: &Server) -> String {
 fn a_player_from_another_dimension_or_version_is_refused_and_kept() {
     let file = format!("world/players/data/{}.dat", uuid());
     let mut nether = Compound::default();
-    nether.insert("Dimension", Tag::String("minecraft:the_nether".into()));
+    nether.insert("Dimension", Tag::String("minecraft:the_end".into()));
     for (name, data, expected) in [
-        ("nether", Some(nether), "saved in minecraft:the_nether"),
+        ("end", Some(nether), "saved in minecraft:the_end"),
         (
             "version",
             None,

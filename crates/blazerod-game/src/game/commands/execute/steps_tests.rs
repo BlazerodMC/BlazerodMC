@@ -103,15 +103,19 @@ fn anchored_counts_from_the_eyes_of_who_it_runs_as() {
 }
 
 #[test]
-fn in_takes_the_overworld_only() {
+fn in_takes_no_dimension_which_is_not_open() {
     assert_eq!(
         sent(&format!("{HERE} in overworld"), "~ ~ ~"),
         [0.0, -60.0, 0.0]
     );
     let mut game = scene();
-    let line = "execute in the_nether run say hi";
-    let invalid = english_message("argument.dimension.invalid", &["minecraft:the_nether"]);
+    let line = "execute in the_end run say hi";
+    let invalid = english_message("argument.dimension.invalid", &["minecraft:the_end"]);
     assert_eq!(run(&mut game, line), [format!("System chat: {invalid}")]);
+    // Nothing opens the nether of this one.
+    let line = "execute in the_nether run say hi";
+    let closed = "System chat: The Nether is not open on this server yet";
+    assert_eq!(run(&mut game, line), [closed]);
 }
 
 /// Anchored at the eyes, `facing` looks from them.

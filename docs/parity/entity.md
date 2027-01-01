@@ -16,7 +16,7 @@
 | ENT-0012 | `bee` entity | reports/registries.json (entity_type) | #121 | todo | | |
 | ENT-0013 | `birch_boat` entity | reports/registries.json (entity_type) | #121 | wip | | `game::riding::afloat::a_boat_in_the_air_falls_and_rests_on_the_floor` (missing: paddle sounds, pushing and picking up entities, bubble columns) |
 | ENT-0014 | `birch_chest_boat` entity | reports/registries.json (entity_type) | #121 | wip | | `game::riding::cargo::who_sneaks_opens_the_chest_and_what_is_put_there_stays` (lacks: paddle sounds, pushing and picking up entities, bubble columns) |
-| ENT-0015 | `blaze` entity | reports/registries.json (entity_type) | #121 | todo | | |
+| ENT-0015 | `blaze` entity | reports/registries.json (entity_type) | #121 | wip | | `game::mobs::blaze_tests` (lacks: it does not head back to where it is tied) |
 | ENT-0016 | `block_display` entity | reports/registries.json (entity_type) | #121 | todo | | |
 | ENT-0017 | `bogged` entity | reports/registries.json (entity_type) | #1192 | done | | `the_arrows_of_a_stray_slow_and_those_of_a_bogged_poison`, `a_bogged_is_slower_with_its_bow` |
 | ENT-0018 | `breeze` entity | reports/registries.json (entity_type) | #121 | wip | #1251 | `game::mobs::breeze::tests::it_inhales_leaps_lands_and_is_eager_to_shoot`, `game::mobs::breeze::tests::it_slides_then_inhales_and_shoots_at_a_player`, `game::mobs::breeze::tests::a_snowball_comes_back_off_a_breeze_whole` (lacks: the pause after a slide which is stuck) |
@@ -62,14 +62,14 @@
 | ENT-0058 | `frog` entity | reports/registries.json (entity_type) | #123 | todo | | |
 | ENT-0059 | `frostbite` entity | reports/registries.json (entity_type) | #123 | todo | | |
 | ENT-0060 | `furnace_minecart` entity | reports/registries.json (entity_type) | #123 | todo | | |
-| ENT-0061 | `ghast` entity | reports/registries.json (entity_type) | #123 | todo | | |
+| ENT-0061 | `ghast` entity | reports/registries.json (entity_type) | #123 | wip | | `game::mobs::ghast_tests` (lacks: a blow or an arrow which sends a fireball back, its way through fluids and its height over the ground are judged by air) |
 | ENT-0062 | `giant` entity | reports/registries.json (entity_type) | #123 | todo | | |
 | ENT-0063 | `glow_item_frame` entity | reports/registries.json (entity_type) | #123 | done | | `game::frames::tests` |
 | ENT-0064 | `glow_squid` entity | reports/registries.json (entity_type) | #123 | todo | | |
 | ENT-0065 | `goat` entity | reports/registries.json (entity_type) | #123 | todo | | |
 | ENT-0066 | `guardian` entity | reports/registries.json (entity_type) | #123 | todo | | |
 | ENT-0067 | `happy_ghast` entity | reports/registries.json (entity_type) | #123 | todo | | |
-| ENT-0068 | `hoglin` entity | reports/registries.json (entity_type) | #123 | wip | | `game::mobs::hoglin_tests` (lacks: fights, breeding, repellents, zombification, natural spawning) |
+| ENT-0068 | `hoglin` entity | reports/registries.json (entity_type) | #123 | wip | | `game::mobs::hoglin_tests` (lacks: fights, breeding, repellents, zombification) |
 | ENT-0069 | `hopper_minecart` entity | reports/registries.json (entity_type) | #123 | todo | | |
 | ENT-0070 | `horse` entity | reports/registries.json (entity_type) | #123 | todo | | |
 | ENT-0071 | `husk` entity | reports/registries.json (entity_type) | #1187 | wip | no camel husk riders, no reinforcements | `its_bare_hand_makes_hungry`, `it_does_not_burn_in_the_sun` |
@@ -159,7 +159,7 @@
 | ENT-0155 | `wither_skeleton` entity | reports/registries.json (entity_type) | #127 | todo | | |
 | ENT-0156 | `wither_skull` entity | reports/registries.json (entity_type) | #127 | todo | | |
 | ENT-0157 | `wolf` entity | reports/registries.json (entity_type) | #127 | todo | | |
-| ENT-0158 | `zoglin` entity | reports/registries.json (entity_type) | #127 | todo | | |
+| ENT-0158 | `zoglin` entity | reports/registries.json (entity_type) | #127 | wip | | `game::mobs::zoglin_tests` (lacks: brain, shields) |
 | ENT-0159 | `zombie` entity | reports/registries.json (entity_type) | #127 | wip | | (missing: does not turn into a drowned, breaks no door, calls no help) |
 | ENT-0160 | `zombie_horse` entity | reports/registries.json (entity_type) | #127 | todo | | |
 | ENT-0161 | `zombie_nautilus` entity | reports/registries.json (entity_type) | #127 | todo | | |
@@ -243,7 +243,7 @@
 | ENT-0239 | Head rotation, velocity and metadata sent only when they change | server/level/ServerEntity.java sendChanges | #129 | wip |  | `mirror::tests::a_rotation_alone_does_not_move_the_base` (lacks: not every part has a test) |
 | ENT-0240 | Specific synchronization of the new minecarts by position path | server/level/ServerEntity.java handleMinecartPosRot | #129 | todo | | |
 | ENT-0241 | Explosion damage and knockback, knockback resistance, redirected projectiles | world/level/ServerExplosion.java hurtEntities | #141 | wip | | a_player_in_the_open_is_hurt_and_thrown, a_wall_shelters, a_creature_is_hurt_and_thrown_away (missing: redirected projectiles) |
-| ENT-0242 | Relative position and orientation kept through a portal | world/level/block/NetherPortalBlock.java createDimensionTransition | #141 | todo | | |
+| ENT-0242 | Relative position and orientation kept through a portal | world/level/block/NetherPortalBlock.java createDimensionTransition | #141 | wip | #1303 | `game::portals::tests::they_arrive_in_a_portal_keep_their_motion_and_hear_it_and_do_not_bounce` (lacks: players alone) |
 | ENT-0243 | Unique network ID per world (counter), random UUID per entity, equality on the id | world/entity/Entity.java Entity | #131 | wip |  | (lacks: no test) |
 | ENT-0244 | Command tags: 1024 maximum per entity, saved | world/entity/Entity.java addTag | #131 | done |  | `game::commands::tag::tests::an_entity_holds_no_more_than_1024_tags`, `game::commands::tag::tests::a_new_item_is_saved_whole_when_it_is_tagged` |
 | ENT-0245 | Base tick: boarding cooldown, dismount if vehicle removed, portal, fluids, swimming, fire, void, leash | world/entity/Entity.java baseTick | #131 | wip | | `game::breathing::tests::the_void_hurts_everyone` (missing: no riding, portals or leash) |
@@ -293,7 +293,7 @@
 | ENT-0289 | NBT load: positions clamped, motion > 10 cancelled, non-finite values rejected | world/entity/Entity.java load | #132 | wip |  | `mob::tests::a_hostile_entry_is_bounded_or_left_alone` (lacks: motion over 10 and clamps not all checked) |
 | ENT-0290 | Recursive save of passengers, vehicle of a single player not saved with the chunk | world/entity/Entity.java shouldBeSaved | #132 | wip |  | `game::riding::tests::a_rider_is_saved_on_top_of_their_boat` (lacks: only a player's boat) |
 | ENT-0291 | Removal reasons (destroy / save) and detachment of passengers | world/entity/Entity.java setRemoved | #132 | wip |  | `game::riding::tests::a_boat_which_breaks_and_a_command_put_their_riders_off` (lacks: boats only) |
-| ENT-0292 | Entity-side portals: cooldown, wait time, expiry outside the portal | world/entity/PortalProcessor.java processPortalTeleportation | #137 | todo | | |
+| ENT-0292 | Entity-side portals: cooldown, wait time, expiry outside the portal | world/entity/PortalProcessor.java processPortalTeleportation | #137 | wip | #1303 | `game::portals::tests::walking_out_gives_the_crossing_up_and_the_time_runs_back` (lacks: players alone) |
 | ENT-0293 | Same-dimension teleport: relative/absolute positions, passengers follow, packets | world/entity/Entity.java teleportSameDimension | #132 | todo | | |
 | ENT-0294 | Dimension change: entity recreation, passengers remounted, spectators follow | world/entity/Entity.java teleportCrossDimension | #133 | todo | | |
 | ENT-0295 | Return from the End blocked for a passenger without credits, portal gamerule | world/entity/Entity.java canTeleport | #133 | todo | | |
@@ -353,7 +353,7 @@
 | ENT-0349 | Totem of undying (hands) with effects and animation | world/entity/LivingEntity.java checkTotemDeathProtection | #135 | todo | | |
 | ENT-0350 | Death: kill score, loot, event, pose, log of named entities | world/entity/LivingEntity.java die | #135 | wip |  | `game::death::tests::a_death_is_told_and_the_body_leaves_after_twenty_ticks` (lacks: kill score, log of named entities) |
 | ENT-0351 | Wither rose on the Wither's victims (mob_griefing) | world/entity/LivingEntity.java createWitherRose | #135 | todo | | |
-| ENT-0352 | Death loot: table, parameters (killer, luck), seed, mob_drops gamerule, not for babies | world/entity/LivingEntity.java dropFromLootTable | #136 | wip |  | `game::mobs::cube_tests::the_tiny_ones_alone_drop_slime_balls_and_leave_nothing_behind` (lacks: mob_drops rule, luck) |
+| ENT-0352 | Death loot: table, parameters (killer, luck), seed, mob_drops gamerule, not for babies | world/entity/LivingEntity.java dropFromLootTable | #136 | wip | #1288 | `game::mobs::cube_tests`, `game::mobs::equipment_tests` (lacks: luck) |
 | ENT-0353 | XP on death: recent player condition, enchantment modifier | world/entity/LivingEntity.java dropExperience | #136 | wip | | `a_cow_finished_by_kill_after_a_hit_still_gives_experience` (missing: no enchantment modifier) |
 | ENT-0354 | Interaction, shearing and gift loot tables | world/entity/LivingEntity.java dropFromEntityInteractLootTable | #136 | todo | | |
 | ENT-0355 | Hurt, death and fall sounds, volume and pitch (baby) | world/entity/LivingEntity.java playHurtSound | #136 | wip |  | `game::mobs::cube_tests::a_tiny_slime_is_heard_to_land_and_to_be_hurt_in_a_small_voice` (lacks: not every creature and volume) |
@@ -539,7 +539,7 @@
 | ENT-0535 | Ice Ball projectile: throw, damage proportional to speed (×1.3), impact sound | world/entity/projectile/throwableitemprojectile/IceBall.java getDamage | #178 | todo | | |
 | ENT-0536 | AI tick order: senses, targetSelector, goalSelector, navigation, customServerAiStep, move/look/jump controls | world/entity/Mob.java serverAiStep | #136 | wip |  | (lacks: sensing cache; no test of the order) |
 | ENT-0537 | Random ambient sound with a minimum delay (80 ticks by default), reset on hurt | world/entity/Mob.java baseTick | #136 | done | #980 | game::mobs::voice_tests::a_cow_left_to_itself_is_heard_now_and_then, game::mobs::habits::tests::a_zombie_groans_now_and_then |
-| ENT-0538 | XP on death increased by 1-3 per non-guaranteed piece of equipment | world/entity/Mob.java getBaseExperienceReward | #136 | todo | | |
+| ENT-0538 | XP on death increased by 1-3 per non-guaranteed piece of equipment | world/entity/Mob.java getBaseExperienceReward | #136 | done | #1288 | `game::mobs::equipment_tests` |
 | ENT-0539 | Undead burning in sunlight: brightness, sky visible, no water/rain/powder snow, helmet absorbing with wear | world/entity/Mob.java burnUndead | #136 | wip | | (missing: the helmet takes no wear in the sun) |
 | ENT-0540 | Item pickup by mobs (CanPickUpLoot, mob_griefing gamerule, reach) making the mob persistent | world/entity/Mob.java pickUpItem | #136 | todo | | |
 | ENT-0541 | Comparison of picked-up armor: defense, toughness, enchantments, wear, name; curse of binding respected | world/entity/Mob.java compareArmor | #136 | todo | | |

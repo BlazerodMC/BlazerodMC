@@ -53,6 +53,9 @@ pub struct Kind {
     charge: OnceLock<Charge>,
     /// What the client is sent of `raw`, worked out once.
     pub(super) form: OnceLock<super::creative::Form>,
+    /// The components as a client is sent them, read once: the texts of a book cost more to
+    /// read than a menu may at each of its sends.
+    pub(super) sent: OnceLock<blazerod_protocol::play::item::ItemStack>,
 }
 
 #[derive(Debug, Clone)]
@@ -309,6 +312,7 @@ impl Kind {
             bytes: size.bytes,
             charge: OnceLock::new(),
             form: OnceLock::new(),
+            sent: OnceLock::new(),
         }
     }
 

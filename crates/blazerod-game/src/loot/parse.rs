@@ -765,7 +765,7 @@ impl Reader<'_> {
                     .map_err(|_| "unsupported entity predicate".to_owned())?
             }
             "minecraft:location_check" => location_check(&object)?,
-            "minecraft:damage_source_properties" => killed_by_frog(object.need("predicate")?)?,
+            "minecraft:damage_source_properties" => damage_source(object.need("predicate")?)?,
             "minecraft:inverted" => {
                 Condition::Inverted(Box::new(self.condition(object.need("term")?, depth)?))
             }
@@ -869,13 +869,19 @@ fn entity_predicate(entity: &str, predicate: &Json) -> Result<Condition> {
     }
 }
 
-/// The one predicate on a damage source which is handled: a frog's, and there is none.
-fn killed_by_frog(predicate: &Json) -> Result<Condition> {
-    let kind = predicate
-        .get("source_entity")
-        .and_then(|source| source.get("minecraft:entity_type"));
-    match kind {
-        Some(Json::String(kind)) if kind == "minecraft:frog" => Ok(Condition::Never),
+/// The predicates on a damage source which are handled: a frog's, and there is none, and a
+/// large fireball which deals the blow itself, which is a projectile.
+fn damage_source(predicate: &Json) -> Result<Condition> {
+    let kind = |end: &str| {
+        let entity = predicate.get(end)?.get("minecraft:entity_type")?;
+        match entity {
+            Json::String(kind) => Some(kind.as_str()),
+            _ => None,
+        }
+    };
+    match (kind("source_entity"), kind("direct_entity")) {
+        (Some("minecraft:frog"), _) => Ok(Condition::Never),
+        (None, Some("minecraft:fireball")) => Ok(Condition::ByFireball),
         _ => Err("unsupported condition `minecraft:damage_source_properties`".to_owned()),
     }
 }

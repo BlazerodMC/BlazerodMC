@@ -4,14 +4,6 @@
 //!
 //! Everything is of the dimension in the fields, which is the one gone to.
 
-#![cfg_attr(
-    not(test),
-    expect(
-        dead_code,
-        reason = "called by the travelling between dimensions, #590"
-    )
-)]
-
 use std::collections::BTreeSet;
 
 use blazerod_data::{Block, BlockState};
@@ -25,8 +17,8 @@ use crate::collision::{BlockView, Bounds, block_boxes};
 use crate::world_change::{UPDATE_ALL, UPDATE_CLIENTS, UPDATE_KNOWN_SHAPE};
 
 /// How far along each side of the target a portal is looked for: going to the Nether, and back.
-const NEAR_IN_NETHER: i32 = 16;
-const NEAR_IN_OVERWORLD: i32 = 128;
+pub(super) const NEAR_IN_NETHER: i32 = 16;
+pub(super) const NEAR_IN_OVERWORLD: i32 = 128;
 /// The columns around the target where one may be made.
 const SPIRAL: i32 = 16;
 /// The most a portal measures, along it and up.
@@ -57,10 +49,10 @@ pub(super) struct Wanted(pub Vec<ChunkPos>);
 
 /// The inside of the portal gone to: its lowest north-western cell, its width and its height.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-struct Rectangle {
-    corner: [i32; 3],
-    width: i32,
-    height: i32,
+pub(super) struct Rectangle {
+    pub(super) corner: [i32; 3],
+    pub(super) width: i32,
+    pub(super) height: i32,
 }
 
 /// A cell `along` the axis and `up` from `from`.
@@ -114,7 +106,11 @@ fn under(columns: &[i32]) -> (usize, usize, i32) {
 }
 
 /// `BlockUtil.getLargestRectangleAround` of the cells like that at `center`.
-fn rectangle(like: impl Fn([i32; 3]) -> bool, center: [i32; 3], along_x: bool) -> Rectangle {
+pub(super) fn rectangle(
+    like: impl Fn([i32; 3]) -> bool,
+    center: [i32; 3],
+    along_x: bool,
+) -> Rectangle {
     // How far from `from` the cells go on, by steps of `along` and `up`.
     let reach = |from: [i32; 3], along: i32, up: i32, limit: i32| {
         let next = |steps: i32| cell(from, along_x, along * steps, up * steps);
@@ -253,7 +249,14 @@ impl Game {
         let mut found: Vec<[i32; 3]> = self
             .chunks
             .points_in_square(target, near)
-            .chain(stored.iter().copied())
+            // A chunk in memory answers for itself: it is newer than its file.
+            .chain(stored.iter().copied().filter(|&(at, _)| {
+                let pos = ChunkPos {
+                    x: at[0] >> 4,
+                    z: at[2] >> 4,
+                };
+                self.chunks.get(pos).is_none()
+            }))
             .filter(|(at, record)| record.kind.name == "minecraft:nether_portal" && within(*at))
             .map(|(at, _)| at)
             .collect();

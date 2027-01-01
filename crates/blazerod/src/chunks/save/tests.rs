@@ -5,6 +5,7 @@ use std::process::{Command, Stdio};
 use std::sync::atomic::Ordering;
 use std::time::UNIX_EPOCH;
 
+use crate::chunks::READ;
 use blazerod_data::Block;
 use blazerod_data::synced::WORLDGEN_BIOME;
 use blazerod_game::generation::NoiseGenerator;
@@ -1991,4 +1992,56 @@ fn a_batch_publishes_before_its_journal_goes() {
         faults::clear(file);
     }
     saver.close();
+}
+
+#[test]
+fn a_search_of_portals_reads_the_records_and_generates_nothing() {
+    let flat = Flat::new("save-poi-portals");
+    let portals = |pos| {
+        let found = flat.source.saved_portals()(pos);
+        found.into_iter().map(|(at, _)| at).collect::<Vec<_>>()
+    };
+    // Nothing is stored, and nothing is made for being asked.
+    assert!(portals(POS).is_empty());
+    assert!(!flat.region.exists());
+    save_one(&flat, flat.changed(OTHER, Block::COMPOSTER));
+    assert!(portals(OTHER).is_empty());
+    save_one(&flat, flat.changed(POS, Block::NETHER_PORTAL));
+    let portal = [POS.x * 16, MIN_Y, POS.z * 16];
+    assert_eq!(portals(POS), [portal]);
+    // A chunk which records nothing is stored without a word in the `poi` files.
+    let silent = ChunkPos {
+        x: POS.x - 3,
+        z: POS.z,
+    };
+    save_one(&flat, flat.changed(silent, Block::STONE));
+    // The largest search, 289 chunks: of the three stored, the two with records are
+    // answered by those alone, and the third is read.
+    READ.with(|read| read.set((0, 0)));
+    let read = flat.source.saved_portals();
+    let square = (-8..=8).flat_map(|z| (-8..=8).map(move |x| ChunkPos { x, z }));
+    let found: Vec<_> = square.flat_map(&read).collect();
+    assert_eq!(found.len(), 1);
+    let (chunks, bytes) = READ.with(std::cell::Cell::get);
+    assert_eq!(chunks, 1);
+    assert!(bytes > 0 && bytes < 100_000, "{bytes}");
+    // Records which are not marked valid are not believed: the chunk says what it holds.
+    let folder = flat.source.folder.with_file_name("poi");
+    let mut root = poi_file(&flat);
+    let Some(Tag::Compound(mut sections)) = root.get("Sections").cloned() else {
+        unreachable!();
+    };
+    let empty = compound([("Records", Tag::List(Vec::new())), ("Valid", Tag::Byte(0))]);
+    sections.insert("-4", empty);
+    root.insert("Sections", Tag::Compound(sections));
+    let mut bytes = Vec::new();
+    blazerod_nbt::write_named(&root, &mut bytes);
+    let compression = blazerod_world::region::Compression::Deflate;
+    let mut regions = RegionStorage::new(folder, compression, false);
+    regions.write(POS, &bytes).unwrap();
+    regions.close().unwrap();
+    assert_eq!(flat.source.saved_portals()(POS), found);
+    // Nor is there anything to believe once the files are gone, as in a world made elsewhere.
+    fs::remove_dir_all(flat.source.folder.with_file_name("poi")).unwrap();
+    assert_eq!(flat.source.saved_portals()(POS), found);
 }

@@ -62,6 +62,8 @@ pub enum Goal {
     ToWater(f64),
     ToBeach(f64),
     SwimUp(f64),
+    /// `Blaze.BlazeAttackGoal`.
+    Blaze,
     /// `StriderGoToLavaGoal`, with its speed.
     ToLava(f64),
     /// `SilverfishWakeUpFriendsGoal`.
@@ -73,6 +75,10 @@ pub enum Goal {
     CubeAttack,
     CubeTurn,
     CubeHop,
+    /// What a ghast does: a place drawn to float to, facing its way, and its fireballs.
+    Drift,
+    FaceWay,
+    Fireball,
 }
 
 impl Goal {
@@ -92,11 +98,16 @@ impl Goal {
             | Self::Bow(_)
             | Self::Throw(_)
             | Self::Breed(_)
+            | Self::Blaze
             | Self::Tempt(_)
             | Self::LookAround => MOVE | LOOK,
             Self::EatGrass => MOVE | LOOK | JUMP,
             Self::CubeFloat | Self::CubeHop => JUMP | MOVE,
             Self::CubeAttack | Self::CubeTurn => LOOK,
+            Self::Drift => MOVE,
+            Self::FaceWay => LOOK,
+            // It holds no control.
+            Self::Fireball => 0,
             Self::FollowParent(_) => 0,
         }
     }
@@ -119,6 +130,7 @@ impl Goal {
                 | Self::EatGrass
                 | Self::CubeTurn
                 | Self::CubeHop
+                | Self::Drift
         )
     }
 }
@@ -321,6 +333,10 @@ impl Mob {
             Goal::ToWater(_) => self.looks_for_water(seen),
             Goal::ToBeach(_) => self.looks_for_bank(seen),
             Goal::SwimUp(_) => self.may_swim_up(),
+            Goal::Blaze => self.target_of(seen).is_some(),
+            Goal::Drift => self.wants_to_drift(),
+            Goal::FaceWay => true,
+            Goal::Fireball => self.target_of(seen).is_some(),
             Goal::ToLava(_) => self.looks_for_lava(seen),
             Goal::Hide(_) => self.may_hide(seen),
             Goal::CubeFloat => seen.fluids.0 > 0.0 || seen.fluids.1 > 0.0,
@@ -409,8 +425,12 @@ impl Mob {
             Goal::EatGrass => self.ai.bite > 0,
             Goal::CallFriends => self.looks_for_friends(),
             Goal::Hide(_) => self.strolls_still(),
+            Goal::Blaze => self.target_of(seen).is_some(),
             Goal::CubeAttack => self.target_of(seen).is_some() && self.goes_on_chasing(),
             Goal::CubeFloat | Goal::CubeTurn | Goal::CubeHop => self.may_start(goal, seen),
+            Goal::Drift => false,
+            Goal::FaceWay => true,
+            Goal::Fireball => self.target_of(seen).is_some(),
         }
     }
 
@@ -460,6 +480,18 @@ impl Mob {
         if matches!(goal, Goal::EatGrass) {
             self.start_grazing();
         }
+        if goal == Goal::Blaze {
+            self.starts_volley();
+            return;
+        }
+        if goal == Goal::Drift {
+            self.drift_off(seen);
+            return;
+        }
+        if goal == Goal::Fireball {
+            self.starts_charge();
+            return;
+        }
         if matches!(goal, Goal::Bow(_)) {
             self.hunt.aggressive = true;
             return;
@@ -486,6 +518,10 @@ impl Mob {
             | Goal::SwimUp(_)
             | Goal::ToLava(_)
             | Goal::CallFriends
+            | Goal::Blaze
+            | Goal::Drift
+            | Goal::FaceWay
+            | Goal::Fireball
             | Goal::Hide(_)
             | Goal::EatGrass => {}
             Goal::FollowParent(_) => self.ai.way_in = 0,
@@ -522,6 +558,12 @@ impl Mob {
         }
         if matches!(goal, Goal::EatGrass) {
             self.ai.bite = 0;
+        }
+        if goal == Goal::Blaze {
+            self.ends_volley();
+        }
+        if goal == Goal::Fireball {
+            self.ends_charge();
         }
         if matches!(goal, Goal::Attack(_) | Goal::Bite(_)) {
             self.hunt.aggressive = false;
@@ -576,6 +618,10 @@ impl Mob {
             Goal::SwimUp(modifier) => self.go_on_up(seen, collider, modifier),
             Goal::ToLava(modifier) => self.go_on_to_lava(seen, collider, modifier),
             Goal::CallFriends => self.go_on_looking(),
+            Goal::Blaze => self.fight(seen),
+            Goal::Drift => {}
+            Goal::FaceWay => self.face_way(seen),
+            Goal::Fireball => self.charge(seen),
             Goal::EatGrass => self.go_on_grazing(),
             Goal::CubeFloat => {
                 if self.ai.random.next_float() < 0.8 {
