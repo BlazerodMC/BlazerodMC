@@ -7,6 +7,7 @@ use blazerod_world::save::GameType;
 use blazerod_worldgen::random::LegacyRandom;
 
 use super::*;
+use crate::collision::BlockView;
 use crate::game::movement::tests::{packets, world};
 use crate::inventory::{Slot, Stack};
 use crate::player::index_of;
@@ -17,8 +18,10 @@ const FLOOR: [i32; 3] = [0, -61, 0];
 
 fn floor(game: &mut Game, block: Block) {
     for x in -2..=12 {
+        // Stone is there already.
         let state = block.default_state();
-        assert!(game.chunks.change_block([x, -61, 0], state, UPDATE_ALL));
+        game.chunks.change_block([x, -61, 0], state, UPDATE_ALL);
+        assert_eq!(game.chunks.block_state(x, -61, 0), Some(state));
     }
 }
 
