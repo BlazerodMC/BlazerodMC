@@ -283,7 +283,7 @@
 | IA-0279 | Vex: passes through blocks, charge, limited lifetime | world/entity/monster/Vex.java VexChargeAttackGoal | #165 | todo | | |
 | IA-0280 | Witch: drinks potions depending on the situation, throws potions depending on the target | world/entity/monster/Witch.java aiStep | #165 | done | #1137 | `game::mobs::witch_tests` |
 | IA-0281 | Ravager: charge, breaks leaves/crops, roar after being parried, stun | world/entity/monster/Ravager.java aiStep | #165 | todo | | |
-| IA-0282 | Strider: walks on lava, shivers out of lava, saddle, zombified piglin rider/baby strider on spawn | world/entity/monster/Strider.java floatStrider/finalizeSpawn | #165 | wip | (lacks: saddle) | `mob::strider::tests::a_strider_stands_on_lava_and_comes_up_out_of_it` |
+| IA-0282 | Strider: walks on lava, shivers out of lava, saddle, zombified piglin rider/baby strider on spawn | world/entity/monster/Strider.java floatStrider/finalizeSpawn | #165 | done |  | `mob::strider::tests::a_strider_stands_on_lava_and_comes_up_out_of_it` |
 | IA-0283 | Zoglin: brain attacking everything except zoglins/creepers | world/entity/monster/Zoglin.java findNearestValidAttackTarget | #165 | todo | | |
 | IA-0284 | Breeze: activities, long jump, sliding, wind charge shots, shot if stuck | world/entity/monster/breeze/BreezeAi.java initFightActivity | #165 | todo | | |
 | IA-0285 | Creaking: motionless when observed, activation/deactivation, bound to a heart | world/entity/monster/creaking/Creaking.java checkCanMove | #165 | todo | | |
