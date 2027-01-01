@@ -2,6 +2,11 @@
 //! the game cannot read a file within a tick, so it leaves a [`PortalSearch`] which the server
 //! answers once it has read them.
 
+#![cfg_attr(
+    not(test),
+    expect(dead_code, reason = "asked by the travelling between dimensions, #590")
+)]
+
 use std::collections::{HashMap, HashSet};
 
 use blazerod_world::ChunkPos;
