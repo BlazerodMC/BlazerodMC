@@ -205,8 +205,8 @@ impl Game {
                 if !LEVELS.contains(&id.as_str()) {
                     return Err(Text::translatable("argument.dimension.invalid").arg(id.clone()));
                 }
-                // All commands run in the overworld, the only level.
-                id == LEVELS[0]
+                // The one of the source, where its conditions are looked at.
+                id == LEVELS[self.rank()]
             }
             (Condition::Blocks { masked }, _) => {
                 let [start, end, to] = [place()?, place()?, place()?];
