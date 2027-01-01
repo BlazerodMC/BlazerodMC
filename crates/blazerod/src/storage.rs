@@ -17,6 +17,7 @@ use blazerod_game::game::{LEVELS, OVERWORLD};
 use blazerod_game::map::{COUNTER, file_id};
 use blazerod_game::player::{JoinRules, Player};
 use blazerod_game::spawn::find_spawn;
+use blazerod_game::stats::Statistics;
 use blazerod_protocol::Identifier;
 use blazerod_text::Text;
 use blazerod_world::save::{GameType, LevelData, Spawn, WorldDir};
@@ -37,6 +38,8 @@ pub const WORLD_CLOCKS: &str = "minecraft:world_clocks";
 /// The saved data of rain and thunder.
 pub const WEATHER: &str = "minecraft:weather";
 pub const SCOREBOARD: &str = "minecraft:scoreboard";
+/// The path of the saved data which each namespace of the command storage has.
+pub const COMMAND_STORAGE: &str = "command_storage";
 pub const GAME_RULES: &str = "minecraft:game_rules";
 
 /// Between two tries of what could not be written.
@@ -97,6 +100,9 @@ enum Save {
     Weather(Tag),
     GameRules(Tag),
     Scoreboard(Tag),
+    /// The command storage of each namespace: all of them at once, so that a later write
+    /// which takes the place of one not made yet loses nothing.
+    CommandStorage(Vec<(String, Tag)>),
     /// The map `id`, or without one the counter of their ids.
     Map(Option<i32>, Tag),
 }
@@ -112,6 +118,7 @@ enum Key {
     Weather,
     GameRules,
     Scoreboard,
+    CommandStorage,
     Map(Option<i32>),
 }
 
@@ -126,6 +133,7 @@ impl Save {
             Self::Weather(_) => Key::Weather,
             Self::GameRules(_) => Key::GameRules,
             Self::Scoreboard(_) => Key::Scoreboard,
+            Self::CommandStorage(_) => Key::CommandStorage,
             Self::Map(id, _) => Key::Map(*id),
         }
     }
@@ -140,6 +148,7 @@ impl Save {
             Self::Weather(_) => "the weather".to_owned(),
             Self::GameRules(_) => "the game rules".to_owned(),
             Self::Scoreboard(_) => "the scoreboard".to_owned(),
+            Self::CommandStorage(_) => "the command storage".to_owned(),
             Self::Map(Some(id), _) => format!("map {id}"),
             Self::Map(None, _) => "the map ids".to_owned(),
         }
@@ -151,8 +160,11 @@ impl Save {
                 dir.save_player(*uuid, player.save(*uuid))?;
                 let date = |when| chrono::DateTime::<chrono::Local>::from(when);
                 let date = |when| date(when).format(crate::lists::DATE_FORMAT).to_string();
-                match player.advancements.write(date) {
-                    Some(text) => dir.save_advancements(*uuid, &text),
+                if let Some(text) = player.advancements.write(date) {
+                    dir.save_advancements(*uuid, &text)?;
+                }
+                match player.statistics.write() {
+                    Some(text) => dir.save_statistics(*uuid, &text),
                     None => Ok(()),
                 }
             }
@@ -164,6 +176,16 @@ impl Save {
             Self::GameRules(data) => dir.save_saved_data(None, GAME_RULES, data.clone()),
             Self::Scoreboard(data) => dir.save_saved_data(None, SCOREBOARD, data.clone()),
             Self::Map(id, data) => dir.save_saved_data(None, &map_file(*id), data.clone()),
+            Self::CommandStorage(namespaces) => {
+                // A file which cannot be written does not keep the others from being so.
+                let mut written = Ok(());
+                for (namespace, data) in namespaces {
+                    let id = format!("{namespace}:{COMMAND_STORAGE}");
+                    let this = dir.save_saved_data(None, &id, data.clone());
+                    written = written.and(this);
+                }
+                written
+            }
         }
     }
 }
@@ -386,6 +408,10 @@ impl Storage {
         self.write(Save::Scoreboard(data));
     }
 
+    pub fn save_command_storage(&self, namespaces: Vec<(String, Tag)>) {
+        self.write(Save::CommandStorage(namespaces));
+    }
+
     pub fn save_map(&self, id: Option<i32>, data: Tag) {
         self.write(Save::Map(id, data));
     }
@@ -589,6 +615,7 @@ impl Files {
             Some(Save::Player { player, .. }) => {
                 let (mut joined, search) = self.arrivals.join(Some(player.save(uuid)))?;
                 joined.advancements = player.advancements.clone();
+                joined.statistics = player.statistics.clone();
                 Ok((joined, search))
             }
             _ => self.arrivals.load(uuid),
@@ -606,6 +633,7 @@ impl Files {
             Key::Weather => "weather",
             Key::GameRules => "game rules",
             Key::Scoreboard => "scoreboard",
+            Key::CommandStorage => "command storage",
             Key::Map(_) => "map",
         };
         let written = catch_unwind(AssertUnwindSafe(|| {
@@ -740,6 +768,7 @@ impl Arrivals {
             Ok(loaded) => {
                 let (mut player, search) = self.join(loaded.value)?;
                 player.advancements = Arc::new(self.advancements(uuid));
+                player.statistics = Arc::new(self.statistics(uuid));
                 Ok((player, search))
             }
             Err(error) => {
@@ -758,6 +787,17 @@ impl Arrivals {
             Err(error) => {
                 log::error!("Failed to read the advancements of player {uuid:032x}: {error}");
                 Advancements::unreadable()
+            }
+        }
+    }
+
+    /// The statistics its own file holds, none without one.
+    fn statistics(&self, uuid: u128) -> Statistics {
+        match self.dir.load_statistics(uuid) {
+            Ok(text) => text.map_or_else(Statistics::default, |text| Statistics::read(&text, uuid)),
+            Err(error) => {
+                log::error!("Failed to read the statistics of player {uuid:032x}: {error}");
+                Statistics::unreadable()
             }
         }
     }

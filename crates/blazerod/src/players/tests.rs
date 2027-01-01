@@ -1369,3 +1369,81 @@ fn the_scoreboard_of_a_world_is_read_and_saved() {
     drop(world);
     std::fs::remove_dir_all(dir).unwrap();
 }
+
+/// `data/<namespace>/command_storage.dat` is written only once something was stored, and read
+/// at the start, of every namespace.
+#[test]
+fn the_command_storage_of_a_world_is_read_and_saved() {
+    let (dir, world, mut players, _) = flat("command-storage-file", "");
+    let files = [
+        "data/minecraft/command_storage.dat",
+        "data/my/command_storage.dat",
+    ];
+    players
+        .game
+        .run_console("data get storage my:nothing", false);
+    players.close();
+    assert!(files.iter().all(|file| !dir.join(file).exists()));
+    drop(world);
+    let (world, mut players, _) = reopen(&dir, "");
+    for line in [
+        "data merge storage a {x:1}",
+        "data merge storage my:b/c {y:2}",
+        "data merge storage my:d {z:3}",
+        "data remove storage my:d z",
+    ] {
+        let output = players.game.run_console(line, false);
+        assert!(output.result.is_some(), "{line}: {:?}", output.lines);
+    }
+    players.close();
+    assert!(files.iter().all(|file| dir.join(file).is_file()));
+    drop(world);
+    let (world, mut players, _) = reopen(&dir, "");
+    for (line, result) in [
+        ("data get storage a x", Some(1)),
+        ("data get storage my:b/c y", Some(2)),
+        // Emptied, it is gone.
+        ("data get storage my:d z", None),
+    ] {
+        let output = players.game.run_console(line, false);
+        assert_eq!(output.result, result, "{line}: {:?}", output.lines);
+    }
+    players.close();
+    drop(world);
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+/// A namespace whose file cannot be written costs itself alone: those before and after it in
+/// order are written, that of a dot too.
+#[test]
+fn a_command_storage_which_cannot_be_written_does_not_hold_the_others() {
+    let (dir, world, mut players, _) = flat("command-storage-blocked", "");
+    // A file where the folder of the namespace `b` has to be.
+    std::fs::create_dir_all(dir.join("data")).unwrap();
+    std::fs::write(dir.join("data/b"), b"").unwrap();
+    for line in [
+        "data merge storage .:a {x:1}",
+        "data merge storage b:a {x:2}",
+        "data merge storage c:a {x:3}",
+        "data merge storage a {x:4}",
+    ] {
+        let output = players.game.run_console(line, false);
+        assert!(output.result.is_some(), "{line}: {:?}", output.lines);
+    }
+    players.close();
+    assert!(dir.join("data/command_storage.dat").is_file());
+    drop(world);
+    let (world, mut players, _) = reopen(&dir, "");
+    for (line, result) in [
+        ("data get storage .:a x", Some(1)),
+        ("data get storage b:a x", None),
+        ("data get storage c:a x", Some(3)),
+        ("data get storage a x", Some(4)),
+    ] {
+        let output = players.game.run_console(line, false);
+        assert_eq!(output.result, result, "{line}: {:?}", output.lines);
+    }
+    players.close();
+    drop(world);
+    std::fs::remove_dir_all(dir).unwrap();
+}

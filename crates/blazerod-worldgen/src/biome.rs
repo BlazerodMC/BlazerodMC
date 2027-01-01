@@ -30,7 +30,7 @@ const PARAMETERS: [&str; 6] = [
 ];
 
 /// `Climate.ParameterList`: biomes, each with the ranges of climate where it belongs.
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct ParameterList {
     biomes: Vec<String>,
     tree: Tree,

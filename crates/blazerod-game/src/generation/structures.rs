@@ -670,6 +670,32 @@ mod tests {
         assert_eq!(at_ring, Some((ring, STRONGHOLD)));
     }
 
+    /// Nothing is searched for when the world is opened, nor for chunks far from where a
+    /// ring was drawn; around a stronghold, its place alone, and it is laid once.
+    #[test]
+    fn rings_are_searched_where_asked_and_a_stronghold_is_laid_once() {
+        let generator = overworld();
+        let state = generator.structures.as_ref().unwrap();
+        assert_eq!(state.work_done(), [0, 0]);
+        generator.new_structures(ChunkPos { x: 0, z: 0 }, &|_| None);
+        assert_eq!(state.work_done(), [0, 0]);
+        // Another generator says where one is: asking this one would search them all.
+        let ([x, _, z], _) = overworld()
+            .closest_structure([0, 64, 0], &[STRONGHOLD])
+            .unwrap();
+        for dx in -8..=8 {
+            let at = ChunkPos {
+                x: (x >> 4) + dx,
+                z: z >> 4,
+            };
+            generator.new_structures(at, &|_| None);
+            generator.ground(at, &|_| None);
+        }
+        assert_eq!(state.work_done(), [1, 1]);
+        assert_eq!(rings(&generator).len(), 128);
+        assert_eq!(state.work_done(), [128, 1]);
+    }
+
     /// The chunk of the rings keeps the pieces, chunks around refer to it, unless it is
     /// saved without it, and the portal room is written when its chunk is decorated.
     #[test]

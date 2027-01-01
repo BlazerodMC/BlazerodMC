@@ -15,6 +15,9 @@ use crate::game::{Game, InvalidMovement, encoded, wrap_degrees};
 const FARTHEST: [f64; 3] = [3.0e7, 2.0e7, 3.0e7];
 /// The square of how much farther than expected a vehicle may be moved within a tick.
 const TOO_FAST: f64 = 100.0;
+/// A rider who takes themselves for the steerer is corrected after this many ticks, or at
+/// once from farther than a block.
+const STRAY_TICKS: i64 = 20;
 /// The square of how far from the asked place a collision may leave it.
 const WRONG: f64 = 0.0625;
 
@@ -43,6 +46,7 @@ impl Game {
             return Ok(());
         }
         let Some(boat) = self.steered(id) else {
+            self.correct_stray(id, position);
             return Ok(());
         };
         let target: [f64; 3] =
@@ -113,7 +117,31 @@ impl Game {
         Ok(())
     }
 
-    /// Where the vehicle really is, to the client which steers it.
+    /// A rider who moves a vehicle which is not theirs to steer is told where it is.
+    fn correct_stray(&mut self, id: i32, position: [f64; 3]) {
+        let Some(playing) = self.players.get(&id) else {
+            return;
+        };
+        let Some(vehicle) = playing.riding() else {
+            return;
+        };
+        let Some(boat) = self.boats().get(vehicle).filter(|boat| !boat.removed) else {
+            return;
+        };
+        let away: f64 = (0..3)
+            .map(|a| (position[a] - boat.position[a]).powi(2))
+            .sum();
+        if self.time - playing.travel.vehicle_reset <= STRAY_TICKS && away <= 1.0 {
+            return;
+        }
+        self.send_back(id, vehicle);
+        let time = self.time;
+        if let Some(playing) = self.players.get_mut(&id) {
+            playing.travel.vehicle_reset = time;
+        }
+    }
+
+    /// Where the vehicle really is, to the client which steers it, or takes itself to.
     fn send_back(&mut self, id: i32, vehicle: i32) {
         let Some(boat) = self.boats().get(vehicle) else {
             return;

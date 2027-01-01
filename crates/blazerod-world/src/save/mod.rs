@@ -179,23 +179,41 @@ impl WorldDir {
         file::save(&directory, &format!("{name}-"), &data, &main, backup)
     }
 
-    fn advancements_path(&self, uuid: u128) -> PathBuf {
-        let directory = self.root.join("players").join("advancements");
+    fn player_json(&self, folder: &str, uuid: u128) -> PathBuf {
+        let directory = self.root.join("players").join(folder);
         directory.join(format!("{}.json", hyphenated(uuid)))
     }
 
     /// The file of the advancements of a player as written, `None` if there is none.
     pub fn load_advancements(&self, uuid: u128) -> Result<Option<String>, Error> {
-        match fs::read_to_string(self.advancements_path(uuid)) {
+        self.load_player_json("advancements", uuid)
+    }
+
+    /// Vanilla rewrites the file in place; here a temporary file replaces it with one rename.
+    pub fn save_advancements(&self, uuid: u128, text: &str) -> Result<(), Error> {
+        self.save_player_json("advancements", uuid, text)
+    }
+
+    /// The file of the statistics of a player as written, `None` if there is none.
+    pub fn load_statistics(&self, uuid: u128) -> Result<Option<String>, Error> {
+        self.load_player_json("stats", uuid)
+    }
+
+    /// As [`Self::save_advancements`].
+    pub fn save_statistics(&self, uuid: u128, text: &str) -> Result<(), Error> {
+        self.save_player_json("stats", uuid, text)
+    }
+
+    fn load_player_json(&self, folder: &str, uuid: u128) -> Result<Option<String>, Error> {
+        match fs::read_to_string(self.player_json(folder, uuid)) {
             Ok(text) => Ok(Some(text)),
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
             Err(error) => Err(error.into()),
         }
     }
 
-    /// Vanilla rewrites the file in place; here a temporary file replaces it with one rename.
-    pub fn save_advancements(&self, uuid: u128, text: &str) -> Result<(), Error> {
-        let path = self.advancements_path(uuid);
+    fn save_player_json(&self, folder: &str, uuid: u128, text: &str) -> Result<(), Error> {
+        let path = self.player_json(folder, uuid);
         let directory = path.parent().unwrap_or(&self.root);
         fs::create_dir_all(directory)?;
         let prefix = format!("{}-", hyphenated(uuid));
@@ -233,6 +251,40 @@ impl WorldDir {
             Some(data) => Ok(Some(data.clone())),
             None => Err(Error::Corrupt("saved data without a `data` tag".into())),
         }
+    }
+
+    /// The namespaces under `data` of the world which have saved data of the path `name`.
+    pub fn saved_data_namespaces(&self, name: &str) -> Result<Vec<String>, Error> {
+        let entries = match fs::read_dir(self.root.join("data")) {
+            Ok(entries) => entries,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
+            Err(error) => return Err(error.into()),
+        };
+        let mut found = Vec::new();
+        for entry in entries {
+            let entry = entry?;
+            let Ok(namespace) = entry.file_name().into_string() else {
+                continue;
+            };
+            let id = format!("{namespace}:{name}");
+            // A name which is no namespace has nothing of ours in it.
+            if self
+                .saved_data_path(None, &id)
+                .is_ok_and(|path| path.is_file())
+            {
+                found.push(namespace);
+            }
+        }
+        // The namespace `.`, which no folder is listed as.
+        let here = format!(".:{name}");
+        if self
+            .saved_data_path(None, &here)
+            .is_ok_and(|path| path.is_file())
+        {
+            found.push(".".to_owned());
+        }
+        found.sort_unstable();
+        Ok(found)
     }
 
     /// Copies corrupted saved data as `<file>_corrupted_<date>` before it is replaced,
@@ -292,12 +344,15 @@ fn readable(path: &Path) -> Result<bool, Error> {
 fn resolve(base: &Path, id: &str) -> Result<PathBuf, Error> {
     let (namespace, path) = id.split_once(':').unwrap_or(("minecraft", id));
     let valid = |part: &str| {
+        // Windows drops a dot at the end of a name: `a.` would be the folder `a`.
         !matches!(part, "" | "." | "..")
+            && !(cfg!(windows) && part.ends_with('.'))
             && part
                 .bytes()
                 .all(|b| matches!(b, b'a'..=b'z' | b'0'..=b'9' | b'_' | b'.' | b'-'))
     };
-    if !valid(namespace) || !path.split('/').all(valid) {
+    // `.` is a namespace like another for vanilla: its files stand in the folder itself.
+    if !(namespace == "." || valid(namespace)) || !path.split('/').all(valid) {
         return Err(Error::InvalidId(id.into()));
     }
     Ok(path

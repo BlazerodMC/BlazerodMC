@@ -35,6 +35,17 @@ pub trait BlockView {
     }
 
     /// `canSeeSky`: whether the full light of the sky reaches `pos`.
+    /// The beds within `radius` blocks of `center`, the closest first; with `free`, only those
+    /// nobody has claimed.
+    fn beds(&self, _center: [i32; 3], _radius: i32, _free: bool) -> Vec<[i32; 3]> {
+        Vec::new()
+    }
+
+    /// Whether villagers may claim the bed at `at`.
+    fn bed_at(&self, at: [i32; 3]) -> bool {
+        self.beds(at, 0, false).contains(&at)
+    }
+
     fn sees_sky(&self, _pos: [i32; 3]) -> bool {
         true
     }

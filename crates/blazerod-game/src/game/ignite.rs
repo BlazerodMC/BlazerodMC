@@ -50,7 +50,12 @@ impl Game {
         let Some(heights) = self.chunks.heights(at) else {
             return false;
         };
-        let Some(fire) = block::fire_at(&self.chunks, heights.clone(), at) else {
+        let portals = !self.chunks.no_portals;
+        let fire = block::fire_at(&self.chunks, heights.clone(), at).or_else(|| {
+            let heights = heights.clone();
+            block::portal_fire_at(&self.chunks, heights, at).filter(|_| portals)
+        });
+        let Some(fire) = fire else {
             return false;
         };
         let random = &mut self.loot.level;

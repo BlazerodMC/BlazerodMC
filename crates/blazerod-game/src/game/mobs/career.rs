@@ -22,12 +22,11 @@ const ORB_RISING: i32 = 5;
 const REGENERATION: i32 = 200;
 
 impl Game {
-    /// The villager `id` has sold `offer` once. Whether it rose a level, which changes what it
-    /// offers.
-    pub(in crate::game) fn reward_trade(&mut self, id: i32, offer: &Offer) -> bool {
+    /// The villager `id` has sold `offer` once.
+    pub(in crate::game) fn reward_trade(&mut self, id: i32, offer: &Offer) {
         let amount = ORB + self.entities.random.next_int_bounded(ORB_MORE);
         let Some(mob) = self.entities.store.get_mut::<Mob>(id) else {
-            return false;
+            return;
         };
         let xp = mob.tag("Xp").and_then(Tag::as_int).unwrap_or(0);
         let xp = xp.saturating_add(offer.xp);
@@ -55,7 +54,6 @@ impl Game {
         if offer.reward_xp {
             self.drop_orb([x, y + 0.5, z], amount);
         }
-        rises
     }
 
     /// `updateTrades`: the offers of the level which the villager has now join those it has.
