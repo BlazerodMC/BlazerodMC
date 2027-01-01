@@ -232,7 +232,7 @@ impl Game {
         (-1..=1).any(|dy| (-2..=2).any(|dz| (-2..=2).any(|dx| flower([x + dx, y + dy, z + dz]))))
     }
 
-    fn tree(&mut self, name: &'static str, [x, _, z]: [i32; 3]) -> Option<Arc<Kind>> {
+    pub(super) fn tree(&mut self, name: &'static str, [x, _, z]: [i32; 3]) -> Option<Arc<Kind>> {
         let chunk = self.chunks.get(ChunkPos {
             x: x >> 4,
             z: z >> 4,
@@ -275,7 +275,7 @@ impl Game {
     }
 
     /// Places `tree` in the world, as far as it goes; false if it could not be.
-    fn build(&mut self, tree: &Kind, origin: [i32; 3]) -> bool {
+    pub(super) fn build(&mut self, tree: &Kind, origin: [i32; 3]) -> bool {
         let [center_x, center_z] = [origin[0] >> 4, origin[2] >> 4];
         let around = (0..9).map(|i| {
             let at = ChunkPos {

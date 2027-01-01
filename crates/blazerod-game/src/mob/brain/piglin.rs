@@ -228,7 +228,12 @@ impl Mob {
     }
 
     fn home_within(&self, far: f64) -> Option<[f64; 3]> {
-        let [x, y, z] = self.brain.home?.map(f64::from);
+        // A home of another dimension is none to walk to.
+        let home = self
+            .brain
+            .home
+            .filter(|_| self.brain.home_in == self.dimension);
+        let [x, y, z] = home?.map(f64::from);
         let at = [x + 0.5, y, z + 0.5];
         (squared(self.position, [at[0], y + 0.5, at[2]]) < far * far).then_some(at)
     }

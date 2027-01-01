@@ -196,6 +196,10 @@ pub(crate) enum SpawnRule {
     Monster,
     /// `Monster.checkSurfaceMonstersSpawnRules`: a monster's, under the open sky.
     SurfaceMonster,
+    /// `Piglin.checkPiglinSpawnRules`: anywhere but on nether wart.
+    Piglin,
+    /// `ZombifiedPiglin.checkZombifiedPiglinSpawnRules`: any light, but not on nether wart.
+    ZombifiedPiglin,
     /// `Monster.checkColdVariantSpawnRules`: a monster's, under the open sky or the powder
     /// snow below it, or anywhere in the biomes which have them underground.
     ColdMonster,

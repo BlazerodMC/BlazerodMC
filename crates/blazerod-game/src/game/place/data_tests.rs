@@ -256,7 +256,7 @@ fn give_refuses_data_which_is_not_read() {
     let unsupported = "The value of minecraft:block_entity_data is not supported yet";
     for data in [
         "{id:'command_block'}",
-        "{id:'chest',Items:[{id:'stick',components:{'minecraft:custom_name':'a'}}]}",
+        "{id:'chest',Items:[{id:'stick',components:{'minecraft:lodestone_tracker':{}}}]}",
     ] {
         let line = format!("give @a stick[block_entity_data={data}]");
         let lines = game.run_console(&line, true).lines.join("\n");

@@ -165,6 +165,29 @@ fn one_who_can_no_longer_be_hurt_is_forgiven() {
 }
 
 #[test]
+fn a_death_is_forgiven_by_those_near_only() {
+    for ([east, up], forgiven) in [
+        ([31, 0], true),
+        ([-31, 0], true),
+        ([34, 0], false),
+        ([-34, 0], false),
+        ([2, 9], true),
+        ([2, 12], false),
+    ] {
+        let (mut game, player, feet) = ready("survival");
+        let one = piglin(&mut game, [feet[0], feet[1] + up, feet[2]], east, 0);
+        let mob_now = game.entities.store.get_mut::<Mob>(one).unwrap();
+        (mob_now.no_ai, mob_now.anger.at) = (false, Some(game.players[&player].uuid));
+        mob_now.anger.end = game.time + 600;
+        ticks(&mut game, 2);
+        run(&mut game, "kill @a");
+        ticks(&mut game, 2);
+        let gone = mob(&game, one).anger.at.is_none();
+        assert_eq!(gone, forgiven, "{east} {up}");
+    }
+}
+
+#[test]
 fn an_angry_one_is_faster_unless_young() {
     let (mut game, _, feet) = ready("creative");
     let one = piglin(&mut game, feet, 0, 6);
