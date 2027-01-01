@@ -38,3 +38,26 @@ fn a_pearl_thrown_into_a_portal_brings_its_thrower_to_the_other_side() {
     });
     assert_eq!(found, Some(Some(health - 5.0)));
 }
+
+#[test]
+fn a_thrower_who_rides_is_got_off_and_brought_over() {
+    let (mut game, id) = thrower();
+    game.run_console(&format!("summon minecart 3.0 {FLOOR} -3.0"), true);
+    let cart = {
+        let store = &mut game.entities.store;
+        store.live_mut().next().unwrap().entity.id()
+    };
+    game.board_cart(id, cart);
+    assert_eq!(game.players[&id].riding(), Some(cart));
+    let owner = Some(game.players[&id].uuid);
+    game.in_dimension(LEVELS[1], |level| {
+        level.bring_thrower(owner, [4.0, 70.0, 5.0], false);
+    });
+    game.apply_travels();
+    let there = game.in_dimension(LEVELS[1], |level| {
+        level.players.get(&id).map(|playing| playing.riding())
+    });
+    assert_eq!(there, Some(Some(None)));
+    let riders = &game.minecarts().get(cart).unwrap().riders;
+    assert!(riders.is_empty(), "{riders:?}");
+}

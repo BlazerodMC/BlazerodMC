@@ -1311,18 +1311,21 @@ impl Part {
 
 /// Two fortresses of vanilla's world of seed 899, each built in two runs of a server, half
 /// of its chunks in each: every spawner and every chest of their parts is there, once as a
-/// part has one place for it, and the file of the chunk of the start says so for the parts
-/// next to it (further ones are not written back). The first has chests, the second a
-/// spawner next to its start.
+/// part has one place for it, and the file of the chunk of the start says so, also for the
+/// parts further than its neighbors, whose decoration cannot write there. The first has
+/// chests.
 #[test]
 fn a_fortress_of_two_runs_has_each_spawner_and_chest() {
     let chests = fortress_of_two_runs(ChunkPos { x: 10, z: -5 });
-    let near = fortress_of_two_runs(ChunkPos { x: -42, z: -60 });
-    assert!(chests.0 > 0 && near.1 > 0, "{chests:?} {near:?}");
+    let far = fortress_of_two_runs(ChunkPos { x: -42, z: -60 });
+    assert!(
+        chests.0 > 0 && chests.1 > 0 && far.1 > 0,
+        "{chests:?} {far:?}"
+    );
 }
 
 /// Builds the fortress which starts at `at`: how many chests its parts have, and how many
-/// of its chests and spawners lie next to its start.
+/// of its chests and spawners lie further than next to its start.
 fn fortress_of_two_runs(at: ChunkPos) -> (usize, usize) {
     let noise = nether_noise_of(899);
     let (_, unfinished) = blazerod_game::generation::Generator::generate(&*noise, at);
@@ -1376,14 +1379,13 @@ fn fortress_of_two_runs(at: ChunkPos) -> (usize, usize) {
         super::super::decode(&nbt, pos, &dimension).unwrap()
     };
     let kept = Part::read(saved(at).structures().unwrap());
-    let mut near_ones = 0;
+    let mut far_ones = 0;
     for (block, [x, y, z], chunk, bounds) in places {
         let found = saved(chunk).chunk().block(x & 15, y, z & 15).block();
         assert_eq!(found, block, "{bounds:?}");
         if (chunk.x - at.x).abs() > 1 || (chunk.z - at.z).abs() > 1 {
-            continue;
+            far_ones += 1;
         }
-        near_ones += 1;
         let part = kept.iter().find(|part| part.bounds == bounds).unwrap();
         let made = if block == Block::SPAWNER {
             part.spawner
@@ -1393,7 +1395,12 @@ fn fortress_of_two_runs(at: ChunkPos) -> (usize, usize) {
         assert!(made, "{bounds:?}");
     }
     server.close();
-    (chests, near_ones)
+    // The game holds none: nothing is kept once it is written.
+    assert_eq!(
+        blazerod_game::generation::Generator::made_chunks(&*noise),
+        []
+    );
+    (chests, far_ones)
 }
 
 fn nether_noise_of(seed: i64) -> Arc<NoiseGenerator> {

@@ -248,7 +248,7 @@ impl Game {
     /// `ThrownEnderpearl.onHit`: the thrower, if alive and awake, is put where the pearl was
     /// before its latest move, their look unchanged, and hurt, from whatever dimension they
     /// are. `cooling`: the pearl has just come through a portal, and so has its thrower then.
-    fn bring_thrower(&mut self, owner: Option<u128>, to: [f64; 3], cooling: bool) {
+    pub(super) fn bring_thrower(&mut self, owner: Option<u128>, to: [f64; 3], cooling: bool) {
         let mut players = self.players.iter_mut();
         let found = players.find(|(_, playing)| Some(playing.uuid) == owner);
         let Some((&id, playing)) = found else {

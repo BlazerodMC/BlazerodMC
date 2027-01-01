@@ -106,7 +106,11 @@ impl Mob {
                 ambient = Some(SoundEvent::ENTITY_BREEZE_IDLE_AIR);
             }
         }
-        if self.neutral() && self.anger.angry {
+        if self.is_enderman() {
+            if self.hunt.target.is_some() {
+                ambient = Some(SoundEvent::ENTITY_ENDERMAN_SCREAM);
+            }
+        } else if self.neutral() && self.anger.angry {
             ambient = Some(SoundEvent::ENTITY_ZOMBIFIED_PIGLIN_ANGRY);
         }
         if let Some(sound) = ambient {
