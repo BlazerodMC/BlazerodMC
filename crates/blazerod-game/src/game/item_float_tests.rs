@@ -99,15 +99,22 @@ fn only_sections_with_a_fluid_are_said_to_hold_one() {
 #[test]
 fn a_slow_thing_is_pushed_at_least_so_hard() {
     let mut game = tank(None);
-    let water = Block::WATER.default_state();
-    for (x, level) in (2..8).zip(0..) {
-        let state = water.set(properties::LEVEL, level).unwrap();
+    let lava = Block::LAVA.default_state();
+    for (x, level) in (2..6).zip([0, 2, 4, 6]) {
+        let state = lava.set(properties::LEVEL, level).unwrap();
         game.chunks.change_block([x, -60, 3], state, UPDATE_ALL);
     }
     let view = View::new(&game.chunks);
     let body = crate::body::Body::new(0.25, 0.25, [3.5, -60.0, 3.5], [0.0; 3]);
-    let push = |velocity| crate::fluid::push(&view, body.bounds(), velocity, false);
-    assert!((push([0.0; 3])[0] - 0.014).abs() < 1.0e-9);
+    let push = |velocity| crate::fluid::push(&view, body.bounds(), velocity, false)[0];
+    // Slow lava's own push is under the least, which a thing at rest is given; one which
+    // goes already is given the push as it is.
+    assert!((push([0.0; 3]) - 0.0045).abs() < 1.0e-9);
+    let going = push([0.1, 0.0, 0.0]);
+    assert!(
+        (going - 0.002_333_333_333_333_333_5).abs() < 1.0e-9,
+        "{going}"
+    );
 }
 
 #[test]
