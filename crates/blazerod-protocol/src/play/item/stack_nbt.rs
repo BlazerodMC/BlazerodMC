@@ -16,7 +16,7 @@ use super::{
     MAX_PAGES, MAX_WRITTEN_PAGES, Owner, PAGE_LENGTH, Profile, TITLE_LENGTH, Value, WrittenBook,
 };
 use crate::profile::{GameProfile, Properties, Property};
-use crate::{Identifier, List, VarInt};
+use crate::{Encode, Identifier, List, VarInt};
 use crate::{MAX_STRING_LENGTH, McString, Uuid};
 
 impl Component {
@@ -167,7 +167,23 @@ fn persistent(name: &str) -> Option<DataComponentType> {
     })
 }
 
+/// The component, if it can be written to a client: the encoder itself is asked, once. What
+/// holds stacks is made of components each asked here, so nothing is encoded twice.
 fn read_component(kind: DataComponentType, value: &Tag, depth: u8) -> Option<Component> {
+    let component = read_value(kind, value, depth)?;
+    let holder = matches!(
+        kind,
+        DataComponentType::CONTAINER
+            | DataComponentType::BUNDLE_CONTENTS
+            | DataComponentType::CHARGED_PROJECTILES
+    );
+    if !holder {
+        component.encode(&mut Vec::new()).ok()?;
+    }
+    Some(component)
+}
+
+fn read_value(kind: DataComponentType, value: &Tag, depth: u8) -> Option<Component> {
     let int = |min, max| {
         let value = value.as_int()?;
         (min..=max).contains(&value).then_some(VarInt(value))
@@ -245,20 +261,7 @@ fn read_component(kind: DataComponentType, value: &Tag, depth: u8) -> Option<Com
             (lines.len() <= MAX_LORE).then_some(Component::Lore(lines))?
         }
         DataComponentType::BLOCK_ENTITY_DATA => block_entity_data(value)?,
-        _ => {
-            let value = Value::read_nbt(kind, value, depth)?;
-            // A string that is too long would make the whole packet fail. What holds stacks
-            // is made of components each checked here: nothing is encoded twice.
-            if !matches!(
-                kind,
-                DataComponentType::CONTAINER
-                    | DataComponentType::BUNDLE_CONTENTS
-                    | DataComponentType::CHARGED_PROJECTILES
-            ) {
-                value.encode(kind, &mut Vec::new()).ok()?;
-            }
-            Component::Data(kind, value)
-        }
+        _ => Component::Data(kind, Value::read_nbt(kind, value, depth)?),
     })
 }
 
@@ -311,6 +314,8 @@ fn properties(value: &Tag) -> Option<Properties<'static>> {
     if let Tag::Compound(named) = value {
         for (name, values) in named.iter() {
             for one in elements(values)? {
+                // A name which is too long is refused by [`read_component`], not here: vanilla
+                // reads it, and cannot write it either.
                 let name = name.to_string_lossy().to_owned();
                 add(name, short(&one, 32767)?, None);
             }

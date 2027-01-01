@@ -9,6 +9,7 @@ mod value;
 use blazerod_data::{BlockEntityType, DataComponentType, Item};
 
 use std::borrow::Cow;
+use std::sync::{Mutex, PoisonError};
 
 use crate::Uuid;
 use crate::nbt::RawNbt;
@@ -581,16 +582,39 @@ impl ItemStack {
         self.encode_patch(out)
     }
 
+    /// A component which cannot be written is left out of this stack: it never costs the
+    /// packet, and the other stacks in it. [`Component::from_nbt`] reads none such.
     fn encode_patch(&self, out: &mut Vec<u8>) -> Result<(), Error> {
-        VarInt(self.added.len() as i32).encode(out)?;
-        VarInt(self.removed.len() as i32).encode(out)?;
-        for component in &self.added {
-            component.encode(out)?;
+        let start = out.len();
+        let mut left_out = Vec::new();
+        loop {
+            out.truncate(start);
+            VarInt((self.added.len() - left_out.len()) as i32).encode(out)?;
+            VarInt(self.removed.len() as i32).encode(out)?;
+            let kept = self.added.iter().enumerate();
+            let mut kept = kept.filter(|(at, _)| !left_out.contains(at));
+            let failed = kept.find_map(|(at, one)| one.encode(out).err().map(|error| (at, error)));
+            let Some((at, error)) = failed else {
+                break;
+            };
+            report(self.added[at].kind(), &error);
+            left_out.push(at);
         }
         for &kind in &self.removed {
             encode_kind(kind, out)?;
         }
         Ok(())
+    }
+}
+
+/// One line for each type of component: a stack is sent over and over.
+fn report(kind: DataComponentType, error: &Error) {
+    static SAID: Mutex<Vec<DataComponentType>> = Mutex::new(Vec::new());
+    let mut said = SAID.lock().unwrap_or_else(PoisonError::into_inner);
+    if !said.contains(&kind) {
+        said.push(kind);
+        let name = kind.name();
+        log::warn!("{name} cannot be written to a client ({error}): left out of its stack");
     }
 }
 

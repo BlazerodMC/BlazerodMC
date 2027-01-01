@@ -258,6 +258,15 @@ fn a_profile_past_its_bounds_is_not_sent() {
         let one = vec!["{name:\"n\",value:\"v\"}"; count].join(",");
         assert_eq!(sent(format!("{{properties:[{one}]}}")), fits, "{count}");
     }
+    // Vanilla reads a longer name by name, and cannot write it.
+    for (length, fits) in [(64, true), (65, false)] {
+        let name = "n".repeat(length);
+        assert_eq!(
+            sent(format!("{{properties:{{{name}:[\"x\"]}}}}")),
+            fits,
+            "{length}"
+        );
+    }
     assert!(!sent("{id:[I;1,2,3]}".to_owned()));
     assert!(!sent("{model:\"round\"}".to_owned()));
 }
@@ -295,4 +304,17 @@ fn a_page_and_their_number_are_bounded() {
     // A string of JSON stands between two quotes.
     assert!(sent(format!("\"{}\"", "a".repeat(32_765))));
     assert!(!sent(format!("\"{}\"", "a".repeat(32_766))));
+}
+
+/// A head written in two ways is one: vanilla compares what it read.
+#[test]
+fn a_head_written_in_two_ways_is_one() {
+    let head = |profile: &str| {
+        stack(&format!(
+            "{{id:\"minecraft:player_head\",components:{{\"minecraft:profile\":{profile}}}}}"
+        ))
+    };
+    assert!(head("\"Notch\"") == head("{name:\"Notch\"}"));
+    assert!(head("{properties:{n:[\"v\"]}}") == head("{properties:[{name:\"n\",value:\"v\"}]}"));
+    assert!(head("\"Notch\"") != head("\"notch\""));
 }
