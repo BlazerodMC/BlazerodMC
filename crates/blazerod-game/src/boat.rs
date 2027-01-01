@@ -14,7 +14,7 @@ use crate::container;
 use crate::inventory::Slot;
 
 /// `sized`.
-const WIDTH: f64 = 1.375;
+pub(crate) const WIDTH: f64 = 1.375;
 const HEIGHT: f64 = 0.5625;
 
 /// Whether `name` is one of the boats and rafts.

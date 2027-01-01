@@ -56,6 +56,13 @@ impl Game {
                 | "minecraft:glass_bottle"
                 | "minecraft:potion",
             ) => {}
+            // Where no water is, it is dropped.
+            Some("minecraft:boat") => {
+                if self.launch_boat(pos, facing, &one) {
+                    self.clicked(pos, facing);
+                    return true;
+                }
+            }
             Some("minecraft:spawn_egg") => {
                 let settle = (facing != Direction::Up).then_some(false);
                 let spawned = self.spawn_from_egg(&one, facing.from(pos), settle);

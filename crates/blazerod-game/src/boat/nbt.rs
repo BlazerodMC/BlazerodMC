@@ -30,6 +30,18 @@ impl Boat {
         data
     }
 
+    /// The entry of a chest whose loot table is not drawn.
+    pub(crate) fn sealed(&self) -> Option<&Compound> {
+        let entry = self.saved.as_deref().filter(|_| self.cargo.is_none());
+        entry.filter(|entry| entry.get("LootTable").is_some())
+    }
+
+    /// Takes the entry once its table is drawn.
+    pub(crate) fn unseal(&mut self, entry: Compound) {
+        self.cargo = container::read(Block::CHEST, &entry);
+        self.saved = Some(Box::new(entry));
+    }
+
     /// None for what is not a boat: the caller keeps it as it is.
     pub(crate) fn load(id: i32, data: &Compound, new_uuid: u128) -> Option<Self> {
         let Some(Tag::String(name)) = data.get("id") else {

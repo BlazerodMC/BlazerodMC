@@ -1,6 +1,6 @@
 //! The chest of a boat, through what a player does (`game/boats/cargo.rs`).
 
-use blazerod_data::{EntityType, Item};
+use blazerod_data::{Block, BlockState, EntityType, Item};
 use blazerod_nbt::Tag;
 use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::serverbound::{ContainerInput, PlayerCommandAction};
@@ -11,6 +11,7 @@ use crate::game::mobs::tests::{ready, run};
 use crate::game::tests::join;
 use crate::game::{Game, Input};
 use crate::inventory::{Slot, Stack};
+use crate::world_change::UPDATE_ALL;
 
 /// The first slot of the chest, and the first of the main inventory and of the hotbar below it.
 const CHEST: i16 = 0;
@@ -215,10 +216,10 @@ fn what_a_chest_boat_holds_is_saved_with_it() {
 }
 
 #[test]
-fn a_chest_with_a_table_still_to_draw_stays_shut_and_keeps_it() {
+fn a_table_which_cannot_be_drawn_is_kept_and_its_chest_stays_shut() {
     let (mut game, player, id) = beside_a_chest_boat();
     let mut saved = boat(&game, id).save();
-    let table = Tag::String("minecraft:chests/abandoned_mineshaft".into());
+    let table = Tag::String("minecraft:chests/no_such_table".into());
     saved.insert("LootTable", table.clone());
     let loaded = Boat::load(id, &saved, 1).unwrap();
     assert!(loaded.cargo.is_none());
@@ -226,4 +227,196 @@ fn a_chest_with_a_table_still_to_draw_stays_shut_and_keeps_it() {
     *game.entities.store.get_mut::<Boat>(id).unwrap() = loaded;
     sneak_use(&mut game, player, id);
     assert_eq!(game.players[&player].open_vehicle(), None);
+}
+
+/// The cell the boat of [`beside_a_chest_boat`] lies in.
+fn cell(game: &Game, id: i32) -> [i32; 3] {
+    boat(game, id).position.map(|c| c.floor() as i32)
+}
+
+fn set(game: &mut Game, at: [i32; 3], block: Block, facing: &str) {
+    let state: BlockState = block.default_state();
+    let state = state.with_property("facing", facing).unwrap_or(state);
+    game.chunks.change_block(at, state, UPDATE_ALL);
+}
+
+fn give(game: &mut Game, at: [i32; 3], count_of: i32) {
+    let stack = Stack::plain(Item::DIAMOND, count_of);
+    game.chunks.set_slot(at, 0, Slot::Stack(stack));
+}
+
+fn held(game: &mut Game, at: [i32; 3]) -> i32 {
+    game.chunks
+        .container(at)
+        .map_or(0, |slots| count(&slots[0]))
+}
+
+fn ticks(game: &mut Game, number: usize) {
+    for _ in 0..number {
+        game.tick();
+    }
+}
+
+#[test]
+fn a_hopper_fills_a_chest_boat_and_who_looks_sees_it() {
+    let (mut game, player, id) = beside_a_chest_boat();
+    let [x, y, z] = cell(&game, id);
+    sneak_use(&mut game, player, id);
+    set(&mut game, [x, y + 1, z], Block::HOPPER, "down");
+    give(&mut game, [x, y + 1, z], 3);
+    game.take_out(player);
+    ticks(&mut game, 40);
+    assert_eq!(
+        (in_chest(&game, id), held(&mut game, [x, y + 1, z])),
+        (3, 0)
+    );
+    let shown = told(&mut game, player, |packet| match packet {
+        Clientbound::ContainerSetSlot(_) | Clientbound::ContainerSetContent(_) => Some(()),
+        _ => None,
+    });
+    assert!(!shown.is_empty());
+    // What the window hands out is what is there.
+    click(&mut game, player, CHEST);
+    assert_eq!((in_chest(&game, id), cursor(&game, player)), (0, 3));
+}
+
+#[test]
+fn a_hopper_under_a_chest_boat_empties_it() {
+    let (mut game, _, id) = beside_a_chest_boat();
+    let [x, y, z] = cell(&game, id);
+    game.set_cargo_slot(id, 0, Slot::Stack(Stack::plain(Item::DIAMOND, 4)));
+    set(&mut game, [x, y - 1, z], Block::HOPPER, "down");
+    ticks(&mut game, 60);
+    assert_eq!(
+        (in_chest(&game, id), held(&mut game, [x, y - 1, z])),
+        (0, 4)
+    );
+}
+
+#[test]
+fn a_dropper_puts_into_a_chest_boat() {
+    let (mut game, _, id) = beside_a_chest_boat();
+    let [x, y, z] = cell(&game, id);
+    set(&mut game, [x, y, z - 1], Block::DROPPER, "south");
+    give(&mut game, [x, y, z - 1], 2);
+    game.tick();
+    set(&mut game, [x + 1, y, z - 1], Block::REDSTONE_BLOCK, "");
+    ticks(&mut game, 8);
+    assert_eq!(
+        (in_chest(&game, id), held(&mut game, [x, y, z - 1])),
+        (1, 1)
+    );
+}
+
+/// The boat read back with the loot table of a mineshaft still to draw.
+fn sealed(game: &mut Game, id: i32) {
+    let mut saved = boat(game, id).save();
+    let table = Tag::String("minecraft:chests/simple_dungeon".into());
+    saved.insert("LootTable", table);
+    saved.insert("LootTableSeed", Tag::Long(7));
+    let loaded = Boat::load(id, &saved, 1).unwrap();
+    assert!(loaded.cargo.is_none());
+    assert!(loaded.save().get("LootTable").is_some());
+    *game.entities.store.get_mut::<Boat>(id).unwrap() = loaded;
+}
+
+fn things(held: &[Slot]) -> i32 {
+    let count = |slot: &Slot| match slot {
+        Slot::Stack(stack) => stack.count,
+        _ => 0,
+    };
+    held.iter().map(count).sum()
+}
+
+#[test]
+fn the_loot_of_a_chest_boat_is_drawn_once_by_who_looks_first() {
+    let (mut game, player, id) = beside_a_chest_boat();
+    sealed(&mut game, id);
+    // A spectator draws nothing.
+    run(&mut game, "gamemode spectator @a");
+    game.open_cargo(player, id);
+    assert!(boat(&game, id).cargo.is_none());
+    assert_eq!(game.players[&player].open_vehicle(), None);
+    run(&mut game, "gamemode survival @a");
+    sneak_use(&mut game, player, id);
+    assert_eq!(game.players[&player].open_vehicle(), Some(id));
+    let drawn = things(boat(&game, id).cargo.as_ref().unwrap());
+    assert!(drawn > 0);
+    let saved = boat(&game, id).save();
+    assert!(saved.get("LootTable").is_none() && saved.get("LootTableSeed").is_none());
+    let loaded = Boat::load(1, &saved, 1).unwrap();
+    assert_eq!(things(&loaded.cargo.unwrap()), drawn);
+}
+
+fn lying(game: &Game) -> i32 {
+    let items = game.items();
+    let live = items.iter().filter(|item| !item.removed);
+    let inside = live.filter(|item| item.stack.kind.item != Item::OAK_CHEST_BOAT);
+    inside.map(|item| item.stack.count).sum()
+}
+
+#[test]
+fn a_boat_broken_unopened_spills_its_loot_even_in_creative() {
+    let (mut game, _, id) = beside_a_chest_boat();
+    sealed(&mut game, id);
+    game.break_boat(id, false);
+    assert!(lying(&game) > 0);
+    assert_eq!(dropped(&game).1, 0);
+}
+
+#[test]
+fn a_hopper_draws_the_loot_before_it_takes() {
+    let (mut game, _, id) = beside_a_chest_boat();
+    let [x, y, z] = cell(&game, id);
+    sealed(&mut game, id);
+    set(&mut game, [x, y - 1, z], Block::HOPPER, "down");
+    ticks(&mut game, 10);
+    assert!(boat(&game, id).cargo.is_some());
+    assert!(things(game.chunks.container([x, y - 1, z]).unwrap()) > 0);
+}
+
+/// A dispenser five blocks east of the boat, facing south, with `item` in it; then powered.
+fn launch(game: &mut Game, id: i32, item: Item, water: [i32; 3]) -> [i32; 3] {
+    let [x, y, z] = cell(game, id);
+    let at = [x + 5, y, z];
+    set(game, at, Block::DISPENSER, "south");
+    game.chunks
+        .set_slot(at, 0, Slot::Stack(Stack::plain(item, 1)));
+    let [dx, dy, dz] = water;
+    set(game, [at[0] + dx, at[1] + dy, at[2] + dz], Block::WATER, "");
+    set(game, [at[0] + 1, at[1], at[2]], Block::REDSTONE_BLOCK, "");
+    ticks(game, 5);
+    at
+}
+
+#[test]
+fn a_dispenser_launches_a_boat_on_water_and_drops_it_elsewhere() {
+    // In the cell ahead, then under it, then nowhere near.
+    for (water, lift) in [
+        ([0, 0, 1], Some(1.0)),
+        ([0, -1, 1], Some(0.0)),
+        ([-3, 0, 0], None),
+    ] {
+        let (mut game, _, id) = beside_a_chest_boat();
+        let [x, y, z] = launch(&mut game, id, Item::OAK_CHEST_BOAT, water);
+        assert_eq!(things(game.chunks.container([x, y, z]).unwrap()), 0);
+        let launched = game.boats().iter().find(|other| other.id != id);
+        match lift {
+            Some(lift) => {
+                let launched = launched.expect("a boat");
+                assert_eq!(launched.kind, EntityType::OAK_CHEST_BOAT);
+                assert_eq!(launched.yaw, 0.0);
+                let [bx, by, bz] = launched.position;
+                assert_eq!(bx, f64::from(x) + 0.5);
+                assert_eq!(bz, f64::from(z) + 1.75);
+                // It has floated or fallen for the ticks since.
+                assert!((by - f64::from(y) - lift).abs() < 0.6, "{by}");
+                assert_eq!(dropped(&game).1, 0);
+            }
+            None => {
+                assert!(launched.is_none());
+                assert_eq!(dropped(&game).1, 1);
+            }
+        }
+    }
 }
