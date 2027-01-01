@@ -1,9 +1,13 @@
-//! `DataCommands`: `data get` of an entity or of a block entity.
+//! `DataCommands`: `data get` of an entity or of a block entity, and what changes the latter.
 
 mod pretty;
 #[cfg(test)]
 mod tests;
+mod write;
 
+pub(super) use write::Change;
+
+use blazerod_data::Block;
 use blazerod_nbt::{Compound, Tag};
 use blazerod_text::Text;
 
@@ -18,6 +22,7 @@ use crate::game::prediction::chunk_of;
 pub(super) fn register(tree: &mut Tree<super::Action>, root: usize) {
     let data = tree.literal(root, "data");
     tree.require(data, 2);
+    write::register_merge(tree, data);
     let get = tree.literal(data, "get");
     let one = ArgumentType::Entity(blazerod_protocol::commands::EntityFlags {
         single: true,
@@ -33,6 +38,7 @@ pub(super) fn register(tree: &mut Tree<super::Action>, root: usize) {
         let scale = tree.argument(path, "scale", scale);
         tree.executes(scale, super::Action::DataGet);
     }
+    write::register_rest(tree, data);
 }
 
 /// Whose data is asked for (`DataAccessor`).
@@ -144,12 +150,24 @@ impl Game {
             .sync_spawners(chunk_of(blazerod_protocol::BlockPos { x, y, z }));
         let entry = self.chunks.synced_block_entity(pos).cloned();
         let entry = entry.or_else(|| block_data::fresh(block, pos));
+        // Vanilla answers with these at least, also for what has no entry here.
+        let entry = entry.unwrap_or_else(|| bare(block, pos));
         // `keepPacked` is of the chunk and not of the block entity.
-        let data = entry.map_or_else(Compound::new, |entry| {
-            block_data::without(&entry, &["keepPacked"])
-        });
+        let data = block_data::without(&entry, &["keepPacked"]);
         Ok((Holder::Block(pos), data))
     }
+}
+
+/// `id`, `x`, `y` and `z` of the block entity of `block`.
+fn bare(block: Block, pos: [i32; 3]) -> Compound {
+    let mut entry = Compound::new();
+    if let Some(kind) = block_data::kind_of(block) {
+        entry.insert("id", Tag::String(kind.name().into()));
+    }
+    for (key, value) in ["x", "y", "z"].into_iter().zip(pos) {
+        entry.insert(key, Tag::Int(value));
+    }
+    entry
 }
 
 /// `SelectedItem`: the entry of `Inventory` of the slot in hand, without its place.

@@ -19,6 +19,7 @@ use blazerod_world::saved_chunk::Unfinished;
 use blazerod_world::saved_chunk::bee_nest;
 use blazerod_world::ticks::{LevelTicks, NORMAL_PRIORITY, SavedTick, Tick};
 
+use crate::block::Direction;
 use crate::block::copper;
 use crate::chunk_levels::{FULL_LEVEL, PosMap};
 use crate::chunk_tickets::{ChunkLevels, LevelChange};
@@ -42,7 +43,7 @@ mod workers;
 
 pub(crate) use containers::News;
 pub(crate) use containers::chunk_of;
-pub(crate) use jukeboxes::{STOP as STOP_MUSIC, song_of};
+pub(crate) use jukeboxes::{STOP as STOP_MUSIC, keep_song, song_of};
 pub(crate) use lecterns::{page, page_count};
 pub(crate) use pistons::Moving;
 
@@ -410,6 +411,9 @@ pub struct LoadedChunks {
     pub(crate) fallen: Vec<Fallen>,
     /// Where TNT was lit, for the game to make the entities before those tick.
     pub(crate) primed: Vec<[i32; 3]>,
+    /// What comparators read of item frames: by cell, those in it, each with its way and its
+    /// signal. The game keeps it in step with its frames.
+    framed: HashMap<[i32; 3], Vec<(i32, Direction, u8)>>,
     /// The game rule `tnt_explodes` is off: nothing lights TNT.
     pub(crate) tnt_inert: bool,
     /// The block entities of the blocks which gave way to others, with the states those had:
@@ -498,6 +502,24 @@ pub struct LoadedChunks {
 }
 
 impl LoadedChunks {
+    /// The frame `id` of `cell` shows `shown` from now on; `None` once it is gone.
+    pub(crate) fn set_framed(&mut self, id: i32, cell: [i32; 3], shown: Option<(Direction, u8)>) {
+        let frames = self.framed.entry(cell).or_default();
+        frames.retain(|frame| frame.0 != id);
+        frames.extend(shown.map(|(facing, signal)| (id, facing, signal)));
+        if frames.is_empty() {
+            self.framed.remove(&cell);
+        }
+    }
+
+    /// `getItemFrame`: the signal of the one frame of `cell` which looks `facing`, none with
+    /// more than one.
+    pub(crate) fn frame_signal(&self, cell: [i32; 3], facing: Direction) -> Option<u8> {
+        let mut looking = self.framed.get(&cell)?.iter().filter(|f| f.1 == facing);
+        let first = looking.next()?;
+        looking.next().is_none().then_some(first.2)
+    }
+
     /// Requests `pos`, or releases it. A chunk released then requested again is loaded anew.
     pub fn want(&mut self, pos: ChunkPos, wanted: bool) {
         if !wanted {
