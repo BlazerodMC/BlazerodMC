@@ -215,6 +215,11 @@ impl Saver {
         }
     }
 
+    #[cfg(test)]
+    pub fn is_held(&self) -> bool {
+        self.holds
+    }
+
     /// Has written what is held back now.
     pub fn write_held(&self) {
         let _ = self.jobs.send(Job::WriteHeld);
@@ -481,13 +486,7 @@ impl Writer {
         let written = catch_unwind(AssertUnwindSafe(|| {
             self.store(
                 &chunk,
-                encode::one(
-                    self.compression,
-                    &self.source.dimension,
-                    &chunk,
-                    time,
-                    &*self.source.generator,
-                ),
+                encode::one(self.compression, &self.source.dimension, &chunk, time),
             )
         }))
         .unwrap_or_else(|_| Err(io::Error::other("encoding it failed")));

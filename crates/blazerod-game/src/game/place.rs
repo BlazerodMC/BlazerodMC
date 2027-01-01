@@ -653,6 +653,18 @@ impl Game {
         if item == blazerod_data::Item::HONEYCOMB {
             return self.wax(id, click, slot);
         }
+        if item == blazerod_data::Item::COMPASS
+            && self
+                .chunks
+                .block_state(x, y, z)
+                .is_some_and(|s| s.block() == Block::LODESTONE)
+        {
+            let bound = self.magnetize(id, click, slot);
+            if bound {
+                self.swing_arm(id, click.offhand);
+            }
+            return bound;
+        }
         // `Item.useOn`, which the items that place a block replace with their own.
         let places = Block::from_name(item.name()).is_some();
         if !places && super::transform::transformer(stack).is_some() {
@@ -900,7 +912,7 @@ impl Game {
     }
 
     /// Picks the variant each client plays of a sound made at `at`.
-    fn sound_seed(&self, at: [f64; 3]) -> i64 {
+    pub(super) fn sound_seed(&self, at: [f64; 3]) -> i64 {
         let [x, y, z] = at.map(|c| i64::from((c * 8.0) as i32));
         let seed = (self.time as u64)
             .wrapping_mul(0x9E37_79B9_7F4A_7C15)

@@ -3,11 +3,13 @@
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
-use std::time::SystemTime;
+use std::time::{Duration, SystemTime};
 
 use blazerod_data::recipes::advancement;
 use blazerod_world::save::DATA_VERSION;
 use serde_json::{Map, Value, json};
+
+use self::tree::Node;
 
 pub(crate) mod layout;
 pub(crate) mod tree;
@@ -21,6 +23,9 @@ pub struct Advancements {
     file: Arc<Map<String, Value>>,
     /// Those earned since, by their recipe, with when.
     earned: BTreeMap<u16, SystemTime>,
+    /// The others which have changed since: each criterion met with when, and whether that
+    /// makes it done.
+    changed: BTreeMap<String, (BTreeMap<String, SystemTime>, bool)>,
     /// The file could not be read: it is left as it is.
     unreadable: bool,
 }
@@ -52,7 +57,7 @@ impl Advancements {
     /// The file to write, `date` writing when each was earned; `None` if nothing was earned or the file is to be left.
     #[must_use]
     pub fn write(&self, date: impl Fn(SystemTime) -> String) -> Option<String> {
-        if self.earned.is_empty() || self.unreadable {
+        if self.earned.is_empty() && self.changed.is_empty() || self.unreadable {
             return None;
         }
         let mut file = Map::clone(&self.file);
@@ -62,6 +67,18 @@ impl Advancements {
             };
             let entry = json!({"criteria": {CRITERION: date(when)}, "done": true});
             file.insert(name.to_owned(), entry);
+        }
+        for (name, (criteria, done)) in &self.changed {
+            if criteria.is_empty() {
+                file.remove(name);
+                continue;
+            }
+            let criteria: Map<String, Value> = criteria
+                .iter()
+                .map(|(criterion, &when)| (criterion.clone(), date(when).into()))
+                .collect();
+            let entry = json!({"criteria": criteria, "done": done});
+            file.insert(name.clone(), entry);
         }
         let version = file.entry("DataVersion".to_owned());
         version.or_insert_with(|| DATA_VERSION.into());
@@ -80,8 +97,46 @@ impl Advancements {
     /// When the file says the criterion of the advancement `name` was met, in milliseconds
     /// since 1970.
     pub(crate) fn met(&self, name: &str, criterion: &str) -> Option<i64> {
+        if let Some((criteria, _)) = self.changed.get(name) {
+            let since = criteria
+                .get(criterion)?
+                .duration_since(SystemTime::UNIX_EPOCH);
+            return i64::try_from(since.ok()?.as_millis()).ok();
+        }
         let criteria = self.file.get(name)?.get("criteria")?;
         millis(criteria.get(criterion)?.as_str()?)
+    }
+
+    /// `award` and `revoke` of one criterion of `node`, at `now`: whether it changed anything.
+    pub(crate) fn set(&mut self, node: &Node, criterion: &str, met: bool, now: SystemTime) -> bool {
+        if self.met(&node.id, criterion).is_some() == met {
+            return false;
+        }
+        let mut criteria = match self.changed.remove(&node.id) {
+            Some((criteria, _)) => criteria,
+            None => self.written(&node.id),
+        };
+        if met {
+            criteria.insert(criterion.to_owned(), now);
+        } else {
+            criteria.remove(criterion);
+        }
+        let done = node.done(|one| criteria.contains_key(one));
+        self.changed.insert(node.id.clone(), (criteria, done));
+        true
+    }
+
+    /// The criteria of the entry of the file, with their dates.
+    fn written(&self, name: &str) -> BTreeMap<String, SystemTime> {
+        let entry = self.file.get(name).and_then(|entry| entry.get("criteria"));
+        let criteria = entry.and_then(Value::as_object).into_iter().flatten();
+        criteria
+            .filter_map(|(criterion, date)| {
+                let millis = u64::try_from(millis(date.as_str()?)?).ok()?;
+                let when = SystemTime::UNIX_EPOCH + Duration::from_millis(millis);
+                Some((criterion.clone(), when))
+            })
+            .collect()
     }
 
     pub(crate) fn earn(&mut self, recipe: u16) {

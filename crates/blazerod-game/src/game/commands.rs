@@ -29,6 +29,7 @@ use crate::command::{ArgumentType, Offer, Selector, Stage, SyntaxError, Tree, Va
 use admin::{Bans, Whitelist};
 
 mod admin;
+mod advancement;
 mod attribute;
 mod clear;
 mod clone;
@@ -192,6 +193,10 @@ enum Action {
     Forceload(forceload::Forceload),
     Msg,
     Random(random::Random),
+    Advancement {
+        grant: bool,
+        mode: advancement::Mode,
+    },
     Recipe {
         give: bool,
     },
@@ -227,6 +232,7 @@ enum Action {
 static TREE: LazyLock<Tree<Action>> = LazyLock::new(|| {
     let mut tree = Tree::default();
     let root = Tree::<Action>::ROOT;
+    advancement::register(&mut tree, root);
     attribute::register(&mut tree, root);
     execute::register(&mut tree, root);
     clear::register(&mut tree, root);
@@ -692,8 +698,8 @@ impl Game {
         self.tell_all(&[id], message);
     }
 
-    /// What says that a command does not work in the dimension in the fields yet:
-    /// respawning and joining know the overworld alone.
+    /// What says that a command does not work in the dimension in the fields yet: nobody
+    /// comes back in the End.
     fn not_there(&self, command: Option<&Action>) -> Option<Text> {
         let name = match command {
             Some(Action::SpawnPoint) => "spawnpoint",
@@ -701,7 +707,7 @@ impl Game {
             _ => return None,
         };
         let there = super::LEVELS[self.rank()];
-        (there != super::OVERWORLD).then(|| {
+        (there == "minecraft:the_end").then(|| {
             Text::literal(format!(
                 "/{name} does not work in {there} on this server yet"
             ))
@@ -846,6 +852,9 @@ impl Game {
                 self.attribute_command(source, *asked, &stage.arguments, output);
             }
             Some(Action::Clear) => self.clear_command(source, &stage.arguments, output),
+            Some(Action::Advancement { grant, mode }) => {
+                self.advancement_command(source, *grant, *mode, &stage.arguments, output);
+            }
             Some(Action::Recipe { give }) => {
                 self.recipe_command(source, *give, &stage.arguments, output);
             }

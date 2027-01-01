@@ -6,7 +6,7 @@ use blazerod_protocol::play::item::ItemTemplate;
 use blazerod_protocol::{Decode, Encode, Reader};
 
 use crate::advancements::Advancements;
-use crate::advancements::tree::{TREE, visible};
+use crate::advancements::tree::{VANILLA as TREE, visible};
 use crate::game::movement::tests::packets;
 use crate::game::tests::{advance, game, join};
 use crate::game::{Arrival, Game};
@@ -84,7 +84,7 @@ fn every_join_empties_the_screen_and_tells_all_it_shows() {
     told_of.sort();
     assert_eq!(told_of, &expected[1..]);
     for (name, criteria) in progress {
-        let node = TREE.iter().find(|node| node.id == name).expect(name);
+        let node = TREE.iter().find(|node| node.id == *name).expect(name);
         assert_eq!(criteria.len(), node.requirements.iter().flatten().count());
         let met: Vec<_> = criteria.iter().filter(|one| one.1.is_some()).collect();
         if name == "minecraft:story/root" {
@@ -124,7 +124,7 @@ fn every_advancement_is_read_whole() {
     let roots = TREE.iter().filter(|node| node.parent.is_none()).count();
     assert_eq!(roots, 5);
     for node in TREE.iter() {
-        let display = node.display.as_ref().expect(node.id);
+        let display = node.display.as_ref().expect(&node.id);
         assert!(
             display.title.len() > 4 && display.description.len() > 4,
             "{}",
@@ -172,9 +172,9 @@ fn what_shows_depends_on_what_is_done() {
         .iter()
         .find(|node| node.display.as_ref().unwrap().hidden);
     let hidden = hidden.expect("a hidden one");
-    let parent = TREE[hidden.parent.unwrap()].id;
-    assert!(!shown(&[parent])(hidden.id));
-    assert!(shown(&[hidden.id])(hidden.id));
+    let parent = TREE[hidden.parent.unwrap()].id.as_str();
+    assert!(!shown(&[parent])(&hidden.id));
+    assert!(shown(&[&hidden.id])(&hidden.id));
 }
 
 #[test]
