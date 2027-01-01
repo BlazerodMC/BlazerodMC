@@ -38,7 +38,7 @@ pub struct World {
     /// The generator of an overworld of type normal, with `experimental-noise-terrain`.
     pub noise: Option<Arc<NoiseGenerator>>,
     /// The generator of `minecraft:the_nether`, where the overworld has `noise`: what a
-    /// server opens that dimension with. None of its structures starts yet.
+    /// server opens that dimension with.
     #[cfg_attr(
         not(test),
         expect(dead_code, reason = "opened once a player can go there")

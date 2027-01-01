@@ -840,6 +840,18 @@ fn write_datapack(code: &mut String, registries: &Map<String, Value>) -> Result 
     }
     writeln!(
         code,
+        "/// The advancements of the five tabs of the vanilla datapack: name and JSON."
+    )?;
+    writeln!(code, "pub const ADVANCEMENTS: &[(&str, &str)] = &[")?;
+    for tab in ["story", "nether", "end", "adventure", "husbandry"] {
+        for (name, json) in object(&registries[&format!("advancement/{tab}")])? {
+            let name = name.replacen(':', &format!(":{tab}/"), 1);
+            writeln!(code, "({name:?},{:?}),", text(json)?)?;
+        }
+    }
+    writeln!(code, "];")?;
+    writeln!(
+        code,
         "/// What the generators of noise terrain read: per registry, the name and JSON of \
          each entry."
     )?;

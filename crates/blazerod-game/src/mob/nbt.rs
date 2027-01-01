@@ -13,8 +13,10 @@ use crate::item_entity::nbt::{FARTHEST, motion, numbers, rotation, uuid, words};
 
 /// The modifier `finalizeSpawn` draws on the follow range.
 const SPAWN_BONUS: &str = "minecraft:random_spawn_bonus";
-/// The memory of the bed.
+/// The memories of the points a villager holds.
 const HOME: &str = "minecraft:home";
+const JOB: &str = "minecraft:job_site";
+const POTENTIAL: &str = "minecraft:potential_job_site";
 
 fn compound(tag: Option<&Tag>) -> Compound {
     match tag {
@@ -30,10 +32,10 @@ fn position_of(tag: &Tag) -> Option<[i32; 3]> {
     }
 }
 
-/// The bed, and the rank in `LEVELS` of its dimension.
-fn home(data: &Compound) -> Option<([i32; 3], usize)> {
+/// The point of the memory `key`, and the rank in `LEVELS` of its dimension.
+fn memory(data: &Compound, key: &str) -> Option<([i32; 3], usize)> {
     let memories = compound(compound(data.get("Brain")).get("memories"));
-    let at = compound(compound(memories.get(HOME)).get("value"));
+    let at = compound(compound(memories.get(key)).get("value"));
     let Some(Tag::String(name)) = at.get("dimension") else {
         return None;
     };
@@ -138,6 +140,17 @@ impl Mob {
             put("Color", Tag::Byte(self.color() as i8));
             put("Sheared", Tag::Byte(self.shorn().into()));
         }
+        if self.neutral() {
+            let end = if self.anger.end > 0 {
+                self.anger.end
+            } else {
+                -1
+            };
+            put("anger_end_time", Tag::Long(end));
+            if let Some(at) = self.anger.at {
+                put("angry_at", words(at));
+            }
+        }
         if self.species.kind == EntityType::BOGGED {
             put("sheared", Tag::Byte(self.shorn().into()));
         }
@@ -175,7 +188,7 @@ impl Mob {
         data
     }
 
-    /// `sleeping_pos` and the home memory, as they are now.
+    /// `sleeping_pos` and the memories of what it holds, as they are now.
     fn save_bed(&self, data: &mut Compound) {
         let mut kept = Compound::new();
         for (name, value) in data.iter() {
@@ -190,18 +203,26 @@ impl Mob {
         let mut brain = compound(data.get("Brain"));
         let old = compound(brain.get("memories"));
         let mut memories = Compound::new();
+        let held = [
+            (HOME, self.brain.home, self.brain.home_in),
+            (JOB, self.brain.job, self.brain.job_in),
+            (POTENTIAL, self.brain.potential, self.brain.potential_in),
+        ];
         for (name, value) in old.iter() {
-            if name.as_bytes() != HOME.as_bytes() {
+            if !held.iter().any(|one| name.as_bytes() == one.0.as_bytes()) {
                 memories.insert(name.clone(), value.clone());
             }
         }
-        if let Some(bed) = self.brain.home {
+        for (key, point, dimension) in held {
+            let Some(point) = point else {
+                continue;
+            };
             let mut at = Compound::new();
-            at.insert("dimension", Tag::String(LEVELS[self.brain.home_in].into()));
-            at.insert("pos", Tag::IntArray(bed.to_vec()));
+            at.insert("dimension", Tag::String(LEVELS[dimension].into()));
+            at.insert("pos", Tag::IntArray(point.to_vec()));
             let mut memory = Compound::new();
             memory.insert("value", Tag::Compound(at));
-            memories.insert(HOME, Tag::Compound(memory));
+            memories.insert(key, Tag::Compound(memory));
         }
         brain.insert("memories", Tag::Compound(memories));
         data.insert("Brain", Tag::Compound(brain));
@@ -290,13 +311,26 @@ impl Mob {
             mob.set_color(u8::try_from(color).ok().filter(|&c| c < 16).unwrap_or(0));
             mob.set_shorn(flag("Sheared"));
         }
+        if mob.neutral() {
+            mob.anger.end = match data.get("anger_end_time") {
+                Some(&Tag::Long(end)) => end,
+                _ => -1,
+            };
+            mob.anger.at = uuid(data.get("angry_at"));
+        }
         if species.kind == EntityType::BOGGED {
             mob.set_shorn(flag("sheared"));
         }
         if mob.villager() {
             mob.asleep = data.get("sleeping_pos").and_then(position_of);
-            if let Some((bed, dimension)) = home(data) {
+            if let Some((bed, dimension)) = memory(data, HOME) {
                 (mob.brain.home, mob.brain.home_in) = (Some(bed), dimension);
+            }
+            if let Some((site, dimension)) = memory(data, JOB) {
+                (mob.brain.job, mob.brain.job_in) = (Some(site), dimension);
+            }
+            if let Some((site, dimension)) = memory(data, POTENTIAL) {
+                (mob.brain.potential, mob.brain.potential_in) = (Some(site), dimension);
             }
         }
         mob.refit();
@@ -321,6 +355,17 @@ impl Mob {
     /// Puts `value` in what the file of the creature keeps.
     pub(crate) fn set_tag(&mut self, key: &str, value: Tag) {
         self.data.insert(key, value);
+    }
+
+    /// Takes `key` out of what the file of the creature keeps.
+    pub(crate) fn remove_tag(&mut self, key: &str) {
+        let mut kept = Compound::new();
+        for (name, value) in self.data.iter() {
+            if name.as_bytes() != key.as_bytes() {
+                kept.insert(name.clone(), value.clone());
+            }
+        }
+        *self.data = kept;
     }
 
     /// The entry of the attribute `name` among those the file keeps, made with `base` if it is

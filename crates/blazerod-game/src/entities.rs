@@ -786,6 +786,7 @@ impl Store {
                     let customer = customer.map(|one| one.1);
                     if let Some(mob) = self.at_mut::<Mob>(at) {
                         mob.darken = around.darken;
+                        mob.sea_level = around.sea_level;
                         mob.peaceful = around.peaceful;
                         mob.difficulty = around.difficulty;
                         mob.griefs = around.griefing;
@@ -834,6 +835,9 @@ impl Store {
                 Entity::ArmorStand(_) => {
                     if let Some(stand) = self.at_mut::<ArmorStand>(at) {
                         stand.tick(world, collider, around.min_y);
+                        if stand.burned {
+                            return Some(at);
+                        }
                     }
                 }
                 Entity::Frame(_) => {

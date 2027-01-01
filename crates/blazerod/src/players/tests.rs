@@ -1410,10 +1410,50 @@ fn nether_chunk(dir: &WorldDir) -> blazerod_world::saved_chunk::SavedChunk {
     let shape = Dimension {
         min_y: 0,
         height: 256,
-        sky_light: false,
+        // Read with a sky, to see that none was written.
+        sky_light: true,
         biomes: &WORLDGEN_BIOME.registry,
     };
     saved_chunk::read(&root, HELD, &shape).unwrap()
+}
+
+/// Who goes to a Nether of noise is told its sea of lava, and not that it is flat.
+#[test]
+fn the_nether_tells_its_sea_level() {
+    let noise = nether_of_noise();
+    let (dir, world, mut players, requests) = flat("nether-sea", "");
+    let (_sender, mut queue) = connect(&mut players, &requests, 1);
+    settle(&mut players);
+    let name = within(&mut players, OVERWORLD, |game| {
+        let (_, name, _) = game.players().next().unwrap();
+        name.to_string()
+    });
+    // Closed as soon as nothing is in it: the player goes at once.
+    players.open_noise_dimension(NETHER, noise).unwrap();
+    let command = format!("execute in {NETHER} run tp {name} 8 100 8");
+    players.run_console(&command, true);
+    let deadline = patient();
+    let spawn = loop {
+        waited(deadline);
+        players.receive();
+        players.flush();
+        let sent = std::iter::from_fn(|| queue.try_next()).flatten();
+        let mut sent = sent.filter_map(|message| match message {
+            ToClient::Game(Out::Packet(body)) => match Clientbound::decode(&body) {
+                Ok(Clientbound::Respawn(respawn)) => Some(respawn.spawn),
+                _ => None,
+            },
+            _ => None,
+        });
+        if let Some(spawn) = sent.next() {
+            break spawn;
+        }
+    };
+    assert_eq!(spawn.dimension.as_str(), NETHER);
+    assert_eq!((spawn.sea_level.0, spawn.is_flat), (32, false));
+    players.close();
+    drop(world);
+    std::fs::remove_dir_all(dir).unwrap();
 }
 
 /// The chunks of a Nether of noise are made, lit without a sky, saved 256 high from 0 and
@@ -1422,6 +1462,8 @@ fn nether_chunk(dir: &WorldDir) -> blazerod_world::saved_chunk::SavedChunk {
 fn a_nether_of_noise_is_lit_saved_and_read_back() {
     let noise = nether_of_noise();
     let (dir, world, mut players, _requests) = flat("nether-noise", "");
+    let source = Source::of_dimension(&world.dir, NETHER, noise.clone(), players.disk.clone());
+    assert!(!source.unwrap().has_sky());
     players.open_noise_dimension(NETHER, noise.clone()).unwrap();
     hold_in(&mut players, NETHER);
     // The floor of bedrock, and a light put in the land.
