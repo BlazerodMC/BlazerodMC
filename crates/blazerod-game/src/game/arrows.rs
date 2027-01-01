@@ -23,7 +23,6 @@ use super::potions::{self, NO_COLOR};
 use super::{Game, Playing, encoded, wear};
 use crate::arrow::{Arrow, Pickup, Target, Targets, power};
 use crate::block::redstone::ARROW_ON_TARGET;
-use crate::collision::BlockView;
 use crate::collision::Bounds;
 use crate::entities::flying::{Flying, any_flying, by_flight};
 use crate::entities::{Entity, Of, section};
@@ -361,11 +360,7 @@ impl Game {
         for ((cell, at, face), trident, fire, owner) in hits {
             // `TntBlock.onProjectileHit`, then that of campfires and candles.
             if let Some(owner) = fire {
-                self.light_tnt_at(cell, owner);
-                let [x, y, z] = cell;
-                if let Some(state) = self.chunks.block_state(x, y, z) {
-                    self.light_up(cell, state);
-                }
+                self.light_by_projectile(cell, owner);
             }
             if let Some(trident) = trident {
                 self.channel_into_block(&trident, cell, at);

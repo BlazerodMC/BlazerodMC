@@ -147,7 +147,9 @@ impl Mob {
             let stable = if self.amphibious() {
                 !under.air()
             } else {
+                // `StriderPathNavigation` also stops in lava.
                 under.solid_render()
+                    || self.is_strider() && state_at(seen.world, at).block() == Block::LAVA
             };
             if y < seen.min_y || !stable {
                 continue;
@@ -164,14 +166,22 @@ impl Mob {
             // A rail costs nothing here: only a way refuses one.
             let kind = path::kind_at(seen.world, at);
             let swum = self.amphibious() && kind == path::Kind::Water;
-            if kind != path::Kind::Rail && kind.malus() != 0.0 && !swum {
+            if kind != path::Kind::Rail && self.gait().malus(kind) != 0.0 && !swum {
                 continue;
             }
             // `getWalkTargetValue`: an animal likes grass, then light; a monster the dark.
             let [x, y, z] = at;
             let light = f32::from(light_now(seen.world, at, self.darken)) / 15.0;
             let light = light / (4.0 - 3.0 * light) - 0.5;
-            let worth = if self.species.category == Category::Monster {
+            // `Strider.getWalkTargetValue`: lava, and from lava nothing else.
+            let molten = state_at(seen.world, at).fluid().name().ends_with("lava");
+            let worth = if self.is_strider() {
+                match (molten, seen.fluids.1 > 0.0) {
+                    (true, _) => 10.0,
+                    (false, true) => f32::NEG_INFINITY,
+                    (false, false) => 0.0,
+                }
+            } else if self.species.category == Category::Monster {
                 -light
             } else if state_at(seen.world, [x, y - 1, z]).block() == Block::GRASS_BLOCK {
                 10.0
@@ -261,6 +271,7 @@ impl Mob {
             floats: self.swims_up(),
             amphibious: self.amphibious(),
             doors: self.villager(),
+            lava: self.is_strider(),
         }
     }
 
@@ -419,6 +430,12 @@ impl Mob {
         if walk.limit > 0.0 && walk.waited > walk.limit * 3.0 {
             walk.stop();
         }
+    }
+
+    /// `MoveControl.setWantedPosition`: straight at `at` for this tick, with no way looked for.
+    pub(super) fn head_for(&mut self, at: [f64; 3], modifier: f64) {
+        self.walk.stop();
+        (self.walk.wanted, self.walk.modifier) = (Some(at), modifier);
     }
 
     /// `MoveControl.tick`.
