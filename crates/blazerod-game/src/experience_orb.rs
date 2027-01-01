@@ -13,7 +13,7 @@ use blazerod_worldgen::random::{LegacyRandom, RandomSource};
 
 use crate::body::{Body, cell, state_at};
 use crate::collision::{BlockView, Collider};
-use crate::fluid::push;
+use crate::item_entity::fluids_on;
 
 /// `sized(0.5F, 0.5F)`.
 const SIZE: f64 = 0.5;
@@ -223,11 +223,8 @@ impl ExperienceOrb {
             return None;
         }
         let colliding = self.collides(world, collider, [0.0; 3]);
-        // `applyCurrentsTo` adds its impulse: a -0.0 turns into 0.0.
-        if state_at(world, cell(self.position)).fluid() != Fluid::EMPTY {
-            let add = push(world, self.bounds(), self.velocity, around.fast_lava);
-            self.velocity = std::array::from_fn(|a| self.velocity[a] + add[a]);
-        }
+        // `updateFluidInteraction`: what its box meets pushes it, wherever its middle is.
+        fluids_on(&mut self.body, world, around.fast_lava);
         if self.under_water(world) {
             let [x, y, z] = self.velocity;
             let drag = f64::from(0.99_f32);

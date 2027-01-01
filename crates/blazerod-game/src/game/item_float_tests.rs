@@ -132,3 +132,26 @@ fn running_water_carries_an_orb() {
     let x = orbs.next().unwrap().position[0];
     assert!(x > 4.0, "{x}");
 }
+
+#[test]
+fn lava_carries_a_thing_slowly_and_fast_in_the_nether() {
+    let carried = |dimension: usize| {
+        let mut game = tank(None);
+        let lava = Block::LAVA.default_state();
+        // A source, and what runs from it, two levels a cell.
+        for (x, level) in (2..6).zip([0, 2, 4, 6]) {
+            let state = lava.set(properties::LEVEL, level).unwrap();
+            game.chunks.change_block([x, -60, 3], state, UPDATE_ALL);
+        }
+        game.dimension = dimension;
+        summon(&mut game, "netherite_ingot", 2.5);
+        // Before the lava itself moves.
+        for _ in 0..15 {
+            game.tick();
+        }
+        position(&game)[0] - 2.5
+    };
+    let (slow, fast) = (carried(0), carried(1));
+    assert!(slow > 0.05, "{slow}");
+    assert!(fast > slow * 1.8, "{slow} {fast}");
+}

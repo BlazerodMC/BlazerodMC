@@ -34,6 +34,24 @@ pub const LIFETIME: i32 = 6000;
 pub const NEVER_PICKED_UP: i32 = 32767;
 pub const NEVER_DESPAWNS: i32 = -32768;
 
+/// How high water and lava stand over the feet of `body`, whose movement they push
+/// (`updateFluidInteraction`). Where no fluid is around, no block is read.
+pub(crate) fn fluids_on(body: &mut Body, world: &impl BlockView, fast_lava: bool) -> [f64; 2] {
+    let bounds = body.bounds();
+    // A block further sideways, from where a current is judged.
+    let [x, y, z] = cell(bounds.min);
+    let [to_x, to_y, to_z] = cell(bounds.max);
+    if !world.may_hold_fluid([x - 1, y, z - 1], [to_x + 1, to_y, to_z + 1]) {
+        return [0.0; 2];
+    }
+    let heights = fluid_heights(world, body);
+    if heights != [0.0; 2] {
+        let add = push(world, bounds, body.velocity, fast_lava);
+        body.velocity = std::array::from_fn(|a| body.velocity[a] + add[a]);
+    }
+    heights
+}
+
 #[derive(Debug, Clone)]
 pub struct ItemEntity {
     pub id: i32,
@@ -148,7 +166,7 @@ impl ItemEntity {
             return None;
         }
         // `Entity.baseTick`: the fluids it is in push it, here and again at the end.
-        let [water, lava] = self.in_fluids(world, fast_lava);
+        let [water, lava] = fluids_on(&mut self.body, world, fast_lava);
         if self.pickup_delay > 0 && self.pickup_delay != NEVER_PICKED_UP {
             self.pickup_delay -= 1;
         }
@@ -199,27 +217,9 @@ impl ItemEntity {
             }
         }
         let moved = cell(from) != cell(self.position);
-        let [water, lava] = self.in_fluids(world, fast_lava);
+        let [water, lava] = fluids_on(&mut self.body, world, fast_lava);
         self.needs_sync |= water > 0.0 || lava > 0.0;
         Some((before, moved))
-    }
-
-    /// How high water and lava stand over its feet, and their push on it (`updateFluidInteraction`).
-    /// Where no fluid is around, no block is read.
-    fn in_fluids(&mut self, world: &impl BlockView, fast_lava: bool) -> [f64; 2] {
-        let bounds = self.bounds();
-        // A block further sideways, from where a current is judged.
-        let [x, y, z] = cell(bounds.min);
-        let [to_x, to_y, to_z] = cell(bounds.max);
-        if !world.may_hold_fluid([x - 1, y, z - 1], [to_x + 1, to_y, to_z + 1]) {
-            return [0.0; 2];
-        }
-        let heights = fluid_heights(world, &self.body);
-        if heights != [0.0; 2] {
-            let add = push(world, bounds, self.velocity, fast_lava);
-            self.velocity = std::array::from_fn(|a| self.velocity[a] + add[a]);
-        }
-        heights
     }
 
     /// The end of the tick, after the merge: age, what to announce at once, and despawn.
