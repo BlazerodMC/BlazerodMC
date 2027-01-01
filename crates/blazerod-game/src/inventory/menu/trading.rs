@@ -120,6 +120,14 @@ impl Inventory {
         self.refresh_trade();
     }
 
+    /// The villager offers something else now (`updateSellItem` after `updateTrades`).
+    pub(crate) fn offers_changed(&mut self, offers: Vec<Offer>) {
+        self.trading.offers = offers;
+        self.refresh_trade();
+        // The trade which made it so has silenced the villager.
+        self.trading.shown = None;
+    }
+
     /// The trades made since the last call, by their place in the list.
     pub(crate) fn take_traded(&mut self) -> Vec<usize> {
         std::mem::take(&mut self.trading.made)
