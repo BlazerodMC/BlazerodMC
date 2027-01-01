@@ -31,6 +31,7 @@ use crate::mob::harm::MAX_AIR;
 use crate::mob::{BABY_AGE, Mob, Pack, Species, drawn_color};
 use crate::player::{ATTRIBUTES, MOST_SENT, every_entry};
 
+mod anger;
 pub(in crate::game) mod attack;
 mod beds;
 mod breed;

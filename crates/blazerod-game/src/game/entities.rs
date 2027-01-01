@@ -310,8 +310,8 @@ impl Tracked {
             Entity::Minecart(cart) => cart.dirty.then(|| carts::data(cart)),
             Entity::Bobber(bobber) => bobber.dirty.then(|| fishing::data(bobber)),
             Entity::Frame(frame) => frame.dirty.then(|| frames::data(frame)),
-            // Its shape and pose are set when it is made.
-            Entity::ArmorStand(_) => None,
+            // Its shape and pose are set when it is made; fire comes and goes.
+            Entity::ArmorStand(stand) => stand.dirty.then(|| armor_stands::data(stand)),
         };
         // What it wears changed: those who see it are told, and a newcomer gets it as it is.
         if let Entity::ArmorStand(stand) = entity
@@ -387,7 +387,7 @@ impl Tracked {
             Entity::Tnt(tnt) => (tnt.needs_sync, tnt.dirty) = (false, false),
             Entity::Boat(boat) => (boat.needs_sync, boat.dirty) = (false, false),
             Entity::Minecart(cart) => (cart.needs_sync, cart.dirty) = (false, false),
-            Entity::ArmorStand(stand) => stand.needs_sync = false,
+            Entity::ArmorStand(stand) => (stand.needs_sync, stand.dirty) = (false, false),
             Entity::Bolt(_) | Entity::OminousItem(_) => {},
             Entity::Frame(frame) => frame.dirty = false,
         })
@@ -770,6 +770,7 @@ impl Game {
                 break;
             };
             if !self.check_frame(at)
+                && !self.burn_armor_stand(at)
                 && !self.explode_tnt(at)
                 && !self.rocket_event(at)
                 && !self.bobber_event(at)
@@ -790,6 +791,7 @@ impl Game {
         self.harm_mobs();
         // After their tick and its harm: what the sun sets alight is first hurt in the next one.
         self.burn_monsters();
+        self.temper_mobs();
         self.mob_attacks();
         self.show_growth();
         self.bear_young();

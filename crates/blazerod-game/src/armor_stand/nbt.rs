@@ -3,7 +3,7 @@
 use blazerod_data::EntityType;
 use blazerod_nbt::{Compound, Tag};
 
-use super::{ArmorStand, Pose, STANDING};
+use super::{ArmorStand, HEALTH, Pose, STANDING};
 use crate::inventory::{Slot, read_slot};
 use crate::item_entity::nbt::{FARTHEST, motion, numbers, uuid, words};
 
@@ -62,6 +62,8 @@ impl ArmorStand {
         put("NoBasePlate", Tag::Byte(self.no_base_plate.into()));
         put("Marker", Tag::Byte(self.marker.into()));
         put("NoGravity", Tag::Byte(self.no_gravity.into()));
+        put("Fire", Tag::Short(self.fire as i16));
+        put("Health", Tag::Float(self.health));
         let mut parts = Compound::new();
         for ((part, standing), name) in self.pose.iter().zip(STANDING).zip(PARTS) {
             if *part != standing {
@@ -116,6 +118,11 @@ impl ArmorStand {
         stand.no_base_plate = set("NoBasePlate");
         stand.marker = set("Marker");
         stand.no_gravity = set("NoGravity");
+        let fire = data.get("Fire").and_then(Tag::as_int).unwrap_or(0);
+        stand.fire = fire.clamp(0, i16::MAX.into());
+        let health = data.get("Health").and_then(Tag::as_float);
+        stand.health = health.filter(|h| h.is_finite()).unwrap_or(HEALTH);
+        stand.health = stand.health.clamp(0.0, HEALTH);
         stand.disabled = data.get("DisabledSlots").and_then(Tag::as_int).unwrap_or(0);
         stand.pose = pose(data.get("Pose"));
         if let Some(Tag::Compound(worn)) = data.get("equipment") {

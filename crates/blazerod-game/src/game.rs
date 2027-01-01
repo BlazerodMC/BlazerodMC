@@ -41,6 +41,7 @@ use crate::player_chunks::PlayerChunks;
 use crate::tracker::Tracker;
 
 pub mod access;
+mod advancement_screen;
 mod command_storage;
 mod scoreboard;
 pub(crate) use scoreboard::{CRITERIA, SLOTS};
@@ -414,6 +415,8 @@ pub struct InvalidMovement;
 
 #[derive(Debug)]
 struct Playing {
+    /// The client has its advancements screen.
+    advancements_sent: bool,
     uuid: u128,
     name: String,
     properties: Properties<'static>,
@@ -1216,6 +1219,7 @@ impl Game {
         let travel = Travel::new(arrival.player.position);
         let damage = damage::Damage::kept(&arrival.player);
         let mut playing = Playing {
+            advancements_sent: false,
             uuid: arrival.uuid,
             name: arrival.name,
             properties: arrival.properties,
