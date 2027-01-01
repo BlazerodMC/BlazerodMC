@@ -76,7 +76,7 @@ fn every_size_from_the_smallest_to_the_largest_lights_and_none_past_it() {
             assert_eq!(game.chunks.block_state(x, y, z), Some(portal(along_x)));
         }
         for (width, height) in [(1, 3), (2, 2), (22, 3), (2, 22)] {
-            let (game, count) = lit(along_x, width, height);
+            let (_, count) = lit(along_x, width, height);
             assert_eq!(count, 0, "{along_x} {width}x{height}");
         }
     }
