@@ -5,9 +5,10 @@ use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::entity::EntityValue;
 use blazerod_world::save::GameType;
 
-use crate::game::Game;
 use crate::game::level::tests::load;
 use crate::game::movement::tests::{FLOOR, packets, world};
+use crate::game::{Game, Input};
+use crate::inventory::{Slot, Stack};
 use crate::mob::{BABY_AGE, HOGLIN, Mob};
 use crate::world_change::UPDATE_ALL;
 
@@ -300,4 +301,63 @@ fn players_are_told_which_piglin_will_not_shake() {
             if data.values.contains(&(16, EntityValue::Boolean(true))))
     });
     assert!(immune);
+}
+
+/// A creative player who holds crimson fungus, and uses it on `hoglin`.
+fn feed(game: &mut Game, player: i32, hoglin: i32) {
+    let playing = game.players.get_mut(&player).unwrap();
+    let slot = playing.hand_slot(false);
+    let stack = Stack::plain(Item::CRIMSON_FUNGUS, 1);
+    playing.player.inventory_mut().slots[slot] = Slot::Stack(stack);
+    let input = Input::Interact {
+        target: hoglin,
+        offhand: false,
+        location: [0.0; 3],
+    };
+    game.input(player, input).unwrap();
+}
+
+/// A creative player and two grown hoglins beside them.
+fn pair() -> (Game, i32, [i32; 2]) {
+    let (mut game, id) = world(GameType::Creative, &[]);
+    game.game_rules.values.spawn_mobs = false;
+    let at = game.players[&id].player.position;
+    let tags = "{IsBaby:0b,Age:0,IsImmuneToZombification:1b}";
+    let pair = [(2.0, 0.0), (0.0, 2.0)].map(|(x, z)| {
+        let line = format!("hoglin {} {Y} {} {tags}", at[0] + x, at[2] + z);
+        summon(&mut game, &line)
+    });
+    game.tick();
+    (game, id, pair)
+}
+
+#[test]
+fn two_fed_with_crimson_fungus_have_a_young_and_all_three_stay() {
+    let (mut game, id, pair) = pair();
+    assert!(!mob(&game, pair[0]).persistent);
+    for one in pair {
+        feed(&mut game, id, one);
+        assert!(mob(&game, one).persistent);
+    }
+    for _ in 0..200 {
+        game.tick();
+        if game.mobs().iter().count() == 3 {
+            break;
+        }
+    }
+    let young: Vec<_> = game.mobs().iter().filter(|mob| mob.baby()).collect();
+    assert_eq!(young.len(), 1);
+    assert_eq!(young[0].species.kind, EntityType::HOGLIN);
+    assert!(young[0].persistent);
+}
+
+#[test]
+fn one_which_something_repels_does_not_fall_in_love() {
+    let (mut game, id, [one, _]) = pair();
+    game.entities.store.get_mut::<Mob>(one).unwrap().pacified = 200;
+    feed(&mut game, id, one);
+    assert!(!mob(&game, one).persistent);
+    game.entities.store.get_mut::<Mob>(one).unwrap().pacified = 0;
+    feed(&mut game, id, one);
+    assert!(mob(&game, one).persistent);
 }

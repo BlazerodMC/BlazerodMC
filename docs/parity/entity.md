@@ -69,7 +69,7 @@
 | ENT-0065 | `goat` entity | reports/registries.json (entity_type) | #123 | todo | | |
 | ENT-0066 | `guardian` entity | reports/registries.json (entity_type) | #123 | todo | | |
 | ENT-0067 | `happy_ghast` entity | reports/registries.json (entity_type) | #123 | todo | | |
-| ENT-0068 | `hoglin` entity | reports/registries.json (entity_type) | #123 | wip | | `game::mobs::hoglin_tests` (lacks: breeding, its fights with piglins, retreat) |
+| ENT-0068 | `hoglin` entity | reports/registries.json (entity_type) | #123 | wip | | `game::mobs::hoglin_tests` (lacks: its fights with piglins, retreat) |
 | ENT-0069 | `hopper_minecart` entity | reports/registries.json (entity_type) | #123 | todo | | |
 | ENT-0070 | `horse` entity | reports/registries.json (entity_type) | #123 | todo | | |
 | ENT-0071 | `husk` entity | reports/registries.json (entity_type) | #1187 | wip | no camel husk riders, no reinforcements | `its_bare_hand_makes_hungry`, `it_does_not_burn_in_the_sun` |

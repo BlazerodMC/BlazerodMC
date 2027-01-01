@@ -1,5 +1,6 @@
 //! The young born of two creatures (`Animal.spawnChildFromBreeding`).
 
+use blazerod_data::EntityType;
 use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::clientbound::EntityEvent;
 use blazerod_worldgen::random::RandomSource;
@@ -60,6 +61,8 @@ impl Game {
         self.last_entity_id += 1;
         let mut young = Mob::new(species, self.last_entity_id, uuid, position);
         young.variant = variant;
+        // `Hoglin.getBreedOffspring`.
+        young.persistent = species.kind == EntityType::HOGLIN;
         if let Some(color) = color {
             young.set_color(color);
         }
