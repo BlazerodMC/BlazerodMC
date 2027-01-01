@@ -175,8 +175,8 @@ impl Game {
         let push = reach.push(resistance).map(|by| by * knockback(source));
         let entity = &mut store.entry_mut(at).entity;
         let still = by_flight!(&*entity, one => !one.blown(), {
-            Entity::Cloud(_) | Entity::Bolt(_) | Entity::Boat(_) | Entity::OminousItem(_) => true,
-            Entity::Item(_) | Entity::Orb(_) | Entity::Mob(_) => false,
+            Entity::Cloud(_) | Entity::Bolt(_) | Entity::OminousItem(_) => true,
+            Entity::Item(_) | Entity::Orb(_) | Entity::Mob(_) | Entity::Boat(_) => false,
             Entity::Falling(_) | Entity::Tnt(_) => false,
             Entity::Frame(_) => true,
         });
@@ -191,7 +191,8 @@ impl Game {
             Entity::Mob(mob) => mob.needs_sync = true,
             Entity::Falling(block) => block.needs_sync = true,
             Entity::Tnt(tnt) => tnt.needs_sync = true,
-            Entity::Cloud(_) | Entity::Bolt(_) | Entity::Boat(_) => {},
+            Entity::Boat(boat) => boat.needs_sync = true,
+            Entity::Cloud(_) | Entity::Bolt(_) => {},
             Entity::OminousItem(_) | Entity::Frame(_) => {},
         })
     }

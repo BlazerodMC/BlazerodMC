@@ -5,16 +5,17 @@ use blazerod_protocol::VarInt;
 use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::entity::EntityKind;
 use blazerod_protocol::play::serverbound::PlayerCommandAction;
-use blazerod_world::save::GameType;
+use blazerod_world::save::{GameType, Spawn};
 
 use crate::collision::BlockView;
 use crate::entities::Entity;
 use crate::game::explosion::Interaction;
 use crate::game::movement::View;
-use crate::game::movement::tests::{FLOOR, SPAWN, advance, arrive, go, packets, world};
+use crate::game::movement::tests::{FLOOR, SPAWN, advance, arrive, arrive_as, go, packets, world};
 use crate::game::place::tests::click;
 use crate::game::{Game, Input};
 use crate::inventory::{Slot, Stack};
+use crate::player::{JoinRules, Player};
 use crate::wind_charge::WindCharge;
 
 /// A player on the floor, four charges in hand, looking `pitch` degrees down.
@@ -275,9 +276,7 @@ fn liquids_and_what_holds_the_feet_end_what_a_burst_forgave() {
         "sweet_berry_bush[age=1]",
     ] {
         let (mut game, id, at) = forgiven(Some(block));
-        // Lava is felt at the tick: by the movement after it.
-        still(&mut game, id, at, 1.5);
-        assert!(!still(&mut game, id, at, 1.6), "{block}");
+        assert!(!still(&mut game, id, at, 1.5), "{block}");
     }
 }
 
@@ -554,4 +553,46 @@ fn a_gate_turned_by_a_burst_tells_its_neighbours() {
         advance(&mut game, &[]);
     }
     assert_eq!(extended(&game), Some(true));
+}
+
+#[test]
+fn a_way_up_through_water_keeps_what_a_burst_forgave() {
+    // The water is under the player, who rises out of it.
+    let (mut game, id, at) = forgiven(Some("water"));
+    let playing = game.players.get_mut(&id).unwrap();
+    playing.place([at[0], at[1] - 1.5, at[2]]);
+    assert!(still(&mut game, id, [at[0], at[1] - 1.5, at[2]], -0.3));
+}
+
+#[test]
+fn what_a_burst_forgave_is_kept_with_the_player() {
+    let (mut game, id, at) = forgiven(None);
+    game.players.get_mut(&id).unwrap().damage.grace = 7;
+    let (uuid, gone) = game.leave(id).unwrap();
+    let saved = gone.save(uuid);
+    let rules = JoinRules {
+        default_game_mode: GameType::Survival,
+        forced_game_mode: None,
+        dimensions: &[],
+        spawn: &Spawn::default(),
+        random_yaw: 0.0,
+    };
+    let back = Player::join(Some(saved), &rules, |_, _| SPAWN).unwrap();
+    let id = arrive_as(&mut game, back, uuid);
+    let damage = &game.players[&id].damage;
+    assert_eq!((damage.impulse, damage.grace), (Some(at), 7));
+}
+
+#[test]
+fn a_burst_throws_a_boat() {
+    let (mut game, id) = holder(GameType::Creative, 0.0);
+    let [x, y, z] = game.players[&id].player.position;
+    let line = format!("summon oak_boat {:?} {y:?} {z:?}", x + 1.0);
+    game.run_console(&line, false);
+    advance(&mut game, &[]);
+    let boat = game.boats().iter().next().unwrap().id;
+    let before = game.boats().get(boat).unwrap().velocity[0];
+    game.wind_burst([x, y + 0.3, z]);
+    let thrown = game.boats().get(boat).unwrap().velocity[0] - before;
+    assert!(thrown > 0.3, "{thrown}");
 }

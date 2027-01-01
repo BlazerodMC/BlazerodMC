@@ -15,7 +15,7 @@ use super::death::{Entry, fell_from};
 use super::hunger::damage_exhaustion;
 use super::movement::{View, cell};
 use super::wear::ARMOR;
-use super::{Game, decorated_name};
+use super::{Game, Playing, decorated_name};
 use crate::entity_data::{ABSORPTION, HEALTH};
 use crate::inventory::Slot;
 use crate::player::{EQUIPMENT, Player, index_of};
@@ -64,6 +64,16 @@ pub(super) struct Damage {
 /// How long the player who hurt stays credited.
 const CREDIT_TICKS: u32 = 100;
 
+impl Playing {
+    /// Puts in the player what is about to be written of the rest of its entity.
+    pub(super) fn settle_for_file(&mut self) {
+        // Saved `Motion`: the velocity the server keeps.
+        self.player.motion = self.body.velocity;
+        self.player.impulse = self.damage.impulse;
+        self.player.impulse_grace = self.damage.grace;
+    }
+}
+
 impl Damage {
     /// One tick of the counters.
     pub(super) fn tick(&mut self) {
@@ -82,6 +92,15 @@ impl Damage {
             if self.arrow_timer <= 0 {
                 self.arrows -= 1;
             }
+        }
+    }
+
+    /// What the file of the player keeps of it, and takes it back from.
+    pub(super) fn kept(player: &Player) -> Self {
+        Self {
+            impulse: player.impulse,
+            grace: player.impulse_grace,
+            ..Self::default()
         }
     }
 
