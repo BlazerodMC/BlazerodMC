@@ -131,8 +131,8 @@ mod tilting;
 mod tnt;
 mod transform;
 mod travel;
-mod triggers;
 mod treasure;
+mod triggers;
 pub(crate) use treasure::is_map;
 #[cfg(test)]
 mod broken_tests;

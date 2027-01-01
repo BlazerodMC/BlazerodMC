@@ -128,7 +128,10 @@ fn a_criterion_waits_for_its_dimensions_and_a_done_one_for_nothing() {
         "requirements":[["there","back"]]}"#;
     let from = r#"{"criteria":{"back":{"trigger":"minecraft:changed_dimension",
         "conditions":{"from":"minecraft:the_nether"}}}}"#;
-    let tree = of(&[("minecraft:test/either", either), ("minecraft:test/from", from)]);
+    let tree = of(&[
+        ("minecraft:test/either", either),
+        ("minecraft:test/from", from),
+    ]);
     game.advancement_tree = Arc::new(tree);
     let left = position(&mut game, id);
     go(&mut game, id, NETHER, [0.5, 40.0, 0.5]);

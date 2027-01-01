@@ -80,7 +80,10 @@ mod tests {
             trigger(&text)
         };
         let within = |least, most| Some(Trigger::NetherTravel { least, most });
-        assert_eq!(travel("{\"horizontal\":{\"min\":3}}"), within(9.0, f64::INFINITY));
+        assert_eq!(
+            travel("{\"horizontal\":{\"min\":3}}"),
+            within(9.0, f64::INFINITY)
+        );
         assert_eq!(travel("{\"horizontal\":{\"max\":4}}"), within(0.0, 16.0));
         assert_eq!(travel("{\"horizontal\":5}"), within(25.0, 25.0));
         assert_eq!(travel("{\"absolute\":{\"min\":3}}"), None);

@@ -674,7 +674,10 @@ impl Player {
         put("SelectedItemSlot", Tag::Int(self.selected_slot.into()));
         put("SleepTimer", Tag::Short(self.sleep_timer));
         if let Some(at) = self.entered_nether {
-            put("entered_nether_pos", Tag::List(at.map(Tag::Double).to_vec()));
+            put(
+                "entered_nether_pos",
+                Tag::List(at.map(Tag::Double).to_vec()),
+            );
         }
         put("recipeBook", self.book.write());
         if let Some(BlockPos { x, y, z }) = self.sleeping.filter(|_| kept.is_none()) {
