@@ -140,6 +140,11 @@ impl Mob {
         if self.saddle().is_some() {
             put("item_based_steering", Tag::Compound(self.steering.save()));
         }
+        if self.is_shulker() {
+            for (key, tag) in self.shell_tags() {
+                put(key, tag);
+            }
+        }
         put("Fire", Tag::Short(held(self.fire)));
         let short = |ticks: u32| Tag::Short(i16::try_from(ticks).unwrap_or(i16::MAX));
         put("HurtTime", short(self.hurt_time));
@@ -160,6 +165,9 @@ impl Mob {
         if self.species.wool {
             put("Color", Tag::Byte(self.color() as i8));
             put("Sheared", Tag::Byte(self.shorn().into()));
+        }
+        if self.species.kind == EntityType::ENDERMITE {
+            put("Lifetime", Tag::Int(self.lifetime));
         }
         if let Some(state) = self.enderman.carried {
             put("carriedBlockState", crate::arrow::nbt::state_tag(state));
@@ -371,6 +379,10 @@ impl Mob {
             mob.set_age(data.get("Age").and_then(Tag::as_int).unwrap_or(0));
         }
         mob.steering.load(data.get("item_based_steering"));
+        if mob.is_shulker() {
+            let tag = |key: &str| data.get(key).and_then(Tag::as_int).map(i64::from);
+            mob.shell.load(tag);
+        }
         if species.young_flag && flag("IsBaby") {
             mob.set_age(-1);
         }
@@ -389,6 +401,9 @@ impl Mob {
             // Vanilla takes white for a number no colour has.
             mob.set_color(u8::try_from(color).ok().filter(|&c| c < 16).unwrap_or(0));
             mob.set_shorn(flag("Sheared"));
+        }
+        if species.kind == EntityType::ENDERMITE {
+            mob.lifetime = data.get("Lifetime").and_then(Tag::as_int).unwrap_or(0);
         }
         if mob.is_enderman() {
             let carried = data.get("carriedBlockState");
@@ -507,6 +522,33 @@ impl Mob {
             modifiers.push(Tag::Compound(modifier));
             entry.insert("modifiers", Tag::List(modifiers));
         });
+    }
+
+    /// `removeModifier`.
+    pub(crate) fn remove_modifier(&mut self, name: &str, id: &str) {
+        let Some(Tag::List(list)) = self.data.get("attributes") else {
+            return;
+        };
+        let mut list = list.clone();
+        let named = |tag: &Tag, wanted: &str| match tag {
+            Tag::Compound(entry) => {
+                matches!(entry.get("id"), Some(Tag::String(id)) if id.to_string_lossy() == wanted)
+            }
+            _ => false,
+        };
+        for entry in &mut list {
+            if !named(entry, name) {
+                continue;
+            }
+            if let Tag::Compound(entry) = entry
+                && let Some(Tag::List(modifiers)) = entry.get("modifiers")
+            {
+                let kept = modifiers.iter().filter(|one| !named(one, id)).cloned();
+                let kept = kept.collect();
+                entry.insert("modifiers", Tag::List(kept));
+            }
+        }
+        self.data.insert("attributes", Tag::List(list));
     }
 
     /// The list of `Tags`.

@@ -21,7 +21,22 @@ pub(crate) struct Enderman {
     pub(crate) carried: Option<BlockState>,
 }
 
+/// `Endermite.MAX_LIFE`, in ticks.
+const LIFE: i32 = 2400;
+
 impl Mob {
+    /// An endermite which nothing keeps is gone after two minutes of ticks.
+    pub(super) fn worn_out(&mut self) -> bool {
+        if self.species.kind != EntityType::ENDERMITE {
+            return false;
+        }
+        if !self.persistent() {
+            self.lifetime = self.lifetime.saturating_add(1);
+        }
+        self.removed |= self.lifetime >= LIFE;
+        self.removed
+    }
+
     pub(crate) fn is_enderman(&self) -> bool {
         self.species.kind == EntityType::ENDERMAN
     }

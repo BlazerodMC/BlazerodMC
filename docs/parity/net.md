@@ -52,13 +52,13 @@
 | NET-0048 | Clientbound play packet `add_entity_motion` | reports/packets.json | #46 | done |  | `game::explosion::entity_tests::a_player_in_the_open_is_hurt_and_thrown`, `game::wind::tests::a_burst_throws_a_creature_and_tells_a_player_how_far` |
 | NET-0049 | Clientbound play packet `add_transient_block` | reports/packets.json | #46 | todo | | |
 | NET-0050 | Clientbound play packet `animate` | reports/packets.json | #46 | done |  | `game::combat::tests::sharpness_adds_to_a_blow_and_shows_its_stars` |
-| NET-0051 | Clientbound play packet `award_stats` | reports/packets.json | #46 | todo | | |
+| NET-0051 | Clientbound play packet `award_stats` | reports/packets.json | #46 | done | #1225 | `game::statistics::tests::the_client_which_asks_is_told_what_changed` |
 | NET-0052 | Clientbound play packet `block_changed_ack` | reports/packets.json | #46 | done | #397 | `prediction::block_changed_ack_matches_vanilla` |
 | NET-0053 | Clientbound play packet `block_destruction` | reports/packets.json | #46 | done |  | `prediction::block_destruction_matches_vanilla`, `game::breaking::tests::a_stop_is_accepted_from_seventy_percent_and_the_cracks_are_shown` |
 | NET-0054 | Clientbound play packet `block_entity_data` | reports/packets.json | #46 | done |  | `block_entity_data::the_id_names_the_type_and_the_rest_is_the_data`, `game::shelves::tests::others_see_what_lies_on_it_and_it_is_saved` |
 | NET-0055 | Clientbound play packet `block_event` | reports/packets.json | #46 | done |  | `prediction::block_event_matches_vanilla`, `game::window::opener_tests::block_events_are_told_after_the_block_changes` |
 | NET-0056 | Clientbound play packet `block_update` | reports/packets.json | #46 | done | #397 | `prediction::block_update_matches_vanilla` |
-| NET-0057 | Clientbound play packet `boss_event` | reports/packets.json | #46 | todo | | |
+| NET-0057 | Clientbound play packet `boss_event` | reports/packets.json | #46 | done | #1337 | `game::wither::tests::what_takes_it_away_takes_its_bar` |
 | NET-0058 | Clientbound play packet `bundle_delimiter` | reports/packets.json | #46 | done | #322 | `play_entity::entity_packets_match_vanilla` |
 | NET-0059 | Clientbound play packet `change_difficulty` | reports/packets.json | #46 | done | #320 | `play::entry_packets_match_vanilla` |
 | NET-0060 | Clientbound play packet `chunk_batch_finished` | reports/packets.json | #46 | done | #320 | `play::entry_packets_match_vanilla` |
@@ -110,7 +110,7 @@
 | NET-0106 | Clientbound play packet `move_entity_rot` | reports/packets.json | #48 | done | #322 | `play_entity::entity_packets_match_vanilla` |
 | NET-0107 | Clientbound play packet `move_minecart_along_track` | reports/packets.json | #48 | todo | | |
 | NET-0108 | Clientbound play packet `move_vehicle` | reports/packets.json | #48 | done |  | `game::riding::steering::tests::a_boat_is_not_taken_into_a_wall` |
-| NET-0109 | Clientbound play packet `open_book` | reports/packets.json | #48 | todo | | |
+| NET-0109 | Clientbound play packet `open_book` | reports/packets.json | #48 | done | #1292 | `game::names_tests::a_written_book_is_opened` |
 | NET-0110 | Clientbound play packet `open_screen` | reports/packets.json | #48 | done | #487 | `crafting::a_pickaxe_is_made_from_logs` |
 | NET-0111 | Clientbound play packet `open_sign_editor` | reports/packets.json | #48 | done | #866 | game::signs::tests::placing_a_sign_opens_the_editor_of_its_front, the_editor_and_the_data_are_written_as_vanilla_writes_them |
 | NET-0112 | Clientbound play packet `ping` | reports/packets.json | #48 | done | #320 | `play::common_packets_use_play_ids` |
@@ -457,14 +457,14 @@
 | NET-0453 | Pickup broadcast to tracking players | world/entity/LivingEntity.java take | #102 | done |  | `game::drop::tests::the_take_packet_is_vanillas`, `game::experience::tests::an_orb_touched_gives_its_points_and_flies_to_the_player`, `game::drop::tests::the_first_player_to_have_joined_takes_it` |
 | NET-0454 | Limit of 1024 charged projectiles in the component (codec and network) | world/item/component/ChargedProjectiles.java ChargedProjectiles | #102 | wip |  | (lacks: no test of the limit) |
 | NET-0455 | Container contents limited to 256 slots (codec and network) | world/item/component/ItemContainerContents.java ItemContainerContents | #102 | wip |  | (lacks: no test of the network limit) |
-| NET-0456 | Book: max 100 pages of 1024 characters | world/item/component/WritableBookContent.java WritableBookContent | #102 | todo | | |
+| NET-0456 | Book: max 100 pages of 1024 characters | world/item/component/WritableBookContent.java WritableBookContent | #102 | done | #1292 | `components::a_component_past_its_bounds_never_costs_the_packet` |
 | NET-0457 | Synchronization of ingredient sets and stonecutter recipes | world/item/crafting/RecipeManager.java getSynchronizedItemProperties | #102 | done |  | `inventory::menu::property_sets::tests::the_sets_of_accepted_items_are_vanillas`, `game::window::stonecutter_tests::the_recipes_sent_are_the_bytes_vanilla_sends` |
 | NET-0458 | Sending of displayed objectives only (tracked when placed in a slot, stopped when removed) | server/ServerScoreboard.java setDisplayObjective | #100 | done | #1042 | `only_what_is_shown_is_sent` |
 | NET-0459 | Packets for starting and stopping the tracking of an objective | server/ServerScoreboard.java getStartTrackingPackets | #100 | done | #1056 | `only_what_is_shown_is_sent`, `scores_are_sent_while_their_objective_is_shown` |
 | NET-0460 | Team changes broadcast and waypoint reconnection | server/ServerScoreboard.java onTeamChanged | #100 | todo | | |
-| NET-0461 | Sending of modified statistics on request | stats/ServerStatsCounter.java sendStats | #102 | todo | | |
+| NET-0461 | Sending of modified statistics on request | stats/ServerStatsCounter.java sendStats | #102 | done | #1225 | `game::statistics::tests::the_client_which_asks_is_told_what_changed` |
 | NET-0462 | Initial sending of the recipe book and its settings | stats/ServerRecipeBook.java sendInitialRecipeBook | #102 | done | #1000 | `recipe_book::tests::the_file_of_vanilla_is_read_and_written` |
-| NET-0463 | Incremental update of visible advancements (first packet = reset) | server/PlayerAdvancements.java flushDirty | #100 | wip | #1246 | `game::advancement_screen::tests::every_join_empties_the_screen_and_tells_all_it_shows` (lacks: changes after the first packet) |
+| NET-0463 | Incremental update of visible advancements (first packet = reset) | server/PlayerAdvancements.java flushDirty | #100 | done | #1246, #1343 | `game::advancement_screen::command_tests::a_tick_gathers_its_changes`, `game::advancement_screen::tests::every_join_empties_the_screen_and_tells_all_it_shows` |
 | NET-0464 | Advancement tab selection (root with display) | server/PlayerAdvancements.java setSelectedTab | #100 | todo | | |
 | NET-0465 | Incoming custom payload: 32767 bytes max, known channels brand and mod list, others ignored | network/protocol/common/ServerboundCustomPayloadPacket.java ServerboundCustomPayloadPacket | #274 | done | #309 | `common::length_limits_match_vanilla` |
 | NET-0466 | Outgoing custom payload limited to 1 MiB | network/protocol/common/ClientboundCustomPayloadPacket.java ClientboundCustomPayloadPacket | #274 | done | #309 | `common::encoding_limits_match_vanilla` |

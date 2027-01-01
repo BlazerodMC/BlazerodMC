@@ -82,6 +82,10 @@ const DRAGON_PHASE: u8 = 16;
 const HEADS: [u8; 3] = [16, 17, 18];
 /// `Strider.DATA_SUFFOCATING`, after the ticks of a boost.
 const SUFFOCATING: u8 = 19;
+/// `Shulker.DATA_ATTACH_FACE_ID`, `DATA_PEEK_ID` and `DATA_COLOR_ID`.
+const ATTACH_FACE: u8 = 16;
+const PEEK: u8 = 17;
+const COLOR: u8 = 18;
 /// `DATA_BOOST_TIME` of a pig and of a strider: the ticks its boost lasts.
 const BOOST_TIME: u8 = 18;
 const AGE_LOCKED: u8 = 17;
@@ -254,6 +258,14 @@ fn fields(mob: &Mob) -> impl Iterator<Item = Field> {
         mob.saddle()
             .is_some()
             .then_some((BOOST_TIME, Int(mob.steering.boost_total), Int(0))),
+        mob.is_shulker().then(|| {
+            let face = EntityValue::Direction(mob.shell.face.into());
+            (ATTACH_FACE, face, EntityValue::Direction(0))
+        }),
+        mob.is_shulker()
+            .then_some((PEEK, Byte(mob.shell.peek), Byte(0))),
+        mob.is_shulker()
+            .then_some((COLOR, Byte(mob.shell.color), Byte(crate::mob::NO_COLOR))),
         mob.is_strider()
             .then_some((SUFFOCATING, Boolean(mob.strider.cold), Boolean(false))),
         mob.zombified().map(|_| {
@@ -519,6 +531,8 @@ mod enderman_block_tests;
 #[cfg(test)]
 mod enderman_tests;
 #[cfg(test)]
+mod endermite_tests;
+#[cfg(test)]
 mod equipment_tests;
 #[cfg(test)]
 mod ghast_tests;
@@ -538,6 +552,8 @@ mod pig_tests;
 mod pushing_tests;
 #[cfg(test)]
 mod saddle_tests;
+#[cfg(test)]
+mod shulker_tests;
 #[cfg(test)]
 mod skeleton_kinds_tests;
 #[cfg(test)]

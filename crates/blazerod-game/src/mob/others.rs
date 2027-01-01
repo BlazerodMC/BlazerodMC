@@ -8,6 +8,7 @@ use blazerod_data::Item;
 use super::Mob;
 use super::effects::is_in;
 use super::goals::{Seen, squared};
+use super::species::Species;
 use crate::collision::BlockView;
 use crate::entities::{Entity, Store, section};
 use crate::experience_orb::Follower;
@@ -23,7 +24,10 @@ impl Mob {
     /// skeleton after piglins.
     fn hunts_others(&self) -> bool {
         self.species.is_zombie()
-            || self.species.kind == EntityType::WITHER_SKELETON
+            || matches!(
+                self.species.kind,
+                EntityType::WITHER_SKELETON | EntityType::ENDERMAN
+            )
             || self.is_wither()
     }
 
@@ -72,9 +76,11 @@ impl Mob {
     }
 }
 
-/// Whether a hunter, a zombie or else a wither skeleton, goes after `other`.
-fn preys(zombie: bool, other: &Mob) -> bool {
-    if zombie {
+/// Whether `hunter`, a zombie, an enderman or a wither skeleton, goes after `other`.
+fn preys(hunter: &Species, other: &Mob) -> bool {
+    if hunter.kind == EntityType::ENDERMAN {
+        other.species.kind == EntityType::ENDERMITE
+    } else if hunter.is_zombie() {
         other.villager()
     } else {
         matches!(
@@ -92,7 +98,6 @@ impl Store {
         };
         let all = mob.species.kind == EntityType::ZOGLIN;
         let hunter = all || mob.hunts_others();
-        let zombie = mob.species.is_zombie();
         // A wither minds all but its friends, and its heads each their own.
         let wither = mob.is_wither();
         if !(hunter || mob.villager()) || mob.no_ai || mob.dead() {
@@ -105,6 +110,7 @@ impl Store {
         if target.is_none() && !wither && !due {
             return;
         }
+        let species = mob.species;
         let wanted = |other: &Mob| {
             let kind = if all {
                 !matches!(other.species.kind, EntityType::ZOGLIN | EntityType::CREEPER)
@@ -114,7 +120,7 @@ impl Store {
                     && !is_in(other.species.kind, "minecraft:wither_friends")
                     && !other.is_wither()
             } else if hunter {
-                preys(zombie, other)
+                preys(species, other)
             } else {
                 other.species.is_zombie()
             };

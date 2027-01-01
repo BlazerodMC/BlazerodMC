@@ -187,7 +187,10 @@ impl Mob {
                 Some(player)
                     if self.species.is_zombie()
                         && seen.others.iter().any(|one| one.id == player.id) => {}
-                Some(_) if self.is_enderman() => {}
+                // An enderman keeps a player whatever is between; an endermite it must see.
+                Some(player)
+                    if self.is_enderman() && !seen.others.iter().any(|one| one.id == player.id) => {
+                }
                 Some(player) if self.sees(&player, seen) && (!breeze || near(&player)) => {
                     self.hunt.unseen = 0;
                 }
@@ -230,7 +233,10 @@ impl Mob {
             if self.species.is_zombie()
                 || self.neutral() && !self.is_enderman()
                 || self.is_blaze()
-                || self.species.kind == EntityType::SILVERFISH
+                || matches!(
+                    self.species.kind,
+                    EntityType::SILVERFISH | EntityType::ENDERMITE
+                )
             {
                 self.hunt.alarm = Some(id);
             }
@@ -248,7 +254,12 @@ impl Mob {
             return;
         }
         // Whom an enderman turns on by itself is told by the game, which knows who looks.
+        // By themselves they only go for endermites.
         if self.is_enderman() {
+            let free = self.hunt.target.is_none() && !seen.others.is_empty();
+            if let Some(id) = free.then(|| self.pick(seen, seen.others)).flatten() {
+                (self.hunt.target, self.hunt.called, self.hunt.unseen) = (Some(id), false, 0);
+            }
             return;
         }
         let dared: Vec<Follower>;

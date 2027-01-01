@@ -3,18 +3,18 @@
 | ID | Description | Source | Issue | Status | PR | Test |
 |---|---|---|---|---|---|---|
 | ITM-0001 | Item `AirItem`: air | world/item/AirItem.java | #67 | todo | | |
-| ITM-0002 | Item `ArmorStandItem`: armor_stand | world/item/ArmorStandItem.java | #67 | todo | | |
+| ITM-0002 | Item `ArmorStandItem`: armor_stand | world/item/ArmorStandItem.java | #67 | done | #1231 | `game::armor_stands::tests::one_is_put_down_facing_back_by_eighths_and_announced`, `game::armor_stands::tests::none_is_put_under_a_block_in_a_block_or_in_another` |
 | ITM-0003 | Item `ArrowItem`: arrow | world/item/ArrowItem.java | #67 | done | #779, #945 | `game::arrows::tests::a_drawn_bow_spends_an_arrow_wears_and_shoots`, `game::dispensers::tests::what_is_shot_leaves_each_face_as_vanillas_does` |
 | ITM-0004 | Item `BannerItem`: white_banner, orange_banner, magenta_banner, light_blue_banner, yellow_banner, lime_banner (+10) | world/item/BannerItem.java | #67 | wip | #946 | game::place::banner_tests (missing: a stack with block_state is not placed, can_place_on is not read) |
 | ITM-0005 | Item `BlockItem`: stone, granite, polished_granite, diorite, polished_diorite, andesite (+1057) | world/item/BlockItem.java | #67 | wip | #894 | every_block_item_is_placed_as_vanilla_places_it (missing: a stack with block_state is not placed, can_place_on is not read) |
-| ITM-0006 | Item `BoatItem`: oak_boat, oak_chest_boat, spruce_boat, spruce_chest_boat, birch_boat, birch_chest_boat (+16) | world/item/BoatItem.java | #67 | wip | | `game::boats::tests::a_boat_is_not_set_into_another_nor_from_within_one` (missing: chest boats, flowing water is not aimed at) |
-| ITM-0007 | Item `BoneMealItem`: bone_meal | world/item/BoneMealItem.java | #67 | wip | #894 | (missing: no fungi, mushrooms, moss, nylium or grass flowers) |
+| ITM-0006 | Item `BoatItem`: oak_boat, oak_chest_boat, spruce_boat, spruce_chest_boat, birch_boat, birch_chest_boat (+16) | world/item/BoatItem.java | #67 | wip | #1220 | `game::boats::tests::a_boat_is_not_set_into_another_nor_from_within_one` (lacks: flowing water is not aimed at) |
+| ITM-0007 | Item `BoneMealItem`: bone_meal | world/item/BoneMealItem.java | #67 | wip | #894, #1282 | `game::nether_growth::tests::bone_meal_on_nylium_grows_what_its_nylium_grows`, `game::nether_growth::tests::bone_meal_grows_a_huge_fungus_on_its_own_nylium_alone` (lacks: no mushrooms, moss or grass flowers) |
 | ITM-0008 | Item `BottleItem`: glass_bottle | world/item/BottleItem.java | #67 | wip | #894 | (missing: no dragon's breath) |
 | ITM-0009 | Item `BowItem`: bow | world/item/BowItem.java | #67 | done | #1040 | `a_drawn_bow_spends_an_arrow_wears_and_shoots`, `power_makes_an_arrow_hurt_more_and_punch_throw_further` |
 | ITM-0010 | Item `BrushItem`: brush | world/item/BrushItem.java | #67 | done | #1136 | game::brushing::tests |
 | ITM-0011 | Item `BucketItem`: bucket, water_bucket, lava_bucket | world/item/BucketItem.java | #67 | done | #562 | `game::buckets::tests::a_water_bucket_is_poured_against_the_face_and_filled_again` |
 | ITM-0012 | Item `BundleItem`: bundle, white_bundle, orange_bundle, magenta_bundle, light_blue_bundle, yellow_bundle (+11) | world/item/BundleItem.java | #67 | todo | | |
-| ITM-0013 | Item `CompassItem`: compass | world/item/CompassItem.java | #67 | todo | | |
+| ITM-0013 | Item `CompassItem`: compass | world/item/CompassItem.java | #67 | done | #1342 | `game::lodestone::tests::a_compass_used_on_a_lodestone_follows_it`, `game::lodestone::tests::it_forgets_a_lodestone_which_is_gone` |
 | ITM-0014 | Item `CrossbowItem`: crossbow | world/item/CrossbowItem.java | #67 | done | #824, #1156, #1058 | `a_crossbow_loads_one_arrow_and_shoots_it_at_the_next_use`, `multishot_loads_three_for_one_arrow_and_spreads_them`, `a_piercing_arrow_goes_through_and_stops_in_one_more`, `game::crossbow::tests::a_rocket_of_a_hand_is_loaded_and_flies_at_1_6` |
 | ITM-0015 | Item `CushionItem`: white_cushion, orange_cushion, magenta_cushion, light_blue_cushion, yellow_cushion, lime_cushion (+10) | world/item/CushionItem.java | #67 | todo | | |
 | ITM-0016 | Item `DebugStickItem`: debug_stick | world/item/DebugStickItem.java | #67 | todo | | |
@@ -24,14 +24,14 @@
 | ITM-0020 | Item `EggItem`: egg, blue_egg, brown_egg | world/item/EggItem.java | #67 | done | #849 | game::thrown::tests::every_egg_is_thrown_and_looks_as_itself |
 | ITM-0021 | Item `EmptyMapItem`: map | world/item/EmptyMapItem.java | #67 | done | #873 | `game::maps::tests::an_empty_map_becomes_a_filled_one` |
 | ITM-0022 | Item `EndCrystalItem`: end_crystal | world/item/EndCrystalItem.java | #67 | todo | | |
-| ITM-0023 | Item `EnderEyeItem`: ender_eye | world/item/EnderEyeItem.java | #68 | todo | | |
+| ITM-0023 | Item `EnderEyeItem`: ender_eye | world/item/EnderEyeItem.java | #68 | wip | #1237 | `game::end_frame::tests::the_twelfth_eye_opens_the_portal_for_all_to_hear` (lacks: not thrown towards a stronghold) |
 | ITM-0024 | Item `EnderpearlItem`: ender_pearl | world/item/EnderpearlItem.java | #68 | done | | `game::thrown::tests::one_pearl_a_second` |
 | ITM-0025 | Item `ExperienceBottleItem`: experience_bottle | world/item/ExperienceBottleItem.java | #68 | done | | `game::thrown::tests::a_bottle_of_experience_breaks_into_orbs` |
 | ITM-0026 | Item `FireChargeItem`: fire_charge | world/item/FireChargeItem.java | #68 | done | #682 | game::ignite::tests::a_fire_is_lit_on_a_block_and_goes_on |
 | ITM-0027 | Item `FireworkRocketItem`: firework_rocket | world/item/FireworkRocketItem.java | #68 | done | #1135, #1181 | `game::rockets::tests::a_rocket_used_on_a_block_leaves_from_the_face_and_one_is_spent`, `game::gliding::tests::a_rocket_used_in_a_glide_pushes_and_stays_with_the_glider`, `game::rockets::tests::a_dispenser_shoots_it_straight_out_of_its_face` |
 | ITM-0028 | Item `FishingRodItem`: fishing_rod | world/item/FishingRodItem.java | #68 | wip | #1124, #1142 | `game::fishing::tests` (missing: statistics and advancements) |
 | ITM-0029 | Item `FlintAndSteelItem`: flint_and_steel | world/item/FlintAndSteelItem.java | #68 | done | #682 | game::ignite::tests::a_fire_is_lit_on_a_block_and_goes_on |
-| ITM-0030 | Item `FoodOnAStickItem`: carrot_on_a_stick, warped_fungus_on_a_stick | world/item/FoodOnAStickItem.java | #68 | todo | | |
+| ITM-0030 | Item `FoodOnAStickItem`: carrot_on_a_stick, warped_fungus_on_a_stick | world/item/FoodOnAStickItem.java | #68 | done | #1350, #1356 | `game::mobs::stick_tests::a_pig_is_ridden_with_a_carrot_on_a_stick_and_boosted_for_seven_points`, `game::mobs::stick_tests::the_stick_which_breaks_leaves_a_fishing_rod` |
 | ITM-0031 | Item `GameMasterBlockItem`: command_block, repeating_command_block, chain_command_block, structure_block, jigsaw, test_block (+1) | world/item/GameMasterBlockItem.java | #68 | todo | | |
 | ITM-0032 | Item `GlowInkSacItem`: glow_ink_sac | world/item/GlowInkSacItem.java | #68 | done | #903 | `game::signs::tests::dyes_ink_and_wax_change_a_sign_and_are_used_up` |
 | ITM-0033 | Item `HangingEntityItem`: painting | world/item/HangingEntityItem.java | #68 | done | #1199 | `game::frames::painting_tests::one_of_the_largest_which_fit_is_hung_and_announced`, `game::frames::painting_tests::a_painting_hangs_on_walls_alone_and_wants_all_of_them_solid` |
@@ -46,8 +46,8 @@
 | ITM-0042 | Item `LeadItem`: lead | world/item/LeadItem.java | #68 | todo | | |
 | ITM-0043 | Item `LingeringPotionItem`: lingering_potion | world/item/LingeringPotionItem.java | #68 | done | | `game::cloud::tests::a_thrown_lingering_potion_leaves_a_cloud_and_is_heard` |
 | ITM-0044 | Item `MaceItem`: mace | world/item/MaceItem.java | #68 | done | | `game::combat::tests::mace::a_smash_holds_the_attacker_up_and_starts_the_fall_over` |
-| ITM-0045 | Item `MapItem`: filled_map, ocean_monument_map, woodland_mansion_map, buried_trial_chambers_map, jungle_pyramid_map, swamp_hut_map (+11) | world/item/MapItem.java | #69 | wip | #873 | `game::maps::tests::a_map_in_hand_is_drawn_and_sent` (missing: no banner marker, no item frames) |
-| ITM-0046 | Item `MinecartItem`: minecart, chest_minecart, furnace_minecart, tnt_minecart, hopper_minecart, command_block_minecart | world/item/MinecartItem.java | #69 | todo | | |
+| ITM-0045 | Item `MapItem`: filled_map, ocean_monument_map, woodland_mansion_map, buried_trial_chambers_map, jungle_pyramid_map, swamp_hut_map (+11) | world/item/MapItem.java | #69 | wip | #873, #1219 | `game::maps::tests::a_map_in_hand_is_drawn_and_sent`, `game::frames::map_tests::the_mark_of_a_frame_goes_with_its_map_and_stays_with_an_unloaded_one`, `game::maps::tests::the_marker_follows_its_player` (lacks: no banner marker) |
+| ITM-0046 | Item `MinecartItem`: minecart, chest_minecart, furnace_minecart, tnt_minecart, hopper_minecart, command_block_minecart | world/item/MinecartItem.java | #69 | wip | #1254 | `game::carts::tests::a_cart_is_set_on_a_rail_by_hand_and_breaks_back_into_its_item` (lacks: only the plain minecart) |
 | ITM-0047 | Item `MobBucketItem`: pufferfish_bucket, salmon_bucket, cod_bucket, tropical_fish_bucket, axolotl_bucket, sulfur_cube_bucket (+1) | world/item/MobBucketItem.java | #69 | todo | | |
 | ITM-0048 | Item `NameTagItem`: name_tag | world/item/NameTagItem.java | #69 | todo | | |
 | ITM-0049 | Item `PlaceOnFluidBlockItem`: lily_pad, frogspawn | world/item/PlaceOnFluidBlockItem.java | #69 | done | #988 | `game::place::water_plant_tests`, `game::place::water_plant_tests::a_use_aimed_at_a_source_lays_it_on_the_water`, `game::place::water_plant_tests::a_click_on_a_block_passes_them_by` |
@@ -68,7 +68,7 @@
 | ITM-0064 | Item `TridentItem`: trident | world/item/TridentItem.java | #69 | done | #941 | game::arrows::tests::a_trident_let_go_after_ten_ticks_is_thrown_worn_by_one, game::arrows::tests::a_trident_about_to_break_or_with_riptide_is_not_drawn |
 | ITM-0065 | Item `WindChargeItem`: wind_charge | world/item/WindChargeItem.java | #69 | done | #1200 | `game::wind::tests::a_charge_thrown_flies_straight_and_cools_the_hand_down` |
 | ITM-0066 | Item `WritableBookItem`: writable_book | world/item/WritableBookItem.java | #69 | todo | | |
-| ITM-0067 | Item `WrittenBookItem`: written_book | world/item/WrittenBookItem.java | #69 | todo | | |
+| ITM-0067 | Item `WrittenBookItem`: written_book | world/item/WrittenBookItem.java | #69 | done | #1292 | `game::names_tests::a_written_book_is_opened` |
 | ITM-0068 | `additional_trade_cost` component | reports/registries.json (data_component_type) | #76 | todo | | |
 | ITM-0069 | `attack_animation` component | reports/registries.json (data_component_type) | #76 | done | | `game::combat::tests::a_punch_swings_as_its_item_says` |
 | ITM-0070 | `attack_range` component | reports/registries.json (data_component_type) | #76 | done | | `game::combat::tests::a_jab_stops_at_its_range_and_at_what_it_cannot_reach` |
@@ -117,7 +117,7 @@
 | ITM-0113 | `enchantment_glint_override` component | reports/registries.json (data_component_type) | #78 | done | #941 | `game::arrows::tests::a_saved_trident_remembers_its_hit_and_glints_if_enchanted`, `game::arrows::tests::a_trident_without_glint_or_owner` |
 | ITM-0114 | `enchantments` component | reports/registries.json (data_component_type) | #78 | todo | | |
 | ITM-0115 | `entity_data` component | reports/registries.json (data_component_type) | #78 | wip | #973 | `game::spawn_eggs::tests::what_the_egg_carries_is_given_to_the_creature` (lacks: read by spawn eggs, not by the other items which place an entity) |
-| ITM-0116 | `equippable` component | reports/registries.json (data_component_type) | #78 | wip | #945 | `game::equipping::tests::a_right_click_puts_on_and_changes_places_with_what_is_worn`, `game::dispensers::tests::a_stack_which_names_the_player_is_worn` (lacks: no entity is equipped by an interaction) |
+| ITM-0116 | `equippable` component | reports/registries.json (data_component_type) | #78 | wip | #945, #1340, #1356 | `game::equipping::tests::a_right_click_puts_on_and_changes_places_with_what_is_worn`, `game::dispensers::tests::a_stack_which_names_the_player_is_worn`, `game::mobs::saddle_tests::a_saddle_is_put_on_a_grown_strider_once`, `game::mobs::saddle_tests::a_pig_is_saddled_sat_on_and_sheared_and_its_way_counted_as_a_pigs` (lacks: only a saddle is put on by interaction, on pigs and striders) |
 | ITM-0117 | `firework_explosion` component | reports/registries.json (data_component_type) | #78 | done | #1135 | `game::rockets::tests::a_blast_hurts_less_the_farther_and_more_with_more_stars` |
 | ITM-0118 | `fireworks` component | reports/registries.json (data_component_type) | #78 | done | #1135 | `game::rockets::tests::it_climbs_ever_faster_until_its_time_is_over`, `game::rockets::tests::a_blast_hurts_less_the_farther_and_more_with_more_stars` |
 | ITM-0119 | `food` component | reports/registries.json (data_component_type) | #78 | done | #632 | game::eating::tests::each_consumable_is_eaten_as_vanilla_does, game::eating::tests::the_remainder_of_one_of_a_stack_goes_elsewhere_or_falls |
@@ -342,7 +342,7 @@
 | ITM-0338 | `banner_yellow` map marker | reports/registries.json (map_decoration_type) | #91 | todo | | |
 | ITM-0339 | `blue_marker` map marker | reports/registries.json (map_decoration_type) | #91 | todo | | |
 | ITM-0340 | `desert_pyramid` map marker | reports/registries.json (map_decoration_type) | #91 | todo | | |
-| ITM-0341 | `frame` map marker | reports/registries.json (map_decoration_type) | #91 | todo | | |
+| ITM-0341 | `frame` map marker | reports/registries.json (map_decoration_type) | #91 | done | #1219 | `game::frames::map_tests::the_mark_of_a_frame_goes_with_its_map_and_stays_with_an_unloaded_one`, `game::maps::tests::the_marker_follows_its_player` |
 | ITM-0342 | `jungle_temple` map marker | reports/registries.json (map_decoration_type) | #91 | todo | | |
 | ITM-0343 | `mansion` map marker | reports/registries.json (map_decoration_type) | #91 | todo | | |
 | ITM-0344 | `mineshaft` map marker | reports/registries.json (map_decoration_type) | #91 | todo | | |
@@ -431,7 +431,7 @@
 | ITM-0427 | After use: replacement by the remainder (use_remainder) then application of the cooldown | world/item/ItemStack.java applyAfterUseComponentSideEffects | #95 | done |  | `game::eating::tests::the_remainder_of_one_of_a_stack_goes_elsewhere_or_falls`, `game::eating::tests::a_cooldown_refuses_until_it_ends_and_says_so` |
 | ITM-0428 | Durability: ignored in creative, reduced by enchantments, breaks at max with a break event | world/item/ItemStack.java hurtAndBreak | #147 | done | | `game::wear::tests::armor_wears_as_in_vanilla`, `game::damage::tests::creative_players_wear_nothing_out`, `game::damage::tests::a_hit_wears_the_armor_and_a_piece_which_breaks_protects_no_more` |
 | ITM-0429 | Wear without breaking (trident) capped at max-1 | world/item/ItemStack.java hurtWithoutBreaking | #95 | done | #941 | game::arrows::tests::a_spent_trident_meets_nobody_and_a_worn_out_one_stays_in_hand |
-| ITM-0430 | Conversion into another item on break (carrot on a stick → rod) | world/item/ItemStack.java hurtAndConvertOnBreak | #95 | todo | | |
+| ITM-0430 | Conversion into another item on break (carrot on a stick → rod) | world/item/ItemStack.java hurtAndConvertOnBreak | #95 | done | #1350, #1356 | `game::mobs::stick_tests::the_stick_which_breaks_leaves_a_fishing_rod` |
 | ITM-0431 | Weapon: wear per hit according to the weapon component after damage | world/item/ItemStack.java postHurtEnemy | #95 | done | | `game::combat::tests::a_weapon_hits_by_its_attributes_and_wears` |
 | ITM-0432 | Damage source defined by the damage_type component, otherwise by the item, otherwise basic attack | world/item/ItemStack.java getDamageSource | #95 | wip | | `game::combat::tests::a_hit_hurts_knocks_back_and_is_heard` (missing: no test of a stack which names its damage type) |
 | ITM-0433 | Item resistant to some damage (damage_resistant) on the ground | world/item/ItemStack.java canBeHurtBy | #95 | done | #1103 | `game::item_harm::tests::netherite_does_not_burn_and_a_nether_star_does` |
@@ -444,14 +444,14 @@
 | ITM-0440 | Block transformation by block_transformer component (axe, hoe, shovel) | world/item/Item.java useOn | #94 | done | #1019 | `the_component_says_what_a_stack_does`, `an_axe_strips_logs_along_each_axis_and_from_either_hand` |
 | ITM-0441 | Mining: tool wear only if the block hardness is non-zero | world/item/Item.java mineBlock | #94 | done | #457 | `what_takes_no_time_and_what_cannot_wear_do_not_wear`, `a_pickaxe_gets_cobblestone_and_wears` |
 | ITM-0442 | Tool forbidden to break in creative (can_destroy_blocks_in_creative) | world/item/Item.java canDestroyBlock | #94 | done | #447 | `what_may_not_be_broken_is_sent_back` |
-| ITM-0443 | Armor stand placement: forbidden from below, rotation in 45° steps, free space required | world/item/ArmorStandItem.java useOn | #92 | todo | | |
+| ITM-0443 | Armor stand placement: forbidden from below, rotation in 45° steps, free space required | world/item/ArmorStandItem.java useOn | #92 | done | #1231 | `game::armor_stands::tests::one_is_put_down_facing_back_by_eighths_and_announced`, `game::armor_stands::tests::none_is_put_under_a_block_in_a_block_or_in_another` |
 | ITM-0444 | Block placement: canPlace, survival and entity obstruction checks | world/item/BlockItem.java place | #92 | done | #894, #1002 | game::place::tests::what_vanilla_refuses_places_nothing_and_resends_the_blocks, game::place::tests::a_spectator_does_not_stand_in_the_way, plants_are_placed_as_vanilla_places_them, `game::place::tests::creatures_falling_blocks_and_lit_tnt_stand_in_the_way_and_nothing_else` |
 | ITM-0445 | Edible block item consumed if placement fails | world/item/BlockItem.java useOn | #92 | todo | | |
 | ITM-0446 | Application of state properties (block_state) after placement | world/item/BlockItem.java updateBlockStateFromTag | #92 | todo | | |
 | ITM-0447 | block_entity_data applied only if the type is identical; types reserved for operators | world/item/BlockItem.java updateCustomBlockEntityTag | #92 | wip | | `game::place::data_tests::a_spawner_takes_the_data_of_an_operator_in_creative_alone`, `game::place::data_tests::data_of_another_type_is_left_and_data_not_read_keeps_the_item` (lacks: the data of some block entities is not read; spawn eggs and `entity_data` are apart) |
 | ITM-0448 | Destruction of a container item (shulker box) on the ground: contents ejected | world/item/BlockItem.java onDestroyed | #92 | done | #1103 | `game::item_harm::tests::a_shulker_box_lets_its_stacks_out_when_it_burns_up` |
 | ITM-0449 | placed_block advancement trigger on placement | world/item/BlockItem.java place | #93 | todo | | |
-| ITM-0450 | Boat placement by ray (fluids included), refused if player is in an entity box or collision | world/item/BoatItem.java use | #93 | wip | | `game::boats::tests::a_boat_is_not_set_into_another_nor_from_within_one` (missing: chest boats, flowing water is not aimed at) |
+| ITM-0450 | Boat placement by ray (fluids included), refused if player is in an entity box or collision | world/item/BoatItem.java use | #93 | wip | #1220 | `game::boats::tests::a_boat_is_not_set_into_another_nor_from_within_one` (lacks: flowing water is not aimed at) |
 | ITM-0451 | Bone meal on crop: consumed even if growth fails by chance | world/item/BoneMealItem.java growCrop | #93 | done | #766 | `game::place::tests::bone_meal_grows_a_tree_nearly_half_the_time_and_is_spent`, `game::place::tests::bone_meal_grows_a_crop_and_is_spent` |
 | ITM-0452 | Bone meal underwater: seagrass and corals in warm biomes over 128 attempts | world/item/BoneMealItem.java growWaterPlant | #93 | todo | | |
 | ITM-0453 | Glass bottle: pick up dragon's breath from a cloud (radius reduced by 0.5) or water from a source | world/item/BottleItem.java use | #93 | wip | #894 | (missing: no dragon's breath) |
@@ -498,14 +498,14 @@
 | ITM-0494 | Rocket while gliding: propulsion and breaking of leashes | world/item/FireworkRocketItem.java use | #94 | wip | #1181 | `game::gliding::tests::a_rocket_used_in_a_glide_pushes_and_stays_with_the_glider` (lacks: there are no leashes to break) |
 | ITM-0495 | Rocket fired on the ground from a face | world/item/FireworkRocketItem.java useOn | #94 | done | #1135 | `game::rockets::tests::a_rocket_used_on_a_block_leaves_from_the_face_and_one_is_spent` |
 | ITM-0496 | Fishing rod: cast with luck and speed bonus, reel in with variable wear | world/item/FishingRodItem.java use | #94 | done | #1124, #1142 | `game::fishing::tests::a_rod_casts_and_reels_in`, `game::fishing::tests::reeled_off_the_ground_the_rod_wears_by_two`, `game::fishing::tests::lure_and_luck_of_the_sea_are_read_from_the_rod` |
-| ITM-0497 | Carrot on a stick: mount boost with wear then turns back into a rod | world/item/FoodOnAStickItem.java use | #94 | todo | | |
+| ITM-0497 | Carrot on a stick: mount boost with wear then turns back into a rod | world/item/FoodOnAStickItem.java use | #94 | done | #1356 | `game::mobs::stick_tests::a_pig_is_ridden_with_a_carrot_on_a_stick_and_boosted_for_seven_points`, `game::mobs::stick_tests::the_stick_which_breaks_leaves_a_fishing_rod` |
 | ITM-0498 | Spawn egg on a spawner: type or data (operators), spawner gamerule | world/item/SpawnEggItem.java useOn | #96 | done | #1097 | `an_operators_egg_gives_a_spawner_its_data`, `a_spawner_which_does_not_work_takes_no_egg` |
 | ITM-0499 | Egg on liquid and on a parent entity (baby) | world/item/SpawnEggItem.java spawnOffspringFromSpawnEgg | #96 | done | | `an_egg_aimed_at_water_or_lava_spawns_in_it` |
 | ITM-0500 | Game master blocks placeable only with permission | world/item/GameMasterBlockItem.java getPlacementState | #94 | todo | | |
 | ITM-0501 | Item frames and paintings: vertical placement forbidden, choice of painting variant | world/item/HangingEntityItem.java useOn | #94 | done | #1199, #1184 | `game::frames::painting_tests::a_painting_hangs_on_walls_alone_and_wants_all_of_them_solid`, `game::frames::painting_tests::one_of_the_largest_which_fit_is_hung_and_announced`, `game::frames::tests::a_frame_hangs_on_each_face_and_is_announced_by_its_cell` |
 | ITM-0502 | Lead: attach held mobs to a fence (knot) | world/item/LeadItem.java bindPlayerMobs | #95 | todo | | |
 | ITM-0503 | Name tag: renames an entity and makes it persistent | world/item/NameTagItem.java interactLivingEntity | #96 | todo | | |
-| ITM-0504 | Minecart placed on a rail, refused if collision (experimental movement) | world/item/MinecartItem.java useOn | #96 | todo | | |
+| ITM-0504 | Minecart placed on a rail, refused if collision (experimental movement) | world/item/MinecartItem.java useOn | #96 | wip | #1254 | `game::carts::tests::a_cart_is_set_on_a_rail_by_hand_and_breaks_back_into_its_item` (lacks: no test of a refused placement) |
 | ITM-0505 | Scaffolding: extension in the targeted direction, max distance 7 | world/item/ScaffoldingBlockItem.java updatePlacementContext | #96 | wip | #1102 | `game::place::scaffolding_tests` (missing: a click from inside the block while sneaking, the message at the build limit) |
 | ITM-0506 | Blocks placed on water (lily pad) by aiming at the source | world/item/PlaceOnFluidBlockItem.java use | #96 | done | #988 | `game::place::water_plant_tests`, `game::place::water_plant_tests::a_use_aimed_at_a_source_lays_it_on_the_water`, `game::place::water_plant_tests::water_out_of_reach_takes_none_and_creative_reaches_further` |
 | ITM-0507 | Powder snow bucket: places a block and returns the bucket | world/item/SolidBucketItem.java useOn | #96 | done | | `game::snacks::tests`, `game::dispensers::tool_tests` |
@@ -519,7 +519,7 @@
 | ITM-0515 | Goat horn: sound with variable range and cooldown according to the instrument | world/item/InstrumentItem.java use | #94 | todo | | |
 | ITM-0516 | Knowledge book: unlocks the listed recipes | world/item/KnowledgeBookItem.java use | #95 | todo | | |
 | ITM-0517 | Spyglass: max use 1200 ticks | world/item/SpyglassItem.java getUseDuration | #96 | todo | | |
-| ITM-0518 | Opening of the book screen by the server | world/item/WritableBookItem.java use | #96 | todo | | |
+| ITM-0518 | Opening of the book screen by the server | world/item/WritableBookItem.java use | #96 | done | #1292 | `game::names_tests::a_written_book_is_opened` |
 | ITM-0519 | can_break/can_place_on predicates with block entity NBT and cache of the last tested block | world/item/AdventureModePredicate.java test | #92 | wip |  | `game::breaking::tests::can_break_reads_the_state_and_refuses_data_predicates` (lacks: can_place_on, block entity data, the cache of the last block) |
 | ITM-0520 | Filling a container: stack converted, surplus into the inventory or dropped, creative without duplicate | world/item/ItemUtils.java createFilledResult | #95 | done |  | `game::buckets::tests::one_bucket_of_a_stack_is_filled_and_goes_elsewhere`, `game::buckets::tests::a_creative_player_keeps_his_bucket_and_gets_a_full_one_once` |
 | ITM-0521 | Jukebox playback: song duration, event every 20 ticks, automatic stop | world/item/JukeboxSongPlayer.java tick | #95 | done | #1157 | game::jukebox::tests::a_song_stops_a_second_after_its_end_and_the_disc_stays, notes_rise_every_second |
@@ -586,7 +586,7 @@
 | ITM-0582 | Demand update on restocking | world/item/trading/MerchantOffer.java updateDemand | #99 | todo | | |
 | ITM-0583 | Offer exhausted after max_uses, satisfied by two costs | world/item/trading/MerchantOffer.java satisfiedBy | #99 | done | #1197 | `loot::trade::tests::a_price_with_components_takes_the_item_which_has_them`, `game::window::trading_tests::a_click_opens_the_window_and_sends_the_offers` |
 | ITM-0584 | Equipping by right click with swap (refused by curse of binding) | world/item/equipment/Equippable.java swapWithEquipmentSlot | #99 | done | | `game::equipping::tests::a_right_click_puts_on_and_changes_places_with_what_is_worn`, `game::equipping::tests::one_item_of_a_stack_is_put_on_and_what_was_there_goes_to_the_bag`, `game::equipping::tests::the_curse_of_binding_and_the_same_item_refuse_the_swap` |
-| ITM-0585 | Equipping an entity by interaction (saddle, armor) | world/item/equipment/Equippable.java equipOnTarget | #99 | todo | | |
+| ITM-0585 | Equipping an entity by interaction (saddle, armor) | world/item/equipment/Equippable.java equipOnTarget | #99 | wip | #1340, #1356 | `game::mobs::saddle_tests::a_saddle_is_put_on_a_grown_strider_once`, `game::mobs::saddle_tests::a_pig_is_saddled_sat_on_and_sheared_and_its_way_counted_as_a_pigs` (lacks: only saddles, on pigs and striders) |
 | ITM-0586 | Potion color: amplifier-weighted average of visible effects | world/item/alchemy/PotionContents.java getColorOptional | #96 | wip | #869 | `game::arrows::tests::a_custom_potion_has_its_colour` (lacks: no test of the amplifier-weighted average, only that a colour is set) |
 | ITM-0587 | Potion effects on consumption with duration factor | world/item/alchemy/PotionContents.java applyToLivingEntity | #96 | done |  | `game::eating::tests::potions::custom_effects_follow_those_of_the_potion_and_durations_are_scaled`, `game::eating::tests::potions::a_potion_gives_its_effects_and_leaves_its_bottle` |
 | ITM-0588 | Binomial removal: unit draws, normal approximation if n>128 and n·p and n·(1-p) ≥ 20 | world/item/enchantment/effects/RemoveBinomial.java process | #149 | wip |  | `game::wear::tests::armor_wears_as_in_vanilla` (lacks: no test of the normal approximation above 128) |

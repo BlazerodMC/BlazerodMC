@@ -1,6 +1,6 @@
 //! Snowballs, eggs, ender pearls and splash potions: thrown by a use (`SnowballItem.use` and its
 //! kin), broken by what they meet. A pearl brings its thrower there, a potion splashes. No chicken
-//! comes out of an egg yet, and no endermite of a pearl.
+//! comes out of an egg yet.
 
 use std::sync::Arc;
 
@@ -22,8 +22,10 @@ use crate::arrow::{along_look, spread};
 use crate::block::redstone::OTHER_ON_TARGET;
 use crate::entities::{Entity, Of};
 use crate::inventory::{Stack, item_tagged, wire_stack};
+use crate::mob::ENDERMITE;
 use crate::mob::Mob;
 use crate::thrown::{Struck, Thrown, kind_of};
+use blazerod_world::save::Difficulty;
 
 /// `Player.getDimensionChangingDelay`.
 const PLAYER_COOLDOWN: i32 = 10;
@@ -257,6 +259,8 @@ impl Game {
         if playing.player.health <= 0.0 || playing.player.sleeping.is_some() {
             return;
         }
+        let (at, yaw) = (playing.player.position, playing.player.yaw);
+        self.mite_of_pearl(at, yaw);
         self.get_off(id);
         let Some(playing) = self.players.get_mut(&id) else {
             return;
@@ -273,6 +277,19 @@ impl Game {
         self.play_sound(None, to, sound, PLAYERS_SOURCE, 1.0, 1.0);
     }
 
+    /// `ThrownEnderpearl.onHit`: one time in twenty an endermite is left where the thrower
+    /// stood.
+    fn mite_of_pearl(&mut self, at: [f64; 3], yaw: f32) {
+        let drawn = self.entities.random.next_float() < 0.05;
+        let monsters =
+            self.game_rules.values.spawn_monsters && self.rules.difficulty != Difficulty::Peaceful;
+        if drawn && monsters {
+            let mut mite = self.new_mob(&ENDERMITE, at);
+            (mite.yaw, mite.head_yaw) = (yaw, yaw);
+            self.add_entity(mite);
+        }
+    }
+
     fn fetch_thrower(&mut self, owner: Option<u128>, to: [f64; 3], cooling: bool) {
         let others = self.others.iter_mut();
         let mut elsewhere = others.flat_map(|level| &mut level.players);
@@ -287,6 +304,7 @@ impl Game {
             playing.player.portal_cooldown = PLAYER_COOLDOWN;
         }
         let look = [playing.player.yaw, playing.player.pitch];
+        let stood = playing.player.position;
         // Of two pearls which land at once, the latest says where.
         self.travels
             .retain(|travel| !(travel.pearl && travel.id == id));
@@ -297,6 +315,8 @@ impl Game {
             place: Some((to, look)),
             portal: None,
         });
+        // In the pearl's dimension, at the numbers of where they stand in theirs.
+        self.mite_of_pearl(stood, look[0]);
         let sound = i32::from(SoundEvent::ENTITY_PLAYER_TELEPORT.id());
         self.play_sound(None, to, sound, PLAYERS_SOURCE, 1.0, 1.0);
     }

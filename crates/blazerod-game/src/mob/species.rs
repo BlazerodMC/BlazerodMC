@@ -19,6 +19,7 @@ mod creeper;
 mod drowned;
 mod ender_dragon;
 mod enderman;
+mod endermite;
 mod ghast;
 mod hoglin;
 mod husk;
@@ -27,6 +28,7 @@ mod pig;
 mod piglin;
 mod piglin_brute;
 mod sheep;
+mod shulker;
 mod silverfish;
 mod skeleton;
 mod slime;
@@ -51,6 +53,7 @@ pub use drowned::DROWNED;
 pub(crate) use drowned::IN_WATER as DROWNED_IN_WATER;
 pub use ender_dragon::ENDER_DRAGON;
 pub use enderman::ENDERMAN;
+pub use endermite::ENDERMITE;
 pub use ghast::GHAST;
 pub use hoglin::HOGLIN;
 pub use husk::HUSK;
@@ -59,6 +62,7 @@ pub use pig::PIG;
 pub use piglin::PIGLIN;
 pub use piglin_brute::PIGLIN_BRUTE;
 pub use sheep::SHEEP;
+pub use shulker::SHULKER;
 pub use silverfish::SILVERFISH;
 pub use skeleton::SKELETON;
 pub use slime::SLIME;
@@ -313,6 +317,7 @@ pub(crate) const SPECIES: &[&Species] = &[
     &DROWNED,
     &ENDER_DRAGON,
     &ENDERMAN,
+    &ENDERMITE,
     &HOGLIN,
     &HUSK,
     &MAGMA_CUBE,
@@ -320,6 +325,7 @@ pub(crate) const SPECIES: &[&Species] = &[
     &PIGLIN,
     &PIGLIN_BRUTE,
     &SHEEP,
+    &SHULKER,
     &SILVERFISH,
     &SKELETON,
     &SLIME,
@@ -377,6 +383,7 @@ impl Species {
             EntityType::BLAZE
                 | EntityType::ENDER_DRAGON
                 | EntityType::GHAST
+                | EntityType::SHULKER
                 | EntityType::MAGMA_CUBE
                 | EntityType::STRIDER
                 | EntityType::WITHER
