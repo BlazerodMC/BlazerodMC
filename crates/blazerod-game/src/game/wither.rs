@@ -16,6 +16,8 @@ use crate::mob::{Mob, WITHER, tagged};
 use crate::world_change::UPDATE_CLIENTS;
 
 #[cfg(test)]
+mod fight_tests;
+#[cfg(test)]
 mod tests;
 
 /// `LevelEvent.PARTICLES_DESTROY_BLOCK` and `SOUND_WITHER_BOSS_SPAWN`.

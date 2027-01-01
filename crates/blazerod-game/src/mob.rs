@@ -14,6 +14,7 @@ mod bow;
 mod brain;
 mod breeze;
 mod ghast;
+mod hoglin;
 pub(crate) use brain::Ask;
 mod control;
 pub(crate) mod convert;
@@ -126,6 +127,8 @@ pub struct Mob {
     /// The time of the day, as last ticked.
     pub(crate) day_time: i64,
     /// The rank in `LEVELS` of the dimension it is in, as of its last tick.
+    /// The ticks a hoglin still goes after nobody (`PACIFIED`).
+    pub(crate) pacified: u32,
     pub(crate) dimension: usize,
     /// The player who is trading with it (`getTradingPlayer`).
     pub(crate) customer: Option<i32>,
@@ -363,6 +366,7 @@ impl Mob {
             strider: strider::Strider::default(),
             day_time: 0,
             dimension: 0,
+            pacified: 0,
             customer: None,
             asleep: None,
             love_cause: None,
@@ -886,6 +890,7 @@ impl Mob {
             if self.wither.birth == 0 {
                 self.tick_goals(&seen, collider);
             }
+            self.tick_hoglin(&seen, collider);
             if self.villager() {
                 self.tick_brain(&seen, collider);
             }
