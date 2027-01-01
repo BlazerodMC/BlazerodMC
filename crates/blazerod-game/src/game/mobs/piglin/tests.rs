@@ -11,6 +11,11 @@ use crate::item_entity::ItemEntity;
 use crate::mob::PIGLIN;
 use crate::mob::{Mob, Pack};
 
+/// `data` of a piglin which does not turn: these tests are in an overworld, and long.
+fn staying(data: &str) -> String {
+    data.replacen('{', "{IsImmuneToZombification:1b,", 1)
+}
+
 /// A player with `gold` ingots in hand, and a piglin beside them.
 fn met(gold: i32, data: &str) -> (Game, i32, i32) {
     let (mut game, player) = ready();
@@ -28,7 +33,7 @@ fn met(gold: i32, data: &str) -> (Game, i32, i32) {
     let [x, y, z] = playing.player.position;
     run(
         &mut game,
-        &format!("summon piglin {x} {y} {} {data}", z + 2.0),
+        &format!("summon piglin {x} {y} {} {}", z + 2.0, staying(data)),
     );
     let piglin = game.mobs().iter().next().unwrap().id;
     game.tick();
@@ -214,7 +219,7 @@ fn facing(south: f64, data: &str) -> (Game, i32, i32) {
     let [x, y, z] = game.players[&player].player.position;
     run(
         &mut game,
-        &format!("summon piglin {x} {y} {} {data}", z + south),
+        &format!("summon piglin {x} {y} {} {}", z + south, staying(data)),
     );
     let piglin = game.mobs().iter().next().unwrap().id;
     (game, player, piglin)
@@ -284,7 +289,7 @@ fn a_hit_by_a_gilded_player_angers_the_grown_ones_around_for_half_a_minute() {
     for (south, data) in [(6.0, GROWN), (18.0, GROWN), (22.0, GROWN)] {
         run(
             &mut game,
-            &format!("summon piglin {x} {y} {} {data}", z + south),
+            &format!("summon piglin {x} {y} {} {}", z + south, staying(data)),
         );
     }
     let ids: Vec<_> = game.mobs().iter().map(|one| one.id).collect();

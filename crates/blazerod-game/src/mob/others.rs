@@ -18,8 +18,10 @@ const NOTICED: f64 = 8.0;
 const TOO_CLOSE: f64 = 6.0;
 
 impl Mob {
-    fn hunts_villagers(&self) -> bool {
-        self.species.is_zombie()
+    /// Whether it goes after creatures of another kind: a zombie after villagers, a wither
+    /// skeleton after piglins.
+    fn hunts_others(&self) -> bool {
+        self.species.is_zombie() || self.species.kind == EntityType::WITHER_SKELETON
     }
 
     /// The creature as something to go after or to run from.
@@ -67,6 +69,18 @@ impl Mob {
     }
 }
 
+/// Whether a hunter, a zombie or else a wither skeleton, goes after `other`.
+fn preys(zombie: bool, other: &Mob) -> bool {
+    if zombie {
+        other.villager()
+    } else {
+        matches!(
+            other.species.kind,
+            EntityType::PIGLIN | EntityType::PIGLIN_BRUTE
+        )
+    }
+}
+
 impl Store {
     /// Gives the creature at `at` the others it minds, looked for in the sections around.
     pub(crate) fn gather_others(&mut self, at: usize) {
@@ -74,7 +88,8 @@ impl Store {
             return;
         };
         let all = mob.species.kind == EntityType::ZOGLIN;
-        let hunter = all || mob.hunts_villagers();
+        let hunter = all || mob.hunts_others();
+        let zombie = mob.species.is_zombie();
         if !(hunter || mob.villager()) || mob.no_ai || mob.dead() {
             return;
         }
@@ -89,7 +104,7 @@ impl Store {
                 !matches!(other.species.kind, EntityType::ZOGLIN | EntityType::CREEPER)
                     && other.id != id
             } else if hunter {
-                other.villager()
+                preys(zombie, other)
             } else {
                 other.species.is_zombie()
             };
