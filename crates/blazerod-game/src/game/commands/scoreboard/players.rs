@@ -131,7 +131,7 @@ impl<'a> Tracker<'a> {
 impl Game {
     /// `ScoreHolder.getFeedbackDisplayName` of the entity `id`, with its scoreboard name.
     fn entity_holder(&self, id: i32) -> Option<Holder> {
-        if let Some(playing) = self.players.get(&id) {
+        if let Some(playing) = self.player(id) {
             let name = playing.name.clone();
             return Some(hovered(decorated_name(playing), name));
         }
@@ -178,8 +178,8 @@ impl Game {
         if name.starts_with('#') {
             None
         } else if let Some(uuid) = written_uuid(name) {
-            let player = self.players.iter().find(|(_, p)| p.uuid == uuid);
-            let id = player.map(|(&id, _)| id).or_else(|| {
+            let player = self.everyone().find(|(_, p)| p.uuid == uuid);
+            let id = player.map(|(id, _)| id).or_else(|| {
                 let live = self.entities.store.entities();
                 let found = live.filter(|entity| !entity.removed());
                 found
@@ -189,9 +189,9 @@ impl Game {
             });
             id.and_then(|id| self.entity_holder(id))
         } else {
-            let mut online = self.players.iter();
+            let mut online = self.everyone();
             let player = online.find(|(_, p)| p.name.eq_ignore_ascii_case(name));
-            player.and_then(|(&id, _)| self.entity_holder(id))
+            player.and_then(|(id, _)| self.entity_holder(id))
         }
     }
 

@@ -840,6 +840,10 @@ impl Game {
                 .store
                 .settled(&mut pass, at, |chunk| listed(chunks, tickets, chunk));
         }
+        // `Projectile.onHit`: whatever flies sends back what it meets, before its own hit.
+        for (owner, target) in std::mem::take(&mut pass.met) {
+            self.redirect_fireball(target, owner);
+        }
         let gone = pass.gone;
         self.sound_mobs();
         self.graze_mobs();
@@ -849,6 +853,7 @@ impl Game {
         // After their tick and its harm: what the sun sets alight is first hurt in the next one.
         self.burn_monsters();
         self.temper_mobs();
+        self.piglins_seek_gold();
         self.mob_attacks();
         self.show_growth();
         self.bear_young();

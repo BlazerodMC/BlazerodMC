@@ -54,7 +54,7 @@ impl Game {
         arguments: &[(&str, Value)],
     ) -> Result<(Text, i32), Text> {
         // `getPlayerOrException`: who the command runs as.
-        let player = source.entity.and_then(|id| self.players.get(&id));
+        let player = source.entity.and_then(|id| self.player(id));
         let Some(holder) = player.map(|playing| playing.name.clone()) else {
             return Err(Text::translatable("permissions.requires.player"));
         };
@@ -101,7 +101,7 @@ impl Game {
 
     /// `suggestTriggers`: the trigger objectives which `player` may use now.
     pub(super) fn enabled_triggers(&self, player: i32) -> Vec<String> {
-        let Some(playing) = self.players.get(&player) else {
+        let Some(playing) = self.player(player) else {
             return Vec::new();
         };
         let triggers = self.scoreboard.objectives().iter();

@@ -2,11 +2,6 @@
 //! the game cannot read a file within a tick, so it leaves a [`PortalSearch`] which the server
 //! answers once it has read them.
 
-#![cfg_attr(
-    not(test),
-    expect(dead_code, reason = "asked by the travelling between dimensions, #590")
-)]
-
 use std::collections::{HashMap, HashSet};
 
 use blazerod_world::ChunkPos;
@@ -82,9 +77,10 @@ impl Game {
         searches.asked.retain(|search| search.request != request);
     }
 
-    /// The searches for the server to read.
-    pub fn take_portal_searches(&mut self) -> Vec<PortalSearch> {
-        std::mem::take(&mut self.portal_searches.asked)
+    /// The first searches for the server to read, `room` at most: the others wait.
+    pub fn take_portal_searches(&mut self, room: usize) -> Vec<PortalSearch> {
+        let asked = &mut self.portal_searches.asked;
+        asked.drain(..room.min(asked.len())).collect()
     }
 
     /// The portals which were read for the search `request`.

@@ -14,3 +14,17 @@
 {id:"minecraft:diamond_sword",count:1,components:{"minecraft:lore":[]}}	01b1080000
 {id:"minecraft:chest",count:1,components:{"minecraft:container":[{slot:0,item:{id:"minecraft:stick",components:{"minecraft:custom_name":{text:"held"},"minecraft:lore":["in a chest"]}}}]}}	01a00301004e0101bb080102000b0108000a696e20612063686573740608000468656c64
 {id:"minecraft:bundle",count:1,components:{"minecraft:bundle_contents":[{id:"minecraft:stick",count:2,components:{"minecraft:custom_name":{text:"bundled",color:"aqua"}}}]}}	01990901003501bb08020100060a080005636f6c6f7200046171756108000474657874000762756e646c656400
+{id:"minecraft:writable_book",count:1,components:{"minecraft:writable_book_content":{pages:["one","two"]}}}	01f40a01003902036f6e65000374776f00
+{id:"minecraft:writable_book",count:1,components:{"minecraft:writable_book_content":{pages:[{raw:"a",filtered:"b"},{raw:""}]}}}	01f40a0100390201610101620000
+{id:"minecraft:writable_book",count:1,components:{"minecraft:writable_book_content":{pages:["changed"]}}}	01f40a01003901076368616e67656400
+{id:"minecraft:written_book",count:1,components:{"minecraft:written_book_content":{title:"T",author:"A",pages:["p1",{text:"p2",color:"red"}]}}}	01f50a01003a015400014100020800027031000a080005636f6c6f7200037265640800047465787400027032000000
+{id:"minecraft:written_book",count:1,components:{"minecraft:written_book_content":{title:{raw:"Title",filtered:"T"},author:"Someone",generation:3,resolved:1b,pages:[{raw:{text:"x",bold:true},filtered:"y"},[{text:"a"},"b"]]}}}	01f50a01003a055469746c6501015407536f6d656f6e6503020a08000474657874000178010004626f6c64010001080001790a0900056578747261080000000100016208000474657874000161000001
+{id:"minecraft:written_book",count:1,components:{"minecraft:written_book_content":{title:"Empty",author:""}}}	01f50a01003a05456d7074790000000000
+{id:"minecraft:player_head",count:1,components:{"minecraft:profile":"Notch"}}	01830b0100490001054e6f746368000000000000
+{id:"minecraft:player_head",count:1,components:{"minecraft:profile":{name:"Notch"}}}	01830b0100490001054e6f746368000000000000
+{id:"minecraft:player_head",count:1,components:{"minecraft:profile":{id:[I;1,2,3,-4]}}}	01830b010049000001000000010000000200000003fffffffc0000000000
+{id:"minecraft:player_head",count:1,components:{"minecraft:profile":{name:"Bob",id:[I;1,2,3,4],properties:[{name:"textures",value:"abc",signature:"sig"},{name:"textures",value:"def"}]}}}	01830b010049010000000100000002000000030000000403426f6202087465787475726573036162630103736967087465787475726573036465660000000000
+{id:"minecraft:player_head",count:1,components:{"minecraft:profile":{name:"Bob",properties:{textures:["abc"]}}}}	01830b010049000103426f620001087465787475726573036162630000000000
+{id:"minecraft:player_head",count:1,components:{"minecraft:profile":{texture:"minecraft:entity/a",cape:"b",elytra:"c",model:"slim"}}}	01830b0100490000000001126d696e6563726166743a656e746974792f61010b6d696e6563726166743a62010b6d696e6563726166743a630101
+{id:"minecraft:player_head",count:1,components:{"minecraft:profile":{name:"Bob",model:"wide"}}}	01830b010049000103426f6200000000000100
+{id:"minecraft:player_head",count:1,components:{"minecraft:profile":{}}}	01830b0100490000000000000000
