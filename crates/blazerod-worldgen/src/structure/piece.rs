@@ -3,6 +3,7 @@
 
 mod buried_treasure;
 pub(super) mod desert_pyramid;
+pub mod fortress;
 pub(super) mod igloo;
 pub(super) mod jungle_temple;
 pub(super) mod mineshaft;
