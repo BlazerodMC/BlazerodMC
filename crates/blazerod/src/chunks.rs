@@ -275,6 +275,41 @@ impl Source {
         move |at| source.saved_points(&mut reader.borrow_mut(), at)
     }
 
+    /// The portals of a chunk which is not loaded, for a search of one: those of the blocks of
+    /// the chunk which waits to be written or is stored, whatever its `poi` file holds, else
+    /// what that file records. Nothing is generated or written.
+    pub(crate) fn saved_portals(
+        self: &Arc<Self>,
+    ) -> impl Fn(ChunkPos) -> Vec<Found> + Send + use<> {
+        let source = Arc::clone(self);
+        let reader = RefCell::new(source.regions());
+        move |at| source.portals_of(&mut reader.borrow_mut(), at)
+    }
+
+    fn portals_of(&self, reader: &mut Reader, pos: ChunkPos) -> Vec<Found> {
+        let portal = |(_, record): &Found| record.kind.name == "minecraft:nether_portal";
+        let of = |chunk: &LoadedChunk| {
+            let pois = chunk.pois();
+            let found = pois.heights().flat_map(|y| pois.section(pos, y));
+            found.filter(portal).collect()
+        };
+        if let Some((chunk, ..)) = self.unsaved().get(&pos) {
+            return of(chunk);
+        }
+        let (bytes, _) = self.bytes(reader, pos);
+        if let Ok(Some(bytes)) = bytes
+            && let Ok(saved) = decode(&bytes, pos, &self.dimension)
+            && saved.holds_terrain()
+        {
+            let mut chunk = self.stored(saved);
+            self.restore_pois(reader, &mut chunk);
+            return of(&chunk);
+        }
+        // No chunk which can be read: what its file records all the same.
+        let recorded = self.saved_points(reader, pos);
+        recorded.into_iter().filter(|found| portal(found)).collect()
+    }
+
     /// The points of interest of a chunk which waits to be written, or those of its `poi`
     /// file.
     fn saved_points(&self, reader: &mut Reader, pos: ChunkPos) -> Vec<Found> {

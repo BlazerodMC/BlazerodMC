@@ -11,6 +11,7 @@ use blazerod_worldgen::random::RandomSource;
 
 use super::super::Game;
 use super::super::damage::{Placed, tagged};
+use super::super::drops::DEFAULT_PICKUP_DELAY;
 use crate::loot::{Context, Tool};
 use crate::mob::gossip::Kind;
 use crate::mob::{DEATH_TICKS, Mob};
@@ -209,6 +210,22 @@ impl Game {
     }
 
     /// `LivingEntity.die`: what it drops, the experience for a player, then the fall on its side.
+    /// What falls of what the creature `id` held and wore.
+    fn drop_equipment(&mut self, id: i32, by_player: bool, weapon: &[(&str, i32)], at: [f64; 3]) {
+        let looting = weapon
+            .iter()
+            .find(|(name, _)| *name == "minecraft:looting")
+            .map_or(0, |(_, level)| *level);
+        let Some(mob) = self.entities.store.get_mut::<Mob>(id) else {
+            return;
+        };
+        for stack in mob.fallen_equipment(by_player, looting) {
+            let mut item = self.new_item(at, stack);
+            item.pickup_delay = DEFAULT_PICKUP_DELAY;
+            self.add_item(item);
+        }
+    }
+
     fn die_mob(
         &mut self,
         id: i32,
@@ -225,7 +242,8 @@ impl Game {
         let ages = mob.species.ages();
         let hoglin = mob.species.kind == EntityType::HOGLIN;
         // A piglin's child is worth no more.
-        let young = mob.species.young_flag && baby && !mob.piglin();
+        let zoglin = mob.species.kind == EntityType::ZOGLIN;
+        let young = mob.species.young_flag && baby && !mob.piglin() && !zoglin;
         // `PiglinBrute.xpReward`, where the other monsters give their kind's.
         let reward = mob.brute().then_some(BRUTE_EXPERIENCE);
         let on_fire = mob.fire > 0;
@@ -262,8 +280,12 @@ impl Game {
                 unfound_map: false,
                 ..Context::default()
             };
-            self.drop_entity_loot(table, &context, at);
-            if players_doing {
+            let mobs_drop = self.game_rules.values.mob_drops;
+            if mobs_drop {
+                self.drop_entity_loot(table, &context, at);
+                self.drop_equipment(id, players_doing, &enchantments, at);
+            }
+            if players_doing && mobs_drop {
                 // A cube is worth its size.
                 let mut points = match size.map(i32::from).or(reward) {
                     Some(points) => points,
@@ -276,9 +298,18 @@ impl Game {
                     // Two and a half times, the half cut off.
                     points = points * 5 / 2;
                 }
+                // Then what it wears (`Zombie` raises its own before `Mob` adds to it); a
+                // piglin's worth is its own alone (`Piglin.getBaseExperienceReward`).
+                if category == crate::mob::Category::Monster
+                    && size.is_none()
+                    && let Some(mob) = self.entities.store.get_mut::<Mob>(id)
+                    && !mob.piglin()
+                {
+                    points += mob.worn_experience();
+                }
                 self.award_experience(at, [0.0; 3], points);
             }
-        } else if hoglin && players_doing {
+        } else if hoglin && players_doing && self.game_rules.values.mob_drops {
             // `Hoglin.shouldDropExperience`: a young one too, which gives 3.
             self.award_experience(at, [0.0; 3], 3);
         }
