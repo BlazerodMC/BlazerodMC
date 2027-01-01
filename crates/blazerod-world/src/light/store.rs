@@ -86,6 +86,8 @@ pub struct LightStore {
     updates: Vec<Update>,
     engine: LightEngine,
     shared: Shared,
+    /// A dimension without a sky has block light alone.
+    skyless: bool,
 }
 
 /// The chunks at most `radius` from `pos`, itself included.
@@ -99,6 +101,25 @@ fn around(pos: ChunkPos, radius: i32) -> impl Iterator<Item = ChunkPos> {
 }
 
 impl LightStore {
+    /// The store of a dimension without a sky (`has_skylight`): no sky light is computed
+    /// nor changed.
+    #[must_use]
+    pub fn without_sky() -> Self {
+        Self {
+            skyless: true,
+            ..Self::default()
+        }
+    }
+
+    /// The layers of light of the dimension, `true` the sky's.
+    fn layers(&self) -> &'static [bool] {
+        if self.skyless {
+            &[false]
+        } else {
+            &[false, true]
+        }
+    }
+
     /// The chunks around which to start: those of the players and of the entries.
     pub fn set_centers(&mut self, centers: Vec<ChunkPos>) {
         if centers != self.centers {
@@ -182,7 +203,7 @@ impl LightStore {
         }
         self.disturb(pos);
         let mut columns = self.take(pos);
-        for sky in [false, true] {
+        for &sky in self.layers() {
             self.engine.remove(&mut area(&mut columns, sky), &[pos]);
         }
         self.put_back(columns);
@@ -257,7 +278,7 @@ impl LightStore {
             self.disturb(pos);
         }
         let mut columns = self.take(pos);
-        for sky in [false, true] {
+        for &sky in self.layers() {
             let mut area = area(&mut columns, sky);
             if saved {
                 self.engine.load(&mut area, &[pos]);
@@ -348,7 +369,7 @@ impl LightStore {
                 columns.append(&mut self.take(ChunkPos { x, z }));
             }
             let sections: Vec<[i32; 3]> = together.sections.into_iter().collect();
-            for sky in [false, true] {
+            for &sky in self.layers() {
                 let mut area = area(&mut columns, sky);
                 let touched = self.engine.update(&mut area, &together.blocks, &sections);
                 for &(pos, section) in touched {
@@ -391,7 +412,7 @@ impl LightStore {
             // reaches it, and light only ever adds. Everything that is right comes back from the
             // lit neighbors, the others will bring it in their turn.
             let mut columns = self.take(pos);
-            for sky in [false, true] {
+            for &sky in self.layers() {
                 let mut area = area(&mut columns, sky);
                 self.engine.initialize(&mut area, &[pos]);
                 self.engine.light(&mut area, &[pos]);

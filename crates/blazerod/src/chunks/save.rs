@@ -438,7 +438,10 @@ impl Writer {
             players.wait();
         }
         let written = catch_unwind(AssertUnwindSafe(|| {
-            self.store(&chunk, encode::one(self.compression, &chunk, time))
+            self.store(
+                &chunk,
+                encode::one(self.compression, &self.source.dimension, &chunk, time),
+            )
         }))
         .unwrap_or_else(|_| Err(io::Error::other("encoding it failed")));
         match written {
