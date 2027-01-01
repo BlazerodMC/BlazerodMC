@@ -25,8 +25,8 @@ const THROW: f64 = 0.3;
 const SWING: i32 = 6;
 /// How far the grown ones hear of a hit.
 const BROADCAST: f64 = 16.0;
-/// How much farther than its target one may be and still be turned to.
-const FARTHER: f64 = 4.0;
+/// How much farther than its target one may be, in squared blocks, and still be turned to.
+const FARTHER: f64 = 16.0;
 /// The eyes of a standing player.
 const EYES: f64 = 1.62;
 
@@ -135,14 +135,16 @@ impl Game {
         else {
             return;
         };
-        // `maybeRetaliate`: not to one four blocks farther than whom it is already after.
+        // `maybeRetaliate`: not to one much farther than whom it is already after.
         let far = |from: [f64; 3], to: [f64; 3]| {
             let squared: f64 = (0..3).map(|i| (from[i] - to[i]).powi(2)).sum();
             squared.sqrt()
         };
         let at = mob.position;
         let after = mob.hunt.target.and_then(|id| self.players.get(&id));
-        if after.is_some_and(|one| far(at, them) > far(at, one.player.position) + FARTHER) {
+        if after.is_some_and(|one| {
+            far(at, them).powi(2) > far(at, one.player.position).powi(2) + FARTHER
+        }) {
             return;
         }
         // `broadcastAngerTarget`: the grown ones around turn to the nearer of the two.
