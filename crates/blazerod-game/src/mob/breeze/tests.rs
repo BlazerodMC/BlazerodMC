@@ -27,6 +27,8 @@ fn player(east: f64) -> Follower {
         visibility: 1.0,
         hands: [Item::AIR; 2],
         crouching: false,
+        gilded: false,
+        uuid: 0,
     }
 }
 
