@@ -78,7 +78,7 @@
 | ITM-0074 | `base_color` component | reports/registries.json (data_component_type) | #76 | wip |  | (lacks: a test which fails without it beyond crafting and the name of a shield) |
 | ITM-0075 | `bees` component | reports/registries.json (data_component_type) | #76 | wip |  | `game::drops::entity::tests::a_hive_with_bees_is_only_broken_with_silk_touch_in_survival`, `game::drops::entity::tests::the_fields_of_a_block_entity_become_components` (lacks: kept on the hive's stack only, no bee comes out) |
 | ITM-0076 | `block_entity_data` component | reports/registries.json (data_component_type) | #76 | wip | | `block_entity_data::it_goes_over_the_network_as_the_type_and_a_compound`, `game::place::data_tests::an_item_given_with_data_places_it` (lacks: the operator warning is the client's) |
-| ITM-0077 | `block_state` component | reports/registries.json (data_component_type) | #76 | wip |  | `game::drops::entity::tests::the_fields_of_a_block_entity_become_components` (lacks: a stack with it is not placed, the state is not applied) |
+| ITM-0077 | `block_state` component | reports/registries.json (data_component_type) | #76 | done | #1221 | `game::hives::tests::a_placed_hive_has_the_honey_and_the_bees_of_its_item` |
 | ITM-0078 | `block_transformer` component | reports/registries.json (data_component_type) | #76 | done | #1019 | `the_component_says_what_a_stack_does` |
 | ITM-0079 | `blocks_attacks` component | reports/registries.json (data_component_type) | #76 | done | | `game::combat::tests::shield::a_raised_shield_stops_a_hit_from_the_front` |
 | ITM-0080 | `break_sound` component | reports/registries.json (data_component_type) | #76 | todo | | |
@@ -489,7 +489,7 @@
 | ITM-0485 | Snowball throw | world/item/SnowballItem.java use | #96 | done | | `game::thrown::tests::a_snowball_is_thrown_from_below_the_eyes_with_its_sound_and_one_is_spent` |
 | ITM-0486 | Egg throw | world/item/EggItem.java use | #93 | done | #849 | game::thrown::tests::every_egg_is_thrown_and_looks_as_itself |
 | ITM-0487 | Ice ball throw | world/item/IceBallItem.java use | #94 | todo | | |
-| ITM-0488 | Wind charge throw by player and dispenser | world/item/WindChargeItem.java use | #96 | wip | #1200 | `game::wind::tests::a_charge_thrown_flies_straight_and_cools_the_hand_down` (missing: the dispenser) |
+| ITM-0488 | Wind charge throw by player and dispenser | world/item/WindChargeItem.java use | #96 | done | #1200, #1214 | `game::wind::tests::a_charge_thrown_flies_straight_and_cools_the_hand_down`, `game::wind::tests::a_dispenser_and_an_ominous_spawner_let_charges_go` |
 | ITM-0489 | Bottle o' enchanting throw (angle -20°, speed 0.7) | world/item/ExperienceBottleItem.java use | #94 | done | | `game::thrown::tests::a_bottle_of_experience_breaks_into_orbs` |
 | ITM-0490 | Splash potion throw | world/item/SplashPotionItem.java use | #96 | done | | `game::thrown::splash::tests::a_thrown_potion_is_raised_slow_and_heavy` |
 | ITM-0491 | Lingering potion throw (cloud) | world/item/LingeringPotionItem.java createPotion | #95 | done | | `game::cloud::tests::a_cloud_is_left_with_the_numbers_of_a_lingering_potion` |
@@ -612,7 +612,7 @@
 | ITM-0608 | Levels 0-255 capped; upgrade keeps the maximum, zero level removes | world/item/enchantment/ItemEnchantments.java upgrade | #148 | done | #829, #850 | `inventory::menu::anvil::every_result_is_what_vanillas_class_computes`, `game::commands::enchant::tests::a_level_above_255_is_not_written` |
 | ITM-0609 | Enchantment tooltip order according to the tooltip_order tag | world/item/enchantment/ItemEnchantments.java addToTooltip | #148 | todo | | |
 | ITM-0610 | Attack range: bounds 0-64, margin 0-1, mob factor 0-2, default taken from the interaction attribute | world/item/component/AttackRange.java defaultFor | #96 | wip | #764, #749 | `game::combat::tests::a_stored_reach_out_of_range_leaves_that_of_the_item`, `game::combat::tests::the_reach_is_that_of_the_attribute_with_three_blocks_of_leeway` (lacks: creatures do not read the mob factor) |
-| ITM-0611 | Block state properties carried by the item: unknown properties or values ignored | world/item/component/BlockItemStateProperties.java apply | #97 | todo | | |
+| ITM-0611 | Block state properties carried by the item: unknown properties or values ignored | world/item/component/BlockItemStateProperties.java apply | #97 | done | #1221 | `game::hives::tests::a_placed_hive_has_the_honey_and_the_bees_of_its_item` |
 | ITM-0612 | Blocking: block sound with random pitch | world/item/component/BlocksAttacks.java onBlocked | #97 | done | | `game::combat::tests::shield::a_raised_shield_stops_a_hit_from_the_front` |
 | ITM-0613 | Bundle: selection toggles, removal of the selected or first element | world/item/component/BundleContents.java removeOne | #97 | todo | | |
 | ITM-0614 | Bundle: items forbidden in containers refused, excessive weight invalid | world/item/component/BundleContents.java canItemBeInBundle | #97 | todo | | |

@@ -1,6 +1,8 @@
 //! Trading with a villager: the window and its packets, what a trade takes and counts, what
 //! closes the window, and that nothing is made or lost in it.
 
+use std::collections::BTreeMap;
+
 use blazerod_data::{Block, DataComponentType, Item, SoundEvent, properties};
 use blazerod_nbt::Tag;
 use blazerod_protocol::play::Clientbound;
@@ -176,9 +178,15 @@ fn a_shift_click_trades_while_the_price_is_paid() {
     left(&mut game, player, STORAGE);
     left(&mut game, player, 0);
     assert_eq!(shown(&game, player, RESULT), Some(("minecraft:emerald", 1)));
+    packets(&mut game, player);
     shift(&mut game, player, RESULT);
     assert_eq!(shown(&game, player, 0), Some(("minecraft:wheat", 4)));
     assert_eq!(shown(&game, player, RESULT), None);
+    let pleased = packets(&mut game, player).into_iter().filter(
+        |p| matches!(p, Clientbound::EntityEvent(e) if e.entity_id == villager && e.event == 14),
+    );
+    // Once for the click, whatever it has bought.
+    assert_eq!(pleased.count(), 1);
     // A result fills from the end of the hotbar.
     assert_eq!(shown(&game, player, 38), Some(("minecraft:emerald", 3)));
     assert_eq!(uses(&game, villager), [3, 1, 4]);
@@ -343,8 +351,8 @@ fn a_villager_speaks_of_the_price_at_most_once_in_twenty_ticks() {
     assert_eq!(heard(&mut game), [false, false]);
 }
 
-/// Clicks of every kind, picks and closings, by the thousand: what leaves is what the trades
-/// which the villager counted took.
+/// Clicks of every kind, picks and closings, by the thousand, with a villager who rises two
+/// levels among them: what leaves is what the trades which were counted took.
 #[test]
 fn random_clicks_make_and_lose_nothing() {
     let stacks = [
@@ -357,9 +365,19 @@ fn random_clicks_make_and_lose_nothing() {
         (13, "minecraft:stick", 8),
         (14, "minecraft:bread", 60),
     ];
-    let items = [Item::WHEAT, Item::EMERALD, Item::BOOK, Item::BREAD];
-    let (mut game, player, villager) = shop(FARMER, &stacks);
-    let had = items.map(|item| count(&game, player, item));
+    // Two points short of the third level, with trades worth enough to reach the fourth.
+    let data = FARMER
+        .replace("NoAI:1b,", "NoAI:1b,Xp:68,")
+        .replacen("maxUses:1000}", "maxUses:1000,xp:10}", 1)
+        .replacen("uses:1,maxUses:1000}", "uses:1,maxUses:1000,xp:3}", 1);
+    let (mut game, player, villager) = shop(&data, &stacks);
+    // Every kind of item which a trade of the villager may take or give.
+    let mut had = BTreeMap::new();
+    for slot in game.players[&player].player.inventory().slots.clone() {
+        if let Slot::Stack(stack) = slot {
+            *had.entry(stack.kind.item.name()).or_insert(0) += stack.count;
+        }
+    }
     let mut random = XoroshiroRandom::new(103);
     let mut under = |bound: i32| random.next_int_bounded(bound);
     open(&mut game, player, villager);
@@ -367,6 +385,14 @@ fn random_clicks_make_and_lose_nothing() {
         if game.players[&player].window_id() == 0 {
             open(&mut game, player, villager);
         }
+        // What the window asks for, before it may change.
+        let offers = game.players[&player]
+            .player
+            .inventory()
+            .trading
+            .offers
+            .clone();
+        let before = uses(&game, villager);
         let slot = match under(3) {
             0 => under(3) as i16,
             _ => under(39) as i16,
@@ -400,20 +426,24 @@ fn random_clicks_make_and_lose_nothing() {
             10..13 => click(&mut game, player, slot, 1, ContainerInput::Pickup),
             _ => left(&mut game, player, slot),
         }
-        let used = uses(&game, villager);
-        let (first, second) = (used[0], used[1] - 1);
-        let now = items.map(|item| count(&game, player, item));
-        let due = [
-            had[0] - 20 * first,
-            had[1] + first - second,
-            had[2] - second,
-            had[3] + 6 * second,
-        ];
-        assert_eq!(now, due);
+        for (offer, (now, was)) in offers.iter().zip(uses(&game, villager).iter().zip(before)) {
+            let made = now - was;
+            *had.entry(offer.buy.item.name()).or_insert(0) -= made * offer.cost();
+            if let Some(more) = &offer.buy_b {
+                *had.entry(more.item.name()).or_insert(0) -= made * more.count;
+            }
+            *had.entry(offer.sell.kind.item.name()).or_insert(0) += made * offer.sell.count;
+        }
+        for (&name, &due) in &had {
+            let item = Item::from_name(name).unwrap();
+            assert_eq!(count(&game, player, item), due, "{name}");
+        }
     }
     let used = uses(&game, villager);
     assert!(used[0] > 3 && used[1] > 30, "{used:?}");
     assert_eq!(used[2], 4);
+    let level = game.mobs().get(villager).unwrap().villager_data()[2];
+    assert!(level >= 4, "{level}");
 }
 
 /// The price goes back to the storage, not the hotbar, and stays where there is no room for it.
@@ -454,7 +484,8 @@ fn the_packet_carries_demand_special_price_and_components() {
     let sent = sent.expect("offers");
     assert_eq!((sent.level.0, sent.xp.0), (3, 70));
     let one = &sent.offers.0[0];
-    assert_eq!((one.demand, one.special_price, one.xp), (7, -2, 9));
+    // The special price of a file is forgotten when somebody comes to trade.
+    assert_eq!((one.demand, one.special_price, one.xp), (7, 0, 9));
     assert_eq!(one.price_multiplier, 0.2);
     let kinds: Vec<_> = one.buy.components.0.iter().map(|c| c.kind()).collect();
     assert_eq!(kinds, [DataComponentType::POTION_CONTENTS]);

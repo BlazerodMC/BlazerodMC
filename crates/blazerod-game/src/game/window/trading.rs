@@ -1,7 +1,7 @@
 //! The window of a villager: who opens it, what closes it and what its trades do to the
 //! villager (`Villager.startTrading`, `MerchantMenu.stillValid`, `AbstractVillager.notifyTrade`).
 
-use blazerod_data::SoundEvent;
+use blazerod_data::{MobEffect, SoundEvent};
 use blazerod_nbt::{Compound, Tag};
 use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::clientbound::{EntityEvent, ItemCost, MerchantOffer, MerchantOffers};
@@ -13,6 +13,7 @@ use crate::entities::Store;
 use crate::inventory::{Stack, Trading, wire_stack};
 use crate::loot::{Cost, Offer};
 use crate::mob::Mob;
+use crate::mob::gossip::Kind;
 
 /// What a villager may be from the eyes of the one who trades, beyond their interaction range.
 const BEYOND: f64 = 4.0;
@@ -20,6 +21,8 @@ const BEYOND: f64 = 4.0;
 const QUIET: i32 = 20;
 /// The entity event of a villager which has just traded.
 const PLEASED: i8 = 14;
+/// What a trade adds to the good name of a player.
+const TRADE_GOSSIP: i32 = 2;
 
 /// The entries of the `Recipes` of a villager which are read as offers.
 fn offers_of(mob: &Mob) -> Vec<Offer> {
@@ -30,6 +33,26 @@ fn offers_of(mob: &Mob) -> Vec<Offer> {
         return Vec::new();
     };
     recipes.iter().filter_map(Offer::load).collect()
+}
+
+/// The offers with the prices which this player gets (`updateSpecialPrices`): less for a good
+/// name and for a hero of the village, more for a bad name.
+fn priced(mob: &Mob, playing: &Playing) -> Vec<Offer> {
+    let reputation = mob.reputation(playing.uuid);
+    let hero = playing.player.effects.get(MobEffect::HERO_OF_THE_VILLAGE);
+    let hero = hero.map(|effect| 0.3_f32 + 0.0625 * f32::from(effect.amplifier));
+    let mut offers = offers_of(mob);
+    for offer in &mut offers {
+        #[allow(clippy::cast_possible_truncation, clippy::cast_precision_loss)]
+        let named = (reputation as f32 * offer.price_multiplier).floor() as i32;
+        offer.special_price = named.saturating_neg();
+        if let Some(hero) = hero {
+            #[allow(clippy::cast_possible_truncation)]
+            let less = (f64::from(hero) * f64::from(offer.buy.count)).floor() as i32;
+            offer.special_price = offer.special_price.saturating_sub(less.max(1));
+        }
+    }
+    offers
 }
 
 /// Each trade of `made`, by its place among the offers read, has been used once more.
@@ -91,15 +114,15 @@ pub(super) fn trader_gone(entities: &Store, playing: &Playing) -> bool {
 }
 
 impl Game {
-    /// The window of `id` takes the offers which the villager holds now.
-    fn show_new_offers(&mut self, id: i32, villager: i32) {
+    /// The window of `id` takes the offers and the prices which the villager has for them now.
+    pub(in crate::game) fn show_new_offers(&mut self, id: i32, villager: i32) {
         let Some(mob) = self.entities.store.get::<Mob>(villager) else {
             return;
         };
-        let offers = offers_of(mob);
         let Some(playing) = self.players.get_mut(&id) else {
             return;
         };
+        let offers = priced(mob, playing);
         playing.player.inventory_mut().offers_changed(offers);
         self.send_offers_of_villager(id, villager);
     }
@@ -138,7 +161,6 @@ impl Game {
             return;
         };
         let [_, job, _] = mob.villager_data();
-        let offers = offers_of(mob);
         let custom = mob.tag("CustomName").and_then(|tag| Text::from_nbt(tag).0);
         let job = u16::try_from(job)
             .ok()
@@ -157,6 +179,10 @@ impl Game {
         if playing.trading() != Some(villager) {
             return;
         }
+        let Some(mob) = self.entities.store.get::<Mob>(villager) else {
+            return;
+        };
+        let offers = priced(mob, playing);
         playing.player.inventory_mut().trading = Trading::new(offers);
         self.send_offers_of_villager(id, villager);
     }
@@ -169,10 +195,11 @@ impl Game {
         };
         let level = mob.villager_data()[2];
         let xp = mob.tag("Xp").and_then(Tag::as_int).unwrap_or(0);
-        let sent = offers_of(mob).iter().map(wire_offer).collect();
         let Some(playing) = self.players.get_mut(&id) else {
             return;
         };
+        let sent = playing.player.inventory_mut().trading.offers.iter();
+        let sent = sent.map(wire_offer).collect();
         let packet = MerchantOffers {
             container_id: VarInt(playing.window.counter),
             offers: List(sent),
@@ -218,14 +245,19 @@ impl Game {
             mob.ambient_time = -interval;
             sold.extend(made.iter().filter_map(|&place| offers.get(place).cloned()));
         }
-        let mut rose = false;
         for offer in &sold {
-            rose |= self.reward_trade(villager, offer);
-        }
-        if rose {
-            self.show_new_offers(id, villager);
+            self.reward_trade(villager, offer);
         }
         if !sold.is_empty() {
+            // `ReputationEventType.TRADE`, once however often the click has bought; the prices
+            // and the offers of a new level are then told.
+            let uuid = self.players.get(&id).map(|playing| playing.uuid);
+            if let Some(uuid) = uuid
+                && let Some(mob) = self.entities.store.get_mut::<Mob>(villager)
+            {
+                mob.remember(uuid, Kind::TRADING, TRADE_GOSSIP);
+            }
+            self.show_new_offers(id, villager);
             // `level.broadcastEntityEvent(this, 14)`: the client shows it is pleased.
             let event = EntityEvent {
                 entity_id: villager,

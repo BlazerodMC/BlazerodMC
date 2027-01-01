@@ -17,7 +17,7 @@ use blazerod_worldgen::random::RandomSource;
 
 use super::signs::Clicked;
 use super::{Game, Playing, SHIFT, encoded, prediction, system_overlay};
-use crate::block::{self, Direction, Use};
+use crate::block::{self, Direction, Use, has_tag};
 use crate::block_data;
 use crate::block_entity;
 use crate::collision::{BlockView, Bounds};
@@ -25,7 +25,7 @@ use crate::container;
 use crate::entities::Entity;
 use crate::fluid::ALL_IMMEDIATE;
 use crate::inventory::{OFFHAND, Slot, Stack};
-use crate::world_change::{UPDATE_ALL, UPDATE_KNOWN_SHAPE};
+use crate::world_change::{UPDATE_ALL, UPDATE_CLIENTS, UPDATE_KNOWN_SHAPE};
 
 /// `SoundSource.BLOCKS`.
 pub(super) const BLOCKS_SOURCE: i32 = 4;
@@ -141,10 +141,12 @@ fn entry_fields(block: Block, stack: &Stack) -> Option<Compound> {
     let Some(Tag::Compound(components)) = stack.kind.raw.get("components") else {
         return None;
     };
-    // Loaded on its own (`item_data`).
+    // Loaded on its own (`item_data`), or in the state of the block ([`with_block_state`]).
     let loaded = |name: &JavaString| {
-        Identifier::parse(&name.to_string_lossy())
-            .is_ok_and(|id| id.as_str() == "minecraft:block_entity_data")
+        Identifier::parse(&name.to_string_lossy()).is_ok_and(|id| {
+            let apart = ["minecraft:block_entity_data", "minecraft:block_state"];
+            apart.contains(&id.as_str())
+        })
     };
     if components.iter().all(|(name, _)| loaded(name)) {
         return Some(Compound::new());
@@ -152,6 +154,36 @@ fn entry_fields(block: Block, stack: &Stack) -> Option<Compound> {
     match container::held_kind(block) {
         Some(_) => container::from_components(block, components),
         None => block_entity::from_components(block_entity::kind(block)?, components),
+    }
+}
+
+/// `state` with what the `block_state` component of `stack` sets (`BlockItemStateProperties`):
+/// a property which the block does not have, or a value which it cannot take, is passed over.
+fn with_block_state(mut state: BlockState, stack: &Stack) -> BlockState {
+    let Some(Tag::Compound(set)) = stack.component("block_state") else {
+        return state;
+    };
+    for (name, value) in set.iter() {
+        if let Tag::String(value) = value {
+            let (name, value) = (name.to_string_lossy(), value.to_string_lossy());
+            state = state.with_property(&name, &value).unwrap_or(state);
+        }
+    }
+    state
+}
+
+/// The upper half beside a lower one which `block_state` has changed, `above` being that of the
+/// lower one as it was placed (`setPlacedBy` of each).
+fn upper_of(lower: BlockState, above: BlockState) -> BlockState {
+    // A door's is its lower half again.
+    if has_tag(lower.block(), "minecraft:doors") {
+        let upper = lower.set(properties::HALF, properties::Half::Upper);
+        return upper.unwrap_or(above);
+    }
+    // A small dripleaf hands its side up, any other plant nothing.
+    match lower.get(properties::FACING) {
+        Some(facing) => above.set(properties::FACING, facing).unwrap_or(above),
+        None => above,
     }
 }
 
@@ -272,6 +304,7 @@ impl Game {
             || self.use_flower_pot(id, click)
             || self.use_composter(id, click)
             || self.use_snack(id, click)
+            || self.use_hive(id, click)
             || self.use_campfire(id, click)
             || self.use_vault(id, click)
             || self.use_lectern(id, click)
@@ -381,6 +414,10 @@ impl Game {
         if fields == Some(None) || !self.chunks.change_block(target, placed.state, UPDATE_ALL) {
             return false;
         }
+        let changed = with_block_state(placed.state, stack);
+        if changed != placed.state {
+            self.chunks.change_block(target, changed, UPDATE_CLIENTS);
+        }
         if let Some(data) = data {
             self.chunks.load_item_data(target, &data);
         }
@@ -489,14 +526,7 @@ impl Game {
             return true;
         };
         self.chunks.write_used([x, y, z], &used);
-        // `TrapDoorBlock.useWithoutItem`.
-        if used.state.block().shape_update() == "TrapDoorBlock"
-            && used.state.get(properties::WATERLOGGED) == Some(true)
-        {
-            let delay = self.chunks.fluid_rules.tick_delay(Fluid::WATER);
-            self.chunks
-                .schedule_fluid_tick([x, y, z], Fluid::WATER, delay);
-        }
+        self.wet_trapdoor([x, y, z], used.state);
         let pitch = used
             .pitch
             .unwrap_or_else(|| self.entities.random.next_float() * 0.1 + 0.9);
@@ -505,6 +535,16 @@ impl Game {
         self.play_sound(except, at, used.sound, BLOCKS_SOURCE, used.volume, pitch);
         self.swing_arm(id, false);
         true
+    }
+
+    /// A trapdoor which turns in water makes it flow (`TrapDoorBlock.toggle`).
+    pub(super) fn wet_trapdoor(&mut self, pos: [i32; 3], state: BlockState) {
+        if state.block().shape_update() == "TrapDoorBlock"
+            && state.get(properties::WATERLOGGED) == Some(true)
+        {
+            let delay = self.chunks.fluid_rules.tick_delay(Fluid::WATER);
+            self.chunks.schedule_fluid_tick(pos, Fluid::WATER, delay);
+        }
     }
 
     /// The click of a comparator turned by `id`, whose client has played it already.
@@ -615,10 +655,6 @@ impl Game {
             return grew;
         }
         let held = stack.clone();
-        // `block_state` changes the block, which is not applied.
-        if stack.has_component("block_state") {
-            return false;
-        }
         let patched = stack.has_patch();
         let consumes = !playing.player.abilities.instabuild;
         // `canUseGameMasterBlocks`.
@@ -651,6 +687,8 @@ impl Game {
         };
         // `getStateForPlacement(RandomSource)`: a head of kelp or of vines laid by hand.
         placed.state = block::placed_age(placed.state, &mut self.loot.level);
+        // Applied once the block stands, as vanilla: what is written beside it then follows it.
+        let changed = with_block_state(placed.state, &held);
         // A block entity keeps the components of its stack (`applyComponentsFromItemStack`): only
         // the containers and the banners take them, placing any other would lose them.
         let mut fields = None;
@@ -667,10 +705,10 @@ impl Game {
         }
 
         // The head of a bed goes beside its foot (`AbstractBedBlock.setPlacedBy`).
-        let head = (placed.state.block().placement() == "AbstractBedBlock")
+        let head = (changed.block().placement() == "AbstractBedBlock")
             .then(|| {
-                let facing = Direction::of(placed.state.get(properties::FACING)?);
-                let state = placed.state.set(properties::PART, properties::Part::Head)?;
+                let facing = Direction::of(changed.get(properties::FACING)?);
+                let state = changed.set(properties::PART, properties::Part::Head)?;
                 Some((facing.from(placed.pos), state))
             })
             .flatten();
@@ -693,6 +731,12 @@ impl Game {
             .change_block(placed.pos, placed.state, UPDATE_ALL)
         {
             return false;
+        }
+        if changed != placed.state {
+            self.chunks
+                .change_block(placed.pos, changed, UPDATE_CLIENTS);
+            placed.above = placed.above.map(|above| upper_of(changed, above));
+            placed.state = changed;
         }
         if let Some(above) = placed.above {
             self.chunks.change_block(top, above, UPDATE_ALL);

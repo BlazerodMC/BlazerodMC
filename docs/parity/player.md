@@ -71,7 +71,7 @@
 | PLR-0067 | Teleport with ID: movements ignored until the acknowledgment, resent every 20 ticks | server/network/ServerGamePacketListenerImpl.java updateAwaitingTeleport | #106 | done | #365 | `game::movement::tests::a_teleport_is_sent_again_after_twenty_ticks` |
 | PLR-0068 | Invalid teleport acknowledgment: kick, otherwise position applied | server/network/ServerGamePacketListenerImpl.java handleAcceptTeleportPacket | #106 | done | #365 | `game::tests::a_position_is_not_taken_before_the_client_is_there` |
 | PLR-0069 | Controlled vehicle movement: speed limits, correction and collision | server/network/ServerGamePacketListenerImpl.java handleMoveVehicle | #106 | done |  | `game::riding::steering::tests::a_boat_is_not_taken_too_far_in_one_tick`, `game::riding::steering::tests::a_boat_is_not_taken_into_a_wall` |
-| PLR-0070 | Client believing it controls a vehicle without doing so: vehicle position sent back | server/network/ServerGamePacketListenerImpl.java handleMoveVehicle | #106 | todo | | |
+| PLR-0070 | Client believing it controls a vehicle without doing so: vehicle position sent back | server/network/ServerGamePacketListenerImpl.java handleMoveVehicle | #106 | done | | `game::riding::steering::tests::a_rider_who_does_not_steer_is_told_where_the_boat_is` |
 | PLR-0071 | Keyboard inputs: sneak and last known input server-side | server/network/ServerGamePacketListenerImpl.java handlePlayerInput | #106 | wip |  | (lacks: only the sneak key is kept) |
 | PLR-0072 | Client tick end: known velocity reset to zero without movement | server/network/ServerGamePacketListenerImpl.java handleClientTickEnd | #106 | wip |  | (lacks: the reset is there but no test) |
 | PLR-0073 | Pick block: selects the item in the hotbar, creates it in creative with block entity data optionally | server/network/ServerGamePacketListenerImpl.java handlePickItemFromBlock | #106 | todo | | |
@@ -229,7 +229,7 @@
 | PLR-0225 | Raid omen triggering the raid on expiry | world/effect/RaidOmenMobEffect.java applyEffectTick | #120 | todo | | |
 | PLR-0226 | Oozing: slimes on death | world/effect/OozingMobEffect.java onMobRemoved | #120 | todo | | |
 | PLR-0227 | Weaving: cobwebs on death | world/effect/WeavingMobEffect.java onMobRemoved | #120 | todo | | |
-| PLR-0228 | Infestation: silverfish when hurt | world/effect/InfestedMobEffect.java onMobHurt | #119 | todo | | |
+| PLR-0228 | Infestation: silverfish when hurt | world/effect/InfestedMobEffect.java onMobHurt | #119 | done | #1210 | `game::mobs::silverfish::tests::hurting_an_infested_player_lets_silverfish_out` |
 | PLR-0229 | Wind charged: wind explosion on death | world/effect/WindChargedMobEffect.java onMobRemoved | #120 | todo | | |
 | PLR-0230 | Area effects: nearby non-allied survival players (guardian, warden) | world/effect/MobEffectUtil.java addEffectToPlayersAround | #119 | todo | | |
 | PLR-0231 | Armor formula with toughness, effectiveness modified by enchantment | world/damagesource/CombatRules.java getDamageAfterAbsorb | #107 | wip | | `game::damage::tests::equipment_gives_the_attributes_and_the_damage_of_vanilla` (missing: no enchantment changes what the armor takes) |
