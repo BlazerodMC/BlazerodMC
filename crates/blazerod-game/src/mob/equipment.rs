@@ -97,6 +97,20 @@ impl Mob {
         self.set_tag("equipment", Tag::Compound(worn));
     }
 
+    /// `setItemSlot`: the entry of a stack in `slot`, or nothing.
+    pub(crate) fn set_equipped(&mut self, slot: &str, entry: Option<Compound>) {
+        let mut worn = Compound::new();
+        for (key, value) in self.worn().iter() {
+            if key.to_string_lossy() != slot {
+                worn.insert(key.clone(), value.clone());
+            }
+        }
+        if let Some(entry) = entry {
+            worn.insert(slot, Tag::Compound(entry));
+        }
+        self.set_tag("equipment", Tag::Compound(worn));
+    }
+
     /// `Mob.populateDefaultEquipmentSlots`: now and then armour, more often where it is harder.
     pub(super) fn armor_up(&mut self, random: &mut LegacyRandom, special: f32, hard: bool) {
         if random.next_float() >= 0.15 * special {

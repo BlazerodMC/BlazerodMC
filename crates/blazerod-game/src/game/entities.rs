@@ -7,6 +7,7 @@
 
 use super::armor_stands;
 use super::frames;
+use super::wither;
 use crate::armor_stand::ArmorStand;
 use crate::block::Direction;
 use crate::hanging::Frame;
@@ -30,7 +31,7 @@ use super::riding;
 use super::visibility::{removal, within_reach};
 use super::{
     Game, Out, Playing, arrows, chunk_of, cloud, encoded, entity_files, fireballs, items, mobs,
-    orbs, rockets, thrown,
+    orbs, portal_entities, rockets, thrown,
 };
 use super::{falling, tnt};
 use crate::block_data::without;
@@ -47,6 +48,8 @@ use crate::mirror::{Mirror, State, Update};
 pub(super) struct Entities {
     pub(super) store: Store,
     pub(super) files: entity_files::Files,
+    /// Those who wait for the other side of a portal.
+    pub(super) ways: portal_entities::Ways,
     pub(super) random: LegacyRandom,
     /// How many entities the plates have weighed.
     #[cfg(test)]
@@ -59,6 +62,7 @@ impl Default for Entities {
         Self {
             store: Store::default(),
             files: entity_files::Files::default(),
+            ways: portal_entities::Ways::default(),
             random: LegacyRandom::new(seed as i64),
             #[cfg(test)]
             weighed: 0,
@@ -190,7 +194,7 @@ impl Tracked {
             ),
             Entity::Fireball(ball) => (
                 Mirror::thrown(id, interval, &now, ball.owner_id),
-                fireballs::data(),
+                fireballs::data_of(ball),
             ),
             Entity::Cloud(cloud) => (Mirror::new(id, interval, &now), cloud::data(cloud)),
             Entity::Falling(block) => (
@@ -421,22 +425,39 @@ impl Tracked {
             (Err(at), true) => {
                 self.viewers.insert(at, id);
                 viewer.out.extend_from_slice(self.appearance(entity));
+                // `startSeenByPlayer` of a boss.
+                if let Entity::Mob(mob) = entity
+                    && mob.is_wither()
+                {
+                    viewer.out.extend(wither::bar_of(mob));
+                }
             }
             (Ok(at), false) => {
                 self.viewers.remove(at);
                 if self.departure.is_none() {
                     self.departure = removal(self.id);
                 }
+                viewer.out.extend(self.bar_gone());
                 viewer.out.extend(self.departure.clone());
             }
             _ => {}
         }
     }
 
-    fn forget_viewer(&mut self, id: i32) {
-        if let Ok(at) = self.viewers.binary_search(&id) {
+    /// `stopSeenByPlayer`: what takes its bar away, for a wither.
+    fn bar_gone(&self) -> Option<Out> {
+        (self.kind == EntityType::WITHER)
+            .then(|| wither::bar_gone(self.uuid))
+            .flatten()
+    }
+
+    /// Whether the player `id` saw it.
+    fn forget_viewer(&mut self, id: i32) -> bool {
+        let seen = self.viewers.binary_search(&id);
+        if let Ok(at) = seen {
             self.viewers.remove(at);
         }
+        seen.is_ok()
     }
 
     /// Tells those who see the entity that it is gone, once.
@@ -447,8 +468,10 @@ impl Tracked {
         let Some(removal) = removal(self.id) else {
             return;
         };
+        let bar = self.bar_gone();
         for viewer in std::mem::take(&mut self.viewers) {
             if let Some(viewer) = players.get_mut(&viewer) {
+                viewer.out.extend(bar.clone());
                 viewer.out.push(removal.clone());
             }
         }
@@ -491,6 +514,10 @@ fn keep_links(old: &Entity, new: &mut Entity) {
     match (old, new) {
         // Who sits in a boat stays in it.
         (Entity::Boat(old), Entity::Boat(new)) => new.riders.clone_from(&old.riders),
+        // The bar its viewers have.
+        (Entity::Mob(old), Entity::Mob(new)) if new.is_wither() => {
+            (new.wither.bar, new.wither.named) = (old.wither.bar, old.wither.named.clone());
+        }
         // Who shot it, while the data names the same.
         (Entity::Arrow(old), Entity::Arrow(new)) if new.owner == old.owner => {
             new.owner_id = old.owner_id;
@@ -555,6 +582,9 @@ impl Game {
         if let Entity::Item(item) = &mut entity {
             item.dirty = true;
         }
+        // What it flies over in its first tick counts for a portal.
+        let from = entity.body().position;
+        entity.body_mut().portal_from = Some(from);
         let reach = self.entity_reach();
         let (chunks, tickets) = (&self.chunks, &self.tickets);
         let store = &mut self.entities.store;
@@ -678,6 +708,8 @@ impl Game {
         let (chunks, tickets) = (&self.chunks, &self.tickets);
         let store = &mut self.entities.store;
         if let Some(at) = store.index(id) {
+            // Put there, not moved: nothing lies on its way.
+            store.entry_mut(at).entity.body_mut().portal_from = None;
             store.reindex(at, &|chunk| listed(chunks, tickets, chunk));
         }
     }
@@ -739,10 +771,14 @@ impl Game {
     }
 
     /// The player `id` has left: their client forgets everything by itself.
-    pub(super) fn forget_viewer(&mut self, id: i32) {
-        for entry in self.entities.store.live_mut() {
-            entry.tracked.forget_viewer(id);
-        }
+    /// What is left is for the boss bars, which a client keeps through a change of dimension.
+    pub(super) fn forget_viewer(&mut self, id: i32) -> Vec<Out> {
+        let live = self.entities.store.live_mut();
+        live.filter_map(|entry| {
+            let seen = entry.tracked.forget_viewer(id);
+            seen.then(|| entry.tracked.bar_gone()).flatten()
+        })
+        .collect()
     }
 
     /// A player has taken from the entity `id`: returns who sees it, forgetting them if it is
@@ -810,6 +846,7 @@ impl Game {
                 targets: &targets,
                 darken,
                 sea_level,
+                fast_lava: self.dimension == 1,
                 griefing: self.game_rules.values.mob_griefing,
                 peaceful,
                 difficulty: self.rules.difficulty as u8,
@@ -858,6 +895,7 @@ impl Game {
         self.burn_monsters();
         self.temper_mobs();
         self.piglins_seek_gold();
+        self.tend_endermen();
         self.mob_attacks();
         self.show_growth();
         self.bear_young();

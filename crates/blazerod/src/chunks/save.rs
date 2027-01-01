@@ -15,14 +15,15 @@ use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
 use blazerod_game::loaded_chunks::LoadedChunk;
+use blazerod_nbt::{Tag, read_named, write_named};
 use blazerod_world::ChunkPos;
 use blazerod_world::region::{Compression, RegionStorage};
 
 use self::encode::Encoded;
+#[cfg(test)]
+use super::DIMENSION;
 use super::Source;
 use crate::storage::Written;
-#[cfg(test)]
-use {super::DIMENSION, blazerod_nbt::Tag, blazerod_nbt::write_named};
 
 mod encode;
 mod poi;
@@ -41,6 +42,10 @@ enum Job {
     Write(ChunkPos),
     /// A group with these chunks is in [`Source::together`].
     Together(Vec<ChunkPos>),
+    /// Decorations made something for these chunks ([`Generator::take_made`]).
+    Made(Vec<ChunkPos>),
+    /// The game asked for these chunks (true) or let go of them.
+    Holds(Vec<(ChunkPos, bool)>),
     /// From here on, keeps what it is told of; or writes it and goes on.
     Hold(bool),
     /// Writes what is kept, and goes on keeping.
@@ -61,6 +66,10 @@ pub struct Handle {
 }
 
 impl Handle {
+    pub fn made(&self, chunks: Vec<ChunkPos>) {
+        let _ = self.jobs.send(Job::Made(chunks));
+    }
+
     pub fn save(&self, chunks: Vec<Arc<LoadedChunk>>, time: i64, players: Option<&Written>) {
         for chunk in chunks {
             let pos = chunk.chunk.pos();
@@ -114,6 +123,7 @@ impl Saver {
             pois: poi::Pois::new(source.folder.with_file_name("poi"), compression, sync),
             copied: HashSet::new(),
             failed: HashSet::new(),
+            game_holds: HashSet::new(),
             held: None,
             retry,
             last_wait,
@@ -181,6 +191,14 @@ impl Saver {
         self.save_after(chunks, time, None);
     }
 
+    /// Tells the writer which chunks the game asks for and lets go of, after what it let
+    /// go was handed over.
+    pub fn holds(&self, changes: &[(ChunkPos, bool)]) {
+        if !changes.is_empty() {
+            let _ = self.jobs.send(Job::Holds(changes.to_vec()));
+        }
+    }
+
     /// Keeps `chunks` and has them written once `players` are, `time` being the game time to
     /// write in them.
     pub fn save_after(&self, chunks: Vec<Arc<LoadedChunk>>, time: i64, players: Option<&Written>) {
@@ -243,6 +261,8 @@ impl Saver {
 }
 
 struct Writer {
+    /// The chunks the game has asked for and not let go of.
+    game_holds: HashSet<ChunkPos>,
     source: Arc<Source>,
     /// The folder of the journals.
     journals: PathBuf,
@@ -313,6 +333,20 @@ impl Writer {
                                 None => self.write_all(&positions),
                             }
                         }
+                        Job::Made(chunks) => {
+                            for pos in chunks {
+                                self.write_made(pos);
+                            }
+                        }
+                        Job::Holds(changes) => {
+                            for (pos, asked) in changes {
+                                if asked {
+                                    self.game_holds.insert(pos);
+                                } else if self.game_holds.remove(&pos) {
+                                    self.write_made(pos);
+                                }
+                            }
+                        }
                         Job::Together(chunks) => match &mut self.held {
                             Some(held) => held.extend(chunks),
                             None => self.write_groups(chunks),
@@ -323,6 +357,9 @@ impl Writer {
                         Job::Hold(false) => {
                             self.write_held();
                             self.held = None;
+                            for pos in self.source.generator.made_chunks() {
+                                self.write_made(pos);
+                            }
                         }
                         Job::WriteHeld => self.write_held(),
                         #[cfg(test)]
@@ -398,6 +435,10 @@ impl Writer {
                 pos.z
             );
         }
+        self.held = None;
+        for pos in self.source.generator.made_chunks() {
+            self.write_made(pos);
+        }
         if let Err(error) = self.regions.close().and(self.pois.close()) {
             log::error!("Failed to close the region files: {error}");
         }
@@ -440,7 +481,13 @@ impl Writer {
         let written = catch_unwind(AssertUnwindSafe(|| {
             self.store(
                 &chunk,
-                encode::one(self.compression, &self.source.dimension, &chunk, time),
+                encode::one(
+                    self.compression,
+                    &self.source.dimension,
+                    &chunk,
+                    time,
+                    &*self.source.generator,
+                ),
             )
         }))
         .unwrap_or_else(|_| Err(io::Error::other("encoding it failed")));
@@ -461,6 +508,7 @@ impl Writer {
                 if self.told.remove(&pos) {
                     log::info!("Chunk [{}, {}] is saved", pos.x, pos.z);
                 }
+                self.write_made(pos);
             }
             Err(error) => {
                 if self.failed.insert(pos) && self.told.insert(pos) {
@@ -469,6 +517,50 @@ impl Writer {
                 }
             }
         }
+    }
+
+    /// Writes into the file of `pos` what decorations made for it, if that file is there
+    /// and no newer version of the chunk is about to be written over it (which then gets
+    /// it). It stays kept while the game holds the chunk: what the game saves later has
+    /// not got it.
+    fn write_made(&mut self, pos: ChunkPos) {
+        if self.held.is_some()
+            || !self.source.generator.keeps_made(pos)
+            || self.source.unsaved().contains_key(&pos)
+        {
+            return;
+        }
+        let written = catch_unwind(AssertUnwindSafe(|| self.rewrite(pos)))
+            .unwrap_or_else(|_| Err(io::Error::other("rewriting it failed")));
+        match written {
+            Ok(written) if !self.game_holds.contains(&pos) => {
+                self.source.generator.forget_made(pos, written);
+            }
+            Ok(_) => {}
+            Err(error) => {
+                log::warn!("Chunk [{}, {}] of a structure: {error}", pos.x, pos.z);
+            }
+        }
+    }
+
+    /// How much was written: nothing if the chunk has no file yet.
+    fn rewrite(&mut self, pos: ChunkPos) -> io::Result<usize> {
+        let Some(read) = self.regions.read(pos).map_err(io::Error::other)? else {
+            return Ok(0);
+        };
+        let (mut root, _) = read_named(&read, u64::MAX).map_err(io::Error::other)?;
+        let Some(Tag::Compound(structures)) = root.get_mut("structures") else {
+            return Ok(0);
+        };
+        let written = self.source.generator.write_made(pos, structures);
+        if written > 0 {
+            let mut nbt = Vec::new();
+            write_named(&root, &mut nbt);
+            let packed = RegionStorage::pack(self.compression, &nbt)?;
+            self.put(pos, &nbt, packed)?;
+            self.flush_if_syncing()?;
+        }
+        Ok(written)
     }
 
     fn store(&mut self, chunk: &LoadedChunk, encoded: Option<Encoded>) -> io::Result<()> {
@@ -582,5 +674,7 @@ impl Writer {
     }
 }
 
+#[cfg(test)]
+mod made_tests;
 #[cfg(test)]
 mod tests;

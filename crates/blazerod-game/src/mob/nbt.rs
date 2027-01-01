@@ -137,6 +137,12 @@ impl Mob {
                 }
             }
         }
+        if self.is_strider() {
+            put(
+                "item_based_steering",
+                Tag::Compound(self.strider.steering()),
+            );
+        }
         put("Fire", Tag::Short(held(self.fire)));
         let short = |ticks: u32| Tag::Short(i16::try_from(ticks).unwrap_or(i16::MAX));
         put("HurtTime", short(self.hurt_time));
@@ -175,6 +181,9 @@ impl Mob {
         if let Some(size) = self.cube_size() {
             put("Size", Tag::Int(i32::from(size) - 1));
             put("wasOnGround", Tag::Byte(self.cube.was_on_ground.into()));
+        }
+        if self.is_wither() {
+            put("Invul", Tag::Int(self.wither.birth));
         }
         if self.is_ghast() {
             put("ExplosionPower", Tag::Byte(self.ghast.power));
@@ -330,6 +339,10 @@ impl Mob {
         mob.no_ai = flag("NoAI");
         mob.no_gravity = flag("NoGravity");
         mob.cube.was_on_ground = flag("wasOnGround");
+        if mob.is_wither() {
+            let birth = data.get("Invul").and_then(Tag::as_int);
+            mob.wither.birth = birth.unwrap_or(0).max(0);
+        }
         if mob.is_ghast() {
             let power = data.get("ExplosionPower").and_then(Tag::as_int);
             mob.ghast.power = power.map_or(1, |power| power as i8);
@@ -340,6 +353,7 @@ impl Mob {
             mob.love_cause = uuid(data.get("LoveCause"));
             mob.set_age(data.get("Age").and_then(Tag::as_int).unwrap_or(0));
         }
+        mob.strider.read_steering(data.get("item_based_steering"));
         if species.young_flag && flag("IsBaby") {
             mob.set_age(-1);
         }

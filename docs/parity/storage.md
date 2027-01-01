@@ -2,7 +2,7 @@
 
 | ID | Description | Source | Issue | Status | PR | Test |
 |---|---|---|---|---|---|---|
-| STO-0001 | Persistent tickets saved (chunk_tickets) and reactivated on restart | world/level/TicketStorage.java packTickets | #39 | todo | | |
+| STO-0001 | Persistent tickets saved (chunk_tickets) and reactivated on restart | world/level/TicketStorage.java packTickets | #39 | done | | `players::tests::forced_chunks_are_saved_and_forced_again`, `game::commands::forceload_tests::forced_chunks_are_saved_as_vanilla_saves_them_and_read_back` |
 | STO-0002 | Eager save: at most 20 chunks per tick and 128 active writes | server/level/ChunkMap.java saveChunksEagerly | #39 | done | #401 | `players::tests::save::the_writes_under_way_are_bounded` |
 | STO-0003 | 10 s minimum between two eager saves of the same chunk | server/level/ChunkMap.java saveChunkIfNeeded | #39 | done | #401 | `loaded_chunks::tests::a_chunk_waits_ten_seconds_between_two_writes_but_not_for_a_full_save` |
 | STO-0004 | A non-full chunk never overwrites an existing full chunk; empty chunk without structure not written | server/level/ChunkMap.java save | #39 | wip |  | `chunks::save::tests::a_chunk_with_blocks_below_terrain_is_never_generated_over` (lacks: no status check against the file at the write and no test of the empty-chunk rule) |

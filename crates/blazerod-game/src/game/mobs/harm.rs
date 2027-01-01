@@ -29,7 +29,7 @@ impl Game {
         let soaked: Vec<i32> = self
             .mobs()
             .iter()
-            .filter(|mob| mob.is_strider() && !mob.dead())
+            .filter(|mob| (mob.is_strider() || mob.is_enderman()) && !mob.dead())
             .filter(|mob| {
                 let [x, _, z] = mob.position.map(|c| (c.floor() as i32) >> 4);
                 ticks(&self.chunks, &self.tickets, [x, z])
@@ -199,6 +199,7 @@ impl Game {
                 || mob.is_breeze()
                 || mob.is_blaze()
                 || mob.is_ghast()
+                || mob.is_wither()
                 || mob.magma()
         };
         if self.mobs().get(id).is_some_and(immune) {
