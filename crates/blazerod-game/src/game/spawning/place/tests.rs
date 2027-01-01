@@ -4,12 +4,13 @@ use blazerod_world::flat::{FlatSettings, Layer};
 use blazerod_world::light::{ChunkLight, SectionLight};
 use blazerod_worldgen::random::LegacyRandom;
 
+use super::super::slime::slime_chunk;
 use super::super::tests::lay;
 use super::*;
 use crate::game::tests::{game_with, join, wild};
 use crate::game::{Input, Rules};
 use crate::loaded_chunks::LoadedChunk;
-use crate::mob::{CHICKEN, COW, PIG, Pack, SHEEP, ZOMBIE};
+use crate::mob::{CHICKEN, COW, PIG, Pack, SHEEP, SLIME, ZOMBIE};
 use crate::world_change::UPDATE_ALL;
 use blazerod_data::EntityType;
 use blazerod_world::save::Difficulty;
@@ -446,4 +447,45 @@ fn the_zombies_of_a_pack_are_young_or_grown_together() {
         young_packs += usize::from(pack[0]);
     }
     assert!((25..=80).contains(&young_packs), "{young_packs}");
+}
+
+/// By day no other monster appears: slimes do, deep down, in the chunks of the seed.
+#[test]
+fn slimes_appear_by_day_deep_in_their_chunks_alone() {
+    let (mut game, _) = on(Block::STONE);
+    game.game_rules.values.spawn_monsters = true;
+    let monsters = |game: &Game| -> Vec<(EntityType, [i32; 3])> {
+        let found = creatures(game).into_iter();
+        let found = found.filter(|mob| mob.species.category == Category::Monster);
+        found
+            .map(|mob| {
+                let block = mob.position.map(|c| c.floor() as i32);
+                (mob.species.kind, block)
+            })
+            .collect()
+    };
+    let first = (0..2000).find_map(|_| {
+        game.tick();
+        Some(monsters(&game)).filter(|found| !found.is_empty())
+    });
+    for (kind, [x, _, z]) in first.expect("a slime") {
+        assert_eq!(kind, EntityType::SLIME);
+        assert!(slime_chunk(game.world_seed(), x >> 4, z >> 4), "{x} {z}");
+    }
+}
+
+/// Among the blocks, a slime asks for four times the room of the smallest one.
+#[test]
+fn a_block_beside_the_place_keeps_a_slime_from_appearing() {
+    let (mut game, _) = on(Block::STONE);
+    // A place of the chunk 2, 2, which the seed 0 chooses.
+    let pos = [40, -60, 40];
+    let list = game.mobs_at(Category::Monster, pos).expect("loaded");
+    let entry = list.iter().find(|entry| entry.kind == "minecraft:slime");
+    let entry = entry.expect("slimes");
+    let appears = |game: &mut Game| (0..200).any(|_| game.spawns_at(&SLIME, entry, pos));
+    assert!(appears(&mut game));
+    game.chunks
+        .change_block([41, -60, 40], Block::STONE.default_state(), UPDATE_ALL);
+    assert!(!appears(&mut game));
 }

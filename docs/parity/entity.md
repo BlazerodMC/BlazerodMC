@@ -41,7 +41,7 @@
 | ENT-0037 | `dolphin` entity | reports/registries.json (entity_type) | #122 | todo | | |
 | ENT-0038 | `donkey` entity | reports/registries.json (entity_type) | #122 | todo | | |
 | ENT-0039 | `dragon_fireball` entity | reports/registries.json (entity_type) | #122 | todo | | |
-| ENT-0040 | `drowned` entity | reports/registries.json (entity_type) | #122 | todo | | |
+| ENT-0040 | `drowned` entity | reports/registries.json (entity_type) | #122 | wip | #PR | `game::mobs::drowned_tests` (lacks: swimming, the trident thrown, its drops, the zombie nautilus) |
 | ENT-0041 | `egg` entity | reports/registries.json (entity_type) | #122 | done | | `game::mobs::fowl::tests::a_thrown_egg_gives_no_chick_one_or_four_of_the_look_of_the_egg` |
 | ENT-0042 | `elder_guardian` entity | reports/registries.json (entity_type) | #122 | todo | | |
 | ENT-0043 | `end_crystal` entity | reports/registries.json (entity_type) | #122 | todo | | |
@@ -125,7 +125,7 @@
 | ENT-0121 | `silverfish` entity | reports/registries.json (entity_type) | #126 | todo | | |
 | ENT-0122 | `skeleton` entity | reports/registries.json (entity_type) | #126 | wip | #1022 | `a_skeleton_shoots_with_the_enchantments_of_its_bow` (missing: no melee without a bow, does not flee the sun or wolves, drops no bow) |
 | ENT-0123 | `skeleton_horse` entity | reports/registries.json (entity_type) | #126 | todo | | |
-| ENT-0124 | `slime` entity | reports/registries.json (entity_type) | #126 | wip | #1173 | `game::mobs::cube_tests` (missing: natural spawning, golems, riding) |
+| ENT-0124 | `slime` entity | reports/registries.json (entity_type) | #126 | wip | #1173, #1215 | `game::mobs::cube_tests`, `game::spawning::slime::tests` (lacks: golems to chase, riding) |
 | ENT-0125 | `small_fireball` entity | reports/registries.json (entity_type) | #126 | todo | | |
 | ENT-0126 | `sniffer` entity | reports/registries.json (entity_type) | #126 | todo | | |
 | ENT-0127 | `snow_golem` entity | reports/registries.json (entity_type) | #126 | todo | | |
@@ -483,9 +483,9 @@
 | ENT-0479 | Hanging entities: support check every 100 ticks, falls as an item | world/entity/decoration/BlockAttachedEntity.java tick | #138 | done | | `game::frames::tests`, `game::frames::painting_tests` |
 | ENT-0480 | Hanging entities: broken by hit, push or movement, protections (mayInteract, mob_griefing, water) | world/entity/decoration/BlockAttachedEntity.java hurtServer | #138 | wip | | |
 | ENT-0481 | Hanging entities: valid placement, solid support, no overlap, rotation | world/entity/decoration/HangingEntity.java survives | #139 | wip | | |
-| ENT-0482 | Item frame: pose, rotation 0-7, comparator output | world/entity/decoration/ItemFrame.java interact | #139 | wip | | `game::frames::tests` (missing: comparators do not read it) |
+| ENT-0482 | Item frame: pose, rotation 0-7, comparator output | world/entity/decoration/ItemFrame.java interact | #139 | done | | `game::frames::tests`, `game::frames::map_tests` |
 | ENT-0483 | Item frame: item ejected on hit, drop chance, invulnerable fixed frame | world/entity/decoration/ItemFrame.java hurtServer | #139 | wip | | `game::frames::tests` (missing: arrows do not strike it) |
-| ENT-0484 | Item frame: map (enlarged box, marker on the map, tracking limit) | world/entity/decoration/ItemFrame.java removeFramedMap | #139 | todo | | |
+| ENT-0484 | Item frame: map (enlarged box, marker on the map, tracking limit) | world/entity/decoration/ItemFrame.java removeFramedMap | #139 | done | | `game::frames::map_tests` |
 | ENT-0485 | Item frame: NBT (Item, ItemRotation, ItemDropChance, Invisible, Fixed) | world/entity/decoration/ItemFrame.java addAdditionalSaveData | #139 | done | | `game::frames::tests` |
 | ENT-0486 | Painting: variant chosen among the largest that fit | world/entity/decoration/painting/Painting.java create | #139 | done | | `game::frames::painting_tests` |
 | ENT-0487 | Painting: box according to size, item on destruction, NBT | world/entity/decoration/painting/Painting.java calculateBoundingBox | #139 | done | | `game::frames::painting_tests` |
@@ -571,7 +571,7 @@
 | ENT-0567 | Contact damage of cubes on touch | world/entity/monster/cubemob/AbstractCubeMob.java dealDamage | #139 | done |  | `game::mobs::cube_tests::a_slime_against_a_player_hurts_them_unless_it_is_tiny` |
 | ENT-0568 | Sulfur cube: archetype according to the swallowed block, fuse/explosion, bounce/physical push, shearable, bucket | world/entity/monster/cubemob/SulfurCube.java equipItem/tickFuse | #139 | todo | | |
 | ENT-0569 | Villager killed by a zombie converted into a zombie villager (50% normal, 100% hard), trade data kept | world/entity/monster/zombie/Zombie.java convertVillagerToZombieVillager | #140 | todo | | |
-| ENT-0570 | Submerged zombie converts into drowned (delay then conversion) | world/entity/monster/zombie/Zombie.java convertsInWater | #140 | todo | | |
+| ENT-0570 | Submerged zombie converts into drowned (delay then conversion) | world/entity/monster/zombie/Zombie.java convertsInWater | #140 | done | #PR | `game::mobs::drowned_tests` |
 | ENT-0571 | Submerged husk converts into zombie; bare-hand hit gives hunger according to difficulty | world/entity/monster/zombie/Husk.java doHurtTarget | #1187 | done | | `a_husk_long_under_water_shakes_then_is_a_zombie`, `powder_snow_makes_a_zombie_too_unless_dressed_warm`, `its_bare_hand_makes_hungry` |
 | ENT-0572 | Zombie/drowned/husk frozen in powder snow converted into frostbite | world/entity/monster/zombie/Zombie.java convertsWhenFreezing | #140 | todo | | |
 | ENT-0573 | Zombie villager curing: weakness + golden apple, 3600-6000 ticks, sped up near beds/bars | world/entity/monster/zombie/ZombieVillager.java mobInteract/getConversionProgress | #140 | todo | | |
@@ -628,10 +628,10 @@
 | ENT-0624 | Special prices according to reputation × multiplier and hero of the village | world/entity/npc/villager/Villager.java updateSpecialPrices | #169 | todo | | |
 | ENT-0625 | Opening trading: refused if baby, asleep, no offers; talked_to_villager statistic | world/entity/npc/villager/Villager.java mobInteract | #169 | wip | #1197 | `game::mobs::villager_tests::a_nitwit_and_one_whose_offers_are_empty_say_no`, `game::window::trading_tests::a_click_opens_the_window_and_sends_the_offers` (missing: asleep, the statistic) |
 | ENT-0626 | Restocking: twice a day, 2400 ticks apart, demand update and catch-up | world/entity/npc/villager/Villager.java restock/shouldRestock | #169 | todo | | |
-| ENT-0627 | Villager XP and levels, regeneration on level up, 3-6 orbs (+5) | world/entity/npc/villager/Villager.java rewardTradeXp | #169 | todo | | |
+| ENT-0627 | Villager XP and levels, regeneration on level up, 3-6 orbs (+5) | world/entity/npc/villager/Villager.java rewardTradeXp | #169 | done | #1218 | `game::window::career_tests::ten_experience_bring_the_second_level_and_its_offers`, `game::window::career_tests::the_levels_are_at_10_70_150_and_250` |
 | ENT-0628 | Offers drawn from trade sets per profession and level (with or without duplicates, random sequence) | world/entity/npc/villager/AbstractVillager.java addOffersFromTradeSet | #169 | wip | #1174 | `loot::trade::tests::the_offers_of_a_seed_are_those_of_vanilla`, `game::mobs::villager_tests::the_first_click_on_one_with_a_job_draws_its_offers_once` (missing: explorer maps, the wandering trader) |
 | ENT-0629 | Villager type according to biome, none profession at birth | world/entity/npc/villager/VillagerType.java byBiome | #169 | done | #1092 | `mob::villager::tests::the_biome_says_the_look` |
-| ENT-0630 | Villager persistence: data, offers, gossips, XP, food, restocks | world/entity/npc/villager/Villager.java addAdditionalSaveData | #169 | wip |  | `mob::villager::tests::a_saved_villager_is_written_back_with_nothing_lost` (lacks: XP, food, restocks used) |
+| ENT-0630 | Villager persistence: data, offers, gossips, XP, food, restocks | world/entity/npc/villager/Villager.java addAdditionalSaveData | #169 | wip |  | `mob::villager::tests::a_saved_villager_is_written_back_with_nothing_lost` (lacks: food, restocks used) |
 | ENT-0631 | Villager food (villager_food component), threshold of 12 to breed, pickup and sharing | world/entity/npc/villager/Villager.java eatUntilFull/canBreed | #169 | todo | | |
 | ENT-0632 | Struck villager becomes a persistent witch, POIs released | world/entity/npc/villager/Villager.java thunderHit | #169 | todo | | |
 | ENT-0633 | Dead villager: witnesses notified, trading closed, POIs released | world/entity/npc/villager/Villager.java die | #169 | wip |  | `game::window::trading_tests::the_window_closes_when_the_villager_dies_or_is_left` (lacks: witnesses, POIs released) |

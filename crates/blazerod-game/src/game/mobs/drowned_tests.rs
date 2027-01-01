@@ -1,12 +1,13 @@
 //! Drowned: what comes of a zombie under water, whom it goes for, what a new one holds and
 //! where one appears.
 
-use blazerod_data::synced::{DAMAGE_TYPE, WORLDGEN_BIOME};
+use blazerod_data::synced::DAMAGE_TYPE;
 use blazerod_data::{Block, EntityType, Item, SoundEvent};
 use blazerod_nbt::Tag;
 
 use super::husk_tests::{beside, conversions, last, pit_of, ready, set, summon};
 use super::*;
+use crate::game::spawning::slime::tests::world;
 use crate::mob::DROWNED;
 
 /// The item in the hand `slot` of a creature.
@@ -142,9 +143,29 @@ fn a_drowned_appears_in_the_dark_in_water_over_water() {
     };
     // No water under it.
     assert_eq!(holds(&mut game, 0), 0);
-    // Flat ground is far below the sea, which is at 63.
-    let plains = WORLDGEN_BIOME.registry.id("minecraft:plains");
-    assert_eq!(game.biome_at(at), plains);
+    // The sea of a flat world is at the bottom of it: nothing is below it.
+    assert_eq!(holds(&mut game, 1), 0);
+    game.set_noise_terrain(63);
+    // Not a river, and far below a sea at 63: one time in forty.
+    let biome = game.biome_at(at).unwrap();
+    assert!(!biome_tagged(
+        biome,
+        "minecraft:more_frequent_drowned_spawns"
+    ));
     let deep = holds(&mut game, 1);
     assert!(deep > 0 && deep <= 120, "{deep}");
+}
+
+/// Near the level of the sea, only rivers have them.
+#[test]
+fn a_river_has_drowned_at_any_depth() {
+    for (biome, some) in [("minecraft:river", true), ("minecraft:swamp", false)] {
+        let mut game = world(biome);
+        game.set_day_time(18_000);
+        for y in [69, 70] {
+            set(&mut game, [8, y, 8], Block::WATER);
+        }
+        let holds = (0..3000).filter(|_| game.rule_holds(&DROWNED, [8, 70, 8]));
+        assert_eq!(holds.count() > 0, some, "{biome}");
+    }
 }

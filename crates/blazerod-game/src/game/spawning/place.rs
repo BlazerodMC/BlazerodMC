@@ -203,8 +203,13 @@ impl Game {
         if !self.on_ground(species, [x, y, z]) {
             return false;
         }
-        let bounds = spawn_bounds(species, at);
-        !Collider::default().touches(&self.chunks, Mover::default(), bounds)
+        !self.hemmed(species, at)
+    }
+
+    /// Whether the blocks leave no room for one to appear at `position`.
+    pub(in crate::game) fn hemmed(&self, species: &Species, position: [f64; 3]) -> bool {
+        let room = room_bounds(species, position);
+        Collider::default().touches(&self.chunks, Mover::default(), room)
     }
 
     /// `ON_GROUND`, then the rule of the species: a block which takes a spawn, with two empty
@@ -247,6 +252,7 @@ impl Game {
                         .get(chunk)
                         .is_some_and(|c| sees_sky(c, [x, y, z]))
             }
+            Some(SpawnRule::Slime) => self.slime_rule([x, y, z]),
             Some(SpawnRule::ColdMonster) => {
                 self.dark_enough([x, y, z])
                     && below.is_some_and(BlockState::valid_spawn)
@@ -384,12 +390,25 @@ impl Game {
 }
 
 /// `getSpawnAABB` of an adult standing at `position`.
-pub(in crate::game) fn spawn_bounds(species: &Species, [cx, y, cz]: [f64; 3]) -> Bounds {
+pub(in crate::game) fn spawn_bounds(species: &Species, position: [f64; 3]) -> Bounds {
+    grown_bounds(species, position, 1.0)
+}
+
+/// `getSpawnAABB`: the room among the blocks which one asks for where it appears.
+fn room_bounds(species: &Species, position: [f64; 3]) -> Bounds {
+    // A slime appears only where four times the smallest one would fit
+    // (`spawnDimensionsScale`).
+    let slime = species.kind == blazerod_data::EntityType::SLIME;
+    grown_bounds(species, position, if slime { 4.0 } else { 1.0 })
+}
+
+/// The box of one of `species` standing at `position`, `times` over.
+fn grown_bounds(species: &Species, [cx, y, cz]: [f64; 3], times: f32) -> Bounds {
     let [width, height, _] = species.size[0];
-    let half = f64::from(width / 2.0);
+    let half = f64::from(times * width / 2.0);
     Bounds {
         min: [cx - half, y, cz - half],
-        max: [cx + half, y + f64::from(height), cz + half],
+        max: [cx + half, y + f64::from(times * height), cz + half],
     }
 }
 
