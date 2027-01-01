@@ -310,8 +310,12 @@ impl Piece {
                 jigsaw::place(part, placing);
                 None
             }
-            // The blocks of the parts are not written yet.
-            PieceKind::Fortress(_) => None,
+            PieceKind::Fortress(part) => {
+                let mut part = *part;
+                fortress::place(self, &mut part, placing);
+                self.kind = PieceKind::Fortress(part);
+                None
+            }
             PieceKind::Stronghold(room) => {
                 let mut room = *room;
                 stronghold::place(self, &mut room, placing);

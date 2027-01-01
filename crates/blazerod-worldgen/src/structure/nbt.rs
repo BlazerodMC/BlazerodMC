@@ -2,6 +2,7 @@
 //! of the chunk, by structure, and for each structure the chunks whose start reaches it.
 //! Only what is written is touched: the other entries of the file stay as they are.
 
+mod fortress;
 mod stronghold;
 
 use blazerod_nbt::{Compound, Tag};
@@ -83,6 +84,7 @@ impl PieceKind {
             Self::Jigsaw(_) => "minecraft:jigsaw",
             Self::RuinedPortal(_) => "minecraft:rupo",
             &Self::Stronghold(room) => stronghold::id(room),
+            &Self::Fortress(part) => fortress::id(part),
             Self::Mineshaft { part, .. } => match part {
                 Shaft::Room { .. } => "minecraft:msroom",
                 Shaft::Corridor { .. } => "minecraft:mscorridor",
@@ -105,6 +107,7 @@ impl PieceKind {
             | Self::Igloo(_)
             | Self::Jigsaw(_)
             | Self::Stronghold(_)
+            | Self::Fortress(_)
             | Self::RuinedPortal(_) => None,
         }
     }
@@ -424,6 +427,10 @@ impl Piece {
             stronghold::write(&mut tag, room);
             return tag;
         }
+        if let &PieceKind::Fortress(part) = &self.kind {
+            fortress::write(&mut tag, part);
+            return tag;
+        }
         // The treasure is no `ScatteredFeaturePiece`: it has nothing else.
         let size = self.kind.size();
         let Some([width, height, depth]) = size.filter(|_| self.kind != PieceKind::BuriedTreasure)
@@ -445,6 +452,7 @@ impl Piece {
             | PieceKind::Igloo(_)
             | PieceKind::Jigsaw(_)
             | PieceKind::Stronghold(_)
+            | PieceKind::Fortress(_)
             | PieceKind::RuinedPortal(_) => {}
             PieceKind::SwampHut { witch, cat } => {
                 flag("Witch", witch);
@@ -714,6 +722,8 @@ pub fn read_start(
         jigsaw::read_pieces(children)?
     } else if kind == StructureType::Stronghold {
         stronghold::pieces(children, chunk)?
+    } else if kind == StructureType::Fortress {
+        fortress::pieces(children, chunk)?
     } else {
         // The other structures written are of one piece: more of them would multiply
         // the work.
@@ -733,6 +743,7 @@ pub fn read_start(
             PieceKind::Mineshaft { .. } => StructureType::Mineshaft,
             PieceKind::Jigsaw(_) => StructureType::Jigsaw,
             PieceKind::Stronghold(_) => StructureType::Stronghold,
+            PieceKind::Fortress(_) => StructureType::Fortress,
         };
         (kind == expected).then(|| vec![piece])?
     };

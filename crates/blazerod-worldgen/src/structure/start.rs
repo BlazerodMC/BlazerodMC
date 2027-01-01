@@ -5,7 +5,7 @@ use super::{
     Attempt, Chosen, Piece, StructureState, StructureType, TerrainAdjustment, jigsaw, layout,
     mineshaft,
     piece::{
-        PYRAMID_SIZE, Placing, TEMPLE_SIZE, desert_pyramid, igloo::Igloo, ocean_ruin::Ruin,
+        PYRAMID_SIZE, Placing, TEMPLE_SIZE, desert_pyramid, fortress::fortress, igloo::Igloo, ocean_ruin::Ruin,
         ruined_portal::Portal, shipwreck::Wreck,
     },
     pool::Pools,
@@ -246,6 +246,16 @@ impl Terrain {
                 Some(laid.into_iter().map(super::Laid::piece).collect())
             });
             return pieces.map_or(Attempt::Cannot, |pieces| Attempt::Start((*pieces).clone()));
+        }
+        // A fortress asks for the biome at the corner of its chunk, at height 64, and is
+        // laid afterwards.
+        if structure.kind == StructureType::Fortress {
+            let corner = self.biome_column(source, chunk.map(|c| c.wrapping_mul(4)));
+            return if valid(at(&corner, 64 >> 2)) {
+                Attempt::Start(fortress(seed, chunk))
+            } else {
+                Attempt::Cannot
+            };
         }
         // A portal is turned before its height is known, and asks for the biome at its
         // corner.

@@ -4,6 +4,10 @@
 //! `place(piece: &Piece, part: &mut Part, placing: &mut Placing)`, places being within the
 //! piece as `Piece::world_pos` turns them.
 
+mod place;
+
+pub(super) use place::place;
+
 use super::{BoundingBox, Facing, Piece, PieceKind, stronghold::oriented};
 use crate::random::{LegacyRandom, Random, RandomSource, WorldgenRandom};
 
