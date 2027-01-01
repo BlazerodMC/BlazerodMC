@@ -1711,3 +1711,104 @@ fn a_command_storage_which_cannot_be_written_does_not_hold_the_others() {
     drop(world);
     std::fs::remove_dir_all(dir).unwrap();
 }
+
+/// Puts a directory where the dimension writes `file`: the disk refuses what is written
+/// there until it is taken away.
+fn block(dir: &WorldDir, name: &str, file: &str) -> std::path::PathBuf {
+    let path = dir.dimension_dir(name).unwrap().join(file);
+    std::fs::create_dir_all(path.join("in_the_way")).unwrap();
+    path
+}
+
+const ENTITY_FILE: &str = "entities/r.0.0.mca";
+const BORDER_FILE: &str = "data/minecraft/world_border.dat";
+
+/// An item in the nether whose file then refuses it.
+fn refused_item(players: &mut Players, dir: &WorldDir) -> std::path::PathBuf {
+    players.open_dimension(NETHER, netherrack()).unwrap();
+    hold_in(players, NETHER);
+    drop_stick(players, NETHER);
+    let deadline = patient();
+    while within(players, NETHER, |game| game.entities_held_back()) {
+        players.receive();
+        waited(deadline);
+    }
+    block(dir, NETHER, ENTITY_FILE)
+}
+
+/// Long enough for its tickets to end and for the writes to be tried.
+fn let_it_be_tried(players: &mut Players) {
+    for _ in 0..40 {
+        players.tick();
+        players.receive();
+        sleep(Duration::from_millis(5));
+    }
+}
+
+/// How many items there are in the nether, once their file is read.
+fn items_back(players: &mut Players) -> usize {
+    players.open_dimension(NETHER, netherrack()).unwrap();
+    hold_in(players, NETHER);
+    let deadline = patient();
+    while within(players, NETHER, |game| game.items().is_empty()) {
+        players.receive();
+        waited(deadline);
+    }
+    within(players, NETHER, |game| game.items().len())
+}
+
+#[test]
+fn a_dimension_whose_entities_are_refused_stays_open() {
+    let (dir, world, mut players, _requests) = flat("dimension-refused-entities", "");
+    let blocked = refused_item(&mut players, &world.dir);
+    let_it_be_tried(&mut players);
+    assert_eq!(players.dimensions.len(), 1);
+    std::fs::remove_dir_all(blocked).unwrap();
+    until_closed(&mut players);
+    assert_eq!(items_back(&mut players), 1);
+    players.close();
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn a_dimension_whose_border_is_refused_stays_open() {
+    let (dir, world, mut players, _requests) = flat("dimension-refused-border", "");
+    players.open_dimension(NETHER, netherrack()).unwrap();
+    let blocked = block(&world.dir, NETHER, BORDER_FILE);
+    within(&mut players, NETHER, |game| {
+        game.run_console("worldborder set 500", true);
+    });
+    let narrowed = border_size(&mut players, NETHER);
+    let_it_be_tried(&mut players);
+    assert_eq!(players.dimensions.len(), 1);
+    std::fs::remove_dir_all(blocked).unwrap();
+    until_closed(&mut players);
+    // Opened again at once.
+    players.open_dimension(NETHER, netherrack()).unwrap();
+    assert_eq!(border_size(&mut players, NETHER), narrowed);
+    players.close();
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+/// A stop while a dimension waits for its disk writes all of it.
+#[test]
+fn a_stop_writes_what_a_dimension_still_waits_for() {
+    let (dir, world, mut players, _requests) = flat("dimension-refused-stop", "");
+    let entities = refused_item(&mut players, &world.dir);
+    let border = block(&world.dir, NETHER, BORDER_FILE);
+    within(&mut players, NETHER, |game| {
+        game.run_console("worldborder set 500", true);
+    });
+    let narrowed = border_size(&mut players, NETHER);
+    let_it_be_tried(&mut players);
+    assert_eq!(players.dimensions.len(), 1);
+    std::fs::remove_dir_all(entities).unwrap();
+    std::fs::remove_dir_all(border).unwrap();
+    players.close();
+    drop(world);
+    let (_world, mut players, _requests) = reopen(&dir, "");
+    assert_eq!(items_back(&mut players), 1);
+    assert_eq!(border_size(&mut players, NETHER), narrowed);
+    players.close();
+    std::fs::remove_dir_all(dir).unwrap();
+}
