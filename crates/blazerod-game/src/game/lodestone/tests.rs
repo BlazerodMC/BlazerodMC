@@ -1,0 +1,76 @@
+//! The compass used on a lodestone, and what it does when the lodestone goes.
+
+use blazerod_data::{Block, Item};
+use blazerod_nbt::Tag;
+use blazerod_protocol::BlockPos;
+use blazerod_protocol::play::Clientbound;
+use blazerod_world::save::GameType;
+
+use super::*;
+use crate::game::movement::tests::{FLOOR, packets, world};
+use crate::game::place::tests::give;
+use crate::game::window::tests::use_block;
+use crate::world_change::UPDATE_ALL;
+
+const AT: [i32; 3] = [2, FLOOR as i32, 0];
+
+/// A player with `count` compasses beside a lodestone.
+fn beside(mode: GameType, count: i32) -> (Game, i32) {
+    let (mut game, id) = world(mode, &[(AT, Block::LODESTONE)]);
+    give(&mut game, id, 0, "minecraft:compass", count, Vec::new());
+    (game, id)
+}
+
+/// The count of each compass carried, and the place it follows.
+fn compasses(game: &mut Game, id: i32) -> Vec<(i32, Option<[i32; 3]>)> {
+    let inventory = game.players[&id].player.inventory();
+    let stacks = inventory.slots.iter().filter_map(|slot| match slot {
+        Slot::Stack(stack) if stack.kind.item == Item::COMPASS => Some(stack),
+        _ => None,
+    });
+    stacks
+        .map(|stack| (stack.count, followed(stack, LEVELS[0])))
+        .collect()
+}
+
+#[test]
+fn a_compass_used_on_a_lodestone_follows_it() {
+    let (mut game, id) = beside(GameType::Survival, 1);
+    packets(&mut game, id);
+    use_block(&mut game, id, AT, false);
+    assert_eq!(compasses(&mut game, id), [(1, Some(AT))]);
+    let mut heard = packets(&mut game, id).into_iter();
+    assert!(heard.any(|packet| matches!(packet, Clientbound::Sound(_))));
+    // One of a pile, and in creative the pile stays whole.
+    for (mode, left) in [(GameType::Survival, 2), (GameType::Creative, 3)] {
+        let (mut game, id) = beside(mode, 3);
+        use_block(&mut game, id, AT, false);
+        let mut found = compasses(&mut game, id);
+        found.sort_by_key(|one| one.1.is_some());
+        assert_eq!(found, [(left, None), (1, Some(AT))], "{mode:?}");
+    }
+}
+
+#[test]
+fn it_forgets_a_lodestone_which_is_gone() {
+    let (mut game, id) = beside(GameType::Survival, 1);
+    use_block(&mut game, id, AT, false);
+    game.tick();
+    assert_eq!(compasses(&mut game, id), [(1, Some(AT))]);
+    let [x, y, z] = AT;
+    let air = Block::AIR.default_state();
+    assert!(game.chunks.change_block(AT, air, UPDATE_ALL));
+    game.tick();
+    assert_eq!(compasses(&mut game, id), [(1, None)]);
+    // Still a lodestone compass: it keeps its name and spins.
+    let inventory = game.players[&id].player.inventory();
+    let held = inventory.slots.iter().find_map(|slot| match slot {
+        Slot::Stack(stack) => stack.component(TRACKER).cloned(),
+        _ => None,
+    });
+    let tracked = match held {
+        Some(Tag::Compound(tracker)) => tracker.get("tracked").and_then(Tag::as_int),
+        _ => None,
+    };
+    assert_eq!(tracked, Some(1), "{x} {y} {z}");
+}

@@ -100,6 +100,7 @@ mod fishing;
 mod gliding;
 mod lectern;
 mod level;
+mod lodestone;
 pub use border::border_is_read;
 pub use level::{Opened, Opener};
 mod sitters;
@@ -1906,6 +1907,7 @@ impl Game {
         self.send_vitals();
         self.count_vitals();
         self.tick_maps();
+        self.tick_compasses();
         // After all that may destroy one.
         self.remove_marked();
         self.tick_deaths();
