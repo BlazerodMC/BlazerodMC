@@ -494,6 +494,9 @@ impl Game {
 
     /// Destroys the entities `ids`: they leave the world and lose their scores.
     pub(super) fn remove_entities(&mut self, ids: &[i32]) {
+        for &id in ids {
+            self.spill_cargo(id);
+        }
         self.forget_scores(ids);
         // A frame destroyed takes the mark of its map with it, one unloaded does not.
         for &id in ids {
