@@ -2,6 +2,7 @@
 Title: type(scope): what changes, in the imperative. Example: feat(commands): add /op and /deop
 Labels: one `type:`, one or more `area:`, one `status:` (see "Pull requests" in CLAUDE.md).
 Delete the sections which have nothing to say, except Description, Testing and Checklist.
+Never write the address of a Claude session (claude.ai/code/...) here, nor in a commit or a comment: it is personal.
 -->
 
 ## Description
