@@ -133,6 +133,7 @@ mod tnt;
 mod transform;
 mod travel;
 mod treasure;
+mod triggers;
 pub(crate) use treasure::is_map;
 #[cfg(test)]
 mod broken_tests;
