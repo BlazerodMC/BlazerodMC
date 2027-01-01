@@ -264,3 +264,204 @@ fn a_search_is_made_in_the_dimension_of_its_source() {
         assert_eq!(job.dimension, dimension, "{line}");
     }
 }
+
+#[test]
+fn selectors_find_entities_in_every_dimension_and_act_where_they_are() {
+    let (mut game, _, _) = apart();
+    run(&mut game, "summon minecraft:pig 1 1 2");
+    run(
+        &mut game,
+        "execute in the_nether run summon minecraft:pig 1 1 2",
+    );
+    let pigs = "@e[type=minecraft:pig]";
+    assert_eq!(run(&mut game, &format!("tag {pigs} add both")).1, Some(2));
+    // A distance keeps to the dimension of the source.
+    let near = "tag @e[type=minecraft:pig,distance=..1000000] add near";
+    assert_eq!(run(&mut game, near).1, Some(1));
+    let far = "execute in the_nether run tag @e[type=minecraft:pig,distance=..1000000] add far";
+    assert_eq!(run(&mut game, far).1, Some(1));
+    for (line, result) in [
+        (format!("execute if entity {pigs}"), 2),
+        ("execute if entity @e[tag=far]".to_owned(), 1),
+        ("scoreboard players add @e[tag=far] o 3".to_owned(), 3),
+        ("effect give @e[tag=far] minecraft:speed".to_owned(), 1),
+        ("effect clear @e[tag=far]".to_owned(), 1),
+        (
+            "data merge entity @e[tag=far,limit=1] {CustomName:'x'}".to_owned(),
+            1,
+        ),
+        (
+            "execute at @e[tag=far] run tag @e[distance=..1,type=minecraft:pig] add at".to_owned(),
+            1,
+        ),
+        ("execute as @e[tag=far] run tag @s add self".to_owned(), 1),
+    ] {
+        if line.starts_with("scoreboard") {
+            run(&mut game, "scoreboard objectives add o dummy");
+        }
+        let (told, got) = run(&mut game, &line);
+        assert_eq!(got, Some(result), "{line}: {told}");
+    }
+    let (told, _) = run(&mut game, "data get entity @e[tag=far,limit=1] CustomName");
+    assert!(told.contains('x'), "{told}");
+    // By UUID, wherever it is.
+    let (told, _) = run(&mut game, "data get entity @e[tag=far,limit=1] UUID");
+    let (_, list) = told.split_once("[I; ").expect("a list of four");
+    let list = list.trim_end_matches(']').split(", ");
+    let uuid: Vec<i32> = list.map(|part| part.parse().unwrap()).collect();
+    assert_eq!(uuid.len(), 4);
+    let joined = uuid
+        .iter()
+        .fold(0_u128, |all, &part| all << 32 | u128::from(part as u32));
+    let text = format!("{joined:032x}");
+    let text = format!(
+        "{}-{}-{}-{}-{}",
+        &text[..8],
+        &text[8..12],
+        &text[12..16],
+        &text[16..20],
+        &text[20..]
+    );
+    assert_eq!(run(&mut game, &format!("tag {text} add named")).1, Some(1));
+    assert_eq!(
+        run(&mut game, "execute if entity @e[tag=named,tag=far]").1,
+        Some(1)
+    );
+    // Nothing but a player leaves its dimension, and then nothing moves.
+    let (told, result) = run(&mut game, &format!("tp {pigs} 5 5 5"));
+    assert_eq!(result, None, "{told}");
+    let stayed = "execute if entity @e[type=minecraft:pig,x=5,y=5,z=5,distance=..1]";
+    assert_eq!(run(&mut game, stayed).1, None);
+    assert_eq!(run(&mut game, &format!("kill {pigs}")).1, Some(2));
+}
+
+/// `data get` of the one entity which has the tag `tag`, empty if none does.
+fn of(game: &mut Game, tag: &str, path: &str) -> String {
+    let (told, result) = run(
+        game,
+        &format!("data get entity @e[tag={tag},limit=1] {path}"),
+    );
+    match result {
+        Some(_) => told
+            .split_once(": ")
+            .map_or(told.clone(), |(_, data)| data.to_owned()),
+        None => String::new(),
+    }
+}
+
+/// A pig in the nether and its twin at the same place of the overworld, and what of each
+/// a command may change.
+fn twins() -> (Game, i32, i32) {
+    let (mut game, here, there) = apart();
+    run(
+        &mut game,
+        "summon minecraft:pig 1 1 2 {Tags:['near'],NoAI:1b}",
+    );
+    let far = "execute in the_nether run summon minecraft:pig 1 1 2 {Tags:['far'],NoAI:1b}";
+    run(&mut game, far);
+    run(&mut game, "scoreboard objectives add o dummy");
+    (game, here, there)
+}
+
+fn seen(game: &mut Game, tag: &str) -> Vec<String> {
+    let mut seen: Vec<String> = ["Pos", "Rotation", "Health", "Tags", "CustomName"]
+        .iter()
+        .chain(&["active_effects", "attributes"])
+        .map(|path| of(game, tag, path))
+        .collect();
+    seen.push(
+        run(
+            game,
+            &format!("scoreboard players get @e[tag={tag},limit=1] o"),
+        )
+        .0,
+    );
+    seen
+}
+
+/// Every command which takes entities, on a creature of another dimension than its source:
+/// it is the one changed, and its twin at the same place is left as it was.
+#[test]
+fn a_command_changes_the_entity_it_names_in_its_own_dimension() {
+    for command in [
+        "tag @e[tag=far] add more",
+        "rotate @e[tag=far,limit=1] 90 10",
+        "rotate @e[tag=far,limit=1] facing 5 1 2",
+        "effect give @e[tag=far] minecraft:speed",
+        "data merge entity @e[tag=far,limit=1] {CustomName:'x'}",
+        "data modify entity @e[tag=far,limit=1] CustomName set value 'y'",
+        "attribute @e[tag=far,limit=1] minecraft:max_health base set 30",
+        "damage @e[tag=far,limit=1] 3",
+        "scoreboard players add @e[tag=far] o 2",
+        "execute store result score @e[tag=far] o run seed",
+        "execute store result entity @e[tag=far,limit=1] Health float 1 run time query gametime",
+        "execute as @e[tag=far] run tag @s add as",
+        "execute in the_nether run tp @e[tag=far] 3 1 2",
+        "kill @e[tag=far]",
+    ] {
+        let (mut game, _, _) = twins();
+        game.tick();
+        let (near, far) = (seen(&mut game, "near"), seen(&mut game, "far"));
+        let (told, result) = run(&mut game, command);
+        assert!(result.is_some(), "{command}: {told}");
+        assert_eq!(seen(&mut game, "near"), near, "{command}");
+        assert_ne!(seen(&mut game, "far"), far, "{command}");
+    }
+}
+
+#[test]
+fn what_is_no_creature_is_killed_where_it_is() {
+    let (mut game, _, _) = apart();
+    let item = "summon minecraft:item 1 1 2 {Tags:['gone'],Item:{id:'minecraft:stone',count:1}}";
+    run(&mut game, &format!("execute in the_nether run {item}"));
+    assert_eq!(run(&mut game, "execute if entity @e[tag=gone]").1, Some(1));
+    assert_eq!(run(&mut game, "kill @e[tag=gone]").1, Some(1));
+    assert_eq!(run(&mut game, "execute if entity @e[tag=gone]").1, None);
+}
+
+#[test]
+fn only_a_player_follows_to_another_dimension() {
+    let (mut game, _, there) = twins();
+    for line in [
+        "tp @e[tag=far] p7",
+        "tp @e[tag=far] @e[tag=near,limit=1]",
+        "tp @e[tag=near] p8",
+        "execute in the_nether run tp @e[tag=near] 3 1 2",
+    ] {
+        let before = (seen(&mut game, "near"), seen(&mut game, "far"));
+        let (told, result) = run(&mut game, line);
+        assert_eq!(result, None, "{line}: {told}");
+        assert!(
+            told.contains("Only players change dimension"),
+            "{line}: {told}"
+        );
+        assert_eq!(
+            (seen(&mut game, "near"), seen(&mut game, "far")),
+            before,
+            "{line}"
+        );
+    }
+    assert_eq!(run(&mut game, "tp p8 @e[tag=near,limit=1]").1, Some(1));
+    game.tick();
+    assert_eq!(game.elsewhere(there), None);
+}
+
+/// `damage ... by` a creature of another dimension hurts as that creature does.
+#[test]
+fn a_creature_of_another_dimension_strikes_with_the_difficulty() {
+    let (mut game, here, _) = apart();
+    run(&mut game, "gamemode survival p7");
+    game.input(here, Input::Loaded).unwrap();
+    run(&mut game, "difficulty hard");
+    run(
+        &mut game,
+        "execute in the_nether run summon minecraft:zombie 1 1 2 {Tags:['z']}",
+    );
+    let (told, result) = run(
+        &mut game,
+        "damage p7 4 minecraft:mob_attack by @e[tag=z,limit=1]",
+    );
+    assert_eq!(result, Some(1), "{told}");
+    let health = game.player(here).unwrap().player.health;
+    assert!((health - 14.0).abs() < 1e-3, "{health}");
+}
