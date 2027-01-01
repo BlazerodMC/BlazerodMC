@@ -369,6 +369,7 @@ impl Game {
             command_storage: _,
             game_rules: _,
             tick_count: _,
+            tick_rate: _,
             latency_ticks: _,
             last_entity_id: _,
             expelled: _,

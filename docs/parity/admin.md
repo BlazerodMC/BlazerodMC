@@ -302,7 +302,7 @@
 | ADM-0298 | `/tell` command | reports/commands.json | #256 | wip |  | `game::commands::tests::me_and_msg_send_what_vanilla_sends` (lacks: selectors in the message are not replaced by names) |
 | ADM-0299 | `/tellraw` command | reports/commands.json | #256 | done | #858 | `game::commands::title::tests::tellraw_says_nothing_to_who_runs_it`, `game::commands::title::tests::a_score_is_empty_wherever_it_stands` |
 | ADM-0300 | `/test` command | reports/commands.json | #256 | todo | | |
-| ADM-0301 | `/tick` command | reports/commands.json | #256 | todo | | |
+| ADM-0301 | `/tick` command | reports/commands.json | #256 | wip | | `game::commands::tick_tests::a_sprint_runs_its_ticks_without_waiting_and_reports`, `game::commands::tick_tests::query_says_how_the_ticks_go` (lacks: freeze, unfreeze and step) |
 | ADM-0302 | `/time` command | reports/commands.json | #256 | done | #662 | `game::commands::time::tests::each_form_changes_the_clock_and_answers_as_vanilla`, `game::commands::time::tests::queries_read_the_clock_and_its_timelines` |
 | ADM-0303 | `/title` command | reports/commands.json | #256 | done | #858 | `game::commands::title::tests::each_part_of_a_title_reaches_its_targets_only`, `game::commands::title::tests::level_2_is_needed_and_the_other_operators_are_told` |
 | ADM-0304 | `/tm` command | reports/commands.json | #256 | todo | | |
@@ -372,7 +372,7 @@
 | ADM-0368 | Boss bar: sending of the name, progress, style, properties, visibility deltas | server/level/ServerBossEvent.java broadcast | #251 | todo | | |
 | ADM-0369 | Custom bossbar value/max and player list | server/bossevents/CustomBossEvent.java setPlayers | #248 | todo | | |
 | ADM-0370 | Time freeze and stepping broadcast to clients, state sent to new players | server/ServerTickRateManager.java setFrozen | #248 | wip |  | (lacks: no freeze nor step; only the state of a new player) |
-| ADM-0371 | Tick sprint: no waiting, restores the frozen state, TPS and ms/tick report | server/ServerTickRateManager.java requestGameToSprint | #248 | todo | | |
+| ADM-0371 | Tick sprint: no waiting, restores the frozen state, TPS and ms/tick report | server/ServerTickRateManager.java requestGameToSprint | #248 | wip | | `game::commands::tick_tests::a_sprint_runs_its_ticks_without_waiting_and_reports` (lacks: nothing freezes, so no frozen state to restore) |
 | ADM-0372 | Sampling of bytes received per tick for the debug graph | network/BandwidthDebugMonitor.java tick | #247 | todo | | |
 | ADM-0373 | Identified atomic permission or command level, decodable from a simple identifier | server/permissions/Permission.java create | #252 | todo | | |
 | ADM-0374 | Distinct chat permissions: send messages, send commands, receive player messages, receive system messages | server/permissions/Permissions.java CHAT_PERMISSIONS | #252 | todo | | |
@@ -464,7 +464,7 @@
 | ADM-0460 | Summon: invalid position, hostile in peaceful and duplicate UUID refused | server/commands/SummonCommand.java createEntity | #251 | done |  | `game::mobs::tests::summon_takes_data_and_refuses_what_it_cannot_make`, `game::mobs::habits::tests::no_zombie_is_summoned_in_a_peaceful_world` |
 | ADM-0461 | Team: a modification that changes nothing returns an error | server/commands/TeamCommand.java setFriendlyFire | #251 | todo | | |
 | ADM-0462 | Teleport: relative coordinates kept, vertical velocity cancelled, mob navigation stopped | server/commands/TeleportCommand.java performTeleport | #251 | wip | #772 | `game::commands::tests::teleport_moves_a_player_and_tells_them_what_is_relative`, `game::commands::tests::teleport_takes_players_and_items_to_one_another` (missing: nothing stops the path of a creature which is teleported) |
-| ADM-0463 | Tick query: mean and P50, P95, P99 percentiles of tick durations | server/commands/TickCommand.java tickQuery | #251 | todo | | |
+| ADM-0463 | Tick query: mean and P50, P95, P99 percentiles of tick durations | server/commands/TickCommand.java tickQuery | #251 | done | | `game::commands::tick_tests::query_says_how_the_ticks_go`, `tick::pace_tests::the_mean_is_of_the_ticks_which_ran` |
 | ADM-0464 | Tick: freeze interrupts sprint and step; step only if frozen | server/commands/TickCommand.java setFreeze | #251 | todo | | |
 | ADM-0465 | Time: named world clocks, markers, pause, speed up to 1000, dimension without a clock refused | server/commands/TimeCommand.java setTimeToTimeMarker | #251 | wip | #662 | `game::commands::time::tests::everyone_is_told_of_a_change_and_the_clocks_run_at_their_rate`, `game::commands::time::tests::what_changes_nothing_or_names_nothing_is_an_error` (missing: no test of a dimension without a clock) |
 | ADM-0466 | Transfer: one or more players to a host and port, without cookies | server/commands/TransferCommand.java transfer | #251 | todo | | |

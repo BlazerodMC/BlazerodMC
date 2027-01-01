@@ -393,6 +393,9 @@ impl Game {
         if offer == Offer::Storage {
             return self.command_storage.ids();
         }
+        if let Offer::Literals(words) = offer {
+            return words.iter().map(|&word| word.to_owned()).collect();
+        }
         if offer == Offer::Sequences {
             return self.loot.sequences.names().map(str::to_owned).collect();
         }
@@ -407,6 +410,7 @@ impl Game {
             Offer::Online
             | Offer::Storage
             | Offer::Sequences
+            | Offer::Literals(_)
             | Offer::Triggers
             | Offer::AllTriggers => Vec::new(),
             Offer::Banned => access.bans().into_iter().map(|b| b.name).collect(),
