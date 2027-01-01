@@ -192,7 +192,19 @@ impl Players {
     /// Takes the files of the dimensions which the game opened since the last time.
     fn attach_dimensions(&mut self) {
         let prepared = std::mem::take(&mut *lock(&self.prepared));
-        self.dimensions.extend(prepared);
+        for files in prepared {
+            self.attach(files);
+        }
+    }
+
+    /// Takes the files of one dimension, by whichever way it was opened: `/locate` reads those
+    /// of the nether too.
+    fn attach(&mut self, files: Files) {
+        if files.dimension == NETHER {
+            let nether = self.nether_files.lock();
+            *nether.unwrap_or_else(PoisonError::into_inner) = Some(files.source.clone());
+        }
+        self.dimensions.push(files);
     }
 
     /// [`Self::open_dimension`] for a dimension of noise, whose chunks are decorated as
@@ -230,11 +242,7 @@ impl Players {
                     self.game
                         .in_dimension(name, |game| game.set_noise_terrain(sea));
                 }
-                if name == NETHER {
-                    let nether = self.nether_files.lock();
-                    *nether.unwrap_or_else(PoisonError::into_inner) = Some(files.source.clone());
-                }
-                self.dimensions.push(files);
+                self.attach(files);
             }
             Err(error) => {
                 self.game.close_idle_dimension(name);
