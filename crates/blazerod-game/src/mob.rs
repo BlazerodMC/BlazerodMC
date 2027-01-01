@@ -932,7 +932,10 @@ impl Mob {
         }
         let drag = |base: f32, friction: f32| f64::from(friction * (1.0 - (1.0 - base)));
         let level = drag(DRAG[0], friction);
-        self.velocity = [x * level, y * drag(DRAG[1], 1.0), z * level];
+        self.velocity = match self.leaping() {
+            true => [x, y, z],
+            false => [x * level, y * drag(DRAG[1], 1.0), z * level],
+        };
         covered
     }
 

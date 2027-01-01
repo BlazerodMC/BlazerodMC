@@ -76,6 +76,82 @@ fn id(sound: SoundEvent) -> i32 {
     i32::from(sound.id())
 }
 
+/// Stone four blocks over the ground around `feet`.
+fn roof(game: &mut Game, [x, y, z]: [i32; 3]) {
+    let stone = Block::STONE.default_state();
+    for east in -30..=30 {
+        for south in -30..=30 {
+            let at = [x + east, y + 3, z + south];
+            assert!(game.chunks.change_block(at, stone, UPDATE_ALL));
+        }
+    }
+}
+
+#[test]
+fn it_inhales_leaps_lands_and_is_eager_to_shoot() {
+    let (mut game, player, feet) = ready("survival");
+    let one = breeze(&mut game, feet, 12);
+    let (mut charged, mut jumped, mut landed, mut shot) = (None, None, None, None);
+    let mut from = None;
+    for tick in 0..300 {
+        game.tick();
+        let (sounds, _) = told(&mut game, player);
+        let heard = |sound| sounds.iter().any(|s| s.0 == id(sound));
+        let mob = game.mobs().get(one).unwrap();
+        if charged.is_none() && heard(SoundEvent::ENTITY_BREEZE_CHARGE) {
+            assert_eq!(mob.pose(), Pose::Inhaling);
+            (charged, from) = (Some(tick), Some(mob.position));
+        }
+        if jumped.is_none() && heard(SoundEvent::ENTITY_BREEZE_JUMP) {
+            assert_eq!(mob.pose(), Pose::LongJumping);
+            jumped = Some(tick);
+        }
+        if jumped.is_some() && landed.is_none() && heard(SoundEvent::ENTITY_BREEZE_LAND) {
+            assert_eq!(mob.pose(), Pose::Standing);
+            let from: [f64; 3] = from.unwrap();
+            let moved = (mob.position[0] - from[0]).hypot(mob.position[2] - from[2]);
+            assert!(moved > 2.0, "{moved}");
+            assert_eq!(mob.health, 30.0);
+            landed = Some(tick);
+        }
+        if landed.is_some() && heard(SoundEvent::ENTITY_BREEZE_SHOOT) {
+            shot = Some(tick);
+            break;
+        }
+    }
+    assert_eq!(jumped.unwrap() - charged.unwrap(), 11);
+    assert!(landed.unwrap() > jumped.unwrap() + 5);
+    assert!(shot.is_some());
+}
+
+#[test]
+fn it_does_not_leap_at_one_close_by_or_without_room() {
+    for (south, covered) in [(3, false), (12, true)] {
+        let (mut game, player, feet) = ready("survival");
+        if covered {
+            roof(&mut game, feet);
+        }
+        breeze(&mut game, feet, south);
+        // The first it does about a target close by may move it farther: only its first move.
+        let mut first = None;
+        for _ in 0..100 {
+            game.tick();
+            let (sounds, _) = told(&mut game, player);
+            let moves = [
+                SoundEvent::ENTITY_BREEZE_CHARGE,
+                SoundEvent::ENTITY_BREEZE_SLIDE,
+            ];
+            first = moves
+                .into_iter()
+                .find(|&s| sounds.iter().any(|h| h.0 == id(s)));
+            if first.is_some() {
+                break;
+            }
+        }
+        assert_eq!(first, Some(SoundEvent::ENTITY_BREEZE_SLIDE), "{south}");
+    }
+}
+
 #[test]
 fn a_summoned_breeze_is_as_vanillas() {
     let (mut game, _, feet) = ready("creative");
@@ -88,6 +164,8 @@ fn a_summoned_breeze_is_as_vanillas() {
 #[test]
 fn it_slides_then_inhales_and_shoots_at_a_player() {
     let (mut game, player, feet) = ready("survival");
+    // Under a roof it cannot leap.
+    roof(&mut game, feet);
     let one = breeze(&mut game, feet, 8);
     let (mut slid, mut shot, mut inhaled) = (None, None, None);
     for tick in 0..300 {
