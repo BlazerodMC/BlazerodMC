@@ -178,15 +178,7 @@ impl Game {
         if name.starts_with('#') {
             None
         } else if let Some(uuid) = written_uuid(name) {
-            let player = self.everyone().find(|(_, p)| p.uuid == uuid);
-            let id = player.map(|(id, _)| id).or_else(|| {
-                let live = self.entities.store.entities();
-                let found = live.filter(|entity| !entity.removed());
-                found
-                    .map(|e| (e.uuid(), e.id()))
-                    .find(|e| e.0 == uuid)
-                    .map(|e| e.1)
-            });
+            let id = self.entity_of_uuid(uuid);
             id.and_then(|id| self.entity_holder(id))
         } else {
             let mut online = self.everyone();
