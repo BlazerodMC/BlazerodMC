@@ -106,6 +106,35 @@ fn fortresses_are_laid_and_saved_as_vanilla_does() {
     }
 }
 
+/// What a part has made already, or has still to make, is what is read of it.
+#[test]
+fn what_a_part_has_made_is_read_back() {
+    let mut seen = [0; 2];
+    for (seed, chunk, ..) in cases().take(20) {
+        let mut start = started(seed, chunk);
+        for piece in &mut start.pieces {
+            match &mut piece.kind {
+                PieceKind::Fortress(FortressPart::MonsterThrone { spawner }) => {
+                    *spawner = true;
+                    seen[0] += 1;
+                }
+                PieceKind::Fortress(
+                    FortressPart::RightTurn { chest } | FortressPart::LeftTurn { chest },
+                ) => {
+                    *chest = !*chest;
+                    seen[1] += 1;
+                }
+                _ => {}
+            }
+        }
+        let mut held = Compound::new();
+        write_start(&mut held, NAME, &start);
+        let read = read_start(&held, NAME, 0, StructureType::Fortress, chunk);
+        assert_eq!(read, Some(start), "{seed} {chunk:?}");
+    }
+    assert!(seen[0] > 0 && seen[1] > 0, "{seen:?}");
+}
+
 /// A file whose parts are not those of a fortress of its chunk is not built.
 #[test]
 fn a_broken_fortress_of_a_file_is_not_built() {

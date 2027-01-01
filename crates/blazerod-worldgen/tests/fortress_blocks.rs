@@ -4,6 +4,9 @@
 //! after chunk, on the ground of `ground`. `data/fortress_blocks.txt`: seed, chunk, how
 //! many lines the program printed of what was written, and their digest. The four cases hold
 //! every piece turned every way.
+//! Of what the program prints, the count and the digest leave out the `l` lines, and keep
+//! of the `p` lines only those with `Mob` or `Chest`, as
+//! `p <min x> <min y> <min z> Mob=..` or `Chest=..`.
 
 use std::{
     collections::{BTreeSet, HashMap},
