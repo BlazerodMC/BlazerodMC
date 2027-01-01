@@ -384,15 +384,18 @@ impl Game {
             return;
         };
         let selected = usize::from(playing.player.selected_slot);
-        let Slot::Stack(stack) = &playing.player.inventory().slots[selected] else {
+        let Slot::Stack(stack) = &playing.player.inventory_mut().slots[selected] else {
             return;
         };
-        let (stack, held) = (stack.clone(), stack.kind.item);
+        let held = stack.kind.item;
         // `Item.mineBlock` answers for a tool whatever it wears.
         playing.count_entry(StatType::USED, held.id(), 1);
         if against.damage_per_block <= 0 {
             return;
         }
+        let Slot::Stack(stack) = &playing.player.inventory_mut().slots[selected] else {
+            return;
+        };
         // `ShearsItem.mineBlock` wears on whatever is not on fire, `Item.mineBlock` on whatever
         // takes time.
         let spared = match stack.kind.item == Item::SHEARS {

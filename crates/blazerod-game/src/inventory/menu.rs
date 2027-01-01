@@ -832,7 +832,18 @@ impl Inventory {
         if let Some(grid) = grid {
             // What did not fit of a crafted stack is thrown.
             self.set(slot, None);
-            self.use_ingredients(grid, Some((item, count)), who);
+            // What moved counts as made. A stonecutter and a smithing table count, as vanilla
+            // does, what is left of the stack: nothing when all of it moved.
+            let left = [crafting::CUTTER, crafting::SMITHY]
+                .iter()
+                .any(|&one| GRIDS[one].result == grid.result);
+            let counted = if left {
+                moving.count
+            } else {
+                count - moving.count
+            };
+            let taken = Some((item, counted)).filter(|_| counted > 0);
+            self.use_ingredients(grid, taken, who);
             if moving.count > 0 {
                 self.thrown.push(moving);
             }

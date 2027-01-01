@@ -13,6 +13,7 @@ use blazerod_worldgen::random::LegacyRandom;
 
 use crate::game::breaking::tests::{AT, dig, hold, mine};
 use crate::game::movement::tests::{FLOOR, SPAWN, advance, arrive, arrive_as, go, packets, world};
+use crate::game::window::tests::inventory;
 use crate::game::{Game, Input};
 use crate::inventory::{Slot, Stack};
 use crate::stats::{Stat, Statistics};
@@ -495,4 +496,32 @@ fn a_blow_with_a_weapon_uses_it() {
     let cow = game.mobs().iter().last().unwrap().id;
     game.input(id, Input::Attack(cow)).unwrap();
     assert_eq!(entry(&game, id, StatType::USED, Item::IRON_SWORD.id()), 1);
+}
+
+#[test]
+fn a_shift_click_which_fits_in_part_counts_what_moved() {
+    let (mut game, id) = player();
+    // Room for two sticks alone.
+    let mut stacks: Vec<(i8, &str, i32)> =
+        (0..36).map(|slot| (slot, "minecraft:dirt", 64)).collect();
+    stacks[9] = (9, "minecraft:stick", 62);
+    stacks[10] = (10, "minecraft:oak_planks", 3);
+    *game.players.get_mut(&id).unwrap().player.inventory_mut() = inventory(&stacks);
+    let mut click = |slot: i16, button: i8, input| {
+        let input = Input::Click {
+            container: 0,
+            slot,
+            button,
+            input,
+            seen: Default::default(),
+        };
+        game.input(id, input).unwrap();
+    };
+    click(10, 0, ContainerInput::Pickup);
+    click(1, 1, ContainerInput::Pickup);
+    click(3, 1, ContainerInput::Pickup);
+    click(10, 0, ContainerInput::Pickup);
+    click(0, 0, ContainerInput::QuickMove);
+    let stick = Item::STICK.id();
+    assert_eq!(entry(&game, id, StatType::CRAFTED, stick), 2);
 }

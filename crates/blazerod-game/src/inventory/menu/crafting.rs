@@ -198,8 +198,9 @@ impl Inventory {
         taken: Option<(Item, i32)>,
         who: Clicker,
     ) {
-        // `onCraftedBy`, which the results of a loom, a grindstone and an anvil do not call.
-        let crafts = [OWN, TABLE, CUTTER, SMITHY, CARTOGRAPHY, TRADE];
+        // `ItemStack.onCraftedBy`, which the results of a loom, a grindstone, an anvil and a
+        // cartography table do not call.
+        let crafts = [OWN, TABLE, CUTTER, SMITHY, TRADE];
         if crafts.iter().any(|&one| GRIDS[one].result == grid.result) {
             self.crafted.extend(taken);
         }
