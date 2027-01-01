@@ -202,6 +202,8 @@ pub struct Player {
     pub respawn: Option<RespawnPoint>,
     /// The head of the bed lain in.
     pub sleeping: Option<BlockPos>,
+    /// Where they left the overworld for the Nether (`enteredNetherPosition`).
+    pub entered_nether: Option<[f64; 3]>,
     /// `sleepCounter`: ticks asleep, up to 100, then a few after getting up.
     pub sleep_timer: i16,
     /// The file read, empty for a new player. Never modified, hence shared by the copies.
@@ -393,6 +395,7 @@ impl Player {
             last_death: tag("LastDeathLocation").and_then(global_pos),
             respawn: tag("respawn").and_then(RespawnPoint::read),
             sleeping: tag("sleeping_pos").and_then(block_pos),
+            entered_nether: tag("entered_nether_pos").and_then(vector::<3>),
             sleep_timer: int("SleepTimer", 0) as i16,
             max_health,
             safe_fall_distance: attribute("minecraft:safe_fall_distance", SAFE_FALL_DISTANCE),
@@ -582,6 +585,7 @@ impl Player {
                 || (self.last_death.is_none() && key.as_bytes() == b"LastDeathLocation")
                 || (self.respawn.is_none() && key.as_bytes() == b"respawn")
                 || (self.sleeping.is_none() && key.as_bytes() == b"sleeping_pos")
+                || (self.entered_nether.is_none() && key.as_bytes() == b"entered_nether_pos")
                 || (self.effects.is_empty() && key.as_bytes() == b"active_effects")
                 || (self.ticks_frozen <= 0 && key.as_bytes() == b"TicksFrozen")
                 || (self.absorption == 0.0 && key.as_bytes() == b"AbsorptionAmount")
@@ -669,6 +673,12 @@ impl Player {
         put("XpSeed", Tag::Int(self.xp_seed));
         put("SelectedItemSlot", Tag::Int(self.selected_slot.into()));
         put("SleepTimer", Tag::Short(self.sleep_timer));
+        if let Some(at) = self.entered_nether {
+            put(
+                "entered_nether_pos",
+                Tag::List(at.map(Tag::Double).to_vec()),
+            );
+        }
         put("recipeBook", self.book.write());
         if let Some(BlockPos { x, y, z }) = self.sleeping.filter(|_| kept.is_none()) {
             put("sleeping_pos", Tag::IntArray(vec![x, y, z]));

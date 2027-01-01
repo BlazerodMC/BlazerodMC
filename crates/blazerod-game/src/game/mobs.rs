@@ -535,6 +535,8 @@ mod magma_tests;
 #[cfg(test)]
 mod pig_tests;
 #[cfg(test)]
+mod pushing_tests;
+#[cfg(test)]
 mod saddle_tests;
 #[cfg(test)]
 mod skeleton_kinds_tests;

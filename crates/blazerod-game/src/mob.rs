@@ -822,6 +822,13 @@ impl Mob {
         Some(full)
     }
 
+    /// `Entity.push`: `[x, z]` added to its speed.
+    pub(crate) fn pushed(&mut self, [x, z]: [f64; 2]) {
+        let [vx, vy, vz] = self.velocity;
+        self.body.push_to([vx + x, vy, vz + z]);
+        self.needs_sync = true;
+    }
+
     /// `LivingEntity.knockback`: thrown away from the direction `[x, z]`.
     pub(crate) fn knockback(
         &mut self,
@@ -1130,7 +1137,7 @@ impl Mob {
     }
 
     /// `onClimbable`: a spider holds on to what it walked into, and to no ladder.
-    fn on_climbable(&self, world: &impl BlockView) -> bool {
+    pub(crate) fn on_climbable(&self, world: &impl BlockView) -> bool {
         if self.species.climbs() {
             return self.climbing;
         }

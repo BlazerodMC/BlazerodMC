@@ -855,6 +855,7 @@ impl Game {
                 sea_level,
                 fast_lava: self.dimension == 1,
                 griefing: self.game_rules.values.mob_griefing,
+                cramming: self.game_rules.values.max_entity_cramming,
                 peaceful,
                 difficulty: self.rules.difficulty as u8,
                 simulated: &|chunk| ticks(chunks, tickets, chunk),
