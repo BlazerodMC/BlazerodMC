@@ -241,3 +241,23 @@ fn a_player_in_a_cart_goes_through_with_it_and_sits_in_it_again() {
         [0, 1]
     );
 }
+
+#[test]
+fn a_projectile_waits_two_ticks_and_not_three_hundred() {
+    let mut game = portal();
+    let summon = format!("summon arrow 2.5 {FLOOR} 0.5 {{NoGravity:1b}}");
+    game.run_console(&summon, true);
+    serve_for(&mut game, 20);
+    assert_eq!(held(&mut game, |e| matches!(e, Entity::Arrow(_))), [0, 1]);
+    let cooldown = game.in_dimension(NETHER, |level| {
+        let store = &mut level.entities.store;
+        store
+            .live_mut()
+            .next()
+            .unwrap()
+            .entity
+            .body()
+            .portal_cooldown
+    });
+    assert_eq!(cooldown, Some(2));
+}

@@ -59,7 +59,12 @@ type Exits = HashMap<[i32; 3], Option<Option<Rectangle>>>;
 /// (`canUsePortal`). Ender pearls stay for now: their owner would have to follow.
 fn delay_of(entity: &Entity) -> Option<i32> {
     match entity {
-        Entity::Item(_) | Entity::Orb(_) | Entity::Falling(_) | Entity::Tnt(_) => Some(DELAY),
+        Entity::Item(_)
+        | Entity::Orb(_)
+        | Entity::Falling(_)
+        | Entity::Tnt(_)
+        // A marker has no box, and is in no portal.
+        | Entity::ArmorStand(_) => Some(DELAY),
         Entity::Mob(mob) => {
             let boss = matches!(
                 mob.species.kind,
@@ -67,7 +72,6 @@ fn delay_of(entity: &Entity) -> Option<i32> {
             );
             (!boss && mob.vehicle.is_none() && mob.asleep.is_none()).then_some(DELAY)
         }
-        Entity::ArmorStand(stand) => (!stand.marker).then_some(DELAY),
         Entity::Thrown(thrown) => {
             (thrown.kind != EntityType::ENDER_PEARL).then_some(PROJECTILE_DELAY)
         }
