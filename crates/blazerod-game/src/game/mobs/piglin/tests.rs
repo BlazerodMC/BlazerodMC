@@ -843,3 +843,28 @@ fn only_grown_or_young_piglins_near_with_nothing_else_to_do_take_offence() {
     run(&mut game, "gamemode survival @a");
     assert!(!after_it(&mut game, piglin));
 }
+
+#[test]
+fn a_chest_boat_opened_or_broken_angers_them_and_a_boat_none() {
+    for (kind, broken, angry) in [
+        ("oak_chest_boat", false, true),
+        ("oak_chest_boat", true, true),
+        ("oak_boat", true, false),
+    ] {
+        let (mut game, player, piglin) = met(0, GROWN);
+        let [x, y, z] = game.players[&player].player.position;
+        run(&mut game, &format!("summon {kind} {} {y} {z}", x - 2.0));
+        game.tick();
+        let boat = game.boats().iter().next().unwrap().id;
+        if broken {
+            for _ in 0..20 {
+                game.hit_boat(player, boat, None);
+                game.tick();
+            }
+            assert!(game.boats().iter().next().is_none(), "{kind}");
+        } else {
+            game.open_cargo(player, boat);
+        }
+        assert_eq!(after_it(&mut game, piglin), angry, "{kind} {broken}");
+    }
+}
