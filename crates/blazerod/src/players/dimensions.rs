@@ -36,6 +36,7 @@ impl Players {
     /// Opens the dimension `name`, made of `generator` where nothing is saved: its threads,
     /// its files where vanilla has them and its border. Nothing happens if it is open. It is
     /// closed as soon as nothing is in it: who opens it puts a ticket there at once.
+    #[cfg(test)]
     pub(super) fn open_dimension(
         &mut self,
         name: &'static str,

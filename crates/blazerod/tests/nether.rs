@@ -1,12 +1,13 @@
 //! A player goes to the Nether by command, builds there, the server stops and starts again,
 //! they log in there, go back, and what they built and carry is where it was.
 
-use std::io::{Read, Write};
+use std::io::Write;
 use std::time::{Duration, Instant};
 
-use blazerod_protocol::common::clientbound::ClientIntent;
+use blazerod_protocol::common::KeepAlive;
 use blazerod_protocol::configuration;
-use blazerod_protocol::play::serverbound::{ChatCommand, ChunkBatchReceived, KeepAlive};
+use blazerod_protocol::handshake::ClientIntent;
+use blazerod_protocol::play::serverbound::{ChatCommand, ChunkBatchReceived};
 use blazerod_protocol::play::{Clientbound, Serverbound};
 use blazerod_protocol::{Decode, McString, Reader, VarInt};
 use blazerod_text::english_message;
@@ -39,7 +40,7 @@ fn enter(server: &Server) -> (Client, String) {
             assert_finish(&body);
             break;
         };
-        let answer = configuration::serverbound::KeepAlive { id: alive.id };
+        let answer = KeepAlive { id: alive.id };
         client.send(configuration::Serverbound::KeepAlive(answer));
     }
     let finish = super::common::client::finish();
@@ -163,7 +164,7 @@ fn what_a_player_builds_and_carries_in_the_nether_is_kept_and_they_come_back() {
     let mut first = start(dir);
     let (mut client, at) = enter(&first);
     assert_eq!(at, "minecraft:overworld");
-    chunk_at_origin(&mut client);
+    // Whose spawn may be anywhere: where they are sent is not waited for.
     command(&mut client, "give @s minecraft:diamond 5");
     go(&mut client, "minecraft:the_nether", 100);
     command(&mut client, "setblock 8 99 8 minecraft:gold_block");

@@ -2002,9 +2002,11 @@ fn a_dimension_is_opened_for_who_goes_there_and_who_was_saved_there() {
     });
     assert_eq!(at, Some((true, true)));
     // Back in the overworld, the nether is left and closed.
-    players.run_console("execute in minecraft:overworld run tp p1 8 5 8", true);
+    // Selectors find the players of the dimension they run in.
+    players.game.in_dimension(NETHER, |nether| {
+        nether.run_console("execute in minecraft:overworld run tp p1 8 5 8", true);
+    });
     assert_eq!(players.game.open_dimensions(), [NETHER], "until it is idle");
-    players.run_console("say moved", true);
     run_until(&mut players, &mut queue, |players, _| {
         players.dimensions.is_empty()
     });
