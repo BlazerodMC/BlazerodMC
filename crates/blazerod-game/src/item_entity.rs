@@ -1,7 +1,7 @@
 //! An item on the ground (`world/entity/item/ItemEntity`): what one tick does to it, and what two
 //! of them do to each other.
 //!
-//! Not handled: fluids, damage, and the blocks that act on what is inside them.
+//! Not handled: damage, and the blocks that act on what is inside them.
 
 use std::ops::{Deref, DerefMut};
 use std::sync::Arc;
@@ -13,12 +13,22 @@ use blazerod_worldgen::random::LegacyRandom;
 pub(crate) use crate::body::cell;
 use crate::body::{AIR_DRAG, Body, state_at};
 use crate::collision::{BlockView, Collider};
+use crate::fluid::push;
 use crate::inventory::Stack;
+use crate::mob::fluid_heights;
 
 /// `sized(0.25F, 0.25F)`.
 pub(crate) const HALF_WIDTH: f64 = 0.125;
 pub const HEIGHT: f64 = 0.25;
 const GRAVITY: f64 = 0.04;
+/// How deep it must be for a fluid to hold it up, and what that fluid leaves of its way
+/// sideways (`setFluidMovement`).
+const DEEP: f64 = 0.1_f32 as f64;
+const WATER_KEEPS: f64 = 0.99_f32 as f64;
+const LAVA_KEEPS: f64 = 0.95_f32 as f64;
+/// What it rises by a tick, until it rises this fast.
+const LIFT: f64 = 5.0e-4_f32 as f64;
+const LIFTED: f64 = 0.06_f32 as f64;
 pub const LIFETIME: i32 = 6000;
 /// A pickup delay that never runs out, and an age that never grows.
 pub const NEVER_PICKED_UP: i32 = 32767;
@@ -130,12 +140,15 @@ impl ItemEntity {
         collider: &mut Collider,
         random: &mut LegacyRandom,
         min_y: i32,
+        fast_lava: bool,
     ) -> Option<([f64; 3], bool)> {
         self.ticks = self.ticks.wrapping_add(1);
         if self.position[1] < f64::from(min_y - 64) {
             self.removed = true;
             return None;
         }
+        // `Entity.baseTick`: the fluids it is in push it, here and again at the end.
+        let [water, lava] = self.in_fluids(world, fast_lava);
         if self.pickup_delay > 0 && self.pickup_delay != NEVER_PICKED_UP {
             self.pickup_delay -= 1;
         }
@@ -144,7 +157,15 @@ impl ItemEntity {
         // Adding the whole vector turns a -0.0 into 0.0.
         let [x, y, z] = self.velocity;
         let gravity = self.gravity();
-        if gravity != 0.0 {
+        let keeps = if water > DEEP {
+            Some(WATER_KEEPS)
+        } else {
+            (lava > DEEP).then_some(LAVA_KEEPS)
+        };
+        if let Some(keeps) = keeps {
+            let rise = if y < LIFTED { y + LIFT } else { y };
+            self.velocity = [x * keeps, rise, z * keeps];
+        } else if gravity != 0.0 {
             self.velocity = [x + 0.0, y - gravity, z + 0.0];
         }
         // `noCollision` of the box shrunk by 1e-7: inside a block, it is pushed out through it.
@@ -178,7 +199,27 @@ impl ItemEntity {
             }
         }
         let moved = cell(from) != cell(self.position);
+        let [water, lava] = self.in_fluids(world, fast_lava);
+        self.needs_sync |= water > 0.0 || lava > 0.0;
         Some((before, moved))
+    }
+
+    /// How high water and lava stand over its feet, and their push on it (`updateFluidInteraction`).
+    /// Where no fluid is around, no block is read.
+    fn in_fluids(&mut self, world: &impl BlockView, fast_lava: bool) -> [f64; 2] {
+        let bounds = self.bounds();
+        // A block further sideways, from where a current is judged.
+        let [x, y, z] = cell(bounds.min);
+        let [to_x, to_y, to_z] = cell(bounds.max);
+        if !world.may_hold_fluid([x - 1, y, z - 1], [to_x + 1, to_y, to_z + 1]) {
+            return [0.0; 2];
+        }
+        let heights = fluid_heights(world, &self.body);
+        if heights != [0.0; 2] {
+            let add = push(world, bounds, self.velocity, fast_lava);
+            self.velocity = std::array::from_fn(|a| self.velocity[a] + add[a]);
+        }
+        heights
     }
 
     /// The end of the tick, after the merge: age, what to announce at once, and despawn.

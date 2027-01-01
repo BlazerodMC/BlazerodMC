@@ -1,7 +1,7 @@
 //! An experience orb (`world/entity/ExperienceOrb`): what one tick does to it. `orbs` has what they
 //! do to each other.
 //!
-//! Not handled, as for items: the push of flowing water, damage, and the blocks that act on what
+//! Not handled, as for items: damage, and the blocks that act on what
 //! is inside them. A new orb inside a block is not moved to a free place (`unstuckIfPossible`).
 
 use blazerod_data::Item;
@@ -13,6 +13,7 @@ use blazerod_worldgen::random::{LegacyRandom, RandomSource};
 
 use crate::body::{Body, cell, state_at};
 use crate::collision::{BlockView, Collider};
+use crate::fluid::push;
 
 /// `sized(0.5F, 0.5F)`.
 const SIZE: f64 = 0.5;
@@ -97,6 +98,8 @@ pub struct Surroundings<'a> {
     /// `getSkyDarken`, which creatures weigh the light with.
     pub darken: u8,
     pub(crate) sea_level: i32,
+    /// `minecraft:gameplay/fast_lava`, which only the Nether has.
+    pub fast_lava: bool,
     /// The game rule `mob_griefing`.
     pub griefing: bool,
     /// Whether the difficulty is peaceful.
@@ -219,9 +222,10 @@ impl ExperienceOrb {
             return None;
         }
         let colliding = self.collides(world, collider, [0.0; 3]);
-        // `applyCurrentsTo` adds its impulse, nothing here: a -0.0 turns into 0.0.
+        // `applyCurrentsTo` adds its impulse: a -0.0 turns into 0.0.
         if state_at(world, cell(self.position)).fluid() != Fluid::EMPTY {
-            self.velocity = self.velocity.map(|v| v + 0.0);
+            let add = push(world, self.bounds(), self.velocity, around.fast_lava);
+            self.velocity = std::array::from_fn(|a| self.velocity[a] + add[a]);
         }
         if self.under_water(world) {
             let [x, y, z] = self.velocity;

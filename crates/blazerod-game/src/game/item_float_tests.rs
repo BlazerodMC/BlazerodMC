@@ -1,0 +1,111 @@
+//! Items in water and lava: they rise, and currents carry them.
+
+use blazerod_data::{Block, Fluid, properties};
+use blazerod_world::save::GameType;
+
+use super::*;
+use crate::collision::BlockView;
+use crate::game::movement::View;
+use crate::game::movement::tests::world;
+use crate::item_entity::ItemEntity;
+use crate::world_change::UPDATE_ALL;
+
+/// A glass tank of `fluid`, six cells long eastward from x 2, two high, and a player.
+fn tank(fluid: Option<Block>) -> Game {
+    let (mut game, _) = world(GameType::Creative, &[]);
+    let glass = Block::GLASS.default_state();
+    for x in 1..=8 {
+        for y in -60..-58 {
+            for z in [2, 4] {
+                game.chunks.change_block([x, y, z], glass, UPDATE_ALL);
+            }
+        }
+    }
+    for y in -60..-58 {
+        for x in [1, 8] {
+            game.chunks.change_block([x, y, 3], glass, UPDATE_ALL);
+        }
+        for x in 2..8 {
+            if let Some(fluid) = fluid {
+                let state = fluid.default_state();
+                game.chunks.change_block([x, y, 3], state, UPDATE_ALL);
+            }
+        }
+    }
+    game
+}
+
+fn summon(game: &mut Game, item: &str, x: f64) {
+    let line = format!("summon item {x} -60 3.5 {{Item:{{id:\"minecraft:{item}\",count:1}}}}");
+    game.run_console(&line, true);
+}
+
+fn position(game: &Game) -> [f64; 3] {
+    let mut items = game.entities.store.of::<ItemEntity>().iter();
+    items.next().unwrap().position
+}
+
+#[test]
+fn an_item_rises_in_water_and_netherite_in_lava() {
+    for (fluid, item) in [
+        (Some(Block::WATER), "stone"),
+        (Some(Block::LAVA), "netherite_ingot"),
+        (None, "stone"),
+    ] {
+        let mut game = tank(fluid);
+        summon(&mut game, item, 5.5);
+        for _ in 0..120 {
+            game.tick();
+        }
+        let [_, y, _] = position(&game);
+        // The surface of two cells of it is near -58.1.
+        assert_eq!(y > -59.0, fluid.is_some(), "{fluid:?} {y}");
+    }
+}
+
+#[test]
+fn running_water_carries_an_item() {
+    let mut game = tank(None);
+    let water = Block::WATER.default_state();
+    // A source at the west end, and what runs from it eastward, each lower.
+    for (x, level) in (2..8).zip(0..) {
+        let state = water.set(properties::LEVEL, level).unwrap();
+        game.chunks.change_block([x, -60, 3], state, UPDATE_ALL);
+    }
+    summon(&mut game, "stone", 3.5);
+    for _ in 0..20 {
+        game.tick();
+    }
+    let [x, ..] = position(&game);
+    assert!(x > 4.0, "{x}");
+}
+
+#[test]
+fn only_sections_with_a_fluid_are_said_to_hold_one() {
+    let dry = tank(None);
+    let (low, high) = ([1, -60, 1], [6, -59, 4]);
+    assert!(!View::new(&dry.chunks).may_hold_fluid(low, high));
+    let mut wet = dry;
+    let water = Block::WATER.default_state();
+    wet.chunks.change_block([3, -60, 3], water, UPDATE_ALL);
+    assert!(View::new(&wet.chunks).may_hold_fluid(low, high));
+    // Another chunk and another section hold none.
+    assert!(!View::new(&wet.chunks).may_hold_fluid([17, -60, 1], [18, -59, 4]));
+    assert!(!View::new(&wet.chunks).may_hold_fluid([1, -30, 1], [6, -29, 4]));
+    let at = wet.chunks.block_state(3, -60, 3).unwrap();
+    assert_eq!(at.fluid(), Fluid::WATER);
+}
+
+#[test]
+fn a_slow_thing_is_pushed_at_least_so_hard() {
+    let mut game = tank(None);
+    let water = Block::WATER.default_state();
+    for (x, level) in (2..8).zip(0..) {
+        let state = water.set(properties::LEVEL, level).unwrap();
+        game.chunks.change_block([x, -60, 3], state, UPDATE_ALL);
+    }
+    let view = View::new(&game.chunks);
+    let body = crate::body::Body::new(0.25, 0.25, [3.5, -60.0, 3.5], [0.0; 3]);
+    let push = |velocity| crate::fluid::push(&view, body.bounds(), velocity, false);
+    assert!((push([0.0; 3])[0] - 0.014).abs() < 1.0e-9);
+}
