@@ -246,3 +246,55 @@ fn a_dimension_is_opened_once_and_reached_from_any_other() {
     assert_eq!(ran, Some((Some(0), Some(2), 1)));
     assert_eq!((game.dimension, game.other_levels()), (0, vec![1, 2]));
 }
+
+/// What keeps a dimension open, each alone.
+#[test]
+fn a_dimension_is_idle_with_nothing_in_it_and_only_then() {
+    let mut game = game();
+    assert!(game.open_dimension(NETHER));
+    let at = ChunkPos { x: 0, z: 0 };
+    game.in_dimension(NETHER, |nether| {
+        assert!(nether.is_idle());
+        // A ticket, before anything is asked for.
+        nether.tickets.set_forced(at, true);
+        assert!(!nether.is_idle());
+        // The chunks asked for and then given, the ticket gone.
+        load(nether);
+        // A changed chunk is to be handed over when it leaves.
+        let glass = Block::GLASS.default_state();
+        assert!(nether.set_block(at, (0, -64, 0), glass).is_some());
+        nether.tickets.set_forced(at, false);
+        assert!(!nether.is_idle());
+        // Released, and not handed over yet.
+        nether.take_chunk_requests();
+        assert!(nether.chunks.is_empty());
+        assert!(!nether.is_idle());
+        nether.take_released_chunks();
+        assert!(nether.is_idle(), "{:?}", nether.entities.store);
+        nether.spawn_item(
+            [8.5, -50.0, 8.5],
+            Stack::new(Item::STICK, 1, Compound::new()),
+        );
+        assert!(!nether.is_idle());
+    })
+    .unwrap();
+    // Not while something is in it, never the one in the fields.
+    assert!(!game.close_idle_dimension(NETHER));
+    assert!(!game.close_idle_dimension("minecraft:overworld"));
+    assert!(!game.close_idle_dimension("minecraft:the_end"));
+    assert!(game.open_dimension("minecraft:the_end"));
+    assert!(game.close_idle_dimension("minecraft:the_end"));
+    assert_eq!(game.other_levels(), [1]);
+}
+
+/// A player alone keeps a dimension open.
+#[test]
+fn a_dimension_with_a_player_is_not_idle() {
+    let (mut game, _) = world(GameType::Survival, &[]);
+    let mut other = game.new_level(1);
+    // The players of the overworld, without anything else of it.
+    std::mem::swap(&mut game.players, &mut other.players);
+    game.swap_level(&mut other);
+    assert!(game.chunks.is_empty() && !game.players.is_empty());
+    assert!(!game.is_idle());
+}

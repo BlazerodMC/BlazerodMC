@@ -2,8 +2,8 @@ use std::net::{IpAddr, Ipv4Addr};
 use std::path::PathBuf;
 use std::sync::atomic::Ordering;
 
-use blazerod_data::Block;
 use blazerod_data::synced::WORLDGEN_BIOME;
+use blazerod_data::{Block, BlockState};
 use blazerod_game::game::{CommandRules, Input, Out};
 use blazerod_game::loaded_chunks::LoadedChunk;
 use blazerod_game::map::{COUNTER, file_id};
@@ -15,7 +15,7 @@ use blazerod_protocol::common::serverbound::{
 };
 use blazerod_protocol::play::Clientbound;
 use blazerod_text::Text;
-use blazerod_world::flat::FlatSettings;
+use blazerod_world::flat::{FlatGenerator, FlatSettings, Layer};
 use blazerod_world::region::RegionStorage;
 use blazerod_world::save::WorldDir;
 use blazerod_world::saved_chunk::{self, Dimension};
@@ -1370,6 +1370,270 @@ fn the_scoreboard_of_a_world_is_read_and_saved() {
     std::fs::remove_dir_all(dir).unwrap();
 }
 
+const NETHER: &str = "minecraft:the_nether";
+
+/// Far from the spawn, so that nothing else holds it.
+const HELD: ChunkPos = ChunkPos { x: 20, z: 20 };
+/// The block at the bottom of the corner of [`HELD`].
+const BOTTOM: (i32, i32, i32) = (0, world::MIN_Y, 0);
+
+/// The terrain of the nether of these tests, told apart from the overworld's.
+fn netherrack() -> FlatGenerator {
+    let settings = FlatSettings {
+        layers: vec![Layer {
+            height: 4,
+            block: Block::NETHERRACK,
+        }],
+        biome: 0,
+    };
+    world::flat_generator(&settings)
+}
+
+/// Runs `run` with the dimension of this name in the fields of the game.
+fn within<T>(players: &mut Players, name: &str, run: impl FnOnce(&mut Game) -> T) -> T {
+    players.game.in_dimension(name, run).expect("open")
+}
+
+/// Loads the chunks around [`HELD`] in the dimension of this name, for as long as a ticket of
+/// a spawn lasts.
+fn hold_in(players: &mut Players, name: &str) {
+    let deadline = patient();
+    loop {
+        within(players, name, |game| game.hold_spawn(HELD));
+        players.receive();
+        if within(players, name, |game| game.spawn_ready(HELD)) == Some(Ok(())) {
+            break;
+        }
+        waited(deadline);
+    }
+}
+
+/// Puts `block` at [`BOTTOM`] of the dimension, and returns what was there.
+fn put(players: &mut Players, name: &str, block: Block) -> Option<Block> {
+    let state = block.default_state();
+    let was = within(players, name, |game| game.set_block(HELD, BOTTOM, state));
+    was.map(BlockState::block)
+}
+
+/// The block at [`BOTTOM`] in the region files of the dimension, if it is stored.
+fn stored_in(dir: &WorldDir, name: &str) -> Option<Block> {
+    let folder = dir.dimension_dir(name).unwrap();
+    let nbt = RegionStorage::read_only(folder.join("region"))
+        .read(HELD)
+        .ok()??;
+    let (root, _) = read_named(&nbt, u64::MAX).unwrap();
+    let dimension = Dimension {
+        min_y: world::MIN_Y,
+        height: world::HEIGHT,
+        sky_light: true,
+        biomes: &WORLDGEN_BIOME.registry,
+    };
+    let saved = saved_chunk::read(&root, HELD, &dimension).unwrap();
+    Some(saved.chunk().block(0, world::MIN_Y, 0).block())
+}
+
+/// Ticks until no dimension but the overworld is open.
+fn until_closed(players: &mut Players) {
+    let deadline = patient();
+    while !players.dimensions.is_empty() {
+        players.tick();
+        players.receive();
+        waited(deadline);
+    }
+}
+
+/// An item which stays where it is put, in the chunk of [`HELD`].
+fn drop_stick(players: &mut Players, name: &str) {
+    let item = "{Item:{id:\"minecraft:stick\",count:1},NoGravity:1b}";
+    let lines = within(players, name, |game| {
+        let command = format!("summon item 328 -50 328 {item}");
+        game.run_console(&command, true).lines
+    });
+    assert!(format!("{lines:?}").contains("Summoned"), "{lines:?}");
+}
+
+/// How many entities the files of the dimension hold for the chunk of [`HELD`].
+fn entities_in(dir: &WorldDir, name: &str) -> usize {
+    let folder = dir.dimension_dir(name).unwrap();
+    let read = RegionStorage::read_only(folder.join("entities")).read(HELD);
+    let Some(nbt) = read.ok().flatten() else {
+        return 0;
+    };
+    let (root, _) = read_named(&nbt, u64::MAX).unwrap();
+    match root.get("Entities") {
+        Some(Tag::List(entities)) => entities.len(),
+        _ => 0,
+    }
+}
+
+fn border_size(players: &mut Players, name: &str) -> String {
+    within(players, name, |game| {
+        format!("{:?}", game.run_console("worldborder get", true).lines)
+    })
+}
+
+/// Nothing of a dimension lands in the files of another, the stop writes all of it, and it is
+/// read back.
+#[test]
+fn a_dimension_has_its_own_files_and_is_read_back() {
+    let (dir, world, mut players, _requests) = flat("dimension-files", "");
+    hold(&mut players, HELD);
+    assert!(put(&mut players, OVERWORLD, Block::GLASS).is_some());
+    players.open_dimension(NETHER, netherrack()).unwrap();
+    hold_in(&mut players, NETHER);
+    assert_eq!(
+        put(&mut players, NETHER, Block::GOLD_BLOCK),
+        Some(Block::NETHERRACK)
+    );
+    drop_stick(&mut players, NETHER);
+    // An entity is written once the file of its chunk has been read.
+    let deadline = patient();
+    while within(&mut players, NETHER, |game| game.entities_held_back()) {
+        players.receive();
+        waited(deadline);
+    }
+    let default = border_size(&mut players, OVERWORLD);
+    within(&mut players, NETHER, |game| {
+        game.run_console("worldborder set 1000", true);
+    });
+    let narrowed = border_size(&mut players, NETHER);
+    assert_ne!(narrowed, default);
+    assert_eq!(border_size(&mut players, OVERWORLD), default);
+    players.close();
+
+    assert_eq!(stored_in(&world.dir, OVERWORLD), Some(Block::GLASS));
+    assert_eq!(stored_in(&world.dir, NETHER), Some(Block::GOLD_BLOCK));
+    assert_eq!(entities_in(&world.dir, NETHER), 1);
+    assert_eq!(entities_in(&world.dir, OVERWORLD), 0);
+    drop(world);
+
+    let (world, mut players, _requests) = reopen(&dir, "");
+    players.open_dimension(NETHER, netherrack()).unwrap();
+    hold_in(&mut players, NETHER);
+    // Another block says what was there.
+    assert_eq!(
+        put(&mut players, NETHER, Block::GLASS),
+        Some(Block::GOLD_BLOCK)
+    );
+    // Its file is read by another thread.
+    let deadline = patient();
+    while within(&mut players, NETHER, |game| game.items().is_empty()) {
+        players.receive();
+        waited(deadline);
+    }
+    let kept = within(&mut players, NETHER, |game| {
+        game.run_console("kill @e[type=item]", true).lines
+    });
+    assert!(format!("{kept:?}").contains("Stick"), "{kept:?}");
+    assert_eq!(border_size(&mut players, NETHER), narrowed);
+    assert_eq!(border_size(&mut players, OVERWORLD), default);
+    players.close();
+    drop(world);
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+/// What holds nothing is written and forgotten while the server runs, and opened again is as
+/// it was left.
+#[test]
+fn an_idle_dimension_is_closed_and_read_back_in_the_same_run() {
+    let (dir, world, mut players, _requests) = flat("dimension-idle", "");
+    players.open_dimension(NETHER, netherrack()).unwrap();
+    hold_in(&mut players, NETHER);
+    assert!(put(&mut players, NETHER, Block::GOLD_BLOCK).is_some());
+    within(&mut players, NETHER, |game| {
+        game.run_console("worldborder set 500", true);
+    });
+    let narrowed = border_size(&mut players, NETHER);
+    // Open twice is open once.
+    players.open_dimension(NETHER, netherrack()).unwrap();
+    assert_eq!(players.dimensions.len(), 1);
+    // While its chunk is not on disk yet, it stays.
+    players.dimensions[0]
+        .saver()
+        .hold_writes(Duration::from_secs(3));
+    let held = std::time::Instant::now();
+    for _ in 0..40 {
+        players.tick();
+        players.receive();
+    }
+    assert!(held.elapsed() < Duration::from_secs(3), "the tick waited");
+    assert_eq!(players.dimensions.len(), 1);
+    until_closed(&mut players);
+    assert_eq!(players.game.in_dimension(NETHER, |_| ()), None);
+    // Written by the time it is closed, the server running on.
+    assert_eq!(stored_in(&world.dir, NETHER), Some(Block::GOLD_BLOCK));
+    players.open_dimension(NETHER, netherrack()).unwrap();
+    // Written at the close, and read again.
+    assert_eq!(border_size(&mut players, NETHER), narrowed);
+    hold_in(&mut players, NETHER);
+    // Another block says what was there.
+    assert_eq!(
+        put(&mut players, NETHER, Block::GLASS),
+        Some(Block::GOLD_BLOCK)
+    );
+    players.close();
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+/// `save-off` keeps what it holds back, and `save-all` writes every dimension.
+#[test]
+fn saving_off_and_on_reaches_every_dimension() {
+    let (dir, world, mut players, _requests) = flat("dimension-save-off", "");
+    players.open_dimension(NETHER, netherrack()).unwrap();
+    hold_in(&mut players, NETHER);
+    players.run_console("save-off", true);
+    assert!(put(&mut players, NETHER, Block::GOLD_BLOCK).is_some());
+    // Well past the ticket: the chunk leaves, and stays unwritten.
+    for _ in 0..100 {
+        players.tick();
+        players.receive();
+    }
+    assert_eq!(players.dimensions.len(), 1);
+    // A writer which was not told would have written by now.
+    sleep(Duration::from_millis(500));
+    assert_eq!(stored_in(&world.dir, NETHER), None);
+    players.run_console("save-all flush", true);
+    players.tick();
+    assert_eq!(stored_in(&world.dir, NETHER), Some(Block::GOLD_BLOCK));
+    players.run_console("save-on", true);
+    until_closed(&mut players);
+    players.close();
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+/// A dimension which nobody opens has no thread and no file.
+#[test]
+fn a_dimension_which_is_not_opened_costs_nothing() {
+    let (dir, world, mut players, _requests) = flat("dimension-unopened", "");
+    hold(&mut players, HELD);
+    players.tick();
+    assert!(players.dimensions.is_empty());
+    players.close();
+    for name in [NETHER, "minecraft:the_end"] {
+        let folder = world.dir.dimension_dir(name).unwrap();
+        assert!(!folder.exists(), "{name}");
+    }
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+/// With saving off nothing is closed, even with nothing changed: closing writes the border.
+#[test]
+fn saving_off_closes_no_dimension() {
+    let (dir, _world, mut players, _requests) = flat("dimension-save-off-idle", "");
+    players.run_console("save-off", true);
+    players.open_dimension(NETHER, netherrack()).unwrap();
+    // No ticket at all, so nothing is in it from the start.
+    for _ in 0..5 {
+        players.tick();
+        players.receive();
+    }
+    assert_eq!(players.dimensions.len(), 1);
+    players.run_console("save-on", true);
+    until_closed(&mut players);
+    players.close();
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
 /// `data/<namespace>/command_storage.dat` is written only once something was stored, and read
 /// at the start, of every namespace.
 #[test]
@@ -1445,5 +1709,106 @@ fn a_command_storage_which_cannot_be_written_does_not_hold_the_others() {
     }
     players.close();
     drop(world);
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+/// Puts a directory where the dimension writes `file`: the disk refuses what is written
+/// there until it is taken away.
+fn block(dir: &WorldDir, name: &str, file: &str) -> std::path::PathBuf {
+    let path = dir.dimension_dir(name).unwrap().join(file);
+    std::fs::create_dir_all(path.join("in_the_way")).unwrap();
+    path
+}
+
+const ENTITY_FILE: &str = "entities/r.0.0.mca";
+const BORDER_FILE: &str = "data/minecraft/world_border.dat";
+
+/// An item in the nether whose file then refuses it.
+fn refused_item(players: &mut Players, dir: &WorldDir) -> std::path::PathBuf {
+    players.open_dimension(NETHER, netherrack()).unwrap();
+    hold_in(players, NETHER);
+    drop_stick(players, NETHER);
+    let deadline = patient();
+    while within(players, NETHER, |game| game.entities_held_back()) {
+        players.receive();
+        waited(deadline);
+    }
+    block(dir, NETHER, ENTITY_FILE)
+}
+
+/// Long enough for its tickets to end and for the writes to be tried.
+fn let_it_be_tried(players: &mut Players) {
+    for _ in 0..40 {
+        players.tick();
+        players.receive();
+        sleep(Duration::from_millis(5));
+    }
+}
+
+/// How many items there are in the nether, once their file is read.
+fn items_back(players: &mut Players) -> usize {
+    players.open_dimension(NETHER, netherrack()).unwrap();
+    hold_in(players, NETHER);
+    let deadline = patient();
+    while within(players, NETHER, |game| game.items().is_empty()) {
+        players.receive();
+        waited(deadline);
+    }
+    within(players, NETHER, |game| game.items().len())
+}
+
+#[test]
+fn a_dimension_whose_entities_are_refused_stays_open() {
+    let (dir, world, mut players, _requests) = flat("dimension-refused-entities", "");
+    let blocked = refused_item(&mut players, &world.dir);
+    let_it_be_tried(&mut players);
+    assert_eq!(players.dimensions.len(), 1);
+    std::fs::remove_dir_all(blocked).unwrap();
+    until_closed(&mut players);
+    assert_eq!(items_back(&mut players), 1);
+    players.close();
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn a_dimension_whose_border_is_refused_stays_open() {
+    let (dir, world, mut players, _requests) = flat("dimension-refused-border", "");
+    players.open_dimension(NETHER, netherrack()).unwrap();
+    let blocked = block(&world.dir, NETHER, BORDER_FILE);
+    within(&mut players, NETHER, |game| {
+        game.run_console("worldborder set 500", true);
+    });
+    let narrowed = border_size(&mut players, NETHER);
+    let_it_be_tried(&mut players);
+    assert_eq!(players.dimensions.len(), 1);
+    std::fs::remove_dir_all(blocked).unwrap();
+    until_closed(&mut players);
+    // Opened again at once.
+    players.open_dimension(NETHER, netherrack()).unwrap();
+    assert_eq!(border_size(&mut players, NETHER), narrowed);
+    players.close();
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+/// A stop while a dimension waits for its disk writes all of it.
+#[test]
+fn a_stop_writes_what_a_dimension_still_waits_for() {
+    let (dir, world, mut players, _requests) = flat("dimension-refused-stop", "");
+    let entities = refused_item(&mut players, &world.dir);
+    let border = block(&world.dir, NETHER, BORDER_FILE);
+    within(&mut players, NETHER, |game| {
+        game.run_console("worldborder set 500", true);
+    });
+    let narrowed = border_size(&mut players, NETHER);
+    let_it_be_tried(&mut players);
+    assert_eq!(players.dimensions.len(), 1);
+    std::fs::remove_dir_all(entities).unwrap();
+    std::fs::remove_dir_all(border).unwrap();
+    players.close();
+    drop(world);
+    let (_world, mut players, _requests) = reopen(&dir, "");
+    assert_eq!(items_back(&mut players), 1);
+    assert_eq!(border_size(&mut players, NETHER), narrowed);
+    players.close();
     std::fs::remove_dir_all(dir).unwrap();
 }

@@ -68,6 +68,47 @@ impl Game {
         self.in_level(dimension, run)
     }
 
+    /// The name of the dimension in the fields.
+    #[must_use]
+    pub fn dimension(&self) -> &'static str {
+        LEVELS[self.dimension]
+    }
+
+    /// Exchanges the dimension in the fields for the one of this name, which stays until
+    /// another is asked: false if it is not open. For what cannot be run inside
+    /// [`Self::in_dimension`], as the server's files have to follow.
+    pub fn turn_to(&mut self, name: &str) -> bool {
+        match LEVELS.iter().position(|&level| level == name) {
+            Some(dimension) if dimension == self.dimension => true,
+            Some(dimension) => self.bring(dimension).is_some(),
+            None => false,
+        }
+    }
+
+    /// Whether the dimension in the fields holds nothing: nobody, no ticket, no chunk
+    /// loaded, asked for or to be handed over, no entity.
+    #[must_use]
+    pub fn is_idle(&self) -> bool {
+        self.players.is_empty()
+            && self.tickets.is_empty()
+            && self.chunks.is_idle()
+            && self.entities.store.live().next().is_none()
+    }
+
+    /// Forgets the dimension of this name if it is open, not the one in the fields and holds
+    /// nothing ([`Self::is_idle`]).
+    pub fn close_idle_dimension(&mut self, name: &str) -> bool {
+        let at = LEVELS.iter().position(|&level| level == name);
+        let Some(dimension) = at.filter(|&at| at != self.dimension) else {
+            return false;
+        };
+        if self.in_level(dimension, |game| game.is_idle()) != Some(true) {
+            return false;
+        }
+        self.others.retain(|level| level.dimension != dimension);
+        true
+    }
+
     /// [`Self::in_dimension`] by rank.
     pub(super) fn in_level<T>(
         &mut self,
