@@ -1,14 +1,19 @@
 use std::sync::Arc;
 
 use blazerod_data::{Block, CustomStat, EntityType, Item, StatType};
-use blazerod_nbt::Compound;
+use blazerod_nbt::{Compound, Tag};
 use blazerod_protocol::VarInt;
 use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::clientbound::StatCount;
-use blazerod_protocol::play::serverbound::PlayerCommandAction;
+use blazerod_protocol::play::serverbound::{
+    ContainerInput, PlayerActionKind as Kind, PlayerCommandAction,
+};
 use blazerod_world::save::GameType;
+use blazerod_worldgen::random::LegacyRandom;
 
+use crate::game::breaking::tests::{AT, dig, hold, mine};
 use crate::game::movement::tests::{FLOOR, SPAWN, advance, arrive, arrive_as, go, packets, world};
+use crate::game::window::tests::inventory;
 use crate::game::{Game, Input};
 use crate::inventory::{Slot, Stack};
 use crate::stats::{Stat, Statistics};
@@ -306,6 +311,8 @@ fn a_creature_which_kills_is_counted() {
     let [x, y, z] = game.players[&id].player.position;
     let line = format!("summon zombie {x:?} {y:?} {:?}", z + 1.5);
     game.run_console("time set midnight", false);
+    // What the creature draws is the same at each run.
+    game.entities.random = LegacyRandom::new(7);
     game.run_console(&line, false);
     game.players.get_mut(&id).unwrap().player.health = 1.0;
     for _ in 0..100 {
@@ -376,6 +383,8 @@ fn a_creature_which_has_died_since_is_not_named() {
     let [x, y, z] = game.players[&id].player.position;
     let line = format!("summon zombie {x:?} {y:?} {:?}", z + 1.5);
     game.run_console("time set midnight", false);
+    // What the creature draws is the same at each run.
+    game.entities.random = LegacyRandom::new(7);
     game.run_console(&line, false);
     let health = game.players[&id].player.health;
     for _ in 0..100 {
@@ -416,4 +425,103 @@ fn what_falls_from_the_dead_is_not_dropped_by_them() {
     run(&mut game, 2);
     assert_eq!(count(&game, id, CustomStat::DROP), 0);
     assert_eq!(entry(&game, id, StatType::DROPPED, Item::STICK.id()), 0);
+}
+
+#[test]
+fn a_block_broken_is_mined_and_the_tool_used() {
+    for (mode, counted) in [(GameType::Survival, 1), (GameType::Creative, 0)] {
+        let (mut game, id, _) = mine(mode, Block::TORCH);
+        hold(&mut game, id, 0, "minecraft:iron_pickaxe", None);
+        dig(&mut game, id, Kind::StartDestroyBlock, AT, 1);
+        let torch = Block::TORCH.id();
+        assert_eq!(entry(&game, id, StatType::MINED, torch), counted);
+        let pickaxe = Item::IRON_PICKAXE.id();
+        assert_eq!(entry(&game, id, StatType::USED, pickaxe), counted);
+    }
+}
+
+#[test]
+fn a_tool_which_wears_out_is_broken() {
+    let (mut game, id) = player();
+    let mut worn = Compound::new();
+    worn.insert("minecraft:damage", Tag::Int(249));
+    hold(&mut game, id, 0, "minecraft:iron_pickaxe", Some(worn));
+    game.damage_item(id, 0, 1);
+    let pickaxe = Item::IRON_PICKAXE.id();
+    assert_eq!(entry(&game, id, StatType::BROKEN, pickaxe), 1);
+}
+
+#[test]
+fn what_is_picked_up_is_counted_by_how_many() {
+    let (mut game, id) = player();
+    let at = game.players[&id].player.position;
+    game.spawn_item(at, Stack::new(Item::STICK, 3, Compound::new()));
+    run(&mut game, 15);
+    let stick = Item::STICK.id();
+    assert_eq!(entry(&game, id, StatType::PICKED_UP, stick), 3);
+}
+
+#[test]
+fn what_is_taken_from_a_grid_is_crafted() {
+    let (mut game, id) = player();
+    hold(&mut game, id, 9, "minecraft:oak_planks", None);
+    let mut click = |slot: i16, button: i8, input| {
+        let input = Input::Click {
+            container: 0,
+            slot,
+            button,
+            input,
+            seen: Default::default(),
+        };
+        game.input(id, input).unwrap();
+    };
+    // The one plank in the hand goes into two cells, as half of two would.
+    click(9, 0, ContainerInput::Pickup);
+    click(1, 0, ContainerInput::Pickup);
+    click(1, 1, ContainerInput::Pickup);
+    click(3, 0, ContainerInput::Pickup);
+    click(0, 0, ContainerInput::Pickup);
+    let button = Item::OAK_BUTTON.id();
+    assert_eq!(entry(&game, id, StatType::CRAFTED, button), 1);
+}
+
+#[test]
+fn a_blow_with_a_weapon_uses_it() {
+    let (mut game, id) = player();
+    hold(&mut game, id, 0, "minecraft:iron_sword", None);
+    run(&mut game, 30);
+    let [x, y, z] = game.players[&id].player.position;
+    let line = format!("summon cow {x:?} {y:?} {:?} {{NoAI:1b}}", z + 2.0);
+    game.run_console(&line, false);
+    let cow = game.mobs().iter().last().unwrap().id;
+    game.input(id, Input::Attack(cow)).unwrap();
+    assert_eq!(entry(&game, id, StatType::USED, Item::IRON_SWORD.id()), 1);
+}
+
+#[test]
+fn a_shift_click_which_fits_in_part_counts_what_moved() {
+    let (mut game, id) = player();
+    // Room for two sticks alone.
+    let mut stacks: Vec<(i8, &str, i32)> =
+        (0..36).map(|slot| (slot, "minecraft:dirt", 64)).collect();
+    stacks[9] = (9, "minecraft:stick", 62);
+    stacks[10] = (10, "minecraft:oak_planks", 3);
+    *game.players.get_mut(&id).unwrap().player.inventory_mut() = inventory(&stacks);
+    let mut click = |slot: i16, button: i8, input| {
+        let input = Input::Click {
+            container: 0,
+            slot,
+            button,
+            input,
+            seen: Default::default(),
+        };
+        game.input(id, input).unwrap();
+    };
+    click(10, 0, ContainerInput::Pickup);
+    click(1, 1, ContainerInput::Pickup);
+    click(3, 1, ContainerInput::Pickup);
+    click(10, 0, ContainerInput::Pickup);
+    click(0, 0, ContainerInput::QuickMove);
+    let stick = Item::STICK.id();
+    assert_eq!(entry(&game, id, StatType::CRAFTED, stick), 2);
 }

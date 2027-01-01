@@ -188,7 +188,7 @@ impl Game {
                 Some(SpawnRule::Animal | SpawnRule::ZombifiedPiglin | SpawnRule::Piglin) => {
                     self.rule_holds(species, block)
                 }
-                Some(SpawnRule::Slime) | None => true,
+                Some(SpawnRule::Slime | SpawnRule::MagmaCube) | None => true,
             },
         };
         if !allowed {
