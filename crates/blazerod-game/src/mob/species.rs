@@ -10,6 +10,7 @@ use super::Mob;
 use super::goals::Goal;
 use crate::game::mobs::biome_tagged;
 
+mod blaze;
 mod bogged;
 mod breeze;
 mod chicken;
@@ -21,17 +22,20 @@ mod husk;
 mod magma_cube;
 mod pig;
 mod piglin;
+mod piglin_brute;
 mod sheep;
 mod silverfish;
 mod skeleton;
 mod slime;
 mod spider;
 mod stray;
+mod strider;
 mod villager;
 mod witch;
 mod zombie;
 mod zombified_piglin;
 
+pub use blaze::BLAZE;
 pub use bogged::BOGGED;
 pub use breeze::BREEZE;
 pub use chicken::CHICKEN;
@@ -44,12 +48,14 @@ pub use husk::HUSK;
 pub use magma_cube::MAGMA_CUBE;
 pub use pig::PIG;
 pub use piglin::PIGLIN;
+pub use piglin_brute::PIGLIN_BRUTE;
 pub use sheep::SHEEP;
 pub use silverfish::SILVERFISH;
 pub use skeleton::SKELETON;
 pub use slime::SLIME;
 pub use spider::{CAVE_SPIDER, SPIDER};
 pub use stray::STRAY;
+pub use strider::STRIDER;
 pub use villager::VILLAGER;
 pub use witch::WITCH;
 pub use zombie::ZOMBIE;
@@ -200,6 +206,8 @@ pub(crate) enum SpawnRule {
     Piglin,
     /// `ZombifiedPiglin.checkZombifiedPiglinSpawnRules`: any light, but not on nether wart.
     ZombifiedPiglin,
+    /// `Monster.checkAnyLightMonsterSpawnRules`: any light, on a ground which takes one.
+    AnyLight,
     /// `Monster.checkColdVariantSpawnRules`: a monster's, under the open sky or the powder
     /// snow below it, or anywhere in the biomes which have them underground.
     ColdMonster,
@@ -207,6 +215,8 @@ pub(crate) enum SpawnRule {
     Slime,
     /// `Drowned.checkDrownedSpawnRules`, in water over water.
     Drowned,
+    /// `Strider.checkStriderSpawnRules`, in lava with air over it.
+    Strider,
     /// `MagmaCube.checkMagmaCubeSpawnRules`, on the ground: anywhere a monster may be.
     MagmaCube,
 }
@@ -278,6 +288,7 @@ pub struct Species {
 
 /// The species the server has.
 pub(crate) const SPECIES: &[&Species] = &[
+    &BLAZE,
     &BOGGED,
     &BREEZE,
     &CHICKEN,
@@ -289,6 +300,7 @@ pub(crate) const SPECIES: &[&Species] = &[
     &MAGMA_CUBE,
     &PIG,
     &PIGLIN,
+    &PIGLIN_BRUTE,
     &SHEEP,
     &SILVERFISH,
     &SKELETON,
@@ -296,6 +308,7 @@ pub(crate) const SPECIES: &[&Species] = &[
     &SPIDER,
     &CAVE_SPIDER,
     &STRAY,
+    &STRIDER,
     &VILLAGER,
     &WITCH,
     &ZOMBIE,
@@ -341,7 +354,10 @@ impl Species {
     pub(crate) fn fire_immune(&self) -> bool {
         matches!(
             self.kind,
-            EntityType::MAGMA_CUBE | EntityType::ZOMBIFIED_PIGLIN
+            EntityType::BLAZE
+                | EntityType::MAGMA_CUBE
+                | EntityType::STRIDER
+                | EntityType::ZOMBIFIED_PIGLIN
         )
     }
 

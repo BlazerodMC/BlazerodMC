@@ -77,6 +77,7 @@ impl Mob {
                         | Goal::Bow(_)
                         | Goal::Throw(_)
                         | Goal::CubeAttack
+                        | Goal::Blaze
                 )
             })
     }
@@ -201,6 +202,7 @@ impl Mob {
             // Zombies and silverfish call the others (`setAlertOthers`).
             if self.species.is_zombie()
                 || self.neutral()
+                || self.is_blaze()
                 || self.species.kind == EntityType::SILVERFISH
             {
                 self.hunt.alarm = Some(id);

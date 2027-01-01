@@ -329,7 +329,7 @@
 | GEN-0325 | `random_blockstate_match` rule test | reports/registries.json (rule_test_type) | #208 | done | #598 | `ores_match_vanilla` |
 | GEN-0326 | `tag_match` rule test | reports/registries.json (rule_test_type) | #208 | done | #598 | `ores_match_vanilla` |
 | GEN-0327 | `always_true` position test | reports/registries.json (pos_rule_test) | #208 | wip | #925 | (lacks: accepted as the default, no test writes it as a position predicate) |
-| GEN-0328 | `axis_aligned_linear_pos` position test | reports/registries.json (pos_rule_test) | #208 | todo | | |
+| GEN-0328 | `axis_aligned_linear_pos` position test | reports/registries.json (pos_rule_test) | #208 | done | #1112 | `structure::pool::tests::a_position_test_draws_by_the_distance_along_its_axis` |
 | GEN-0329 | `linear_pos` position test | reports/registries.json (pos_rule_test) | #208 | todo | | |
 | GEN-0330 | `append_loot` block entity modifier | reports/registries.json (rule_block_entity_modifier) | #208 | wip | #1183 | `structure::pool::tests::a_capped_processor_takes_the_blocks_vanillas_takes` (lacks: loot tables other than the archaeology ones) |
 | GEN-0331 | `append_static` block entity modifier | reports/registries.json (rule_block_entity_modifier) | #208 | todo | | |

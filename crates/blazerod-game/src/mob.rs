@@ -9,6 +9,7 @@
 //! A player is looked at as far off when sneaking or invisible as otherwise.
 
 mod anger;
+mod blaze;
 mod bow;
 mod brain;
 mod breeze;
@@ -32,6 +33,7 @@ mod panic;
 mod path;
 pub(crate) mod silverfish;
 mod species;
+mod strider;
 mod swim;
 mod target;
 mod villager;
@@ -54,15 +56,7 @@ pub(crate) use anger::Anger;
 pub(crate) use cube::CubeNews;
 pub(crate) use fowl::laying_wait;
 pub(crate) use path::opened_by_mobs;
-#[cfg(test)]
-pub(crate) use species::VILLAGER;
-pub(crate) use species::Voice;
-pub use species::{
-    BOGGED, BREEZE, CAVE_SPIDER, CHICKEN, COW, Category, DROWNED, HOGLIN, HUSK, MAGMA_CUBE, PIG,
-    PIGLIN, SHEEP, SILVERFISH, SKELETON, SLIME, SPIDER, STRAY, Species, Variants, WITCH, ZOMBIE,
-    ZOMBIFIED_PIGLIN,
-};
-pub(crate) use species::{Pack, SPECIES, SpawnRule, handle_attributes};
+pub use species::*;
 pub(crate) use witch::{News, potion_components};
 pub(crate) use wool::{Graze, drawn_color};
 
@@ -118,8 +112,12 @@ pub struct Mob {
     pub(crate) others: Vec<Follower>,
     /// A villager's.
     pub(crate) brain: brain::Brain,
+    /// What a strider alone keeps.
+    pub(crate) strider: strider::Strider,
     /// The time of the day, as last ticked.
     pub(crate) day_time: i64,
+    /// The rank in `LEVELS` of the dimension it is in, as of its last tick.
+    pub(crate) dimension: usize,
     /// The player who is trading with it (`getTradingPlayer`).
     pub(crate) customer: Option<i32>,
     /// The head of the bed it sleeps in (`sleeping_pos`).
@@ -174,6 +172,7 @@ pub struct Mob {
     pub(crate) bow: bow::Bow,
     pub(crate) witch: witch::Witch,
     pub(crate) cube: cube::Cube,
+    pub(crate) blaze: blaze::Blaze,
     pub(crate) anger: anger::Anger,
     pub(crate) breeze: breeze::Breeze,
     pub(crate) silverfish: silverfish::Silverfish,
@@ -342,7 +341,9 @@ impl Mob {
             kin: Vec::new(),
             others: Vec::new(),
             brain: brain::Brain::default(),
+            strider: strider::Strider::default(),
             day_time: 0,
+            dimension: 0,
             customer: None,
             asleep: None,
             love_cause: None,
@@ -379,6 +380,7 @@ impl Mob {
             bow: bow::Bow::default(),
             witch: witch::Witch::default(),
             cube: cube::Cube::default(),
+            blaze: blaze::Blaze::default(),
             anger: anger::Anger::default(),
             breeze: breeze::Breeze::default(),
             silverfish: silverfish::Silverfish::default(),
@@ -550,6 +552,15 @@ impl Mob {
         self.species.kind == EntityType::PIGLIN
     }
 
+    pub(crate) fn brute(&self) -> bool {
+        self.species.kind == EntityType::PIGLIN_BRUTE
+    }
+
+    /// `AbstractPiglin`: either kind.
+    pub(crate) fn piglin_kind(&self) -> bool {
+        self.piglin() || self.brute()
+    }
+
     pub(crate) fn holds_in_offhand(&self) -> bool {
         matches!(self.tag("equipment"), Some(Tag::Compound(worn)) if worn.get("offhand").is_some())
     }
@@ -626,7 +637,10 @@ impl Mob {
         let drinking = self.drinks().then(|| Identifier::parse("drinking").ok());
         let extra = match drinking.flatten() {
             Some(id) => Some((id, 0, -witch::SLOWED)),
-            None => self.anger_boost().or_else(|| self.young_boost()),
+            None => self
+                .anger_boost()
+                .or_else(|| self.young_boost())
+                .or_else(|| self.cold_speed()),
         };
         attribute_with(self.attributes(), "minecraft:movement_speed", range, extra)
     }
@@ -792,6 +806,12 @@ impl Mob {
         if !self.dead() {
             self.speak();
         }
+        if self.is_strider() && !self.dead() {
+            self.warble();
+            if !self.no_ai {
+                self.feel_cold(world, lava);
+            }
+        }
         if self.no_ai {
             // It moves no further by itself: not even gravity.
             self.velocity = self.velocity.map(|v| v * f64::from(DRAG[1]));
@@ -817,11 +837,14 @@ impl Mob {
                 min_y,
             };
             self.idle = self.idle.saturating_add(1);
+            if self.is_blaze() {
+                self.hover(&seen);
+            }
             self.tick_goals(&seen, collider);
             if self.villager() {
                 self.tick_brain(&seen, collider);
             }
-            if self.piglin() {
+            if self.piglin_kind() {
                 self.tick_piglin(&seen, collider);
             }
             if self.is_breeze() {
@@ -829,12 +852,14 @@ impl Mob {
             }
             self.watch_target(&seen);
             self.navigate(&seen);
+            // A strider walks on lava as on the ground (`canStandOnFluid`).
+            let legs = (water, if self.is_strider() { 0.0 } else { lava });
             // One who sits looks about and fights, and goes nowhere by itself.
             if self.vehicle.is_none() {
                 if self.cube_size().is_some() {
                     self.hop();
                 } else {
-                    self.steer(world, water > 0.0 || lava > 0.0);
+                    self.steer(world, legs.0 > 0.0 || legs.1 > 0.0);
                 }
                 self.jump(fluids);
             }
@@ -856,17 +881,25 @@ impl Mob {
                 self.body.fall_distance = 0.0;
             }
             let whole = if self.no_gravity { 0.0 } else { GRAVITY };
-            let covered = if water > 0.0 || lava > 0.0 {
+            let strides = self.is_strider();
+            let covered = if water > 0.0 || lava > 0.0 && !strides {
                 self.swim(
                     world,
                     collider,
                     self.effective_gravity(whole),
                     (water, lava),
                 )
+            } else if strides {
+                let feet = self.position[1];
+                self.walk(&strider::LavaFloor { world, feet }, collider, whole)
             } else {
                 self.walk(world, collider, whole)
             };
             self.settle(world, from, covered, lava > 0.0);
+            if strides && lava > 0.0 {
+                self.body.fall_distance = 0.0;
+                self.float_on_lava(world);
+            }
             self.footfall(world, from);
             self.body.step_on(world, false);
         }

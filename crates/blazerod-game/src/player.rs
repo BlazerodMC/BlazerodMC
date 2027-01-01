@@ -131,6 +131,9 @@ impl std::error::Error for InvalidPlayer {}
 
 #[derive(Debug, Clone)]
 pub struct Player {
+    /// The dimension and the place of their file, when they were set down at the spawn for a
+    /// dimension which is not open; it is not written.
+    pub set_down_from: Option<Box<(Identifier, [f64; 3])>>,
     pub dimension: Identifier,
     pub position: [f64; 3],
     pub yaw: f32,
@@ -332,6 +335,7 @@ impl Player {
 
         let book = Arc::new(RecipeBook::read(tag("recipeBook")));
         Ok(Self {
+            set_down_from: None,
             dimension,
             position,
             yaw: yaw.unwrap_or(rules.random_yaw % 360.0),

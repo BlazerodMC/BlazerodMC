@@ -173,15 +173,12 @@ impl Game {
     /// does not have is left out.
     pub(in crate::game) fn let_go(&mut self, at: [f64; 3], stack: Stack) {
         match stack.kind.item.defaults().dispense {
-            Some("minecraft:fire_charge") => {
-                let kind = stack.kind.item.name();
-                log::warn!("ominous item spawner: {kind} is left out");
-            }
             Some(
                 "minecraft:default_projectile"
                 | "minecraft:thrown_potion"
                 | "minecraft:firework_rocket"
-                | "minecraft:wind_charge",
+                | "minecraft:wind_charge"
+                | "minecraft:fire_charge",
             ) => {
                 self.loose(at, [0.0, -1.0, 0.0], stack);
             }
