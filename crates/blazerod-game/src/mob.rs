@@ -54,15 +54,7 @@ pub(crate) use anger::Anger;
 pub(crate) use cube::CubeNews;
 pub(crate) use fowl::laying_wait;
 pub(crate) use path::opened_by_mobs;
-#[cfg(test)]
-pub(crate) use species::VILLAGER;
-pub(crate) use species::Voice;
-pub use species::{
-    BOGGED, BREEZE, CAVE_SPIDER, CHICKEN, COW, Category, DROWNED, HUSK, MAGMA_CUBE, PIG, PIGLIN,
-    SHEEP, SILVERFISH, SKELETON, SLIME, SPIDER, STRAY, Species, Variants, WITCH, ZOMBIE,
-    ZOMBIFIED_PIGLIN,
-};
-pub(crate) use species::{Pack, SPECIES, SpawnRule, handle_attributes};
+pub use species::*;
 pub(crate) use witch::{News, potion_components};
 pub(crate) use wool::{Graze, drawn_color};
 
@@ -120,6 +112,8 @@ pub struct Mob {
     pub(crate) brain: brain::Brain,
     /// The time of the day, as last ticked.
     pub(crate) day_time: i64,
+    /// The rank in `LEVELS` of the dimension it is in, as of its last tick.
+    pub(crate) dimension: usize,
     /// The player who is trading with it (`getTradingPlayer`).
     pub(crate) customer: Option<i32>,
     /// The head of the bed it sleeps in (`sleeping_pos`).
@@ -343,6 +337,7 @@ impl Mob {
             others: Vec::new(),
             brain: brain::Brain::default(),
             day_time: 0,
+            dimension: 0,
             customer: None,
             asleep: None,
             love_cause: None,
@@ -423,6 +418,11 @@ impl Mob {
         let was = self.baby();
         self.age = age;
         if was != self.baby() {
+            // `Hoglin.ageBoundaryReached`: the base, which its file keeps, follows the age.
+            if self.species.kind == EntityType::HOGLIN {
+                let base = if self.baby() { 0.5 } else { 6.0 };
+                self.set_base("minecraft:attack_damage", base);
+            }
             self.refit();
         }
     }
@@ -522,14 +522,36 @@ impl Mob {
         value_of(self.attributes(), name, (base, least, most))
     }
 
+    /// `KNOCKBACK_RESISTANCE` of its attributes.
+    pub(crate) fn knockback_resistance(&self) -> f64 {
+        let base = match self.species.kind {
+            EntityType::HOGLIN => f64::from(0.6_f32),
+            _ => 0.0,
+        };
+        self.value("minecraft:knockback_resistance", base, [0.0, 1.0])
+    }
+
     /// `ATTACK_DAMAGE` of its attributes.
     pub(crate) fn attack_damage(&self) -> f32 {
-        let base = self.species.attack_damage;
+        let mut base = self.species.attack_damage;
+        // `Hoglin.ageBoundaryReached`.
+        if self.species.kind == EntityType::HOGLIN && self.baby() {
+            base = 0.5;
+        }
         self.value("minecraft:attack_damage", base, [0.0, 2048.0]) as f32
     }
 
     pub(crate) fn piglin(&self) -> bool {
         self.species.kind == EntityType::PIGLIN
+    }
+
+    pub(crate) fn brute(&self) -> bool {
+        self.species.kind == EntityType::PIGLIN_BRUTE
+    }
+
+    /// `AbstractPiglin`: either kind.
+    pub(crate) fn piglin_kind(&self) -> bool {
+        self.piglin() || self.brute()
     }
 
     pub(crate) fn holds_in_offhand(&self) -> bool {
@@ -590,7 +612,7 @@ impl Mob {
             "minecraft:follow_range" => Some((self.species.follow_range, 0.0, 2048.0)),
             "minecraft:armor" => Some((self.species.armor, 0.0, 30.0)),
             // Animals alone (`Animal.createAnimalAttributes`).
-            "minecraft:tempt_range" if self.species.category.ages() => Some((10.0, 0.0, 2048.0)),
+            "minecraft:tempt_range" if self.species.ages() => Some((10.0, 0.0, 2048.0)),
             "minecraft:tempt_range" => None,
             "minecraft:movement_speed" => Some((self.species.speed, 0.0, 1024.0)),
             "minecraft:max_health" => Some((self.species.max_health, 1.0, 1024.0)),
@@ -706,7 +728,7 @@ impl Mob {
         [mut x, mut z]: [f64; 2],
         random: &mut LegacyRandom,
     ) {
-        let resistance = self.value("minecraft:knockback_resistance", 0.0, [0.0, 1.0]);
+        let resistance = self.knockback_resistance();
         let power = power * (1.0 - resistance);
         if power <= 0.0 {
             return;
@@ -803,7 +825,7 @@ impl Mob {
             if self.villager() {
                 self.tick_brain(&seen, collider);
             }
-            if self.piglin() {
+            if self.piglin_kind() {
                 self.tick_piglin(&seen, collider);
             }
             if self.is_breeze() {
@@ -862,7 +884,7 @@ impl Mob {
         }
         let moved = [0, 2].map(|a| (self.position[a] - from[a]).powi(2));
         self.turn_body(moved[0] + moved[1] > f64::from(2.500_000_3e-7_f32));
-        if self.species.category.ages() {
+        if self.species.ages() {
             if self.age < 0 && !self.age_locked {
                 self.set_age(self.age + 1);
             } else if self.age > 0 {

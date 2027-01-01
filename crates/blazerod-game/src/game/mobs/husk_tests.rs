@@ -370,7 +370,7 @@ fn only_those_of_the_tag_breathe_under_water() {
             })
     };
     let mut spared = 0;
-    for species in SPECIES {
+    for &species in SPECIES {
         let kind = species.kind.name();
         let (mut game, _, id) = pit_of(kind, Block::WATER, "{NoAI:1b,PersistenceRequired:1b}");
         // Before a witch has drunk her potion of water breathing.

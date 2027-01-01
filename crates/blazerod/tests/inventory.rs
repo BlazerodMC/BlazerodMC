@@ -46,6 +46,14 @@ fn stack(slot: i8, id: &str, count: i32, components: Compound) -> Tag {
     ]))
 }
 
+/// What a client is shown of the sword of [`saved`]: its damage and its name, the string `x`.
+fn shown() -> [Component; 2] {
+    [
+        Component::Damage(VarInt(5)),
+        Component::CustomName(vec![8, 0, 1, b'x']),
+    ]
+}
+
 /// What this server does not understand, and what vanilla would drop or change.
 fn saved() -> Compound {
     let components = compound([
@@ -109,7 +117,7 @@ fn a_saved_inventory_is_shown_and_left_as_it_was() {
     let items = content.items.0;
     assert_eq!(items.len(), 46);
     let mut sword = ItemStack::new(Item::from_name("minecraft:diamond_sword").unwrap(), 1);
-    sword.added.push(Component::Damage(VarInt(5)));
+    sword.added.extend(shown());
     assert_eq!(items[36], sword);
     assert_eq!(items[37], ItemStack::EMPTY);
     let stone = Item::from_name("minecraft:stone").unwrap();
@@ -175,7 +183,7 @@ fn another_player_sees_what_is_held() {
     hold(&mut holder, 0);
     let held = worn(&mut viewer);
     assert_eq!(held[0].1.item.name(), "minecraft:diamond_sword");
-    assert_eq!(held[0].1.added, [Component::Damage(VarInt(5))]);
+    assert_eq!(held[0].1.added, shown());
 }
 
 fn press_swap(client: &mut Client) {
