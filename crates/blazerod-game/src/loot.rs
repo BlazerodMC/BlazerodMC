@@ -66,6 +66,8 @@ pub struct Context<'a> {
     pub size: Option<u8>,
     /// The `attacker` is of the entity type tag `skeletons`.
     pub by_skeleton: bool,
+    /// A large fireball itself dealt the blow.
+    pub by_fireball: bool,
     /// Its colour, if it is a sheep with its wool.
     pub wool: Option<&'static str>,
     /// The fishing bobber was in open water.
@@ -312,6 +314,8 @@ enum Condition {
     KilledByPlayer,
     /// A predicate which nothing here can satisfy: `this` rides something.
     Never,
+    /// `damage_source_properties`: the large fireball of a ghast dealt the blow.
+    ByFireball,
     /// `random_chance_with_enchanted_bonus`: the enchantment, the chance without it, then that
     /// of its first level and what each further one adds.
     EnchantedChance(String, f32, [f32; 2]),
@@ -740,6 +744,7 @@ impl<'a, 'c> Roll<'a, 'c> {
             Condition::BySkeleton => self.context.by_skeleton,
             Condition::KilledByPlayer => self.context.killed_by_player,
             Condition::Never => false,
+            Condition::ByFireball => self.context.by_fireball,
             Condition::EnchantedChance(enchantment, none, [base, more]) => {
                 let level = self.context.tool.map_or(0, |t| t.level(enchantment));
                 let chance = match level {

@@ -62,7 +62,7 @@
 | ENT-0058 | `frog` entity | reports/registries.json (entity_type) | #123 | todo | | |
 | ENT-0059 | `frostbite` entity | reports/registries.json (entity_type) | #123 | todo | | |
 | ENT-0060 | `furnace_minecart` entity | reports/registries.json (entity_type) | #123 | todo | | |
-| ENT-0061 | `ghast` entity | reports/registries.json (entity_type) | #123 | todo | | |
+| ENT-0061 | `ghast` entity | reports/registries.json (entity_type) | #123 | wip | | `game::mobs::ghast_tests` (lacks: a blow or an arrow which sends a fireball back, its way through fluids and its height over the ground are judged by air) |
 | ENT-0062 | `giant` entity | reports/registries.json (entity_type) | #123 | todo | | |
 | ENT-0063 | `glow_item_frame` entity | reports/registries.json (entity_type) | #123 | done | | `game::frames::tests` |
 | ENT-0064 | `glow_squid` entity | reports/registries.json (entity_type) | #123 | todo | | |
