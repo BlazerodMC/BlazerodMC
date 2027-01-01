@@ -753,3 +753,14 @@ fn none_is_put_down_through_a_block_which_has_no_collision() {
     click_face(&mut game, id, [2, Y + 3, 0], Face::Down);
     assert!(game.armor_stands().is_empty());
 }
+
+#[test]
+fn one_in_water_never_rests() {
+    let (mut game, _, _) = placed(GameType::Survival, "minecraft:stick");
+    let water = Block::WATER.default_state();
+    game.chunks.change_block([2, Y, 0], water, UPDATE_ALL);
+    for _ in 0..4 {
+        swept(&mut game);
+    }
+    assert_eq!(swept(&mut game), 1);
+}
