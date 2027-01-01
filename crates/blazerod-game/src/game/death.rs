@@ -1,7 +1,6 @@
 //! The death of a player (`ServerPlayer.die`), its message (`CombatTracker`) and its respawn
 //! (`PlayerList.respawn`).
 
-use blazerod_data::synced::DIMENSION_TYPE;
 use blazerod_data::{Block, BlockState};
 use blazerod_protocol::common::clientbound::PostEffects;
 use blazerod_protocol::play::clientbound::{self as packets, GameEventKind};
@@ -14,6 +13,7 @@ use blazerod_world::save::GameType;
 
 use super::damage::{tagged, type_field};
 use super::movement::{TRAPDOOR, tagged as tagged_block};
+use super::travel::Travel;
 use super::{
     CLIENT_LOAD_TIMEOUT, Game, Playing, chunk_of, decorated_name, encoded, system_chat, track,
 };
@@ -301,7 +301,15 @@ impl Game {
                     self.bury(id);
                 }
             }
-            if self.players.get(&id).is_some_and(|p| p.death.requested) {
+            let requested = self.players.get(&id).is_some_and(|p| p.death.requested);
+            // Who died elsewhere and has no anchor respawns in the overworld.
+            if requested && self.dimension != 0 {
+                self.travels.push(Travel {
+                    id,
+                    to: 0,
+                    place: None,
+                });
+            } else if requested {
                 // Vanilla loads them at once. A chunk of their point which cannot be loaded
                 // has no bed.
                 self.hold_spawn(center);
@@ -320,7 +328,7 @@ impl Game {
 
     /// Removes the body of a dead player (`removePlayerImmediately`): their window is closed and
     /// what it holds dropped, the others lose sight of them, and they lose sight of the world.
-    fn bury(&mut self, id: i32) {
+    pub(super) fn bury(&mut self, id: i32) {
         let Some(mut playing) = self.players.remove(&id) else {
             return;
         };
@@ -420,10 +428,7 @@ impl Game {
         playing.charge = Default::default();
         playing.loading = CLIENT_LOAD_TIMEOUT;
         playing.travel.restart(position);
-        let dimension_type = DIMENSION_TYPE
-            .registry
-            .id(super::OVERWORLD)
-            .unwrap_or_default();
+        let dimension_type = self.dimension_type();
         playing.send_abilities();
         if missing {
             // The new player has no point (`copyRespawnPosition` is left out).
@@ -436,7 +441,7 @@ impl Game {
         playing.send(&Clientbound::Respawn(packets::Respawn {
             spawn: playing
                 .player
-                .spawn_info(dimension_type.into(), self.noise_sea_level),
+                .spawn_info(dimension_type, self.noise_sea_level),
             data_to_keep: 0,
         }));
         playing.teleport();

@@ -9,7 +9,7 @@ use std::collections::BTreeMap;
 
 use blazerod_text::Text;
 
-use super::{Game, Out, Playing, encoded};
+use super::{Game, Out, Playing, encoded, travel};
 
 mod criteria;
 pub(super) use criteria::Counted;
@@ -267,7 +267,7 @@ fn slot_packet(slot: usize, objective: Option<&str>) -> Option<Out> {
 
 impl Game {
     fn broadcast_scoreboard(&mut self, packets: &[Out]) {
-        for playing in self.players.values_mut() {
+        for (_, playing) in travel::everyone_mut(&mut self.players, &mut self.others) {
             playing.out.extend_from_slice(packets);
         }
     }

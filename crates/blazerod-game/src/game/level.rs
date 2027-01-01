@@ -15,6 +15,12 @@ use crate::tracker::Tracker;
 
 use super::{Game, LEVELS, Playing, beacons, block_events, border, entities, spawning, treasure};
 
+/// `DimensionType.coordinateScale` of the dimension of this rank in [`LEVELS`]: eight blocks
+/// of the overworld to one of the nether.
+pub(super) fn coordinate_scale(rank: usize) -> f64 {
+    if rank == 1 { 8.0 } else { 1.0 }
+}
+
 /// What one dimension has of its own.
 #[derive(Debug)]
 pub(super) struct Level {
@@ -107,6 +113,17 @@ impl Game {
         }
         self.others.retain(|level| level.dimension != dimension);
         true
+    }
+
+    /// The rank of the dimension in the fields.
+    pub(super) fn rank(&self) -> usize {
+        self.dimension
+    }
+
+    /// The rank of the dimension of this name, if it is in the fields or beside them.
+    pub(super) fn open_rank(&self, name: &str) -> Option<usize> {
+        let rank = LEVELS.iter().position(|&level| level == name)?;
+        (rank == self.dimension || self.others.iter().any(|l| l.dimension == rank)).then_some(rank)
     }
 
     /// [`Self::in_dimension`] by rank.
@@ -223,6 +240,7 @@ impl Game {
             stop_requested: _,
             rules: _,
             others: _,
+            travels: _,
             natural_strikes: _,
             collider: _,
             load: _,

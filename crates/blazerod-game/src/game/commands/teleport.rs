@@ -8,6 +8,7 @@ use blazerod_text::Text;
 use super::{Action, ConsoleOutput, Source};
 use crate::command::{ArgumentType, Tree, Value, Vec3};
 use crate::entities::Entity;
+use crate::game::travel::Travel;
 use crate::game::{Game, wrap_degrees};
 use crate::hanging::Frame;
 
@@ -70,6 +71,29 @@ pub(super) fn register(tree: &mut Tree<Action>, root: usize) {
 }
 
 impl Game {
+    /// Asks for the change of dimension of a player, at `to`. Nothing else than a player
+    /// changes dimension yet: false for it, as for a place out of the world.
+    fn teleport_to(&mut self, id: i32, there: usize, to: Destination) -> bool {
+        let Some(playing) = self.players.get(&id) else {
+            return false;
+        };
+        if !in_bounds(to.position) {
+            return false;
+        }
+        let own = [playing.player.yaw, playing.player.pitch];
+        // The destination has the pitch first, a player the yaw.
+        let rotation = match to.rotation {
+            Some([pitch, yaw]) => [wrap_degrees(yaw), wrap_degrees(pitch).clamp(-90.0, 90.0)],
+            None => own,
+        };
+        self.travels.push(Travel {
+            id,
+            to: there,
+            place: Some((to.position, rotation)),
+        });
+        true
+    }
+
     pub(super) fn teleport_command(
         &mut self,
         source: &Source,
@@ -181,8 +205,13 @@ impl Game {
             relative,
             turns,
         };
+        let there = source.dimension.filter(|&there| there != self.rank());
         for &id in &targets {
-            if !self.teleport_entity(id, to) {
+            let moved = match there {
+                Some(there) => self.teleport_to(id, there, to),
+                None => self.teleport_entity(id, to),
+            };
+            if !moved {
                 let message = Text::translatable("commands.teleport.invalidPosition");
                 return self.fail(source, message, output);
             }

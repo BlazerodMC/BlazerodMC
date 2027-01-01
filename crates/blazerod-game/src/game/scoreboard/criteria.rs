@@ -3,7 +3,7 @@
 use super::{Criterion, Scoreboard};
 use crate::player::{Player, index_of};
 
-use crate::game::Game;
+use crate::game::{Game, travel};
 
 /// What `ServerPlayer.doTick` watches, in its order.
 const WATCHED: [&str; 6] = ["health", "food", "air", "armor", "xp", "level"];
@@ -84,7 +84,7 @@ impl Game {
         if self.scoreboard.watched[which] {
             return;
         }
-        for playing in self.players.values_mut() {
+        for (_, playing) in travel::everyone_mut(&mut self.players, &mut self.others) {
             // Vanilla has looked at every player who is there, whether or not anything
             // counted it.
             playing.counted[which] = Some(current(&playing.player, which).0);
