@@ -81,7 +81,7 @@ impl Mob {
         if water > 0.0 {
             self.set_fire(self.fire.min(0));
             // `isSensitiveToWater`.
-            if self.is_strider() {
+            if self.is_strider() || self.is_enderman() {
                 self.harms.push(Harm::Block("minecraft:drown", 1.0));
             }
         }

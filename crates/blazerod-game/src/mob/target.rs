@@ -149,6 +149,13 @@ impl Mob {
         self.hunt.called = true;
     }
 
+    /// It turns on the player, as on one its goals chose.
+    pub(crate) fn turn_on(&mut self, target: Option<i32>) {
+        if self.hunt.target != target {
+            (self.hunt.target, self.hunt.called, self.hunt.unseen) = (target, false, 0);
+        }
+    }
+
     /// The target goals, asked every other tick.
     pub(super) fn choose_target<V: BlockView>(&mut self, seen: &Seen<V>) {
         // `TargetGoal.canContinueToUse`: gone, too far, or unseen for too long.
@@ -161,11 +168,16 @@ impl Mob {
             // A breeze counts one out of its range as one it does not see.
             let near = |player: &Follower| squared(self.position, player.position) <= range * range;
             let breeze = self.is_breeze();
-            let kept = self.target_of(seen).filter(|player| breeze || near(player));
+            // An enderman keeps it whatever the way and the walls.
+            let endless = breeze || self.is_enderman();
+            let kept = self
+                .target_of(seen)
+                .filter(|player| endless || near(player));
             match kept {
                 None => self.forget(),
                 // A villager is not lost for being out of sight (`mustSee` false).
                 Some(player) if seen.others.iter().any(|one| one.id == player.id) => {}
+                Some(_) if self.is_enderman() => {}
                 Some(player) if self.sees(&player, seen) && (!breeze || near(&player)) => {
                     self.hunt.unseen = 0;
                 }
@@ -206,7 +218,7 @@ impl Mob {
             self.hunt.unseen = 0;
             // Zombies and silverfish call the others (`setAlertOthers`).
             if self.species.is_zombie()
-                || self.neutral()
+                || self.neutral() && !self.is_enderman()
                 || self.is_blaze()
                 || self.species.kind == EntityType::SILVERFISH
             {
@@ -223,6 +235,10 @@ impl Mob {
         // A spider looks for nobody in the light (`SpiderTargetGoal`).
         let shy = |&(_, goal): &(u8, Goal)| matches!(goal, Goal::Bite(_));
         if self.species.goals.iter().any(shy) && self.in_light(seen) {
+            return;
+        }
+        // Whom an enderman turns on by itself is told by the game, which knows who looks.
+        if self.is_enderman() {
             return;
         }
         let dared: Vec<Follower>;
@@ -350,7 +366,7 @@ impl Mob {
         }
         // `ZombieAttackGoal`: the arms go up half way to the next blow.
         self.hunt.raising += 1;
-        let zombie = self.species.is_zombie() || self.neutral();
+        let zombie = self.species.is_zombie() || self.neutral() && !self.is_enderman();
         if zombie {
             self.hunt.aggressive = self.hunt.raising >= 5 && self.hunt.cooldown < 10;
         }

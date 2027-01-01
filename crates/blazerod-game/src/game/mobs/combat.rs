@@ -109,6 +109,11 @@ impl Game {
         if spared || kin || (resisted && tagged(kind, "minecraft:is_fire")) {
             return false;
         }
+        // `Enderman.hurtServer`: no projectile reaches it.
+        if mob.is_enderman() && tagged(kind, "minecraft:is_projectile") {
+            self.dodge(id);
+            return false;
+        }
         // The silverfish listens before the cooldown is judged.
         if by.is_some()
             || placed.cause.is_some()
@@ -123,6 +128,11 @@ impl Game {
             return false;
         };
         mob.hurt_felt();
+        // What no living thing did sends an enderman off, nine times in ten.
+        let flees = mob.is_enderman()
+            && attacker.is_none()
+            && placed.cause.is_none()
+            && mob.ai.random.next_int_bounded(10) != 0;
         mob.witch.scorched = tagged(kind, "minecraft:is_fire").then_some(mob.ticks);
         // The hurt sound stands in for the next of its own.
         if full {
@@ -206,6 +216,9 @@ impl Game {
             self.die_mob(id, by.map(|by| by.0), how);
         }
         self.infested_mob(id);
+        if flees {
+            self.teleport_away(id);
+        }
         true
     }
 

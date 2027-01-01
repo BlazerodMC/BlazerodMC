@@ -28,6 +28,8 @@ pub struct Body {
     pub(crate) sync_position: bool,
     /// A `LivingEntity`: it steps up and bounces with the whole restitution of a block.
     living: bool,
+    /// `maxUpStep`.
+    pub(crate) step: f32,
 }
 
 /// `maxUpStep` of a creature (`STEP_HEIGHT`).
@@ -48,6 +50,7 @@ impl Body {
             on_ground_no_blocks: false,
             sync_position: false,
             living: false,
+            step: 0.0,
         }
     }
 
@@ -56,6 +59,7 @@ impl Body {
         let body = Self::new(width, height, position, velocity);
         Self {
             living: true,
+            step: STEP,
             ..body
         }
     }
@@ -170,7 +174,7 @@ impl Body {
             return wanted[1];
         }
         let mover = self.mover();
-        let step = if self.living { STEP } else { 0.0 };
+        let step = self.step;
         let bounds = self.bounds();
         let out = collider.movement(world, mover, bounds, wanted, self.on_ground, step);
         if out.applies {
@@ -195,7 +199,7 @@ impl Body {
     /// `Entity.move` by a piston: the body goes as far as the blocks let it, its velocity left
     /// as it is.
     pub(crate) fn shove(&mut self, world: &impl BlockView, collider: &mut Collider, by: [f64; 3]) {
-        let step = if self.living { STEP } else { 0.0 };
+        let step = self.step;
         let (mover, bounds) = (self.mover(), self.bounds());
         let out = collider.movement(world, mover, bounds, by, self.on_ground, step);
         if out.applies {
