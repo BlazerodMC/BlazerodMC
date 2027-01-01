@@ -122,25 +122,19 @@ impl Game {
             }
             #[cfg(test)]
             LOOKS.with(|looks| looks.set(looks.get() + 1));
-            // Looked at first: only what is to be changed is taken for writing.
-            let inventory = playing.player.look_at_inventory();
-            let lost: Vec<usize> = inventory
-                .slots
-                .iter()
-                .take(SLOTS)
-                .enumerate()
-                .filter(|(_, slot)| matches!(slot, Slot::Stack(stack) if gone(stack)))
-                .map(|(at, _)| at)
-                .collect();
-            drop(inventory);
-            // The client is told, and the flag worked out again.
-            if !lost.is_empty() {
-                playing.body.equipment.touch();
-            }
-            for at in lost {
-                if let Slot::Stack(stack) = &mut playing.player.inventory_mut().slots[at] {
+            // Read once and kept, if nothing has before: only a carrier comes here.
+            let mut lost = false;
+            for slot in playing.player.inventory_mut().slots.iter_mut().take(SLOTS) {
+                if let Slot::Stack(stack) = slot
+                    && gone(stack)
+                {
                     *stack = stack.with_component(TRACKER, Some(tracker(None)));
+                    lost = true;
                 }
+            }
+            // The client is told, and the flag worked out again.
+            if lost {
+                playing.body.equipment.touch();
             }
         }
     }
