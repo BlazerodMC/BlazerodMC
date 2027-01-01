@@ -1590,3 +1590,21 @@ fn a_dimension_which_is_not_opened_costs_nothing() {
     }
     std::fs::remove_dir_all(dir).unwrap();
 }
+
+/// With saving off nothing is closed, even with nothing changed: closing writes the border.
+#[test]
+fn saving_off_closes_no_dimension() {
+    let (dir, _world, mut players, _requests) = flat("dimension-save-off-idle", "");
+    players.run_console("save-off", true);
+    players.open_dimension(NETHER, netherrack()).unwrap();
+    // No ticket at all, so nothing is in it from the start.
+    for _ in 0..5 {
+        players.tick();
+        players.receive();
+    }
+    assert_eq!(players.dimensions.len(), 1);
+    players.run_console("save-on", true);
+    until_closed(&mut players);
+    players.close();
+    std::fs::remove_dir_all(dir).unwrap();
+}
