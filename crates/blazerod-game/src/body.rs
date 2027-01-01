@@ -2,7 +2,7 @@
 //! orbs and creatures.
 
 use blazerod_data::synced::TAGS;
-use blazerod_data::{Block, BlockState};
+use blazerod_data::{Block, BlockState, properties};
 use blazerod_worldgen::random::{LegacyRandom, RandomSource};
 
 use crate::collision::{BlockView, Bounds, Collider, Mover};
