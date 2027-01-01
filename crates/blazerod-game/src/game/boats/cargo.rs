@@ -168,6 +168,7 @@ impl Game {
             Text::translatable(format!("entity.{name}"))
         });
         self.open_menu(id, CHEST_MENU, &title, Open::Vehicle(target), &mut held);
+        self.anger_piglins(id, true);
     }
 
     /// `openCustomInventoryScreen`: the inventory key, from the seat of a chest boat.

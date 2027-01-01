@@ -154,7 +154,7 @@
 | ITM-0150 | `pot_decorations` component | reports/registries.json (data_component_type) | #79 | done | #1185 | `game::pots::tests::a_placed_item_brings_its_stack_and_its_sherds`, `game::drops::entity::tests::the_fields_of_a_block_entity_become_components` |
 | ITM-0151 | `potion_contents` component | reports/registries.json (data_component_type) | #80 | done | #641, #849, #861 | `game::eating::tests::potions::a_potion_gives_its_effects_and_leaves_its_bottle`, `game::eating::tests::potions::custom_effects_follow_those_of_the_potion_and_durations_are_scaled` |
 | ITM-0152 | `potion_duration_scale` component | reports/registries.json (data_component_type) | #80 | done | #641, #861 | `game::eating::tests::potions::custom_effects_follow_those_of_the_potion_and_durations_are_scaled` |
-| ITM-0153 | `profile` component | reports/registries.json (data_component_type) | #80 | wip |  | `game::drops::entity::tests::the_fields_of_a_block_entity_become_components` (lacks: kept from block to item, never resolved) |
+| ITM-0153 | `profile` component | reports/registries.json (data_component_type) | #80 | wip |  | `inventory::texts::tests::a_named_stack_is_sent_as_vanilla_sends_it`, `game::drops::entity::tests::the_fields_of_a_block_entity_become_components` (lacks: the profile of a placed head sent with its block) |
 | ITM-0154 | `provides_banner_patterns` component | reports/registries.json (data_component_type) | #80 | done | #771 | `game::window::loom_tests::a_pattern_item_gives_its_pattern_and_stays`, `game::window::loom_tests::the_choice_follows_the_pattern_it_names` |
 | ITM-0155 | `provides_pottery_pattern` component | reports/registries.json (data_component_type) | #80 | todo | | |
 | ITM-0156 | `provides_trim_material` component | reports/registries.json (data_component_type) | #80 | wip | #760 | `game::window::smithing_tests::a_trim_is_made_once_and_the_same_one_is_an_error`, `game::window::smithing_tests::a_swapped_input_changes_the_trim` (lacks: it is not sent to the client) |
@@ -398,7 +398,7 @@
 | ITM-0394 | `sharpness` enchantment | data/minecraft/enchantment/sharpness.json | #143 | done | #1031 | `sharpness_adds_to_a_blow_and_shows_its_stars`, `a_thrown_trident_counts_the_damage_enchantments_of_its_data` |
 | ITM-0395 | `silk_touch` enchantment | data/minecraft/enchantment/silk_touch.json | #143 | done | #894 | game::drops::entity::tests |
 | ITM-0396 | `smite` enchantment | data/minecraft/enchantment/smite.json | #143 | done | #1031 | `what_smite_and_density_add` |
-| ITM-0397 | `soul_speed` enchantment | data/minecraft/enchantment/soul_speed.json | #143 | todo | | |
+| ITM-0397 | `soul_speed` enchantment | data/minecraft/enchantment/soul_speed.json | #143 | wip | | `game::soul_speed::tests` (lacks: creatures which wear it are not quickened) |
 | ITM-0398 | `sweeping_edge` enchantment | data/minecraft/enchantment/sweeping_edge.json | #143 | done | #1031 | `a_sweep_is_enchanted_too` |
 | ITM-0399 | `swift_sneak` enchantment | data/minecraft/enchantment/swift_sneak.json | #143 | done |  | `game::damage::tests::equipment_gives_the_attributes_and_the_damage_of_vanilla` |
 | ITM-0400 | `thorns` enchantment | data/minecraft/enchantment/thorns.json | #143 | todo | | |
