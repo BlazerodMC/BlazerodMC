@@ -45,8 +45,15 @@ fn held(game: &Game, player: i32) -> Option<Stack> {
 
 fn click(game: &mut Game, player: i32, target: i32) {
     let offhand = false;
-    game.input(player, Input::Interact { target, offhand })
-        .unwrap();
+    game.input(
+        player,
+        Input::Interact {
+            target,
+            offhand,
+            location: [0.0; 3],
+        },
+    )
+    .unwrap();
 }
 
 /// What lies on the ground: the item and the count of each stack.

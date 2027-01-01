@@ -76,7 +76,12 @@ impl Game {
                     let entity = &store.entry(at).entity;
                     let left_alone = entity.removed()
                         || Some(entity.id()) == itself
-                        || !items && matches!(entity, Entity::Item(_) | Entity::Frame(_));
+                        || !items
+                            && matches!(
+                                entity,
+                                Entity::Item(_) | Entity::Frame(_) | Entity::ArmorStand(_)
+                            )
+                        || matches!(entity, Entity::ArmorStand(stand) if stand.invisible || stand.marker);
                     if !left_alone {
                         near.push(entity.id());
                     }
@@ -149,6 +154,12 @@ impl Game {
         let Some(reach) = self.reach_of(center, power, body.position, eyes, &body.bounds()) else {
             return;
         };
+        if matches!(entity, Entity::ArmorStand(_)) {
+            if !spares {
+                self.armor_stand_in_blast(id, source.owner);
+            }
+            return;
+        }
         if matches!(entity, Entity::Frame(_)) {
             return self.frame_in_blast(id, source.owner);
         }
@@ -178,7 +189,7 @@ impl Game {
             Entity::Cloud(_) | Entity::Bolt(_) | Entity::Boat(_) | Entity::OminousItem(_) => true,
             Entity::Item(_) | Entity::Orb(_) | Entity::Mob(_) => false,
             Entity::Falling(_) | Entity::Tnt(_) => false,
-            Entity::Frame(_) => true,
+            Entity::Frame(_) | Entity::ArmorStand(_) => true,
         });
         if still || entity.removed() || !push.iter().all(|by| by.is_finite()) {
             return;
@@ -192,7 +203,7 @@ impl Game {
             Entity::Falling(block) => block.needs_sync = true,
             Entity::Tnt(tnt) => tnt.needs_sync = true,
             Entity::Cloud(_) | Entity::Bolt(_) | Entity::Boat(_) => {},
-            Entity::OminousItem(_) | Entity::Frame(_) => {},
+            Entity::OminousItem(_) | Entity::Frame(_) | Entity::ArmorStand(_) => {},
         })
     }
 
