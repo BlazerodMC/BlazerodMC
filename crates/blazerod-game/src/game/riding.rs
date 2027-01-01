@@ -47,6 +47,15 @@ pub(super) fn seat_point(
     rider: i32,
     kind: EntityType,
 ) -> Option<[f64; 3]> {
+    if let Some(mob) = game.mobs().get(vehicle) {
+        let [x, y, z] = mob.position;
+        // On its top; `Strider.BABY_DIMENSIONS` puts it a little lower.
+        let up = match mob.is_strider() && mob.baby() {
+            true => f64::from(0.656_25_f32),
+            false => mob.body.height(),
+        };
+        return Some([x, y + up, z]);
+    }
     if let Some(cart) = game.minecarts().get(vehicle) {
         let [x, y, z] = cart.position;
         // `LOWERED_PASSENGER_ATTACHMENT`: a villager sits on the floor of a cart.

@@ -18,6 +18,7 @@ use super::weather::sees_sky;
 use crate::bobber::Bobber;
 use crate::bobber::catch::Ripple;
 use crate::collision::Bounds;
+use crate::fireball::Fireball;
 use crate::item_entity::ItemEntity;
 use crate::loot::{Context, Tool};
 use crate::mob::Mob;
@@ -330,6 +331,9 @@ impl Game {
             there.then(|| (them.player.position, f64::from(them.size().height)))?
         } else if let Some(mob) = self.mobs().get(target) {
             (!mob.dead()).then(|| (mob.position, mob.height()))?
+        } else if let Some(ball) = self.entities.store.get::<Fireball>(target) {
+            let bounds = ball.bounds();
+            (ball.position, bounds.max[1] - bounds.min[1])
         } else {
             let item = self.entities.store.get::<ItemEntity>(target)?;
             (item.position, item.height())

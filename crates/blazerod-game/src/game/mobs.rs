@@ -78,6 +78,8 @@ const SUFFOCATING: u8 = 19;
 const AGE_LOCKED: u8 = 17;
 /// `Hoglin.DATA_IMMUNE_TO_ZOMBIFICATION`: a hoglin which is not shakes outside the Nether.
 const IMMUNE: u8 = 18;
+/// `AbstractPiglin.DATA_IMMUNE_TO_ZOMBIFICATION`.
+const PIGLIN_IMMUNE: u8 = 16;
 /// `AbstractCubeMob.ID_SIZE`, after those two.
 const SIZE: u8 = 18;
 /// `DATA_UNHAPPY_COUNTER`, `DATA_VILLAGER_DATA` and whether it has been settled.
@@ -218,9 +220,15 @@ fn fields(mob: &Mob) -> impl Iterator<Item = Field> {
         ages.then_some((AGE_LOCKED, Boolean(mob.age_locked), Boolean(false))),
         mob.is_strider()
             .then_some((SUFFOCATING, Boolean(mob.strider.cold), Boolean(false))),
-        (mob.species.kind == EntityType::HOGLIN).then(|| {
+        mob.zombified().map(|_| {
             let immune = mob.tag("IsImmuneToZombification").and_then(Tag::as_int);
-            (IMMUNE, Boolean(immune.unwrap_or(0) != 0), Boolean(false))
+            // `AbstractPiglin`'s comes before what its kinds add.
+            let field = if mob.piglin_kind() {
+                PIGLIN_IMMUNE
+            } else {
+                IMMUNE
+            };
+            (field, Boolean(immune.unwrap_or(0) != 0), Boolean(false))
         }),
         (mob.species.kind == EntityType::BOGGED).then_some((
             SHEARED,
@@ -412,9 +420,15 @@ impl Game {
         if species.kind == EntityType::HOGLIN && hoglin_young(random) {
             mob.set_age(BABY_AGE);
         }
-        if species.ages() && others > 0 && random.next_float() <= BABY_CHANCE {
+        // A strider makes its group anew, whose first is never young.
+        let grouped = species.ages() && species.kind != EntityType::STRIDER;
+        if grouped && others > 0 && random.next_float() <= BABY_CHANCE {
             mob.set_age(BABY_AGE);
         }
+        if species.kind == EntityType::STRIDER {
+            self.strider_jockey(&mut mob, position, pack);
+        }
+        let random = &mut self.entities.random;
         // `CaveSpider.finalizeSpawn` does not reach that of every creature.
         if species.kind != EntityType::CAVE_SPIDER {
             let bonus = FOLLOW_SPREAD * (random.next_double() - random.next_double());
@@ -447,6 +461,8 @@ pub(crate) fn biome_tagged(id: u16, tag: &str) -> bool {
         .flat_map(|registry| registry.tags)
         .any(|(name, ids)| *name == tag && ids.contains(&id))
 }
+
+mod jockey;
 
 #[cfg(test)]
 mod animal_tests;
@@ -486,5 +502,7 @@ mod villager_tests;
 mod voice_tests;
 #[cfg(test)]
 mod witch_tests;
+#[cfg(test)]
+mod wither_tests;
 #[cfg(test)]
 mod zoglin_tests;
