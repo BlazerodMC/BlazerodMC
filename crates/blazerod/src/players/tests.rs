@@ -4,7 +4,7 @@ use std::sync::Arc;
 use std::sync::atomic::Ordering;
 
 use blazerod_data::synced::WORLDGEN_BIOME;
-use blazerod_data::{Block, BlockState};
+use blazerod_data::{Block, BlockState, EntityType};
 use blazerod_game::game::{CommandRules, Input, Out};
 use blazerod_game::generation::NoiseGenerator;
 use blazerod_game::loaded_chunks::LoadedChunk;
@@ -2105,7 +2105,75 @@ fn nothing_of_the_servers_nether_is_switched_off_without_saying_so() {
     let world = world::open(&config, &dir).unwrap().unwrap();
     let nether = world.nether.as_ref().expect("a nether");
     assert_eq!(nether.unaccounted(), Vec::<String>::new());
-    assert_eq!(nether.missing(), ["minecraft:bastion_remnant"]);
+    assert!(nether.missing().is_empty(), "{:?}", nether.missing());
+    drop(world);
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+/// A player who goes by command to the Nether of a world of noise, which nothing keeps
+/// closed, sees the piglins and brutes of a bastion, each once; they are saved, and are
+/// there as many after a restart.
+#[test]
+fn a_player_sees_the_creatures_of_a_bastion_once_and_after_a_restart() {
+    // The `units` bastion of seed 2, of vanilla's world: 22 piglins and 9 brutes.
+    const GO: &str = "execute in minecraft:the_nether run tp p1 -384 100 344";
+    let settings = "level-type=minecraft:normal\nexperimental-noise-terrain=true\n\
+                    level-seed=2\nview-distance=3\ngamemode=spectator";
+    let count = |players: &mut Players, kind: &str| {
+        let ask = format!("execute in {NETHER} if entity @e[type={kind}]");
+        let told = format!("{:?}", players.run_console(&ask, false).lines);
+        let after = told.split("count").nth(1).unwrap_or_default();
+        let digits: String = after
+            .chars()
+            .skip_while(|c| !c.is_ascii_digit())
+            .take_while(char::is_ascii_digit)
+            .collect();
+        digits.parse().unwrap_or(0_u32)
+    };
+    let (dir, world, mut players, requests) = flat("bastion-creatures", settings);
+    assert!(world.nether.as_ref().unwrap().missing().is_empty());
+    players.run_console("tick freeze", false);
+    let (_sender, mut queue) = connect(&mut players, &requests, 1);
+    settle(&mut players);
+    players.run_console(GO, true);
+    let mut seen = std::collections::HashSet::new();
+    let deadline = patient();
+    while seen.len() < 31 {
+        waited(deadline);
+        players.receive();
+        players.tick();
+        players.flush();
+        for message in std::iter::from_fn(|| queue.try_next()).flatten() {
+            let ToClient::Game(Out::Packet(body)) = message else {
+                continue;
+            };
+            if let Ok(Clientbound::AddEntity(added)) = Clientbound::decode(&body)
+                && [EntityType::PIGLIN, EntityType::PIGLIN_BRUTE].contains(&added.kind.0)
+            {
+                seen.insert(added.uuid);
+            }
+        }
+    }
+    let held = |players: &mut Players| [count(players, "piglin"), count(players, "piglin_brute")];
+    assert_eq!(held(&mut players), [22, 9]);
+    players.close();
+    drop(world);
+
+    // The player was saved there, and enters there.
+    let (world, mut players, requests) = reopen(&dir, settings);
+    players.run_console("tick freeze", false);
+    let (_sender, mut queue) = connect(&mut players, &requests, 1);
+    run_until(&mut players, &mut queue, |players, chunks| {
+        players.entering.is_empty() && chunks >= 49 && count(players, "piglin") >= 22
+    });
+    for _ in 0..40 {
+        players.receive();
+        players.tick();
+        players.flush();
+        while queue.try_next().is_some() {}
+    }
+    assert_eq!(held(&mut players), [22, 9]);
+    players.close();
     drop(world);
     std::fs::remove_dir_all(dir).unwrap();
 }

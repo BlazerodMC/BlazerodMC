@@ -1314,21 +1314,7 @@ impl Part {
 /// back).
 #[test]
 fn a_fortress_of_two_runs_has_each_spawner_and_chest() {
-    let text = |text: &str| Tag::String(text.into());
-    let source = compound([
-        ("type", text("minecraft:multi_noise")),
-        ("preset", text("minecraft:nether")),
-    ]);
-    let generator = compound([
-        ("type", text("minecraft:noise")),
-        ("settings", text("minecraft:nether")),
-        ("biome_source", Tag::Compound(source)),
-    ]);
-    let stem = compound([
-        ("type", text("minecraft:the_nether")),
-        ("generator", Tag::Compound(generator)),
-    ]);
-    let noise = Arc::new(NoiseGenerator::new(&stem, 899, 0, 256).unwrap());
+    let noise = nether_noise_of(899);
     let found = noise.closest_structure([0, 64, 0], &["minecraft:fortress"]);
     let ([x, _, z], _) = found.unwrap();
     let at = ChunkPos {
@@ -1400,4 +1386,187 @@ fn a_fortress_of_two_runs_has_each_spawner_and_chest() {
     }
     server.close();
     assert!(near_ones > 0);
+}
+
+fn nether_noise_of(seed: i64) -> Arc<NoiseGenerator> {
+    let text = |text: &str| Tag::String(text.into());
+    let source = compound([
+        ("type", text("minecraft:multi_noise")),
+        ("preset", text("minecraft:nether")),
+    ]);
+    let generator = compound([
+        ("type", text("minecraft:noise")),
+        ("settings", text("minecraft:nether")),
+        ("biome_source", Tag::Compound(source)),
+    ]);
+    let stem = compound([
+        ("type", text("minecraft:the_nether")),
+        ("generator", Tag::Compound(generator)),
+    ]);
+    Arc::new(NoiseGenerator::new(&stem, seed, 0, 256).unwrap())
+}
+
+/// A creature as the line of `bastions.txt` says it: kind, place, yaw, age, hand, armor and
+/// home.
+fn creature_line(entity: &Compound) -> String {
+    let word = |tag: Option<&Tag>| match tag {
+        Some(Tag::String(text)) => text.to_string_lossy().replace("minecraft:", ""),
+        _ => "-".into(),
+    };
+    let compound = |of: &Compound, key: &str| match of.get(key) {
+        Some(Tag::Compound(found)) => found.clone(),
+        _ => Compound::new(),
+    };
+    let numbers = |key: &str| match entity.get(key) {
+        Some(Tag::List(list)) => list.clone(),
+        _ => panic!("no {key} in {entity:?}"),
+    };
+    let pos: Vec<f64> = numbers("Pos")
+        .iter()
+        .map(|tag| match tag {
+            Tag::Double(value) => *value,
+            _ => panic!("{tag:?}"),
+        })
+        .collect();
+    let Some(&Tag::Float(yaw)) = numbers("Rotation").first() else {
+        panic!("no yaw");
+    };
+    let baby = matches!(entity.get("IsBaby"), Some(Tag::Byte(1)))
+        || matches!(entity.get("Age"), Some(Tag::Int(age)) if *age < 0);
+    let worn = compound(entity, "equipment");
+    let item = |slot: &str| word(compound(&worn, slot).get("id"));
+    let mut armor: Vec<String> = ["head", "chest", "legs", "feet"]
+        .map(item)
+        .into_iter()
+        .filter(|item| item != "-")
+        .collect();
+    armor.sort();
+    let home = compound(
+        &compound(&compound(entity, "Brain"), "memories"),
+        "minecraft:home",
+    );
+    let home = match compound(&home, "value").get("pos") {
+        Some(Tag::IntArray(at)) => format!("{},{},{}", at[0], at[1], at[2]),
+        _ => "-".into(),
+    };
+    assert!(
+        matches!(entity.get("PersistenceRequired"), Some(Tag::Byte(1))),
+        "{entity:?}"
+    );
+    format!(
+        "{} {:.2} {:.1} {:.2} {:.1} {} {} {} {home}",
+        word(entity.get("id")),
+        pos[0],
+        pos[1],
+        pos[2],
+        yaw,
+        if baby { "baby" } else { "adult" },
+        item("mainhand"),
+        if armor.is_empty() {
+            "-".into()
+        } else {
+            armor.join(",")
+        },
+    )
+}
+
+/// A chest or spawner as the line of `bastions.txt` says it.
+fn block_line(entity: &Compound) -> String {
+    let number = |key: &str| match entity.get(key) {
+        Some(&Tag::Int(value)) => value,
+        _ => panic!("no {key} in {entity:?}"),
+    };
+    let mut line = format!(
+        "{} {} {} {}",
+        named(entity, "id"),
+        number("x"),
+        number("y"),
+        number("z")
+    );
+    if let Some(Tag::String(table)) = entity.get("LootTable") {
+        line += &format!(" LootTable={}", table.to_string_lossy());
+    }
+    if let Some(Tag::Long(seed)) = entity.get("LootTableSeed") {
+        line += &format!(" LootTableSeed={seed}");
+    }
+    if let Some(Tag::Compound(data)) = entity.get("SpawnData")
+        && let Some(Tag::Compound(mob)) = data.get("entity")
+    {
+        line += &format!(" mob={}", named(mob, "id"));
+    }
+    line
+}
+
+/// `bastions.txt`: the four bastions of a world of seed 2 which vanilla 26.4.1 made and
+/// saved, with the chunks they lie in, their chests and spawners, and their 150 creatures.
+/// Ours, built through a server which is stopped half way and started again, hold the same,
+/// each once.
+#[test]
+fn the_bastions_of_two_runs_hold_what_vanillas_world_holds() {
+    let noise = nether_noise_of(2);
+    let mut expected: Vec<(&str, Vec<ChunkPos>, Vec<String>)> = Vec::new();
+    for line in include_str!("bastions.txt").lines() {
+        let (first, rest) = line.split_once(' ').unwrap();
+        if first == "rect" {
+            let words: Vec<&str> = rest.split(' ').collect();
+            let number = |i: usize| words[i].parse::<i32>().unwrap();
+            let chunks = (number(1)..=number(3))
+                .flat_map(|x| (number(2)..=number(4)).map(move |z| ChunkPos { x, z }))
+                .collect();
+            expected.push((words[0], chunks, Vec::new()));
+        } else {
+            let line = match first {
+                "creature" => rest.split_once(' ').unwrap().1,
+                _ => rest,
+            };
+            expected.last_mut().unwrap().2.push(line.into());
+        }
+    }
+    assert_eq!(expected.len(), 4);
+
+    let dir = test_dir("generate-bastions");
+    let chunks: Vec<ChunkPos> = expected.iter().flat_map(|b| b.1.clone()).collect();
+    let build = |chunks: &[ChunkPos]| {
+        let server = Server::with(noise.clone(), &dir, 4);
+        let mut loader = super::super::Loader::start(&server.source).unwrap();
+        let changes = chunks.iter().map(|&pos| (pos, true)).collect();
+        loader.request(changes, vec![chunks[0]]);
+        let mut got = 0;
+        while got < chunks.len() {
+            got += loader.arrived().count();
+            thread::park_timeout(Duration::from_millis(10));
+        }
+        server.close();
+    };
+    build(&chunks[..chunks.len() / 2]);
+    build(&chunks);
+
+    let server = Server::with(noise.clone(), &dir, 1);
+    let dimension = super::super::dimension_of(blazerod_game::generation::Shape::NETHER);
+    for (kind, chunks, mut wanted) in expected {
+        let mut found = Vec::new();
+        for pos in chunks {
+            let nbt = server.source.regions().regions.read(pos).unwrap().unwrap();
+            let saved = super::super::decode(&nbt, pos, &dimension).unwrap();
+            found.extend(saved.block_entities().map(block_line));
+            found.extend(
+                compounds(&saved.kept, "entities")
+                    .into_iter()
+                    .map(creature_line),
+            );
+        }
+        found.sort();
+        wanted.sort();
+        let missing: Vec<_> = wanted.iter().filter(|line| !found.contains(line)).collect();
+        let more: Vec<_> = found.iter().filter(|line| !wanted.contains(line)).collect();
+        assert!(
+            found == wanted,
+            "{kind}: {} for {}, missing {:#?}, more {:#?}",
+            found.len(),
+            wanted.len(),
+            &missing[..missing.len().min(10)],
+            &more[..more.len().min(10)]
+        );
+    }
+    server.close();
 }
