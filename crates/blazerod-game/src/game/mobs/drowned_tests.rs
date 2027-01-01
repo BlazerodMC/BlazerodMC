@@ -171,3 +171,26 @@ fn a_river_has_drowned_at_any_depth() {
         assert_eq!(holds.count() > 0, some, "{biome}");
     }
 }
+
+/// From its first tick under water, with nothing set ahead: the zombie lives to be a drowned,
+/// and the drowned lives on.
+#[test]
+fn a_zombie_under_water_lives_to_be_a_drowned_which_lives_there() {
+    let (mut game, _, _) = pit_of("zombie", Block::WATER, "{PersistenceRequired:1b}");
+    for _ in 0..600 + 300 + 5 {
+        game.tick();
+    }
+    let drowned = last(&game);
+    assert_eq!(drowned.species.kind, EntityType::DROWNED);
+    assert!(
+        !drowned.dead() && drowned.health > 0.0,
+        "{}",
+        drowned.health
+    );
+    // Longer than a creature without the tag would last: air for 300 ticks, then ten losses.
+    for _ in 0..600 {
+        game.tick();
+    }
+    let later = last(&game);
+    assert_eq!((later.health, later.air), (drowned.health, 300));
+}
