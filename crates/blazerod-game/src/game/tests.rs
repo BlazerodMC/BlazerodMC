@@ -44,6 +44,21 @@ pub(super) fn advance(game: &mut Game) {
     game.tick();
 }
 
+/// A creature of vanilla which the server does not have yet: the first with a spawn egg and
+/// no species.
+pub(super) fn lacked_creature() -> &'static str {
+    (0..)
+        .map_while(blazerod_data::EntityType::from_id)
+        .map(blazerod_data::EntityType::name)
+        .find(|name| {
+            blazerod_data::Item::from_name(&format!("{name}_spawn_egg")).is_some()
+                && crate::mob::SPECIES
+                    .iter()
+                    .all(|one| one.kind.name() != *name)
+        })
+        .expect("a creature still to do")
+}
+
 pub(super) fn game() -> Game {
     game_with(|_| {})
 }
