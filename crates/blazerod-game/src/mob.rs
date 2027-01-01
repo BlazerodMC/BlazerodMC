@@ -14,6 +14,7 @@ mod bow;
 mod brain;
 mod breeze;
 mod ghast;
+mod hoglin;
 pub(crate) use brain::Ask;
 mod control;
 pub(crate) mod convert;
@@ -847,6 +848,7 @@ impl Mob {
                 self.hover(&seen);
             }
             self.tick_goals(&seen, collider);
+            self.tick_hoglin(&seen, collider);
             if self.villager() {
                 self.tick_brain(&seen, collider);
             }
