@@ -2,11 +2,12 @@
 
 use blazerod_data::Item;
 use blazerod_nbt::Tag;
+use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::entity::EntityValue;
 use blazerod_world::save::GameType;
 
 use super::tests::{ready, run};
-use crate::game::{Game, Input};
+use crate::game::{Game, Input, Out};
 use crate::inventory::{Slot, Stack};
 use crate::mob::Mob;
 
@@ -167,4 +168,41 @@ fn a_strider_held_in_the_air_is_taken_to_float() {
     hold(&mut game, player, Stack::plain(Item::STICK, 1));
     game.tick();
     assert!(!floats(&game));
+}
+
+#[test]
+fn a_refused_move_sends_the_client_back() {
+    let (mut game, player, _) = riding(Item::WARPED_FUNGUS_ON_A_STICK);
+    moved(&mut game, player, [40.0, -60.0, 0.5]);
+    let told = game.take_out(player);
+    let back = told.iter().filter(|out| match out {
+        Out::Packet(body) => matches!(
+            Clientbound::decode(body),
+            Ok(Clientbound::MoveVehicle(sent)) if sent.x == 2.5
+        ),
+        _ => false,
+    });
+    assert_eq!(back.count(), 1);
+}
+
+#[test]
+fn what_would_carry_a_steered_strider_along_does_not() {
+    let (mut game, _, id) = riding(Item::WARPED_FUNGUS_ON_A_STICK);
+    let at = strider(&game, id).position;
+    game.entities.store.get_mut::<Mob>(id).unwrap().velocity = [0.5, 0.0, 0.0];
+    game.tick();
+    assert_eq!(strider(&game, id).position, at);
+}
+
+#[test]
+fn neither_one_without_a_saddle_nor_a_second_rider_steers() {
+    let (mut game, player, id) = riding(Item::WARPED_FUNGUS_ON_A_STICK);
+    assert_eq!(game.steered_mob(player), Some(id));
+    let mob = game.entities.store.get_mut::<Mob>(id).unwrap();
+    mob.riders.insert(0, 999);
+    assert_eq!(game.steered_mob(player), None);
+    let mob = game.entities.store.get_mut::<Mob>(id).unwrap();
+    mob.riders.remove(0);
+    mob.set_equipped("saddle", None);
+    assert_eq!(game.steered_mob(player), None);
 }
