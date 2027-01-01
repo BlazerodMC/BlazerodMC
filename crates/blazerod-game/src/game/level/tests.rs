@@ -118,7 +118,7 @@ fn what_is_global_stays_and_a_new_dimension_has_the_settings() {
 const NETHER: &str = "minecraft:the_nether";
 
 /// Keeps the chunk at the origin of the dimension in the fields, and gives it, flat.
-fn load(game: &mut Game) {
+pub(in crate::game) fn load(game: &mut Game) {
     let biomes = WORLDGEN_BIOME.registry.entries.len() as u16;
     let layers = vec![Layer {
         height: 4,
