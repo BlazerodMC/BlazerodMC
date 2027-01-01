@@ -262,7 +262,7 @@
 | IA-0258 | Sulfur cube: looks for items, attracted by temptation | world/entity/monster/cubemob/SulfurCube.java SulfurCubeSearchForItemsGoal | #165 | todo | | |
 | IA-0259 | Zombie reinforcements on hard when injured: 50 position attempts at 7-40 blocks, cumulative chance penalty | world/entity/monster/zombie/Zombie.java hurtServer | #166 | todo | | |
 | IA-0260 | Zombie tramples and destroys turtle eggs | world/entity/monster/zombie/Zombie.java ZombieAttackTurtleEggGoal | #166 | todo | | |
-| IA-0261 | Drowned: return to water by day, beach by night, swimming to the surface, attacking only at night or a target in water | world/entity/monster/zombie/Drowned.java okTarget | #166 | done | #1228, #PR | `game::mobs::drowned_tests` |
+| IA-0261 | Drowned: return to water by day, beach by night, swimming to the surface, attacking only at night or a target in water | world/entity/monster/zombie/Drowned.java okTarget | #166 | done | #1228, #1259 | `game::mobs::drowned_tests` |
 | IA-0262 | Drowned with a trident at range | world/entity/monster/zombie/Drowned.java performRangedAttack | #166 | todo | | |
 | IA-0263 | Frostbite: ranged attack and slowing/freezing | world/entity/monster/zombie/Frostbite.java performRangedAttack | #166 | todo | | |
 | IA-0264 | Zombified piglin: alerts fellow mobs, persistent anger, spawn in the Nether | world/entity/monster/zombie/ZombifiedPiglin.java alertOthers | #166 | todo | | |
