@@ -1,13 +1,14 @@
 use blazerod_data::{Block, BlockState, properties};
 use blazerod_nbt::{Compound, Tag};
 use blazerod_protocol::play::Clientbound;
+use blazerod_world::ChunkPos;
 use blazerod_world::save::GameType;
 use blazerod_worldgen::random::RandomSource;
 
 use crate::block::FireWorld;
 use crate::collision::BlockView;
 use crate::game::fire::SPREAD_RADIUS;
-use crate::game::movement::tests::{advance_biome, entered, world_of};
+use crate::game::movement::tests::{advance_biome, entered, world, world_of};
 use crate::game::{Game, Out};
 use crate::world_change::UPDATE_ALL;
 
@@ -384,4 +385,26 @@ fn a_random_tick_of_lava_runs_its_fluid_twice() {
     let ticked = game.loot.level.next_int();
     assert_ne!(once, twice);
     assert_eq!(ticked, twice);
+}
+
+/// `FireBlock.onPlace`: a fire written by a command ages and goes, as one which was lit.
+#[test]
+fn a_fire_of_a_command_asks_for_its_tick() {
+    let at = [3, -60, 3];
+    let asked = |game: &Game| {
+        let chunk = ChunkPos { x: 0, z: 0 };
+        game.chunks.ticks.waits(chunk, at, Block::FIRE)
+    };
+    for command in ["setblock 3 -60 3 fire", "fill 3 -60 3 3 -60 3 fire"] {
+        let (mut game, _) = world(GameType::Creative, &[]);
+        game.run_console(command, true);
+        assert!(asked(&game), "{command}");
+        run(&mut game, 3000);
+        assert_eq!(block(&game, at), Block::AIR, "{command}");
+    }
+    // A chunk read with its fire keeps what its file says, and asks for nothing of its own.
+    let fire = [(at, Block::FIRE.default_state())];
+    let (game, _) = world_of(GameType::Creative, &fire);
+    assert_eq!(block(&game, at), Block::FIRE);
+    assert!(!asked(&game));
 }

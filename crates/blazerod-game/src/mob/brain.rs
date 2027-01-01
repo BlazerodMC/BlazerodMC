@@ -11,8 +11,9 @@ use crate::collision::{BlockView, Collider};
 
 mod bed;
 mod doors;
+mod site;
 
-pub(crate) use bed::BedAsk;
+pub(crate) use bed::Ask;
 mod villager;
 
 /// How near a customer is followed from, how near it walks up to it, and how fast.
@@ -137,11 +138,19 @@ pub(crate) struct Brain {
     cant_reach: Memory<u32>,
     /// Got up not long ago (`LAST_WOKEN`).
     woken: Memory<()>,
-    /// When a bed is looked for next, and those with no way to them.
-    claim_at: Option<u32>,
-    retries: Vec<bed::Retry>,
+    /// The looks for a bed and for a job site.
+    bed_seek: site::Seek,
+    job_seek: site::Seek,
+    /// Its job site (`JOB_SITE`), the one it has claimed and not yet taken
+    /// (`POTENTIAL_JOB_SITE`), and the dimensions of both.
+    pub(crate) job: Option<[i32; 3]>,
+    pub(crate) job_in: usize,
+    pub(crate) potential: Option<[i32; 3]>,
+    pub(crate) potential_in: usize,
+    /// Since which tick it has been walking to the latter.
+    approached: Option<u32>,
     /// What the game is asked to do with beds.
-    pub(crate) beds: Vec<BedAsk>,
+    pub(crate) beds: Vec<Ask>,
 }
 
 /// What a sense looks for (`Sensor`).

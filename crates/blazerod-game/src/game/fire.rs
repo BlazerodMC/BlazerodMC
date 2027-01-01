@@ -47,7 +47,9 @@ static DAMP: LazyLock<HashSet<u16>> = LazyLock::new(|| {
 
 impl FireWorld for LoadedChunks {
     fn set(&mut self, pos: [i32; 3], state: BlockState, flags: u16) {
+        let asked = std::mem::replace(&mut self.fire_asks, true);
         self.change_block(pos, state, flags);
+        self.fire_asks = asked;
     }
 
     fn raining_at(&self, pos: [i32; 3]) -> bool {

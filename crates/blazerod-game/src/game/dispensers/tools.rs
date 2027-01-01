@@ -128,6 +128,7 @@ impl Game {
                 let pitch = self.triangle(2.6, 0.8);
                 let sound = i32::from(SoundEvent::BLOCK_FIRE_EXTINGUISH.id());
                 self.play_sound(None, centre(at), sound, BLOCKS_SOURCE, 0.5, pitch);
+                self.evaporation_smoke(centre(at));
             }
         }
         self.leave_behind(drawn, facing, stack, Stack::plain(Item::BUCKET, 1));

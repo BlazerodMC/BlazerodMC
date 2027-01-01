@@ -9,7 +9,7 @@ use crate::game::level::coordinate_scale;
 use blazerod_protocol::commands::EntityFlags;
 use blazerod_text::Text;
 pub(super) use condition::Condition;
-pub(super) use store::Store;
+pub(super) use store::{Number, Store};
 
 mod condition;
 mod store;
@@ -40,6 +40,11 @@ pub(super) enum Step {
     /// `store result`, or `store success`.
     Store {
         success: bool,
+    },
+    /// `store ... entity|block|storage`.
+    StoreData {
+        success: bool,
+        kind: Number,
     },
 }
 
@@ -159,6 +164,15 @@ impl Game {
                 }
             };
         }
+        if let Step::StoreData { success, kind } = step {
+            return match self.storing_data(source, success, kind, arguments) {
+                Ok(made) => vec![made],
+                Err(error) => {
+                    self.fail(source, error, output);
+                    Vec::new()
+                }
+            };
+        }
         // Where `source` stands is pinned before the entity which it took it from changes.
         let stance = self.stance(source);
         let pinned = Source {
@@ -267,6 +281,8 @@ impl Game {
     }
 }
 
+#[cfg(test)]
+mod data_tests;
 #[cfg(test)]
 mod tests;
 

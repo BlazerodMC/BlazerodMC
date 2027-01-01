@@ -25,7 +25,10 @@ pub static DROWNED: Species = Species {
     loot: "minecraft:entities/drowned",
     spawn: Some(spawn),
     goals: &[
+        (1, Goal::ToWater(1.0)),
         (2, Goal::Attack(1.0)),
+        (5, Goal::ToBeach(1.0)),
+        (6, Goal::SwimUp(1.0)),
         (7, Goal::Stroll(1.0)),
         (8, Goal::LookAtPlayer(8.0)),
         (8, Goal::LookAround),
