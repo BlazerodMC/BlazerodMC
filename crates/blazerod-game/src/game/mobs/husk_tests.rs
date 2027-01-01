@@ -230,7 +230,9 @@ fn its_bare_hand_makes_hungry() {
         run(&mut game, "difficulty hard");
         let at = beside(&game, player, 0, 1);
         summon(&mut game, kind, at, held);
-        for _ in 0..100 {
+        // It looks for a target every other tick, one time in five: 100 ticks are too few about
+        // once in 2000 runs.
+        for _ in 0..400 {
             game.tick();
             if game.players[&player].player.health < 20.0 {
                 break;
