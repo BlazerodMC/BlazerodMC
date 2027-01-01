@@ -92,7 +92,7 @@ impl Mob {
     }
 
     /// `GhastMoveControl`: a push every few ticks, or it gives the place up.
-    pub(super) fn drift<V: BlockView>(&mut self, seen: &Seen<V>, collider: &mut Collider) {
+    pub(super) fn push_on<V: BlockView>(&mut self, seen: &Seen<V>, collider: &mut Collider) {
         let Some(wanted) = self.ghast.wanted else {
             return;
         };

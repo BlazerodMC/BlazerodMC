@@ -812,7 +812,7 @@ impl Mob {
                 self.tick_breeze(&seen, collider);
             }
             if self.is_ghast() {
-                self.drift(&seen, collider);
+                self.push_on(&seen, collider);
             }
             self.watch_target(&seen);
             self.navigate(&seen);
