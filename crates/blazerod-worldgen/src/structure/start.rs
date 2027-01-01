@@ -5,8 +5,8 @@ use super::{
     Attempt, Chosen, Piece, StructureState, StructureType, TerrainAdjustment, jigsaw, layout,
     mineshaft,
     piece::{
-        PYRAMID_SIZE, Placing, TEMPLE_SIZE, desert_pyramid, igloo::Igloo, ocean_ruin::Ruin,
-        ruined_portal::Portal, shipwreck::Wreck,
+        PYRAMID_SIZE, Placing, TEMPLE_SIZE, desert_pyramid, fortress::fortress, igloo::Igloo,
+        ocean_ruin::Ruin, ruined_portal::Portal, shipwreck::Wreck,
     },
     pool::Pools,
     stronghold,
@@ -15,9 +15,9 @@ use super::{
 use crate::{
     biome::BiomeSource,
     feature::Features,
-    random::{LegacyRandom, Random, WorldgenRandom},
+    random::{LegacyRandom, Random, RandomSource, WorldgenRandom},
     region::Region,
-    terrain::Terrain,
+    terrain::{Substance, Terrain},
 };
 
 /// A structure which starts in a chunk.
@@ -78,7 +78,13 @@ impl Start {
         random: &mut WorldgenRandom,
         connect: &Connect,
     ) {
+        let first = self.pieces.first().map(|piece| piece.bounds);
+        let pivot = first.map_or([0; 3], |first| {
+            let middle = |a: usize| first.min[a] + (first.max[a] - first.min[a] + 1) / 2;
+            [middle(0), first.min[1], middle(2)]
+        });
         let mut placing = Placing {
+            pivot,
             chunk_box: region.writable_box(),
             region,
             random,
@@ -129,7 +135,14 @@ impl Terrain {
             let chosen = set.choose(state.seed(), chunk, |index| {
                 let structure = &state.structures().structures[index];
                 if !structure.written {
-                    return Attempt::Unwritten;
+                    // One which no biome of this dimension can take fails as in vanilla,
+                    // and leaves the draw to the others.
+                    let mut here = source.possible_biomes().into_iter();
+                    return if here.any(|b| structure.biomes.binary_search(&b).is_ok()) {
+                        Attempt::Unwritten
+                    } else {
+                        Attempt::Cannot
+                    };
                 }
                 if structure.jigsaw.is_some() {
                     return self.jigsaw_attempt(state, index, chunk, source);
@@ -247,6 +260,16 @@ impl Terrain {
             });
             return pieces.map_or(Attempt::Cannot, |pieces| Attempt::Start((*pieces).clone()));
         }
+        // A fortress asks for the biome at the corner of its chunk, at height 64, and is
+        // laid afterwards.
+        if structure.kind == StructureType::Fortress {
+            let corner = self.biome_column(source, chunk.map(|c| c.wrapping_mul(4)));
+            return if valid(at(&corner, 64 >> 2)) {
+                Attempt::Start(fortress(seed, chunk))
+            } else {
+                Attempt::Cannot
+            };
+        }
         // A portal is turned before its height is known, and asks for the biome at its
         // corner.
         if let Some(config) = &structure.portal {
@@ -256,6 +279,39 @@ impl Terrain {
                 Some((piece, biome)) if valid(biome) => Attempt::Start(vec![piece]),
                 _ => Attempt::Cannot,
             };
+        }
+        // A fossil draws its column and a height, goes down to the first floor over the
+        // sea, and asks for the biome there.
+        if let Some(height) = structure.fossil_height {
+            let mut random = WorldgenRandom::new(Random::Legacy(LegacyRandom::new(0)));
+            random.set_large_feature_seed(seed, chunk[0], chunk[1]);
+            let [x, z] = chunk.map(|c| c.wrapping_mul(16) + random.next_int_bounded(16));
+            let (min_y, generated) = self.generated_range();
+            let mut y = height.sample(&mut random, min_y, generated as i32);
+            let column = self.base_column(x, z);
+            // Air out of the blocks generated.
+            let at_y = |y: i32| {
+                let index = usize::try_from(y - min_y).ok();
+                index
+                    .and_then(|i| column.get(i))
+                    .copied()
+                    .unwrap_or(Substance::Air)
+            };
+            while y > self.sea_level() {
+                y -= 1;
+                if at_y(y + 1) == Substance::Air && at_y(y) == Substance::Solid {
+                    break;
+                }
+            }
+            if y <= self.sea_level() {
+                return Attempt::Cannot;
+            }
+            let biomes = self.biome_column(source, [x >> 2, z >> 2]);
+            if !valid(at(&biomes, y >> 2)) {
+                return Attempt::Cannot;
+            }
+            let piece = super::Fossil::start([x, y, z], &mut random);
+            return piece.map_or(Attempt::Cannot, |piece| Attempt::Start(vec![piece]));
         }
         // Cheaper than the height: whether any biome of the column of the middle will do.
         let column = column();

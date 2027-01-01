@@ -17,6 +17,7 @@ use blazerod_protocol::{List, VarInt};
 use blazerod_world::ChunkPos;
 use blazerod_world::save::Difficulty;
 use blazerod_worldgen::random::RandomSource;
+use blazerod_worldgen::structure::hoglin_young;
 
 use super::Game;
 use super::effects::shown;
@@ -44,6 +45,7 @@ mod fowl;
 pub(super) mod habits;
 mod harm;
 mod interact;
+mod piglin;
 mod silverfish;
 mod witch;
 mod wool;
@@ -66,7 +68,12 @@ const CLIMBING: u8 = 16;
 const USING_ITEM: u8 = 17;
 /// Whether a bogged has lost its mushrooms.
 const SHEARED: u8 = 16;
+const BLAZE_FLAGS: u8 = 16;
+/// `Strider.DATA_SUFFOCATING`, after the ticks of a boost.
+const SUFFOCATING: u8 = 19;
 const AGE_LOCKED: u8 = 17;
+/// `Hoglin.DATA_IMMUNE_TO_ZOMBIFICATION`: a hoglin which is not shakes outside the Nether.
+const IMMUNE: u8 = 18;
 /// `AbstractCubeMob.ID_SIZE`, after those two.
 const SIZE: u8 = 18;
 /// `DATA_UNHAPPY_COUNTER`, `DATA_VILLAGER_DATA` and whether it has been settled.
@@ -126,13 +133,14 @@ fn fields(mob: &Mob) -> impl Iterator<Item = Field> {
         mob.pose()
     };
     let has = |effect| mob.effects.get(effect).is_some();
-    let shared = i8::from(mob.burning)
+    // A charged blaze shows flames (`isOnFire`).
+    let shared = i8::from(mob.burning || mob.blaze.charged)
         | (i8::from(mob.swimming()) * SWIMMING as i8)
         | (i8::from(has(MobEffect::INVISIBILITY)) * INVISIBLE as i8)
         | (i8::from(has(MobEffect::GLOWING)) * GLOWING as i8);
     let (particles, ambient) = shown(&mob.effects);
     let ambient = ambient && !mob.effects.is_empty();
-    let ages = mob.species.category.ages();
+    let ages = mob.species.ages();
     let young = ages || mob.species.young_flag;
     let variant = mob.species.variants.as_ref().map(|variants| {
         let rank = |registry: &blazerod_data::synced::SyncedRegistry, name| {
@@ -173,10 +181,18 @@ fn fields(mob: &Mob) -> impl Iterator<Item = Field> {
         Some((MOB_FLAGS, Byte(flags), Byte(0))),
         mob.cube_size()
             .map(|size| (SIZE, Int(i32::from(size)), Int(1))),
+        // `Blaze.DATA_FLAGS_ID`, whose first bit says it is charged.
+        mob.is_blaze()
+            .then(|| (BLAZE_FLAGS, Byte(i8::from(mob.blaze.charged)), Byte(0))),
         mob.species
             .wool
             .then(|| (WOOL, Byte(mob.wool_byte()), Byte(0))),
-        young.then_some((BABY, Boolean(mob.baby()), Boolean(false))),
+        // A piglin's comes after that of `AbstractPiglin`.
+        young.then_some((
+            BABY + u8::from(mob.piglin()),
+            Boolean(mob.baby()),
+            Boolean(false),
+        )),
         mob.species
             .climbs()
             .then_some((CLIMBING, Byte(i8::from(mob.climbing)), Byte(0))),
@@ -186,6 +202,12 @@ fn fields(mob: &Mob) -> impl Iterator<Item = Field> {
             Boolean(false),
         )),
         ages.then_some((AGE_LOCKED, Boolean(mob.age_locked), Boolean(false))),
+        mob.is_strider()
+            .then_some((SUFFOCATING, Boolean(mob.strider.cold), Boolean(false))),
+        (mob.species.kind == EntityType::HOGLIN).then(|| {
+            let immune = mob.tag("IsImmuneToZombification").and_then(Tag::as_int);
+            (IMMUNE, Boolean(immune.unwrap_or(0) != 0), Boolean(false))
+        }),
         (mob.species.kind == EntityType::BOGGED).then_some((
             SHEARED,
             Boolean(mob.shorn()),
@@ -279,7 +301,7 @@ pub(super) fn attributes(mob: &Mob, lived: bool) -> Vec<AttributeSnapshot> {
         }
         let mut modifiers = modifiers;
         if spec.name == "minecraft:movement_speed" {
-            modifiers.extend(mob.young_boost());
+            modifiers.extend(mob.young_boost().or_else(|| mob.cold_speed()));
         }
         let older = modifiers.len().saturating_sub(MOST_SENT);
         let modifiers = modifiers.into_iter().skip(older);
@@ -373,7 +395,10 @@ impl Game {
         if mob.villager() {
             mob.born_in(biome);
         }
-        if species.category.ages() && others > 0 && random.next_float() <= BABY_CHANCE {
+        if species.kind == EntityType::HOGLIN && hoglin_young(random) {
+            mob.set_age(BABY_AGE);
+        }
+        if species.ages() && others > 0 && random.next_float() <= BABY_CHANCE {
             mob.set_age(BABY_AGE);
         }
         // `CaveSpider.finalizeSpawn` does not reach that of every creature.
@@ -387,6 +412,7 @@ impl Game {
             pack.hard = self.rules.difficulty == Difficulty::Hard;
             spawn(&mut mob, &mut self.entities.random, special, pack);
         }
+        mob.brain.home_in = self.dimension;
         mob
     }
 
@@ -411,15 +437,21 @@ pub(crate) fn biome_tagged(id: u16, tag: &str) -> bool {
 #[cfg(test)]
 mod animal_tests;
 #[cfg(test)]
+mod blaze_tests;
+#[cfg(test)]
 mod cube_tests;
 #[cfg(test)]
 mod drowned_tests;
 #[cfg(test)]
 mod goals_tests;
 #[cfg(test)]
+mod hoglin_tests;
+#[cfg(test)]
 mod husk_tests;
 #[cfg(test)]
 mod kinds_tests;
+#[cfg(test)]
+mod magma_tests;
 #[cfg(test)]
 mod pig_tests;
 #[cfg(test)]

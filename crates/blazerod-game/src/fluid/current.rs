@@ -72,6 +72,23 @@ fn flow(world: &impl BlockView, at: [i32; 3], own: f32) -> [f64; 3] {
     normalized(flow)
 }
 
+/// Whether the box `of` is in water (`isInWater`).
+pub(crate) fn wets(world: &impl BlockView, of: Bounds) -> bool {
+    let low: [i32; 3] = std::array::from_fn(|a| (of.min[a] + 0.001).floor() as i32);
+    let high: [i32; 3] = std::array::from_fn(|a| (of.max[a] - 0.001).ceil() as i32 - 1);
+    (low[0]..=high[0]).any(|x| {
+        (low[1]..=high[1]).any(|y| {
+            (low[2]..=high[2]).any(|z| {
+                water(world, [x, y, z]).is_some_and(|own| {
+                    let full = water(world, [x, y + 1, z]).is_some();
+                    let top = f64::from(y) + f64::from(if full { 1.0 } else { own });
+                    top >= of.min[1] + 0.001
+                })
+            })
+        })
+    })
+}
+
 /// What the water around the box `of` adds to the movement `velocity` of what fills it.
 pub(crate) fn current(world: &impl BlockView, of: Bounds) -> [f64; 3] {
     let low: [i32; 3] = std::array::from_fn(|a| (of.min[a] + 0.001).floor() as i32);

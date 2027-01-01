@@ -21,6 +21,7 @@ impl Entity {
             Self::Falling(_) => EntityType::FALLING_BLOCK.name(),
             Self::Tnt(_) => EntityType::TNT.name(),
             Self::Boat(boat) => boat.kind.name(),
+            Self::Minecart(_) => EntityType::MINECART.name(),
             Self::Bolt(_) => EntityType::LIGHTNING_BOLT.name(),
             Self::OminousItem(_) => EntityType::OMINOUS_ITEM_SPAWNER.name(),
             Self::Frame(frame) => frame.kind().name(),
@@ -50,6 +51,7 @@ impl Entity {
             Self::Mob(mob) => [mob.pitch, mob.yaw],
             Self::Cloud(_) | Self::Falling(_) | Self::Tnt(_) | Self::Bolt(_) | Self::OminousItem(_) | Self::Frame(_) => [0.0; 2],
             Self::Boat(boat) => [0.0, boat.yaw],
+            Self::Minecart(cart) => [0.0, cart.yaw],
             Self::ArmorStand(stand) => [0.0, stand.yaw],
         })
     }
@@ -69,6 +71,7 @@ impl Entity {
                 Self::Mob(mob) => (mob.pitch, mob.yaw) = (pitch, yaw),
                 Self::Cloud(_) | Self::Falling(_) | Self::Tnt(_) | Self::Bolt(_) | Self::OminousItem(_) | Self::Frame(_) => {},
                 Self::Boat(boat) => boat.yaw = yaw,
+                Self::Minecart(cart) => cart.yaw = yaw,
                 Self::ArmorStand(stand) => stand.yaw = yaw,
             }
         )
@@ -91,6 +94,7 @@ impl Entity {
                 f64::from(1.7775_f32 * small)
             }
             Self::Orb(_)
+            | Self::Minecart(_)
             | Self::Thrown(_)
             | Self::Cloud(_)
             | Self::Falling(_)
@@ -98,6 +102,7 @@ impl Entity {
             | Self::OminousItem(_)
             | Self::Bobber(_)
             | Self::WindCharge(_)
+            | Self::Fireball(_)
             | Self::Rocket(_)
             | Self::Frame(_) => f64::from(height * 0.85),
         }

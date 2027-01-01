@@ -35,6 +35,9 @@ const SKELETONS: [EntityType; 6] = [
 /// `VILLAGER_HURT`: what a blow adds to the bad name of a player.
 const HURT_GOSSIP: i32 = 25;
 
+/// What a piglin brute is worth.
+const BRUTE_EXPERIENCE: i32 = 20;
+
 impl Game {
     /// The hit of the damage type `kind` on the creature `id`, from the player `attacker`;
     /// whether it hurt.
@@ -125,6 +128,13 @@ impl Game {
                 mob.remember(uuid, Kind::MINOR_NEGATIVE, HURT_GOSSIP);
             }
         }
+        // `wasHurtBy`: of a living attacker alone.
+        if attacker.is_some() {
+            self.hurt_piglin(id, by.map(|by| by.0));
+        }
+        let Some(mob) = self.entities.store.get_mut::<Mob>(id) else {
+            return false;
+        };
         // A hit wakes a sleeper (`LivingEntity.hurtServer`).
         if let Some(bed) = mob.asleep {
             self.raise_mob(id, bed);
@@ -212,12 +222,17 @@ impl Game {
         };
         let (at, baby, table) = (mob.position, mob.baby(), mob.species.loot);
         let (category, size) = (mob.species.category, mob.cube_size());
-        let young = mob.species.young_flag && baby;
+        let ages = mob.species.ages();
+        let hoglin = mob.species.kind == EntityType::HOGLIN;
+        // A piglin's child is worth no more.
+        let young = mob.species.young_flag && baby && !mob.piglin();
+        // `PiglinBrute.xpReward`, where the other monsters give their kind's.
+        let reward = mob.brute().then_some(BRUTE_EXPERIENCE);
         let on_fire = mob.fire > 0;
         let coat = mob.species.wool && !mob.shorn();
         let wool = coat.then(|| crate::sign::COLORS[usize::from(mob.color())]);
         let players_doing = mob.player_kill();
-        let breeze = mob.is_breeze();
+        let (breeze, blaze) = (mob.is_breeze(), mob.is_blaze());
         if let Some(killer) = killer {
             self.count_kill(killer, false);
             if let Some(kind) = self.kind_of(id) {
@@ -225,7 +240,7 @@ impl Game {
             }
         }
         // A baby animal drops nothing and gives no experience.
-        if !(baby && category.ages()) {
+        if !(baby && ages) {
             let playing = killer.and_then(|by| self.players.get(&by));
             let held = playing.and_then(|playing| playing.held_stack());
             let enchantments = tool::enchantments(held.as_ref());
@@ -250,11 +265,11 @@ impl Game {
             self.drop_entity_loot(table, &context, at);
             if players_doing {
                 // A cube is worth its size.
-                let mut points = match size {
-                    Some(size) => i32::from(size),
+                let mut points = match size.map(i32::from).or(reward) {
+                    Some(points) => points,
                     None => category.experience(&mut self.entities.random),
                 };
-                if breeze {
+                if breeze || blaze {
                     points = 10;
                 }
                 if young {
@@ -263,6 +278,9 @@ impl Game {
                 }
                 self.award_experience(at, [0.0; 3], points);
             }
+        } else if hoglin && players_doing {
+            // `Hoglin.shouldDropExperience`: a young one too, which gives 3.
+            self.award_experience(at, [0.0; 3], 3);
         }
         let event = EntityEvent {
             entity_id: id,

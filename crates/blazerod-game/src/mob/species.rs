@@ -10,25 +10,32 @@ use super::Mob;
 use super::goals::Goal;
 use crate::game::mobs::biome_tagged;
 
+mod blaze;
 mod bogged;
 mod breeze;
 mod chicken;
 mod cow;
 mod creeper;
 mod drowned;
+mod hoglin;
 mod husk;
+mod magma_cube;
 mod pig;
+mod piglin;
+mod piglin_brute;
 mod sheep;
 mod silverfish;
 mod skeleton;
 mod slime;
 mod spider;
 mod stray;
+mod strider;
 mod villager;
 mod witch;
 mod zombie;
 mod zombified_piglin;
 
+pub use blaze::BLAZE;
 pub use bogged::BOGGED;
 pub use breeze::BREEZE;
 pub use chicken::CHICKEN;
@@ -36,14 +43,19 @@ pub use cow::COW;
 pub use creeper::CREEPER;
 pub use drowned::DROWNED;
 pub(crate) use drowned::IN_WATER as DROWNED_IN_WATER;
+pub use hoglin::HOGLIN;
 pub use husk::HUSK;
+pub use magma_cube::MAGMA_CUBE;
 pub use pig::PIG;
+pub use piglin::PIGLIN;
+pub use piglin_brute::PIGLIN_BRUTE;
 pub use sheep::SHEEP;
 pub use silverfish::SILVERFISH;
 pub use skeleton::SKELETON;
 pub use slime::SLIME;
 pub use spider::{CAVE_SPIDER, SPIDER};
 pub use stray::STRAY;
+pub use strider::STRIDER;
 pub use villager::VILLAGER;
 pub use witch::WITCH;
 pub use zombie::ZOMBIE;
@@ -190,6 +202,12 @@ pub(crate) enum SpawnRule {
     Monster,
     /// `Monster.checkSurfaceMonstersSpawnRules`: a monster's, under the open sky.
     SurfaceMonster,
+    /// `Piglin.checkPiglinSpawnRules`: anywhere but on nether wart.
+    Piglin,
+    /// `ZombifiedPiglin.checkZombifiedPiglinSpawnRules`: any light, but not on nether wart.
+    ZombifiedPiglin,
+    /// `Monster.checkAnyLightMonsterSpawnRules`: any light, on a ground which takes one.
+    AnyLight,
     /// `Monster.checkColdVariantSpawnRules`: a monster's, under the open sky or the powder
     /// snow below it, or anywhere in the biomes which have them underground.
     ColdMonster,
@@ -197,6 +215,10 @@ pub(crate) enum SpawnRule {
     Slime,
     /// `Drowned.checkDrownedSpawnRules`, in water over water.
     Drowned,
+    /// `Strider.checkStriderSpawnRules`, in lava with air over it.
+    Strider,
+    /// `MagmaCube.checkMagmaCubeSpawnRules`, on the ground: anywhere a monster may be.
+    MagmaCube,
 }
 
 /// What those of a pack have alike, drawn by the first of them (`SpawnGroupData`).
@@ -265,15 +287,20 @@ pub struct Species {
 }
 
 /// The species the server has.
-pub(crate) const SPECIES: [&Species; 19] = [
+pub(crate) const SPECIES: &[&Species] = &[
+    &BLAZE,
     &BOGGED,
     &BREEZE,
     &CHICKEN,
     &COW,
     &CREEPER,
     &DROWNED,
+    &HOGLIN,
     &HUSK,
+    &MAGMA_CUBE,
     &PIG,
+    &PIGLIN,
+    &PIGLIN_BRUTE,
     &SHEEP,
     &SILVERFISH,
     &SKELETON,
@@ -281,6 +308,7 @@ pub(crate) const SPECIES: [&Species; 19] = [
     &SPIDER,
     &CAVE_SPIDER,
     &STRAY,
+    &STRIDER,
     &VILLAGER,
     &WITCH,
     &ZOMBIE,
@@ -288,6 +316,11 @@ pub(crate) const SPECIES: [&Species; 19] = [
 ];
 
 impl Species {
+    /// `AgeableMob`: every creature of `Category`, and the hoglin, a monster which is an animal.
+    pub(crate) fn ages(&self) -> bool {
+        self.category.ages() || self.kind == EntityType::HOGLIN
+    }
+
     /// Whether its ways lead through water as over land (`AmphibiousPathNavigation`).
     pub(crate) fn amphibious(&self) -> bool {
         self.kind == EntityType::DROWNED
@@ -319,7 +352,13 @@ impl Species {
 
     /// `EntityType.fireImmune`: no fire nor lava does it any harm.
     pub(crate) fn fire_immune(&self) -> bool {
-        self.kind == EntityType::ZOMBIFIED_PIGLIN
+        matches!(
+            self.kind,
+            EntityType::BLAZE
+                | EntityType::MAGMA_CUBE
+                | EntityType::STRIDER
+                | EntityType::ZOMBIFIED_PIGLIN
+        )
     }
 
     /// Whether it is a `Zombie`, which hunts villagers and calls for help.
@@ -334,7 +373,8 @@ impl Species {
     #[must_use]
     pub fn of(id: &str) -> Option<&'static Self> {
         SPECIES
-            .into_iter()
+            .iter()
+            .copied()
             .find(|species| species.kind.name() == id)
     }
 

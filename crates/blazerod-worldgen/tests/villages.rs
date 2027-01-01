@@ -73,10 +73,23 @@ fn world_of(
     only_set: &str,
     change: fn(&mut Structures),
 ) -> World {
+    let overworld = ("overworld", "overworld", -64, 384);
+    world_in(registries, overworld, seed, only_set, change)
+}
+
+/// [`world_of`] in the dimension of these noise settings, biomes and heights.
+fn world_in(
+    registries: &Registries,
+    (settings, preset, min_y, height): (&str, &str, i32, u32),
+    seed: i64,
+    only_set: &str,
+    change: fn(&mut Structures),
+) -> World {
     let biomes = biomes();
-    let source = json!({"type": "minecraft:multi_noise", "preset": "minecraft:overworld"});
+    let preset = format!("minecraft:{preset}");
+    let source = json!({"type": "minecraft:multi_noise", "preset": preset});
     let source = BiomeSource::from_json(registries, &source, &biomes).unwrap();
-    let terrain = Terrain::new(registries, "overworld", seed, -64, 384).unwrap();
+    let terrain = Terrain::new(registries, settings, seed, min_y, height).unwrap();
     let mut structures = Structures::load(registries, &biomes).unwrap();
     for structure in &mut structures.structures {
         structure.written = structure.jigsaw.is_some();
@@ -906,4 +919,163 @@ fn trial_chambers_start_as_vanillas_do() {
             "seed {seed} {chunk:?}"
         );
     }
+}
+
+/// The bastions vanilla 26.4.1 saved in the Nether of three seeds: the chunk, how many
+/// pieces and the box of the first. Held back until its creatures are made.
+#[test]
+fn bastions_are_laid_out_as_vanillas_are() {
+    let registries = registries();
+    let nether = ("nether", "nether", 0, 256);
+    let bastions = [(899, [-34, -45], 53), (26, [-26, 3], 91), (1, [12, 0], 176)];
+    for (seed, chunk, pieces) in bastions {
+        let world = world_in(
+            &registries,
+            nether,
+            seed,
+            "minecraft:nether_complexes",
+            |_| {},
+        );
+        let starts = world
+            .terrain
+            .structure_starts(&world.state, &world.source, chunk);
+        let start = starts
+            .first()
+            .unwrap_or_else(|| panic!("{seed}: no bastion"));
+        assert_eq!(start.pieces.len(), pieces, "{seed}");
+        if seed == 1 {
+            assert_eq!(start.pieces[0].bounds.min, [192, 32, 0]);
+            assert_eq!(start.pieces[0].bounds.max, [229, 79, 37]);
+        }
+    }
+}
+
+/// The treasure room of the bastion of seed 1: its chest and the spawner of magma cubes,
+/// where vanilla's chunk has them.
+#[test]
+fn a_bastion_has_its_treasure_chest_and_its_spawner() {
+    let registries = registries();
+    let nether = ("nether", "nether", 0, 256);
+    let set = "minecraft:nether_complexes";
+    let world = world_in(&registries, nether, 1, set, |_| {});
+    let starts = world
+        .terrain
+        .structure_starts(&world.state, &world.source, [12, 0]);
+    let mut start = starts.into_iter().next().expect("a bastion");
+    let mut protos: [ProtoChunk; 9] = std::array::from_fn(|i| {
+        let [dx, dz] = [i as i32 % 3 - 1, i as i32 / 3 - 1];
+        flat([13 + dx, 1 + dz])
+    });
+    let mut random = WorldgenRandom::new(Random::Xoroshiro(XoroshiroRandom::new(0)));
+    let structures = world.state.structures();
+    let connect = |_: &Region<'_>, _: [i32; 3], state, _: usize, _| state;
+    start.place_from(
+        Some((&structures.pools, &world.features)),
+        &world.terrain,
+        &mut Region::new(&mut protos),
+        &mut random,
+        &connect,
+    );
+    let chest = protos[4].loot.get(&[211, 36, 21]).expect("the chest");
+    assert_eq!(chest.table, "minecraft:chests/bastion_treasure");
+    let spawner = protos[4].chunk().block(210, 39, 26);
+    assert_eq!(spawner.block(), Block::SPAWNER);
+    let held = protos[4].block_data.contains_key(&[210, 39, 26]);
+    assert!(held, "the spawner keeps what it spawns");
+}
+
+/// The cells of one chunk of a rampart of the bastion of seed 1 which a 26.4.1 server left
+/// empty where the template has a block: `high_rampart` drops blocks by a chance which
+/// goes with their height over the middle of the first piece.
+const DROPPED: [[i32; 3]; 31] = [
+    [209, 85, -26],
+    [215, 85, -24],
+    [209, 86, -28],
+    [213, 86, -23],
+    [215, 86, -26],
+    [217, 86, -20],
+    [212, 87, -27],
+    [214, 87, -20],
+    [208, 88, -20],
+    [212, 88, -24],
+    [213, 88, -26],
+    [213, 88, -20],
+    [216, 88, -26],
+    [214, 89, -20],
+    [209, 90, -22],
+    [212, 90, -27],
+    [213, 90, -25],
+    [214, 90, -23],
+    [215, 90, -24],
+    [216, 90, -22],
+    [217, 90, -20],
+    [209, 91, -27],
+    [216, 91, -20],
+    [210, 92, -27],
+    [208, 93, -30],
+    [209, 93, -28],
+    [217, 94, -27],
+    [213, 95, -28],
+    [209, 96, -26],
+    [212, 96, -27],
+    [208, 97, -27],
+];
+
+#[test]
+fn a_rampart_loses_the_blocks_vanillas_loses() {
+    let registries = registries();
+    let nether = ("nether", "nether", 0, 256);
+    let set = "minecraft:nether_complexes";
+    let world = world_in(&registries, nether, 1, set, |_| {});
+    let starts = world
+        .terrain
+        .structure_starts(&world.state, &world.source, [12, 0]);
+    let mut start = starts.into_iter().next().expect("a bastion");
+    let mut protos: [ProtoChunk; 9] = std::array::from_fn(|i| {
+        let [dx, dz] = [i as i32 % 3 - 1, i as i32 / 3 - 1];
+        flat([13 + dx, -2 + dz])
+    });
+    let mut random = WorldgenRandom::new(Random::Xoroshiro(XoroshiroRandom::new(0)));
+    let structures = world.state.structures();
+    let connect = |_: &Region<'_>, _: [i32; 3], state, _: usize, _| state;
+    start.place_from(
+        Some((&structures.pools, &world.features)),
+        &world.terrain,
+        &mut Region::new(&mut protos),
+        &mut random,
+        &connect,
+    );
+
+    // The twenty-first piece: a top wall, turned a quarter.
+    let rampart = &start.pieces[20];
+    let PieceKind::Jigsaw(part) = &rampart.kind else {
+        panic!("{rampart:?}");
+    };
+    let name = "minecraft:bastion/treasure/ramparts/top_wall";
+    assert_eq!(template(rampart), Some(name));
+    assert_eq!(part.rotation, Rotation::Quarter);
+    let (_, held) = TEMPLATES
+        .iter()
+        .find(|known| known.0 == name)
+        .expect("extracted");
+    let later = &start.pieces[21..];
+    let mut dropped: Vec<[i32; 3]> = held
+        .blocks
+        .iter()
+        .filter_map(|&([x, y, z], index, _)| {
+            let ids = held.palettes[0].get(usize::from(index))?;
+            let block = BlockState::from_id(ids[0])?.block();
+            let [x, y, z] = [x, y, z].map(i32::from);
+            let [px, py, pz] = part.position;
+            let at = [px - z, py + y, pz + x];
+            let nothing = [Block::AIR, Block::JIGSAW, Block::STRUCTURE_BLOCK];
+            let here = [at[0] >> 4, at[2] >> 4] == [13, -2]
+                && !nothing.contains(&block)
+                && !later.iter().any(|piece| piece.bounds.contains(at));
+            let written = protos[4].chunk().block(at[0] & 15, at[1], at[2] & 15);
+            (here && written.block() == Block::AIR).then_some(at)
+        })
+        .collect();
+    dropped.sort_unstable_by_key(|&[x, y, z]| [y, x, z]);
+    assert_eq!(dropped, DROPPED);
 }

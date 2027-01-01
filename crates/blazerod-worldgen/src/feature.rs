@@ -221,6 +221,12 @@ pub enum Kind {
     /// `random_neighbor_spread`.
     NeighborSpread(Box<nether::NeighborSpread>),
     HugeFungus(Box<nether::HugeFungus>),
+    /// `stepped_column_cluster`.
+    Columns(Box<nether::Columns>),
+    /// `single_block_pillar`.
+    Pillar(Box<nether::Pillar>),
+    /// `projected_random_patchy_square`.
+    PatchySquare(Box<nether::PatchySquare>),
     /// A kind of vanilla which is not written: nothing.
     Unwritten(&'static str),
 }
@@ -272,6 +278,9 @@ impl Kind {
             Self::Delta(delta) => delta.place(region, random, origin),
             Self::NeighborSpread(spread) => spread.place(region, random, origin),
             Self::HugeFungus(fungus) => fungus.place(region, random, origin),
+            Self::Columns(columns) => columns.place(region, random, origin),
+            Self::Pillar(pillar) => pillar.place(region, random, origin),
+            Self::PatchySquare(square) => square.place(region, random, origin),
             Self::Unwritten(_) => false,
         }
     }
@@ -339,6 +348,9 @@ impl Kind {
             Self::Delta(delta) => delta.cost(),
             Self::NeighborSpread(spread) => spread.cost(),
             Self::HugeFungus(fungus) => fungus.cost(),
+            Self::Columns(columns) => columns.cost(),
+            Self::Pillar(pillar) => pillar.cost(),
+            Self::PatchySquare(square) => square.cost(),
             Self::NoOp | Self::Unwritten(_) => 0,
         }
     }
@@ -351,6 +363,7 @@ impl Kind {
             Self::VegetationPatch(patch) => patch.depth(),
             Self::Coral(coral) => coral.depth(),
             Self::Selector(selector) => selector.depth(),
+            Self::Pillar(pillar) => pillar.depth(),
             _ => 0,
         }
     }
@@ -470,6 +483,15 @@ impl Kind {
             }
             "minecraft:huge_fungus" => {
                 Self::HugeFungus(Box::new(nether::HugeFungus::from_json(json, loader)?))
+            }
+            "minecraft:stepped_column_cluster" => {
+                Self::Columns(Box::new(nether::Columns::from_json(json, loader)?))
+            }
+            "minecraft:single_block_pillar" => {
+                Self::Pillar(Box::new(nether::Pillar::from_json(json, loader)?))
+            }
+            "minecraft:projected_random_patchy_square" => {
+                Self::PatchySquare(Box::new(nether::PatchySquare::from_json(json, loader)?))
             }
             name => Self::Unwritten(name),
         })

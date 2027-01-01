@@ -6,7 +6,7 @@
 
 use blazerod_data::EntityType;
 use blazerod_data::synced::DAMAGE_TYPE;
-use blazerod_data::{AttackRange, DataComponentType, Item, MobEffect, SoundEvent};
+use blazerod_data::{AttackRange, DataComponentType, Item, MobEffect, SoundEvent, StatType};
 use blazerod_nbt::Tag;
 use blazerod_protocol::VarInt;
 use blazerod_protocol::play::Clientbound;
@@ -335,6 +335,7 @@ impl Game {
             return;
         }
         let vehicle = self.boats().get(target).is_some();
+        let cart = self.minecarts().get(target).is_some();
         let Some(playing) = self.players.get_mut(&id) else {
             return;
         };
@@ -364,6 +365,8 @@ impl Game {
             (orb.body.bounds(), orb.body.position, false)
         } else if let Some(boat) = self.boats().get(target) {
             (boat.body.bounds(), boat.body.position, false)
+        } else if let Some(cart) = self.minecarts().get(target) {
+            (cart.body.bounds(), cart.body.position, false)
         } else if let Some(mob) = self.mobs().get(target) {
             (mob.body.bounds(), mob.body.position, true)
         } else {
@@ -383,6 +386,10 @@ impl Game {
         let pierces =
             |stack: &Stack| has(stack, "piercing_weapon", DataComponentType::PIERCING_WEAPON);
         if !playing.reaches(weapon.as_ref(), &bounds) || weapon.as_ref().is_some_and(pierces) {
+            return;
+        }
+        if cart {
+            self.hit_cart(id, target, weapon.as_ref());
             return;
         }
         if vehicle {
@@ -520,7 +527,11 @@ impl Game {
         if smashes {
             self.smash(id, target);
         }
-        if let Some(amount) = weapon.and_then(weapon_damage) {
+        // `ItemStack.hurtEnemy`: what has the `weapon` component is used, then wears.
+        if let Some((weapon, amount)) = weapon.zip(weapon.and_then(weapon_damage)) {
+            if let Some(playing) = self.players.get_mut(&id) {
+                playing.count_entry(StatType::USED, weapon.kind.item.id(), 1);
+            }
             self.damage_item(id, slot, amount);
         }
         self.after_blow(target, weapon);

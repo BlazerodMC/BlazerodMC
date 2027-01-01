@@ -9,6 +9,7 @@
 //! A player is looked at as far off when sneaking or invisible as otherwise.
 
 mod anger;
+mod blaze;
 mod bow;
 mod brain;
 mod breeze;
@@ -32,6 +33,7 @@ mod panic;
 mod path;
 pub(crate) mod silverfish;
 mod species;
+mod strider;
 mod swim;
 mod target;
 mod villager;
@@ -54,14 +56,7 @@ pub(crate) use anger::Anger;
 pub(crate) use cube::CubeNews;
 pub(crate) use fowl::laying_wait;
 pub(crate) use path::opened_by_mobs;
-#[cfg(test)]
-pub(crate) use species::VILLAGER;
-pub(crate) use species::Voice;
-pub use species::{
-    BOGGED, BREEZE, CAVE_SPIDER, CHICKEN, COW, Category, DROWNED, HUSK, PIG, SHEEP, SILVERFISH,
-    SKELETON, SLIME, SPIDER, STRAY, Species, Variants, WITCH, ZOMBIE, ZOMBIFIED_PIGLIN,
-};
-pub(crate) use species::{Pack, SPECIES, SpawnRule, handle_attributes};
+pub use species::*;
 pub(crate) use witch::{News, potion_components};
 pub(crate) use wool::{Graze, drawn_color};
 
@@ -117,8 +112,12 @@ pub struct Mob {
     pub(crate) others: Vec<Follower>,
     /// A villager's.
     pub(crate) brain: brain::Brain,
+    /// What a strider alone keeps.
+    pub(crate) strider: strider::Strider,
     /// The time of the day, as last ticked.
     pub(crate) day_time: i64,
+    /// The rank in `LEVELS` of the dimension it is in, as of its last tick.
+    pub(crate) dimension: usize,
     /// The player who is trading with it (`getTradingPlayer`).
     pub(crate) customer: Option<i32>,
     /// The head of the bed it sleeps in (`sleeping_pos`).
@@ -156,6 +155,10 @@ pub struct Mob {
     /// What it was heard to do in the last tick, for the game to send.
     pub(crate) noises: Vec<noise::Noise>,
     stride: noise::Stride,
+    /// The entity it sits in, who sits there with it, and whether that has changed.
+    pub(crate) vehicle: Option<i32>,
+    pub(crate) mates: Vec<i32>,
+    pub(crate) reseated: bool,
     /// The ticks until a bird lays.
     pub(crate) egg_time: i32,
     /// The colour and the shearing of a sheep, as the byte players are told.
@@ -169,6 +172,7 @@ pub struct Mob {
     pub(crate) bow: bow::Bow,
     pub(crate) witch: witch::Witch,
     pub(crate) cube: cube::Cube,
+    pub(crate) blaze: blaze::Blaze,
     pub(crate) anger: anger::Anger,
     pub(crate) breeze: breeze::Breeze,
     pub(crate) silverfish: silverfish::Silverfish,
@@ -337,7 +341,9 @@ impl Mob {
             kin: Vec::new(),
             others: Vec::new(),
             brain: brain::Brain::default(),
+            strider: strider::Strider::default(),
             day_time: 0,
+            dimension: 0,
             customer: None,
             asleep: None,
             love_cause: None,
@@ -363,6 +369,9 @@ impl Mob {
             harms: Vec::new(),
             noises: Vec::new(),
             stride: noise::Stride::default(),
+            vehicle: None,
+            mates: Vec::new(),
+            reseated: false,
             wool: 0,
             egg_time: 0,
             graze: None,
@@ -371,6 +380,7 @@ impl Mob {
             bow: bow::Bow::default(),
             witch: witch::Witch::default(),
             cube: cube::Cube::default(),
+            blaze: blaze::Blaze::default(),
             anger: anger::Anger::default(),
             breeze: breeze::Breeze::default(),
             silverfish: silverfish::Silverfish::default(),
@@ -415,6 +425,11 @@ impl Mob {
         let was = self.baby();
         self.age = age;
         if was != self.baby() {
+            // `Hoglin.ageBoundaryReached`: the base, which its file keeps, follows the age.
+            if self.species.kind == EntityType::HOGLIN {
+                let base = if self.baby() { 0.5 } else { 6.0 };
+                self.set_base("minecraft:attack_damage", base);
+            }
             self.refit();
         }
     }
@@ -514,10 +529,67 @@ impl Mob {
         value_of(self.attributes(), name, (base, least, most))
     }
 
+    /// `KNOCKBACK_RESISTANCE` of its attributes.
+    pub(crate) fn knockback_resistance(&self) -> f64 {
+        let base = match self.species.kind {
+            EntityType::HOGLIN => f64::from(0.6_f32),
+            _ => 0.0,
+        };
+        self.value("minecraft:knockback_resistance", base, [0.0, 1.0])
+    }
+
     /// `ATTACK_DAMAGE` of its attributes.
     pub(crate) fn attack_damage(&self) -> f32 {
-        let base = self.species.attack_damage;
+        let mut base = self.species.attack_damage;
+        // `Hoglin.ageBoundaryReached`.
+        if self.species.kind == EntityType::HOGLIN && self.baby() {
+            base = 0.5;
+        }
         self.value("minecraft:attack_damage", base, [0.0, 2048.0]) as f32
+    }
+
+    pub(crate) fn piglin(&self) -> bool {
+        self.species.kind == EntityType::PIGLIN
+    }
+
+    pub(crate) fn brute(&self) -> bool {
+        self.species.kind == EntityType::PIGLIN_BRUTE
+    }
+
+    /// `AbstractPiglin`: either kind.
+    pub(crate) fn piglin_kind(&self) -> bool {
+        self.piglin() || self.brute()
+    }
+
+    pub(crate) fn holds_in_offhand(&self) -> bool {
+        matches!(self.tag("equipment"), Some(Tag::Compound(worn)) if worn.get("offhand").is_some())
+    }
+
+    /// `isBarterCurrency` of its other hand: a gold ingot there is paid for.
+    pub(crate) fn holds_currency(&self) -> bool {
+        let Some(Tag::Compound(worn)) = self.tag("equipment") else {
+            return false;
+        };
+        let Some(Tag::Compound(held)) = worn.get("offhand") else {
+            return false;
+        };
+        matches!(held.get("id"), Some(Tag::String(id)) if id.to_string_lossy() == "minecraft:gold_ingot")
+    }
+
+    /// What is in its other hand, or nothing.
+    pub(crate) fn set_offhand(&mut self, stack: Option<Compound>) {
+        let mut worn = Compound::new();
+        if let Some(Tag::Compound(all)) = self.tag("equipment") {
+            for (slot, item) in all.iter() {
+                if slot.as_bytes() != b"offhand" {
+                    worn.insert(slot.clone(), item.clone());
+                }
+            }
+        }
+        if let Some(stack) = stack {
+            worn.insert("offhand", Tag::Compound(stack));
+        }
+        self.set_tag("equipment", Tag::Compound(worn));
     }
 
     /// What a young monster gains, which is not saved (`Zombie.SPEED_MODIFIER_BABY`).
@@ -525,7 +597,7 @@ impl Mob {
         let young = self.species.young_flag && self.baby();
         young
             .then(|| Identifier::parse("baby").ok())?
-            .map(|id| (id, 1, 0.5))
+            .map(|id| (id, 1, if self.piglin() { 0.2 } else { 0.5 }))
     }
 
     /// The default and bounds of an attribute a creature has: those of every living entity, and of
@@ -547,7 +619,7 @@ impl Mob {
             "minecraft:follow_range" => Some((self.species.follow_range, 0.0, 2048.0)),
             "minecraft:armor" => Some((self.species.armor, 0.0, 30.0)),
             // Animals alone (`Animal.createAnimalAttributes`).
-            "minecraft:tempt_range" if self.species.category.ages() => Some((10.0, 0.0, 2048.0)),
+            "minecraft:tempt_range" if self.species.ages() => Some((10.0, 0.0, 2048.0)),
             "minecraft:tempt_range" => None,
             "minecraft:movement_speed" => Some((self.species.speed, 0.0, 1024.0)),
             "minecraft:max_health" => Some((self.species.max_health, 1.0, 1024.0)),
@@ -565,7 +637,10 @@ impl Mob {
         let drinking = self.drinks().then(|| Identifier::parse("drinking").ok());
         let extra = match drinking.flatten() {
             Some(id) => Some((id, 0, -witch::SLOWED)),
-            None => self.anger_boost().or_else(|| self.young_boost()),
+            None => self
+                .anger_boost()
+                .or_else(|| self.young_boost())
+                .or_else(|| self.cold_speed()),
         };
         attribute_with(self.attributes(), "minecraft:movement_speed", range, extra)
     }
@@ -663,7 +738,7 @@ impl Mob {
         [mut x, mut z]: [f64; 2],
         random: &mut LegacyRandom,
     ) {
-        let resistance = self.value("minecraft:knockback_resistance", 0.0, [0.0, 1.0]);
+        let resistance = self.knockback_resistance();
         let power = power * (1.0 - resistance);
         if power <= 0.0 {
             return;
@@ -731,6 +806,12 @@ impl Mob {
         if !self.dead() {
             self.speak();
         }
+        if self.is_strider() && !self.dead() {
+            self.warble();
+            if !self.no_ai {
+                self.feel_cold(world, lava);
+            }
+        }
         if self.no_ai {
             // It moves no further by itself: not even gravity.
             self.velocity = self.velocity.map(|v| v * f64::from(DRAG[1]));
@@ -756,22 +837,33 @@ impl Mob {
                 min_y,
             };
             self.idle = self.idle.saturating_add(1);
+            if self.is_blaze() {
+                self.hover(&seen);
+            }
             self.tick_goals(&seen, collider);
             if self.villager() {
                 self.tick_brain(&seen, collider);
+            }
+            if self.piglin_kind() {
+                self.tick_piglin(&seen, collider);
             }
             if self.is_breeze() {
                 self.tick_breeze(&seen, collider);
             }
             self.watch_target(&seen);
             self.navigate(&seen);
-            if self.cube_size().is_some() {
-                self.hop();
-            } else {
-                self.steer(world, water > 0.0 || lava > 0.0);
+            // A strider walks on lava as on the ground (`canStandOnFluid`).
+            let legs = (water, if self.is_strider() { 0.0 } else { lava });
+            // One who sits looks about and fights, and goes nowhere by itself.
+            if self.vehicle.is_none() {
+                if self.cube_size().is_some() {
+                    self.hop();
+                } else {
+                    self.steer(world, legs.0 > 0.0 || legs.1 > 0.0);
+                }
+                self.jump(fluids);
             }
             self.turn_head();
-            self.jump(fluids);
             // Kept, so that the next gathering finds its room.
             self.kin = kin;
             self.others = others;
@@ -779,24 +871,35 @@ impl Mob {
         if self.dead() {
             self.walk.forward = 0.0;
         }
-        if !self.no_ai {
+        if self.vehicle.is_some() {
+            self.body.velocity = [0.0; 3];
+            self.body.fall_distance = 0.0;
+        } else if !self.no_ai {
             let held = |effect| self.effects.get(effect).is_some();
             // `aiStep`: neither lets a fall add up.
             if held(MobEffect::SLOW_FALLING) || held(MobEffect::LEVITATION) {
                 self.body.fall_distance = 0.0;
             }
             let whole = if self.no_gravity { 0.0 } else { GRAVITY };
-            let covered = if water > 0.0 || lava > 0.0 {
+            let strides = self.is_strider();
+            let covered = if water > 0.0 || lava > 0.0 && !strides {
                 self.swim(
                     world,
                     collider,
                     self.effective_gravity(whole),
                     (water, lava),
                 )
+            } else if strides {
+                let feet = self.position[1];
+                self.walk(&strider::LavaFloor { world, feet }, collider, whole)
             } else {
                 self.walk(world, collider, whole)
             };
             self.settle(world, from, covered, lava > 0.0);
+            if strides && lava > 0.0 {
+                self.body.fall_distance = 0.0;
+                self.float_on_lava(world);
+            }
             self.footfall(world, from);
             self.body.step_on(world, false);
         }
@@ -810,7 +913,7 @@ impl Mob {
         }
         let moved = [0, 2].map(|a| (self.position[a] - from[a]).powi(2));
         self.turn_body(moved[0] + moved[1] > f64::from(2.500_000_3e-7_f32));
-        if self.species.category.ages() {
+        if self.species.ages() {
             if self.age < 0 && !self.age_locked {
                 self.set_age(self.age + 1);
             } else if self.age > 0 {

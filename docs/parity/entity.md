@@ -16,7 +16,7 @@
 | ENT-0012 | `bee` entity | reports/registries.json (entity_type) | #121 | todo | | |
 | ENT-0013 | `birch_boat` entity | reports/registries.json (entity_type) | #121 | wip | | `game::riding::afloat::a_boat_in_the_air_falls_and_rests_on_the_floor` (missing: paddle sounds, pushing and picking up entities, bubble columns) |
 | ENT-0014 | `birch_chest_boat` entity | reports/registries.json (entity_type) | #121 | wip | | `game::riding::cargo::who_sneaks_opens_the_chest_and_what_is_put_there_stays` (lacks: paddle sounds, pushing and picking up entities, bubble columns) |
-| ENT-0015 | `blaze` entity | reports/registries.json (entity_type) | #121 | todo | | |
+| ENT-0015 | `blaze` entity | reports/registries.json (entity_type) | #121 | wip | | `game::mobs::blaze_tests` (lacks: it does not head back to where it is tied) |
 | ENT-0016 | `block_display` entity | reports/registries.json (entity_type) | #121 | todo | | |
 | ENT-0017 | `bogged` entity | reports/registries.json (entity_type) | #1192 | done | | `the_arrows_of_a_stray_slow_and_those_of_a_bogged_poison`, `a_bogged_is_slower_with_its_bow` |
 | ENT-0018 | `breeze` entity | reports/registries.json (entity_type) | #121 | wip | #1251 | `game::mobs::breeze::tests::it_inhales_leaps_lands_and_is_eager_to_shoot`, `game::mobs::breeze::tests::it_slides_then_inhales_and_shoots_at_a_player`, `game::mobs::breeze::tests::a_snowball_comes_back_off_a_breeze_whole` (lacks: the pause after a slide which is stuck) |
@@ -55,7 +55,7 @@
 | ENT-0051 | `experience_orb` entity (missing: an orb cannot be destroyed by damage) | reports/registries.json (entity_type) | #123 | wip | #565, #572 | an_award_makes_orbs_which_the_players_near_see, an_orb_of_a_file_lives_and_goes_back_once |
 | ENT-0052 | `eye_of_ender` entity | reports/registries.json (entity_type) | #123 | todo | | |
 | ENT-0053 | `falling_block` entity | reports/registries.json (entity_type) | #123 | wip | #947 | it_is_saved_in_its_fall_and_read_back, one_is_summoned_as_sand_or_as_the_block_of_its_data (missing: no passage through portals) |
-| ENT-0054 | `fireball` entity | reports/registries.json (entity_type) | #123 | todo | | |
+| ENT-0054 | `fireball` entity | reports/registries.json (entity_type) | #123 | done | #1283 | `game::fireballs::tests::a_large_fireball_explodes_where_it_stops`, `game::fireballs::tests::a_large_fireball_does_six_to_who_it_flies_into`, `game::fireballs::tests::a_fireball_is_kept_with_its_chunk` |
 | ENT-0055 | `firework_rocket` entity | reports/registries.json (entity_type) | #123 | done | #1135 | `game::rockets::tests::a_rocket_used_on_a_block_leaves_from_the_face_and_one_is_spent` |
 | ENT-0056 | `fishing_bobber` entity | reports/registries.json (entity_type) | #123 | wip | #1124, #1142 | `game::fishing::tests` (missing: blasts do not push it, TNT and falling blocks are not caught, no statistics) |
 | ENT-0057 | `fox` entity | reports/registries.json (entity_type) | #123 | todo | | |
@@ -69,7 +69,7 @@
 | ENT-0065 | `goat` entity | reports/registries.json (entity_type) | #123 | todo | | |
 | ENT-0066 | `guardian` entity | reports/registries.json (entity_type) | #123 | todo | | |
 | ENT-0067 | `happy_ghast` entity | reports/registries.json (entity_type) | #123 | todo | | |
-| ENT-0068 | `hoglin` entity | reports/registries.json (entity_type) | #123 | todo | | |
+| ENT-0068 | `hoglin` entity | reports/registries.json (entity_type) | #123 | wip | | `game::mobs::hoglin_tests` (lacks: fights, breeding, repellents, zombification, natural spawning) |
 | ENT-0069 | `hopper_minecart` entity | reports/registries.json (entity_type) | #123 | todo | | |
 | ENT-0070 | `horse` entity | reports/registries.json (entity_type) | #123 | todo | | |
 | ENT-0071 | `husk` entity | reports/registries.json (entity_type) | #1187 | wip | no camel husk riders, no reinforcements | `its_bare_hand_makes_hungry`, `it_does_not_burn_in_the_sun` |
@@ -87,12 +87,12 @@
 | ENT-0083 | `lingering_potion` entity | reports/registries.json (entity_type) | #124 | done | #861 | `game::cloud::tests::a_thrown_lingering_potion_leaves_a_cloud_and_is_heard` |
 | ENT-0084 | `llama` entity | reports/registries.json (entity_type) | #124 | todo | | |
 | ENT-0085 | `llama_spit` entity | reports/registries.json (entity_type) | #124 | todo | | |
-| ENT-0086 | `magma_cube` entity | reports/registries.json (entity_type) | #124 | todo | | |
+| ENT-0086 | `magma_cube` entity | reports/registries.json (entity_type) | #124 | wip | #1269 | `game::mobs::magma_tests` (lacks: natural spawning by the biomes of the Nether, frogs, golems) |
 | ENT-0087 | `mangrove_boat` entity | reports/registries.json (entity_type) | #124 | wip | | `game::riding::afloat::a_boat_in_the_air_falls_and_rests_on_the_floor` (missing: paddle sounds, pushing and picking up entities, bubble columns) |
 | ENT-0088 | `mangrove_chest_boat` entity | reports/registries.json (entity_type) | #124 | wip | | `game::riding::cargo::who_sneaks_opens_the_chest_and_what_is_put_there_stays` (lacks: paddle sounds, pushing and picking up entities, bubble columns) |
 | ENT-0089 | `mannequin` entity | reports/registries.json (entity_type) | #124 | todo | | |
 | ENT-0090 | `marker` entity | reports/registries.json (entity_type) | #124 | todo | | |
-| ENT-0091 | `minecart` entity | reports/registries.json (entity_type) | #124 | todo | | |
+| ENT-0091 | `minecart` entity | reports/registries.json (entity_type) | #124 | wip | | `game::carts::tests::who_uses_a_cart_sits_in_it_and_rides_it_along_the_rail` (lacks: pushing and being pushed) |
 | ENT-0092 | `mooshroom` entity | reports/registries.json (entity_type) | #124 | todo | | |
 | ENT-0093 | `mule` entity | reports/registries.json (entity_type) | #124 | todo | | |
 | ENT-0094 | `nautilus` entity | reports/registries.json (entity_type) | #125 | todo | | |
@@ -108,8 +108,8 @@
 | ENT-0104 | `parrot` entity | reports/registries.json (entity_type) | #125 | todo | | |
 | ENT-0105 | `phantom` entity | reports/registries.json (entity_type) | #125 | todo | | |
 | ENT-0106 | `pig` entity | reports/registries.json (entity_type) | #125 | wip | | `game::mobs::pig_tests::a_summoned_pig_is_shown_with_its_size_health_and_looks` (missing: not ridden or saddled) |
-| ENT-0107 | `piglin` entity | reports/registries.json (entity_type) | #125 | todo | | |
-| ENT-0108 | `piglin_brute` entity | reports/registries.json (entity_type) | #125 | todo | | |
+| ENT-0107 | `piglin` entity | reports/registries.json (entity_type) | #125 | wip | #1262, #1278 | `game::mobs::piglin::tests::it_takes_one_ingot_admires_it_and_pays` (lacks: gold on the ground, hunting, zombification) |
+| ENT-0108 | `piglin_brute` entity | reports/registries.json (entity_type) | #125 | wip | #1285 | `game::mobs::piglin::tests::a_brute_attacks_whatever_the_player_wears` (lacks: zombification) |
 | ENT-0109 | `pillager` entity | reports/registries.json (entity_type) | #125 | todo | | |
 | ENT-0110 | `player` entity | reports/registries.json (entity_type) | #125 | wip |  | `game::visibility::tests::a_newcomer_appears_at_once_and_sees_the_others_once_its_chunks_are_sent` (lacks: not compared as a whole) |
 | ENT-0111 | `polar_bear` entity | reports/registries.json (entity_type) | #125 | todo | | |
@@ -126,7 +126,7 @@
 | ENT-0122 | `skeleton` entity | reports/registries.json (entity_type) | #126 | wip | #1022 | `a_skeleton_shoots_with_the_enchantments_of_its_bow` (missing: no melee without a bow, does not flee the sun or wolves, drops no bow) |
 | ENT-0123 | `skeleton_horse` entity | reports/registries.json (entity_type) | #126 | todo | | |
 | ENT-0124 | `slime` entity | reports/registries.json (entity_type) | #126 | wip | #1173, #1215 | `game::mobs::cube_tests`, `game::spawning::slime::tests` (lacks: golems to chase, riding) |
-| ENT-0125 | `small_fireball` entity | reports/registries.json (entity_type) | #126 | todo | | |
+| ENT-0125 | `small_fireball` entity | reports/registries.json (entity_type) | #126 | done | #1283 | `game::fireballs::tests::a_small_fireball_hurts_and_sets_alight_who_it_flies_into`, `game::fireballs::tests::a_small_fireball_lights_what_it_lands_on_unless_creatures_may_not`, `game::fireballs::tests::a_fireball_is_kept_with_its_chunk` |
 | ENT-0126 | `sniffer` entity | reports/registries.json (entity_type) | #126 | todo | | |
 | ENT-0127 | `snow_golem` entity | reports/registries.json (entity_type) | #126 | todo | | |
 | ENT-0128 | `snowball` entity | reports/registries.json (entity_type) | #126 | done | | `game::thrown::tests::a_snowball_is_thrown_from_below_the_eyes_with_its_sound_and_one_is_spent` |
@@ -138,7 +138,7 @@
 | ENT-0134 | `spruce_chest_boat` entity | reports/registries.json (entity_type) | #126 | wip | | `game::riding::cargo::who_sneaks_opens_the_chest_and_what_is_put_there_stays` (lacks: paddle sounds, pushing and picking up entities, bubble columns) |
 | ENT-0135 | `squid` entity | reports/registries.json (entity_type) | #126 | todo | | |
 | ENT-0136 | `stray` entity | reports/registries.json (entity_type) | #1192 | done | | `the_arrows_of_a_stray_slow_and_those_of_a_bogged_poison` |
-| ENT-0137 | `strider` entity | reports/registries.json (entity_type) | #126 | todo | | |
+| ENT-0137 | `strider` entity | reports/registries.json (entity_type) | #126 | wip | (lacks: saddle, riding, jockeys) | `mob::strider::tests::a_strider_shivers_and_slows_out_of_all_that_is_warm` |
 | ENT-0138 | `sulfur_cube` entity | reports/registries.json (entity_type) | #126 | todo | | |
 | ENT-0139 | `tadpole` entity | reports/registries.json (entity_type) | #126 | todo | | |
 | ENT-0140 | `text_display` entity | reports/registries.json (entity_type) | #126 | todo | | |
@@ -229,7 +229,7 @@
 | ENT-0225 | `taiga` villager type | reports/registries.json (villager_type) | #168 | done |  | `mob::villager::tests::the_biome_says_the_look` |
 | ENT-0226 | Entity ticked only in the simulation area (players always); despawn checked before | server/level/ServerLevel.java tick | #127 | done |  | `game::despawn_tests::a_creature_too_far_to_tick_still_leaves`, `game::items::tests::an_item_out_of_ticking_range_waits` |
 | ENT-0227 | Entities frozen except players and vehicles carrying a player | world/TickRateManager.java isEntityFrozen | #130 | todo | | |
-| ENT-0228 | Passengers ticked right after their vehicle, recursively; detachment if vehicle removed | server/level/ServerLevel.java tickNonPassenger | #129 | todo | | |
+| ENT-0228 | Passengers ticked right after their vehicle, recursively; detachment if vehicle removed | server/level/ServerLevel.java tickNonPassenger | #129 | wip | | `game::sitters::tests::a_boat_which_goes_sets_its_riders_down_and_keeps_those_we_cannot_hold` (lacks: riders of riders, creatures as vehicles) |
 | ENT-0229 | Stable entity iteration order; additions and removals during the tick have no effect on the current iteration | world/level/entity/EntityTickList.java forEach | #141 | wip | #667 | `entities::tests::entities_tick_in_the_order_of_vanillas_list` (missing: no test of an entity added or removed during the tick) |
 | ENT-0230 | Entity IDs unique server-wide | server/level/ServerLevel.java getNextEntityId | #129 | wip |  | (lacks: no test) |
 | ENT-0231 | Refusal to add an entity with an already present UUID | server/level/ServerLevel.java addFreshEntity | #130 | wip |  | `game::entity_files::tests::a_uuid_already_there_and_a_late_answer_are_ignored` (lacks: shown only for entities read from files) |
@@ -424,9 +424,9 @@
 | ENT-0420 | Fishing: wait, approach, bite with rain, sky and Lure | world/entity/projectile/FishingHook.java catchingFish | #177 | wip |  | `game::fishing::tests::a_fish_bites_and_is_landed`, `game::fishing::tests::lure_and_luck_of_the_sea_are_read_from_the_rod` (lacks: no test of rain and sky) |
 | ENT-0421 | Fishing: open water detection for treasure | world/entity/projectile/FishingHook.java calculateOpenWater | #177 | done |  | `game::fishing::tests::open_water_is_five_by_five_of_water_under_air`, `game::fishing::tests::treasure_needs_open_water_and_bamboo_a_jungle` |
 | ENT-0422 | Fishing: retrieval, loot with luck, XP, entity pulling, rod wear | world/entity/projectile/FishingHook.java retrieve | #177 | wip |  | `game::fishing::tests::a_fish_bites_and_is_landed`, `game::fishing::tests::a_hooked_creature_and_item_are_pulled_to_the_angler`, `game::fishing::tests::reeled_off_the_ground_the_rod_wears_by_two` (lacks: no test that luck changes what is caught) |
-| ENT-0423 | Accelerating projectiles (fireballs): inertia, removal at height or in a missing chunk | world/entity/projectile/hurtingprojectile/AbstractHurtingProjectile.java tick | #178 | todo | | |
-| ENT-0424 | Small fireball: 5 damage, setting on fire, fire placement | world/entity/projectile/hurtingprojectile/SmallFireball.java onHitBlock | #178 | todo | | |
-| ENT-0425 | Large fireball: incendiary explosion according to mob_griefing | world/entity/projectile/hurtingprojectile/LargeFireball.java onHit | #178 | todo | | |
+| ENT-0423 | Accelerating projectiles (fireballs): inertia, removal at height or in a missing chunk | world/entity/projectile/hurtingprojectile/AbstractHurtingProjectile.java tick | #178 | wip | #1283 | `game::fireballs::tests::a_fireball_gathers_speed_the_way_it_goes_and_loses_a_part_of_it` (lacks: the removal in a missing chunk and over the world has no test, nor that of one whose shooter is gone) |
+| ENT-0424 | Small fireball: 5 damage, setting on fire, fire placement | world/entity/projectile/hurtingprojectile/SmallFireball.java onHitBlock | #178 | done | #1283 | `game::fireballs::tests::a_small_fireball_hurts_and_sets_alight_who_it_flies_into`, `game::fireballs::tests::a_small_fireball_lights_what_it_lands_on_unless_creatures_may_not` |
+| ENT-0425 | Large fireball: incendiary explosion according to mob_griefing | world/entity/projectile/hurtingprojectile/LargeFireball.java onHit | #178 | done | #1283 | `game::fireballs::tests::a_large_fireball_explodes_where_it_stops`, `game::fireballs::tests::a_large_fireball_does_six_to_who_it_flies_into` |
 | ENT-0426 | Wither skull: damage, Wither healing, effect according to difficulty, dangerous variant | world/entity/projectile/hurtingprojectile/WitherSkull.java onHitEntity | #178 | todo | | |
 | ENT-0427 | Dragon fireball: breath cloud | world/entity/projectile/hurtingprojectile/DragonFireball.java onHit | #178 | todo | | |
 | ENT-0428 | Wind charge: wind burst explosion without block damage, propulsion, anti-deflection 5 ticks | world/entity/projectile/hurtingprojectile/windcharge/AbstractWindCharge.java onHit | #178 | wip | #1200, #1214 | `game::wind::tests::a_charge_thrown_at_the_feet_lifts_the_thrower_without_harm_and_forgives_the_fall`, `game::wind::tests::a_burst_turns_what_a_hand_turns_and_no_iron`, `game::wind::tests::a_burst_puts_a_candle_out_and_rings_a_bell`, `game::wind::tests::a_burst_throws_a_boat` (lacks: the anti-deflection) |
@@ -443,13 +443,13 @@
 | ENT-0439 | Boat: automatic boarding of nearby entities, 2 seats (1 with chest) | world/entity/vehicle/boat/AbstractBoat.java tick | #179 | wip | | `game::riding::tests::a_second_sits_behind_the_first_and_a_third_finds_no_seat` (missing: creatures which get in, chest boats) |
 | ENT-0440 | Boat: bubble columns (shaking, ejection, propulsion) | world/entity/vehicle/boat/AbstractBoat.java tickBubbleColumn | #179 | todo | | |
 | ENT-0441 | Boat: passenger positions, rotation limited to 105° | world/entity/vehicle/boat/AbstractBoat.java clampRotation | #179 | wip | | `game::riding::tests::who_uses_a_boat_sits_in_it_and_all_are_told`, `on_a_raft_one_sits_high_and_the_seat_turns_with_the_boat` (the 105 degrees are the client's; creatures sit nowhere yet) |
-| ENT-0442 | Boat and minecart: dismount location | world/entity/vehicle/boat/AbstractBoat.java getDismountLocationForPassenger | #179 | wip | | `game::riding::tests::over_water_one_gets_off_onto_the_boat_and_on_land_on_the_floor_where_they_look` (missing: minecarts) |
+| ENT-0442 | Boat and minecart: dismount location | world/entity/vehicle/boat/AbstractBoat.java getDismountLocationForPassenger | #179 | done | | `game::riding::tests::over_water_one_gets_off_onto_the_boat_and_on_land_on_the_floor_where_they_look`, `game::carts::tests::a_rider_who_pushes_forward_starts_a_cart_and_who_sneaks_gets_out` |
 | ENT-0443 | Safe dismount: search for ground, ceiling, border | world/entity/vehicle/DismountHelper.java findSafeDismountLocation | #179 | wip |  | `game::riding::tests::over_water_one_gets_off_onto_the_boat_and_on_land_on_the_floor_where_they_look` (lacks: no test of ceiling and border) |
-| ENT-0444 | Minecart (old movement): rail following, slopes, curves, max speed 0.4 | world/entity/vehicle/minecart/OldMinecartBehavior.java moveAlongTrack | #180 | todo | | |
-| ENT-0445 | Powered rails: acceleration, braking, start against a conductive block | world/entity/vehicle/minecart/OldMinecartBehavior.java moveAlongTrack | #180 | todo | | |
-| ENT-0446 | Minecart: impulse from the passenger player when stopped | world/entity/vehicle/minecart/OldMinecartBehavior.java moveAlongTrack | #180 | todo | | |
-| ENT-0447 | Minecart off rails: clamping, friction on the ground and in the air | world/entity/vehicle/minecart/AbstractMinecart.java comeOffTrack | #180 | todo | | |
-| ENT-0448 | Minecart: pushing between minecarts and mob boarding | world/entity/vehicle/minecart/AbstractMinecart.java push | #180 | todo | | |
+| ENT-0444 | Minecart (old movement): rail following, slopes, curves, max speed 0.4 | world/entity/vehicle/minecart/OldMinecartBehavior.java moveAlongTrack | #180 | done | | `minecart::tests::a_cart_goes_where_vanillas_goes` |
+| ENT-0445 | Powered rails: acceleration, braking, start against a conductive block | world/entity/vehicle/minecart/OldMinecartBehavior.java moveAlongTrack | #180 | done | | `minecart::tests::a_cart_goes_where_vanillas_goes`, `game::carts::tests::a_powered_rail_starts_a_cart_away_from_a_solid_block` |
+| ENT-0446 | Minecart: impulse from the passenger player when stopped | world/entity/vehicle/minecart/OldMinecartBehavior.java moveAlongTrack | #180 | done | | `game::carts::tests::a_rider_who_pushes_forward_starts_a_cart_and_who_sneaks_gets_out` |
+| ENT-0447 | Minecart off rails: clamping, friction on the ground and in the air | world/entity/vehicle/minecart/AbstractMinecart.java comeOffTrack | #180 | done | | `minecart::tests::a_cart_goes_where_vanillas_goes` |
+| ENT-0448 | Minecart: pushing between minecarts and mob boarding | world/entity/vehicle/minecart/AbstractMinecart.java push | #180 | wip | | `game::sitters::tests::a_boat_takes_up_who_touches_it_and_a_cart_only_when_it_rolls` (lacks: pushing between carts and creatures) |
 | ENT-0449 | Experimental minecart (minecart_improvements): iterations on rails, speed by gamerule | world/entity/vehicle/minecart/NewMinecartBehavior.java moveAlongTrack | #180 | todo | | |
 | ENT-0450 | Experimental minecart: interpolation sent to clients, adjustment on turns | world/entity/vehicle/minecart/NewMinecartBehavior.java adjustToRails | #180 | todo | | |
 | ENT-0451 | Activator rail: ejection, shaking, priming, command block, hopper disabled | world/entity/vehicle/minecart/Minecart.java activateMinecart | #180 | todo | | |

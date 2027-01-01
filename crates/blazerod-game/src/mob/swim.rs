@@ -19,6 +19,31 @@ const WATER_TRIES: usize = 10;
 const ACROSS: i32 = 8;
 const UP_DOWN: i32 = 2;
 
+/// `findNearestBlock` of a `MoveToBlockGoal`: level by level, ring by ring.
+pub(super) fn nearest_block(from: [f64; 3], valid: impl Fn([i32; 3]) -> bool) -> Option<[i32; 3]> {
+    let [mx, my, mz] = cell(from);
+    let next = |v: i32| if v > 0 { -v } else { 1 - v };
+    let mut y = 0;
+    while y <= UP_DOWN {
+        for r in 0..ACROSS {
+            let mut x = 0;
+            while x <= r {
+                let mut z = if x < r && x > -r { r } else { 0 };
+                while z <= r {
+                    let at = [mx + x, my + y - 1, mz + z];
+                    if valid(at) {
+                        return Some(at);
+                    }
+                    z = next(z);
+                }
+                x = next(x);
+            }
+        }
+        y = next(y);
+    }
+    None
+}
+
 #[derive(Debug, Clone, Default)]
 pub(crate) struct Swim {
     /// `searchingForLand`: it is on its way up.
@@ -140,36 +165,11 @@ impl Mob {
         }
         // Counted in askings, one every other tick.
         self.swim.next_look = (200 + self.ai.random.next_int_bounded(200) + 1) / 2;
-        let Some(found) = self.nearest_bank(seen) else {
+        let Some(found) = nearest_block(self.position, |at| bank(seen.world, at)) else {
             return false;
         };
         self.swim.bank = found;
         self.darken >= 4 && self.in_water && self.position[1] >= f64::from(self.sea_level - 3)
-    }
-
-    /// `findNearestBlock`: level by level, ring by ring.
-    fn nearest_bank<V: BlockView>(&self, seen: &Seen<V>) -> Option<[i32; 3]> {
-        let [mx, my, mz] = cell(self.position);
-        let next = |v: i32| if v > 0 { -v } else { 1 - v };
-        let mut y = 0;
-        while y <= UP_DOWN {
-            for r in 0..ACROSS {
-                let mut x = 0;
-                while x <= r {
-                    let mut z = if x < r && x > -r { r } else { 0 };
-                    while z <= r {
-                        let at = [mx + x, my + y - 1, mz + z];
-                        if bank(seen.world, at) {
-                            return Some(at);
-                        }
-                        z = next(z);
-                    }
-                    x = next(x);
-                }
-            }
-            y = next(y);
-        }
-        None
     }
 
     pub(super) fn goes_on_to_bank<V: BlockView>(&self, seen: &Seen<V>) -> bool {

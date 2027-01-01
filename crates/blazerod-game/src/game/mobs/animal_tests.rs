@@ -7,21 +7,22 @@ use blazerod_world::save::GameType;
 use crate::game::mobs::tests::{ready, run};
 use crate::game::{Game, Input};
 use crate::inventory::{Slot, Stack};
-use crate::mob::{CHICKEN, COW, Mob, PIG, SHEEP, SPECIES, Species};
+use crate::mob::{CHICKEN, COW, Mob, PIG, SHEEP, SPECIES, STRIDER, Species};
 
 /// The kind, its food, what it always drops and what it may drop besides.
 type Row = (&'static Species, Item, Item, &'static [Item]);
 
-const ANIMALS: [Row; 4] = [
+const ANIMALS: [Row; 5] = [
     (&CHICKEN, Item::WHEAT_SEEDS, Item::CHICKEN, &[Item::FEATHER]),
     (&COW, Item::WHEAT, Item::BEEF, &[Item::LEATHER]),
     (&PIG, Item::CARROT, Item::PORKCHOP, &[]),
     (&SHEEP, Item::WHEAT, Item::MUTTON, &[Item::WHITE_WOOL]),
+    (&STRIDER, Item::WARPED_FUNGUS, Item::STRING, &[]),
 ];
 
 #[test]
 fn every_species_with_a_food_has_its_row() {
-    for species in SPECIES {
+    for &species in SPECIES {
         let row = ANIMALS.iter().any(|row| row.0.kind == species.kind);
         assert_eq!(row, species.food.is_some(), "{}", species.name);
     }

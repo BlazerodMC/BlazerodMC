@@ -11,6 +11,7 @@ use crate::collision::{BlockView, Collider};
 
 mod bed;
 mod doors;
+mod piglin;
 mod site;
 
 pub(crate) use bed::Ask;
@@ -60,6 +61,11 @@ impl<T: Copy> Memory<T> {
         (self.value, self.left) = (Some(value), Some(ticks));
     }
 
+    /// The ticks it has left, for one which is kept for a time.
+    pub(crate) fn left(&self) -> Option<u32> {
+        self.left
+    }
+
     pub(crate) fn erase(&mut self) {
         (self.value, self.left) = (None, None);
     }
@@ -88,6 +94,10 @@ pub(crate) enum Activity {
     Work,
     /// Needs a meeting point.
     Meet,
+    /// A piglin with gold in its hand.
+    Admire,
+    /// After somebody.
+    Fight,
 }
 
 /// What it walks to or looks at.
@@ -128,6 +138,17 @@ pub(crate) struct Brain {
     led: Option<[f64; 3]>,
     /// The doors it has walked through and not yet shut (`DOORS_TO_CLOSE`).
     pub(crate) opened: Vec<[i32; 3]>,
+    /// From which ticks a brute strolls to its home again, and about it.
+    strolls_to: Option<u32>,
+    strolls_by: Option<u32>,
+    /// A piglin's: it admires what it holds (`ADMIRING_ITEM`), and may not for now
+    /// (`ADMIRING_DISABLED`).
+    admiring: Memory<()>,
+    admiring_disabled: Memory<()>,
+    /// Who a piglin is angry at (`ANGRY_AT`), and the nearest player without gold it sees
+    /// (`NEAREST_TARGETABLE_PLAYER_NOT_WEARING_GOLD`).
+    pub(crate) angry_at: Memory<u128>,
+    bare: Memory<i32>,
     /// The doors for the game to open or to shut.
     pub(crate) doors: Vec<([i32; 3], bool)>,
     /// The head of the bed it has claimed (`HOME`).
@@ -149,8 +170,8 @@ pub(crate) struct Brain {
     pub(crate) potential_in: usize,
     /// Since which tick it has been walking to the latter.
     approached: Option<u32>,
-    /// What the game is asked to do with beds.
-    pub(crate) beds: Vec<Ask>,
+    /// What the game is asked to do.
+    pub(crate) asks: Vec<Ask>,
 }
 
 /// What a sense looks for (`Sensor`).
@@ -158,6 +179,8 @@ pub(crate) struct Brain {
 pub(super) enum Sense {
     Hostiles,
     HurtBy,
+    /// A piglin's: the nearest player in sight who wears no gold.
+    Bare,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -176,6 +199,7 @@ pub(super) enum Behaviour {
     /// `DoNothing`, from so many ticks to so many.
     DoNothing(u32, u32),
     Villager(villager::Behaviour),
+    Piglin(piglin::Behaviour),
 }
 
 /// A `RunOne` of these: too many do not compile in a constant.
@@ -234,6 +258,9 @@ impl Mob {
         self.brain.hurt.forget();
         self.brain.hurt_by.forget();
         self.brain.woken.forget();
+        self.brain.admiring.forget();
+        self.brain.admiring_disabled.forget();
+        self.brain.angry_at.forget();
         self.brain.sense_in.resize(kind.sensors.len(), None);
         for (i, &(sense, every)) in kind.sensors.iter().enumerate() {
             let left = match self.brain.sense_in[i] {
@@ -248,7 +275,10 @@ impl Mob {
                 continue;
             }
             self.brain.sense_in[i] = Some(every);
-            self.read(sense, seen);
+            match sense {
+                Sense::Bare => self.look_for_bare(seen),
+                other => self.read(other, seen),
+            }
         }
     }
 
@@ -315,6 +345,9 @@ impl Mob {
             }
             Behaviour::DoNothing(from, until) => {
                 Some(Started::Until(self.ticks_between(from, until)))
+            }
+            Behaviour::Piglin(behaviour) => {
+                self.piglin_start(behaviour, seen).then_some(Started::Done)
             }
             Behaviour::Villager(behaviour) => self
                 .villager_start(behaviour, seen, collider)

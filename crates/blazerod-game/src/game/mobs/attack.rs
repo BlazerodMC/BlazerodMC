@@ -1,6 +1,7 @@
 //! What the tick of the creatures noted of their fights: the blows on players
 //! (`Mob.doHurtTarget`) and the calls for help (`HurtByTargetGoal.alertOthers`).
 
+use crate::mob::Ask;
 use blazerod_data::synced::DAMAGE_TYPE;
 use blazerod_data::{EntityType, Item, MobEffect, SoundEvent, properties};
 use blazerod_nbt::{Compound, Tag};
@@ -24,6 +25,8 @@ use crate::game::{Difficulty, Interaction};
 use crate::inventory::{Slot, Stack, read_slot};
 use crate::mob::{Mob, opened_by_mobs};
 
+/// The level event of the shot of a blaze.
+const BLAZE_SHOOTS: i32 = 1018;
 /// `getCurrentSwingDuration` of an empty hand.
 const SWING: i32 = 6;
 /// How far up and down the others are called (`ALERT_RANGE_Y`).
@@ -43,9 +46,10 @@ impl Game {
                     || !mob.witch.news.is_empty()
                     || !mob.cube.news.is_empty()
                     || mob.breeze.shot.is_some()
+                    || mob.blaze.shot.is_some()
                     || mob.silverfish.news.is_some()
                     || !mob.brain.doors.is_empty()
-                    || !mob.brain.beds.is_empty()
+                    || !mob.brain.asks.is_empty()
             })
             .map(|mob| mob.id)
             .collect();
@@ -55,9 +59,10 @@ impl Game {
             };
             let (blow, alarm) = (mob.hunt.blow.take(), mob.hunt.alarm.take());
             let doors = std::mem::take(&mut mob.brain.doors);
-            let beds = std::mem::take(&mut mob.brain.beds);
+            let beds = std::mem::take(&mut mob.brain.asks);
             let shot = mob.bow.shot.take();
             let gust = mob.breeze.shot.take();
+            let flame = mob.blaze.shot.take();
             let news = std::mem::take(&mut mob.witch.news);
             let hops = std::mem::take(&mut mob.cube.news);
             let burrows = mob.silverfish.news.take();
@@ -72,7 +77,10 @@ impl Game {
                 self.mob_door(door, open);
             }
             for ask in beds {
-                self.mob_bed(id, ask);
+                match ask {
+                    Ask::Barter => self.barter(id),
+                    ask => self.mob_bed(id, ask),
+                }
             }
             if primed {
                 self.hiss(id);
@@ -89,6 +97,9 @@ impl Game {
             if let Some(player) = shot {
                 self.shoot_arrow(id, player);
             }
+            if let Some(direction) = flame {
+                self.blaze_shot(id, direction);
+            }
             if let Some(player) = gust {
                 self.breeze_shot(id, player);
             }
@@ -103,6 +114,20 @@ impl Game {
                 }
             }
         }
+    }
+
+    /// A small fireball of the blaze `id`, from over its middle.
+    fn blaze_shot(&mut self, id: i32, direction: [f64; 3]) {
+        let Some(mob) = self.mobs().get(id) else {
+            return;
+        };
+        let [x, y, z] = mob.position;
+        let middle = y + f64::from(mob.dimensions()[1]) * 0.5;
+        if mob.tag("Silent").and_then(Tag::as_int).unwrap_or(0) == 0 {
+            let block = mob.position.map(|c| c.floor() as i32);
+            self.level_event(BLAZE_SHOOTS, block, 0);
+        }
+        self.shoot_small_fireball(id, [x, middle + 0.5, z], direction);
     }
 
     fn hiss(&mut self, id: i32) {
@@ -309,7 +334,9 @@ impl Game {
         let Some(mob) = self.mobs().get(id) else {
             return;
         };
-        let (at, damage, burning) = (mob.position, mob.attack_damage(), mob.fire > 0);
+        let (at, burning) = (mob.position, mob.fire > 0);
+        // `MagmaCube.getAttackDamage`: two more than its size.
+        let damage = mob.attack_damage() + if mob.magma() { 2.0 } else { 0.0 };
         let venomous = mob.species.kind == EntityType::CAVE_SPIDER;
         let weapon = mainhand(mob);
         let empty_handed = weapon.is_none();

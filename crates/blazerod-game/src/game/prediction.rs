@@ -4,7 +4,7 @@
 //! `ServerPlayerGameMode.handleBlockBreakAction`). The only stacks applied from a client are those
 //! of creative mode; breaking is in [`super::breaking`], placing in [`super::place`].
 
-use blazerod_data::{Block, BlockState, Item};
+use blazerod_data::{Block, BlockState, Item, StatType};
 use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::clientbound::{BlockChangedAck, BlockUpdate};
 use blazerod_protocol::play::serverbound::{ContainerInput, Direction, PlayerActionKind};
@@ -150,6 +150,10 @@ impl Playing {
             inventory.seat_at_anvil(level, who.infinite);
             let dropped = inventory.click(slot, button, input, who);
             let let_go = std::mem::take(&mut inventory.thrown);
+            let crafted = std::mem::take(&mut inventory.crafted);
+            for (item, count) in crafted {
+                self.count_entry(StatType::CRAFTED, item.id(), count);
+            }
             self.body.equipment.touch();
             // Button 40 of a swap fills the off hand through `Inventory.setItem`, which is
             // silent: only the slot under the pointer is set by the player.

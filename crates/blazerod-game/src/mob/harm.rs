@@ -80,6 +80,10 @@ impl Mob {
     ) {
         if water > 0.0 {
             self.set_fire(self.fire.min(0));
+            // `isSensitiveToWater`.
+            if self.is_strider() {
+                self.harms.push(Harm::Block("minecraft:drown", 1.0));
+            }
         }
         if self.fire > 0 {
             if self.fire % 20 == 0 && lava <= 0.0 {

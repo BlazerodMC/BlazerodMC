@@ -17,7 +17,8 @@ use blazerod_protocol::play::entity::{
 };
 use blazerod_protocol::play::item::HashedStack;
 use blazerod_protocol::play::serverbound::{
-    ContainerInput, Direction, PlayerActionKind, PlayerCommandAction, RecipeBookType,
+    ContainerInput, Direction, Input as PlayerKeys, PlayerActionKind, PlayerCommandAction,
+    RecipeBookType,
 };
 use blazerod_protocol::play::{Clientbound, GlobalPos};
 use blazerod_protocol::profile::Properties;
@@ -61,6 +62,7 @@ mod breathing;
 mod brushing;
 mod buckets;
 mod campfires;
+mod carts;
 mod cauldrons;
 mod chat;
 mod clock;
@@ -96,6 +98,7 @@ mod fishing;
 mod gliding;
 mod lectern;
 mod level;
+mod sitters;
 pub use explosion::Interaction;
 mod experience;
 mod falling;
@@ -129,6 +132,7 @@ pub(crate) mod mobs;
 mod movement;
 #[cfg(test)]
 mod nether_frame_tests;
+mod nether_growth;
 #[cfg(test)]
 mod nether_rules_tests;
 mod night;
@@ -138,6 +142,7 @@ mod piston_tests;
 mod pistons;
 mod place;
 mod plates;
+mod portal_exit;
 mod posture;
 pub(crate) mod potions;
 mod pots;
@@ -163,6 +168,7 @@ mod traversal;
 mod trials;
 mod vaults;
 
+mod fireballs;
 mod visibility;
 pub(crate) mod wear;
 mod weather;
@@ -276,6 +282,8 @@ pub enum Input {
     Flying(bool),
     /// The sneak key of `player_input`.
     Sneak(bool),
+    /// `player_input`: every key held.
+    Keys(PlayerKeys),
     Command(PlayerCommandAction),
     /// Arm swing at empty air.
     Punch,
@@ -432,6 +440,8 @@ struct Playing {
     moved_this_tick: bool,
     /// What they sit in ([`Playing::riding`]).
     vehicle: Option<i32>,
+    /// The keys held (`lastClientInput`).
+    keys: PlayerKeys,
     /// `lastKnownClientMovement`: how far the latest accepted movement went, nothing after a tick
     /// without one.
     known_movement: [f64; 3],
@@ -523,6 +533,9 @@ pub struct Game {
     /// the others which are open (see [`level`]).
     dimension: usize,
     others: Vec<level::Level>,
+    /// The dimensions the server can open once one is needed, each by its rank with the sea
+    /// level of its noise terrain.
+    openable: Vec<(usize, Option<i32>)>,
     /// The changes of dimension asked for and not made yet.
     travels: Vec<travel::Travel>,
     /// Those of the dimension.
@@ -686,6 +699,14 @@ impl Playing {
             } => self.accept_teleport(terrain, id, position, rotation)?,
             Input::Flying(flying) => {
                 self.player.abilities.flying = flying && self.player.abilities.may_fly;
+            }
+            Input::Keys(keys) => {
+                // Held whether or not the client is loaded (`setLastClientInput`).
+                self.keys = keys;
+                if self.client_loaded() {
+                    self.body.data.set_flag(SHIFT, keys.shift);
+                    self.acted();
+                }
             }
             Input::Sneak(shift) => {
                 if self.client_loaded() {
@@ -866,7 +887,7 @@ fn around_spawn(center: ChunkPos) -> impl Iterator<Item = ChunkPos> {
 }
 
 /// `Mth.wrapDegrees`.
-fn wrap_degrees(angle: f32) -> f32 {
+pub(crate) fn wrap_degrees(angle: f32) -> f32 {
     let angle = angle % 360.0;
     if angle >= 180.0 {
         angle - 360.0
@@ -931,6 +952,7 @@ impl Game {
             tickets,
             dimension: 0,
             others: Vec::new(),
+            openable: Vec::new(),
             travels: Vec::new(),
             players: BTreeMap::new(),
             natural_strikes: true,
@@ -1191,6 +1213,17 @@ impl Game {
     ///
     /// If a value of the player does not fit in a packet: the player has then not joined.
     pub fn join(&mut self, mut arrival: Arrival) -> Result<i32, Error> {
+        // One who was saved in another dimension enters it.
+        let there = self.reach_rank(arrival.player.dimension.as_str());
+        let back = self.rank();
+        if let Some(there) = there.filter(|&there| there != back)
+            && self.bring(there).is_some()
+        {
+            let joined = self.join(arrival);
+            // It is among the others since the first exchange.
+            let _ = self.bring(back);
+            return joined;
+        }
         // `ServerPlayer.readAdditionalSaveData`: nobody comes back asleep.
         let player = &mut arrival.player;
         if let Some(bed) = player.sleeping.take() {
@@ -1232,6 +1265,7 @@ impl Game {
             cooldowns: eating::Cooldowns::new(),
             moved_this_tick: false,
             vehicle: None,
+            keys: PlayerKeys::default(),
             known_movement: [0.0; 3],
             tosses: Vec::new(),
             equip_sounds: Vec::new(),
@@ -1804,6 +1838,7 @@ impl Game {
         self.tend_bobbers();
         // Before the entities are announced, with who sits in them.
         self.seat_riders();
+        self.seat_creatures();
         self.tick_entities();
         self.press_plates();
         self.press_buttons();
@@ -1923,6 +1958,8 @@ mod container_tests;
 mod crafting_tests;
 #[cfg(test)]
 mod despawn_tests;
+#[cfg(test)]
+mod names_tests;
 #[cfg(test)]
 mod removal_tests;
 #[cfg(test)]

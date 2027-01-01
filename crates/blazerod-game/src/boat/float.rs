@@ -63,7 +63,7 @@ impl Boat {
             Status::UnderWater | Status::UnderFlowingWater => self.under.saturating_add(1),
             _ => 0,
         };
-        if !self.riders.is_empty() {
+        if self.manned {
             self.body.velocity = [0.0; 3];
             return;
         }
