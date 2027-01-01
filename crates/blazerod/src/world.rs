@@ -38,7 +38,7 @@ pub struct World {
     /// The generator of an overworld of type normal, with `experimental-noise-terrain`.
     pub noise: Option<Arc<NoiseGenerator>>,
     /// The generator of `minecraft:the_nether`, where the overworld has `noise`: what a
-    /// server opens that dimension with. None of its structures starts yet.
+    /// server opens that dimension with.
     pub nether: Option<Arc<NoiseGenerator>>,
     /// The seed of `world_gen_settings.dat`.
     pub seed: i64,
@@ -173,8 +173,7 @@ pub fn open(config: &Config, root: &Path) -> Result<Option<World>, Box<dyn Error
         let made = noise_generator(&dir, &datapacks, nether);
         made.map_err(|reason| log::warn!("The Nether cannot be made: {reason}"))
             .ok()
-            // None of its structures is held to vanilla yet.
-            .map(|made| Arc::new(made.without_structures()))
+            .map(Arc::new)
     });
     Ok(Some(World {
         dir: Arc::new(dir),

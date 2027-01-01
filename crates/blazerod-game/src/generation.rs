@@ -126,6 +126,8 @@ fn water_on_map_outlines() -> &'static [u16] {
 pub struct NoiseGenerator {
     /// See [`NoiseGenerator::missing`].
     missing: Vec<String>,
+    /// Those of `missing` which are structures.
+    missing_structures: Vec<String>,
     seed: i64,
     features: Features,
     terrain: Terrain,
@@ -162,17 +164,22 @@ impl std::fmt::Debug for NoiseGenerator {
 /// What the land of these biomes lacks: the feature types which build nothing for want of
 /// being written, and the structures which may start in them and start nowhere. Each by name,
 /// sorted.
-fn missing(features: &Features, structures: &Structures, biomes: &[u16]) -> Vec<String> {
+fn missing(
+    features: &Features,
+    structures: &Structures,
+    biomes: &[u16],
+) -> (Vec<String>, Vec<String>) {
     let here = |structure: &&Structure| {
         let may = |biome: &u16| structure.biomes.binary_search(biome).is_ok();
         !structure.written && biomes.iter().any(may)
     };
     let absent = structures.structures.iter().filter(here);
+    let absent: Vec<String> = absent.map(|s| s.name.clone()).collect();
     let unwritten = features.unwritten().into_iter().map(str::to_owned);
-    let mut missing: Vec<String> = unwritten.chain(absent.map(|s| s.name.clone())).collect();
+    let mut missing: Vec<String> = unwritten.chain(absent.iter().cloned()).collect();
     missing.sort_unstable();
     missing.dedup();
-    missing
+    (missing, absent)
 }
 
 impl NoiseGenerator {
@@ -181,6 +188,39 @@ impl NoiseGenerator {
     #[must_use]
     pub fn missing(&self) -> &[String] {
         &self.missing
+    }
+
+    /// The structures of vanilla which may start in the biomes of this generator and neither
+    /// do nor are said to be [`Self::missing`]: none, unless something switches them off
+    /// without saying so.
+    ///
+    /// # Panics
+    ///
+    /// If the registries of vanilla cannot be read.
+    #[must_use]
+    pub fn unaccounted(&self) -> Vec<String> {
+        let registries = registries().expect("registries");
+        let biomes = biomes().expect("biomes");
+        let all = Structures::load(&registries, &biomes).expect("structures");
+        let here = self.source.possible_biomes();
+        let starts = |name: &str| {
+            let Some(state) = &self.structures else {
+                return false;
+            };
+            let structures = state.structures();
+            let sets = state.possible_sets().iter();
+            let mut entries = sets.flat_map(|&set| &structures.sets[set].entries);
+            entries.any(|entry| {
+                let structure = &structures.structures[entry.structure];
+                structure.name == name && structure.written
+            })
+        };
+        let entries = all.sets.iter().flat_map(|set| &set.entries);
+        let may = entries.map(|entry| &all.structures[entry.structure]);
+        may.filter(|structure| structure.biomes.iter().any(|b| here.contains(b)))
+            .map(|structure| structure.name.clone())
+            .filter(|name| !self.missing.contains(name) && !starts(name))
+            .collect()
     }
 
     /// From the entry of a dimension of the overworld's or the Nether's type in a world
@@ -246,9 +286,11 @@ impl NoiseGenerator {
         let pooled = structures.pools.features();
         let features = terrain.features_with(&registries, &biomes, &source, &pooled);
         let features = features.map_err(failed)?;
-        let missing = missing(&features, &structures, &source.possible_biomes());
+        let (missing, missing_structures) =
+            missing(&features, &structures, &source.possible_biomes());
         let mut generator = Self {
             missing,
+            missing_structures,
             seed,
             features,
             spawn_target,
@@ -282,6 +324,9 @@ impl NoiseGenerator {
     #[must_use]
     pub fn without_structures(mut self) -> Self {
         self.structures = None;
+        // A world made without them does not lack them.
+        let absent = std::mem::take(&mut self.missing_structures);
+        self.missing.retain(|name| !absent.contains(name));
         self
     }
 

@@ -2018,10 +2018,10 @@ fn a_dimension_is_opened_for_who_goes_there_and_who_was_saved_there() {
     std::fs::remove_dir_all(dir).unwrap();
 }
 
-/// While the nether is not open, nobody goes there, and who was saved there is set down at
-/// the spawn, their place in the file kept for when it opens.
+/// While the nether is not open, nobody goes there. Who was saved there is set down at the
+/// spawn and is of the overworld from then on: opening it brings nobody back by itself.
 #[test]
-fn a_closed_dimension_takes_nobody_and_keeps_who_was_there() {
+fn a_closed_dimension_takes_nobody_and_who_was_there_is_of_the_overworld() {
     let (dir, world, mut players, requests) = flat("dimension-closed", "");
     offering(&mut players);
     let (_sender, mut queue) = connect(&mut players, &requests, 1);
@@ -2031,39 +2031,56 @@ fn a_closed_dimension_takes_nobody_and_keeps_who_was_there() {
         players.dimensions.len() == 1 && chunks > 0
     });
     players.close();
-    let there = |world: &World| {
-        let file = world.dir.load_player(1).unwrap().value.unwrap();
-        (file.get("Dimension").cloned(), file.get("Pos").cloned())
-    };
-    let kept = there(&world);
-    assert_eq!(kept.0, Some(Tag::String(NETHER.into())));
+    let saved = |world: &World| world.dir.load_player(1).unwrap().value.unwrap();
+    let dimension = |world: &World| saved(world).get("Dimension").cloned();
+    assert_eq!(dimension(&world), Some(Tag::String(NETHER.into())));
     drop(world);
 
-    let (world, mut players, requests) = reopen(&dir, "");
-    let (_sender, mut queue) = connect(&mut players, &requests, 1);
-    run_until(&mut players, &mut queue, |players, chunks| {
-        players.entering.is_empty() && chunks > 0
-    });
-    assert!(players.game.entity_id(1).is_some());
-    assert!(players.game.open_dimensions().is_empty());
-    let told = format!("{:?}", players.run_console(GO, true).lines);
-    assert!(told.contains("not open on this server yet"), "{told}");
-    players.close();
-    // Their file still says the nether, where it did.
-    assert_eq!(there(&world), kept);
-    drop(world);
+    let mut left = None;
+    for login in 0..2 {
+        let (world, mut players, requests) = reopen(&dir, "");
+        let (_sender, mut queue) = connect(&mut players, &requests, 1);
+        run_until(&mut players, &mut queue, |players, chunks| {
+            players.entering.is_empty() && chunks > 0
+        });
+        let id = players.game.entity_id(1).unwrap();
+        assert!(players.game.open_dimensions().is_empty());
+        if login == 0 {
+            let told = format!("{:?}", players.run_console(GO, true).lines);
+            assert!(told.contains("not open on this server yet"), "{told}");
+            // They dig, die and come back.
+            let dug = ChunkPos { x: 0, z: 0 };
+            players
+                .game
+                .set_block(dug, (0, -61, 0), Block::AIR.default_state());
+            players.run_console("kill p1", true);
+            run_until(&mut players, &mut queue, |players, _| {
+                let input = Input::ClientCommand(0);
+                players.game.input(id, input).unwrap();
+                let file = players.game.save_players().next().unwrap().2;
+                file.health > 0.0
+            });
+        } else {
+            // Where they left from, not set down again.
+            let at = players.game.save_players().next().unwrap().2;
+            assert_eq!(Some(at.position), left);
+        }
+        left = Some(players.game.save_players().next().unwrap().2.position);
+        players.close();
+        assert_eq!(dimension(&world), Some(Tag::String(OVERWORLD.into())));
+        drop(world);
+    }
 
-    // Opened, they enter it where they were.
     let (world, mut players, requests) = reopen(&dir, "");
     offering(&mut players);
     let (_sender, mut queue) = connect(&mut players, &requests, 1);
     run_until(&mut players, &mut queue, |players, chunks| {
         players.entering.is_empty() && chunks > 0
     });
-    let in_it = players
-        .game
-        .in_dimension(NETHER, |nether| nether.entity_id(1).is_some());
-    assert_eq!(in_it, Some(true));
+    assert!(players.game.entity_id(1).is_some());
+    let at = players.game.save_players().next().unwrap().2;
+    assert_eq!(at.dimension.as_str(), OVERWORLD);
+    assert_eq!(Some(at.position), left);
     players.close();
     drop(world);
     std::fs::remove_dir_all(dir).unwrap();
@@ -2075,4 +2092,25 @@ fn the_nether_is_open_only_when_its_land_lacks_nothing() {
     assert!(!super::dimensions::nether_is_open(&[
         "minecraft:fortress".to_owned()
     ]));
+}
+
+/// The server's own Nether: every structure of vanilla which may start in it does, or is said
+/// to be missing, so that it cannot open with one switched off.
+#[test]
+fn nothing_of_the_servers_nether_is_switched_off_without_saying_so() {
+    let dir = test_dir("nether-unaccounted");
+    let settings = "level-type=minecraft:normal\nexperimental-noise-terrain=true\nlevel-seed=1";
+    let properties = format!("view-distance=2\n{settings}");
+    let config = Config::load(&mut Properties::parse(&properties).unwrap()).unwrap();
+    let world = world::open(&config, &dir).unwrap().unwrap();
+    let nether = world.nether.as_ref().expect("a nether");
+    assert_eq!(nether.unaccounted(), Vec::<String>::new());
+    assert!(nether.missing().contains(&"minecraft:fortress".to_owned()));
+    assert!(
+        nether
+            .missing()
+            .contains(&"minecraft:ruined_portal_nether".to_owned())
+    );
+    drop(world);
+    std::fs::remove_dir_all(dir).unwrap();
 }

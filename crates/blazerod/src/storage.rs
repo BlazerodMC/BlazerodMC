@@ -864,9 +864,12 @@ impl Arrivals {
         let served = self.elsewhere.lock();
         let served = served.unwrap_or_else(PoisonError::into_inner);
         if dimension == NETHER && !served.contains(&NETHER) {
-            // Not open: set down at the spawn, the file keeping their place in the nether.
+            // Not open: set down at the spawn, as a new player would be, and of the overworld
+            // from then on. Vanilla puts the player of a dimension which is gone at the same
+            // coordinates, which here would be inside the ground.
             let there = (player.dimension.clone(), player.position);
-            player.kept_place = Some(Box::new(there));
+            player.set_down_from = Some(Box::new(there));
+            player.sleeping = None;
             let overworld = Identifier::parse(OVERWORLD);
             player.dimension = overworld.map_err(|_| Refusal::Unreadable)?;
             player.position = spawn.pos.map(f64::from);
