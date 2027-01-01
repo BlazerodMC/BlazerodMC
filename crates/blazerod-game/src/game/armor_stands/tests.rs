@@ -1,4 +1,4 @@
-use blazerod_data::{Block, EntityType, Item, SoundEvent};
+use blazerod_data::{Block, BlockState, EntityType, Item, SoundEvent};
 use blazerod_nbt::{Compound, Tag};
 use blazerod_protocol::play::Clientbound;
 use blazerod_protocol::play::entity::{EntityValue, EquipmentSlot};
@@ -752,4 +752,164 @@ fn none_is_put_down_through_a_block_which_has_no_collision() {
     game.chunks.change_block([2, Y + 3, 0], cobweb, UPDATE_ALL);
     click_face(&mut game, id, [2, Y + 3, 0], Face::Down);
     assert!(game.armor_stands().is_empty());
+}
+
+#[test]
+fn one_in_water_never_rests() {
+    let (mut game, _, _) = placed(GameType::Survival, "minecraft:stick");
+    let water = Block::WATER.default_state();
+    game.chunks.change_block([2, Y, 0], water, UPDATE_ALL);
+    for _ in 0..4 {
+        swept(&mut game);
+    }
+    assert_eq!(swept(&mut game), 1);
+}
+
+/// A placed stand with a helmet, its cell then holding `state`.
+fn within(state: BlockState) -> (Game, i32, i32) {
+    let (mut game, id, target) = placed(GameType::Survival, "minecraft:stick");
+    dress(&mut game, target, HEAD, Item::IRON_HELMET);
+    game.chunks.change_block([2, Y, 0], state, UPDATE_ALL);
+    packets(&mut game, id);
+    (game, id, target)
+}
+
+fn run(game: &mut Game, ticks: usize) {
+    for _ in 0..ticks {
+        game.tick();
+    }
+}
+
+#[test]
+fn a_fire_wears_it_away_and_what_it_wore_falls() {
+    let (mut game, id, _) = within(Block::FIRE.default_state());
+    game.tick();
+    let told = packets(&mut game, id);
+    assert!(told.iter().any(|packet| matches!(packet,
+        Clientbound::SetEntityData(data) if data.values.contains(&(0, EntityValue::Byte(1))))));
+    // The fire sets it back to its 160 ticks each tick, a multiple of 20: it burns every tick,
+    // 4.15 of its 20.
+    run(&mut game, 2);
+    assert_eq!(game.armor_stands().len(), 1);
+    run(&mut game, 6);
+    assert!(game.armor_stands().is_empty());
+    assert_eq!(lying(&game), [(Item::IRON_HELMET, 1)]);
+}
+
+#[test]
+fn a_campfire_and_lava_set_it_on_fire() {
+    let campfire = Block::CAMPFIRE.default_state();
+    let out = campfire.with_property("lit", "false").expect("lit");
+    for (state, burns) in [
+        (campfire, true),
+        (out, false),
+        (Block::LAVA.default_state(), true),
+    ] {
+        let (mut game, _, _) = within(state);
+        run(&mut game, 2);
+        assert_eq!(stand(&game).fire > 0, burns, "{state:?}");
+    }
+}
+
+#[test]
+fn burning_alone_takes_four_a_second_and_water_puts_it_out() {
+    let (mut game, id, target) = placed(GameType::Survival, "minecraft:stick");
+    game.entities
+        .store
+        .get_mut::<ArmorStand>(target)
+        .unwrap()
+        .fire = 100;
+    game.entities
+        .store
+        .get_mut::<ArmorStand>(target)
+        .unwrap()
+        .dirty = true;
+    run(&mut game, 45);
+    assert_eq!(stand(&game).health, 20.0 - 3.0 * 4.0);
+    let water = Block::WATER.default_state();
+    game.chunks.change_block([2, Y, 0], water, UPDATE_ALL);
+    packets(&mut game, id);
+    game.tick();
+    assert_eq!(stand(&game).fire, 0);
+    let told = packets(&mut game, id);
+    assert!(told.iter().any(|packet| matches!(packet,
+        Clientbound::SetEntityData(data) if data.values.contains(&(0, EntityValue::Byte(0))))));
+}
+
+#[test]
+fn marked_invisible_and_invulnerable_ones_do_not_burn() {
+    for tags in ["{Marker:1b}", "{Invisible:1b}", "{Invulnerable:1b}"] {
+        let (mut game, _) = floor(GameType::Survival, "minecraft:stick");
+        let fire = Block::FIRE.default_state();
+        game.chunks.change_block([2, Y, 0], fire, UPDATE_ALL);
+        game.run_console(&format!("summon armor_stand 2.5 {Y} 0.5 {tags}"), true);
+        run(&mut game, 200);
+        assert_eq!(game.armor_stands().len(), 1, "{tags}");
+        assert_eq!(stand(&game).health, 20.0, "{tags}");
+    }
+}
+
+#[test]
+fn fire_and_health_are_kept_in_its_file() {
+    let mut stand = ArmorStand::new(1, 1, [0.5, 0.0, 0.5]);
+    (stand.fire, stand.health) = (77, 4.5);
+    let read = ArmorStand::load(2, &stand.save(), 1).unwrap();
+    assert_eq!((read.fire, read.health), (77, 4.5));
+    let mut saved = stand.save();
+    saved.insert("Health", Tag::Float(f32::NAN));
+    saved.insert("Fire", Tag::Short(-5));
+    let read = ArmorStand::load(2, &saved, 1).unwrap();
+    assert_eq!((read.fire, read.health), (0, 20.0));
+}
+
+/// A dispenser at `[0, Y, 0]` which faces east, with `count` of `item`.
+fn dispensing(item: &str, count: i32) -> Game {
+    let (mut game, _) = floor(GameType::Spectator, "minecraft:stick");
+    let dispenser = Block::DISPENSER.default_state();
+    let dispenser = dispenser.with_property("facing", "east").expect("a way");
+    game.chunks.change_block([0, Y, 0], dispenser, UPDATE_ALL);
+    let held = format!("{{Items:[{{Slot:0b,id:\"{item}\",count:{count}}}]}}");
+    let said = game.run_console(&format!("data merge block 0 {Y} 0 {held}"), true);
+    assert_eq!(said.result, Some(1), "{said:?}");
+    game
+}
+
+fn signal(game: &mut Game) {
+    let redstone = Block::REDSTONE_BLOCK.default_state();
+    game.chunks.change_block([-1, Y, 0], redstone, UPDATE_ALL);
+    run(game, 6);
+    let air = Block::AIR.default_state();
+    game.chunks.change_block([-1, Y, 0], air, UPDATE_ALL);
+    run(game, 6);
+}
+
+#[test]
+fn a_dispenser_stands_one_up_and_dresses_it() {
+    let mut game = dispensing("minecraft:armor_stand", 1);
+    signal(&mut game);
+    let made = stand(&game);
+    assert_eq!(made.position, [1.5, f64::from(Y), 0.5]);
+    assert_eq!(made.yaw, -90.0);
+
+    let mut game = dispensing("minecraft:iron_helmet", 2);
+    game.run_console(&format!("summon armor_stand 1.5 {Y} 0.5"), true);
+    signal(&mut game);
+    assert_eq!(worn(&game, HEAD), Some(Item::IRON_HELMET));
+    // The second finds the head taken and falls in front.
+    signal(&mut game);
+    assert_eq!(lying(&game), [(Item::IRON_HELMET, 1)]);
+}
+
+#[test]
+fn a_dispenser_leaves_a_disabled_place_and_an_armless_hand() {
+    for (item, tags, place, dressed) in [
+        ("minecraft:iron_helmet", "{DisabledSlots:16}", HEAD, false),
+        ("minecraft:shield", "{}", OFF_HAND, false),
+        ("minecraft:shield", "{ShowArms:1b}", OFF_HAND, true),
+    ] {
+        let mut game = dispensing(item, 1);
+        game.run_console(&format!("summon armor_stand 1.5 {Y} 0.5 {tags}"), true);
+        signal(&mut game);
+        assert_eq!(worn(&game, place).is_some(), dressed, "{item} {tags}");
+    }
 }

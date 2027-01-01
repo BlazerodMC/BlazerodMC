@@ -72,7 +72,7 @@
 | ITM-0068 | `additional_trade_cost` component | reports/registries.json (data_component_type) | #76 | todo | | |
 | ITM-0069 | `attack_animation` component | reports/registries.json (data_component_type) | #76 | done | | `game::combat::tests::a_punch_swings_as_its_item_says` |
 | ITM-0070 | `attack_range` component | reports/registries.json (data_component_type) | #76 | done | | `game::combat::tests::a_jab_stops_at_its_range_and_at_what_it_cannot_reach` |
-| ITM-0071 | `attribute_modifiers` component | reports/registries.json (data_component_type) | #76 | done | #749 | `game::damage::tests::equipment_gives_the_attributes_and_the_damage_of_vanilla`, `game::combat::tests::a_weapon_hits_by_its_attributes_and_wears` |
+| ITM-0071 | `attribute_modifiers` component | reports/registries.json (data_component_type) | #76 | wip | #749 | `game::damage::tests::equipment_gives_the_attributes_and_the_damage_of_vanilla`, `game::combat::tests::a_weapon_hits_by_its_attributes_and_wears` (lacks: it is not sent to the client) |
 | ITM-0072 | `axolotl/variant` component | reports/registries.json (data_component_type) | #76 | todo | | |
 | ITM-0073 | `banner_patterns` component | reports/registries.json (data_component_type) | #76 | done | #946 | `game::place::banner_tests::a_woven_banner_keeps_its_patterns_from_the_hand_to_the_ground` |
 | ITM-0074 | `base_color` component | reports/registries.json (data_component_type) | #76 | wip |  | (lacks: a test which fails without it beyond crafting and the name of a shield) |
@@ -104,7 +104,7 @@
 | ITM-0100 | `cushion/color` component | reports/registries.json (data_component_type) | #77 | todo | | |
 | ITM-0101 | `custom_data` component | reports/registries.json (data_component_type) | #77 | done |  | `game::commands::give::a_stack_with_components_is_given_as_vanilla_gives_it` |
 | ITM-0102 | `custom_model_data` component | reports/registries.json (data_component_type) | #77 | todo | | |
-| ITM-0103 | `custom_name` component | reports/registries.json (data_component_type) | #77 | done | #829 | `game::window::anvil_tests::a_name_is_bounded_filtered_and_costs_a_level`, `game::window::container_tests::a_chest_takes_the_custom_name_of_either_half` |
+| ITM-0103 | `custom_name` component | reports/registries.json (data_component_type) | #77 | wip | #829 | `game::window::anvil_tests::a_name_is_bounded_filtered_and_costs_a_level`, `game::window::container_tests::a_chest_takes_the_custom_name_of_either_half` (lacks: it is not sent to the client, so nobody sees the name) |
 | ITM-0104 | `damage` component | reports/registries.json (data_component_type) | #77 | done | #894 | game::combat::tests::a_weapon_hits_by_its_attributes_and_wears, game::copper::tests::the_axe_breaks_on_its_last_use_and_an_unbreakable_one_stays |
 | ITM-0105 | `damage_resistant` component | reports/registries.json (data_component_type) | #77 | done | #1103 | `game::item_harm::tests::netherite_does_not_burn_and_a_nether_star_does` |
 | ITM-0106 | `damage_type` component | reports/registries.json (data_component_type) | #77 | wip | #749 | `game::combat::tests::a_hit_hurts_knocks_back_and_is_heard` (lacks: no test of a stack which names its damage type) |
